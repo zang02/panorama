@@ -1,4 +1,4 @@
-import hashlib, json, os, pathlib, re, shutil, threading, time, uuid
+import hashlib, json, os, pathlib, re, shutil, sys, threading, time, uuid
 import datetime as dt
 from collections import defaultdict, deque
 
@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Quer
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
-from sqlalchemy import create_engine, delete, func, or_, select, and_
+from sqlalchemy import create_engine, delete, insert, func, or_, select, and_
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -28,7 +28,13 @@ CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "con
 LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
 LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
 RENDERER_URL = os.environ.get("RENDERER_URL", "").rstrip("/")
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+
+sys.path.insert(0, str(CONTRACT / "tools"))
+import layouts as LAY  # эталонный генератор контракта 1.2
+
+LAYOUTS_RAW = json.loads((CONTRACT / "layouts.json").read_text(encoding="utf8"))
+LAYS = LAY.load_layouts(CONTRACT / "layouts.json")
 
 RULES = json.loads((CONTRACT / "mortgage-rules.json").read_text(encoding="utf8"))
 PROGRAMS = RULES["programs"]
@@ -156,11 +162,18 @@ def mortgage_sql(pid):
 def ser_unit(u: Unit):
     return {"id": u.id, "complexId": u.complex_id, "buildingId": u.building_id, "category": u.category, "number": u.number,
             "floor": u.floor, "idx": u.idx, "rooms": u.rooms, "area": u.area, "price": u.price, "status": u.status,
-            "view": u.view, "purpose": u.purpose, "mortgageOverride": u.mortgage_override, "mortgage": mortgage_of(u)}
+            "view": u.view, "purpose": u.purpose, "mortgageOverride": u.mortgage_override, "mortgage": mortgage_of(u),
+            "section": u.section, "side": u.side, "corner": bool(u.corner), "facade": u.facade, "plan": u.plan, "depth": u.depth}
+
+
+def bdict(b: Building):
+    return {"code": b.code, "kind": b.kind, "floors": b.floors, "layout": b.layout, "sections": b.sections,
+            "sectionFloors": b.section_floors}
 
 
 def ser_building(b: Building):
-    return {"id": b.id, "complexId": b.complex_id, "name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame,
+    return {"layout": b.layout, "sections": b.sections, "sectionFloors": b.section_floors,
+            "geometry": LAY.building_geometry(bdict(b), LAYS),"id": b.id, "complexId": b.complex_id, "name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame,
             "material": b.material, "color": b.color, "floors": b.floors, "perFloor": b.per_floor, "x": b.x, "z": b.z,
             "rot": b.rot, "ptype": b.ptype, "model": b.model}
 
@@ -187,7 +200,7 @@ def ser_job(j: RenderJob):
 
 
 def geometry_hash(buildings, env):
-    keys = ("name", "code", "kind", "frame", "material", "color", "floors", "perFloor", "x", "z", "rot", "ptype", "model")
+    keys = ("name", "code", "kind", "frame", "material", "color", "floors", "perFloor", "x", "z", "rot", "ptype", "model", "layout", "sections", "sectionFloors")
     ekeys = ("type", "name", "x", "z", "rot", "css", "customCss", "model")
     data = [[[b[k] for k in keys] for b in buildings], [[e[k] for k in ekeys] for e in env]]
     return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
@@ -219,6 +232,38 @@ def ser_complex(db, c: Complex):
 ROOMS_AREA = {1: 36.0, 2: 54.0, 3: 78.0, 4: 102.0}
 
 
+GEO_FIELDS = ("section", "side", "corner", "facade", "plan", "depth")
+
+
+def normalize_building(d: dict) -> dict:
+    """Проверки и вычисляемые поля корпуса (floors/perFloor/sectionFloors) по правилам контракта 1.2."""
+    d = dict(d)
+    lay = d.get("layout")
+    if lay:
+        if d["kind"] != "residential":
+            raise validation("layout допустим только для жилого корпуса (kind=residential)")
+        if lay not in LAYS:
+            raise validation(f"Неизвестный layout: {lay}")
+        sf = d.get("sectionFloors")
+        if sf is not None:
+            if len(sf) != d["sections"]:
+                raise validation("Длина sectionFloors должна совпадать с sections")
+            d["floors"] = max(sf)
+        elif d.get("floors") is None:
+            raise validation("Укажите floors или sectionFloors")
+        d["perFloor"] = LAY.per_floor({**d, "sectionFloors": sf}, LAYS)
+    else:
+        d["layout"], d["sectionFloors"], d["sections"] = None, None, 1
+        if d.get("floors") is None or d.get("perFloor") is None:
+            raise validation("Без layout обязательны floors и perFloor")
+    return d
+
+
+def apply_building(b: Building, d: dict):
+    for k, v in d.items():
+        setattr(b, {"perFloor": "per_floor", "sectionFloors": "section_floors"}.get(k, k), v)
+
+
 def gen_numbers(b: Building):
     out = []
     for f in range(1, b.floors + 1):
@@ -232,7 +277,7 @@ def gen_numbers(b: Building):
     return out
 
 
-def new_unit(b, number, cat, floor, i):
+def grid_row(b, number, cat, floor, i):
     if cat == "apartment":
         rooms = i % 4 + 1
         area = ROOMS_AREA[rooms]
@@ -241,28 +286,47 @@ def new_unit(b, number, cat, floor, i):
         rooms, area, price = 0, 60.0, 8.5
     else:
         rooms, area, price = 0, 13.5, 2.1
-    return Unit(id=uid("u"), complex_id=b.complex_id, building_id=b.id, category=cat, number=number, floor=floor, idx=i,
-                rooms=rooms, area=area, price=price, status="free", view=None, purpose=None, mortgage_override=None)
+    return dict(category=cat, number=number, floor=floor, idx=i, rooms=rooms, area=area, price=price, status="free",
+                view=None, purpose=None, mortgage_override=None, section=None, side=None, corner=False, facade=None,
+                plan=None, depth=None)
 
 
-def regen_units(db, b: Building):
+def layout_row(g):
+    return dict(category=g["category"], number=g["number"], floor=g["floor"], idx=g["idx"], rooms=g["rooms"],
+                area=g["area"], price=g["price"], status="free", view=g["view"], purpose=g["purpose"],
+                mortgage_override=None, section=g["section"], side=g["side"], corner=bool(g["corner"]),
+                facade=g["facade"], plan=g["plan"], depth=g["depth"])
+
+
+def wanted_rows(b: Building):
+    if b.layout:
+        return [layout_row(g) for g in LAY.generate_units(bdict(b), LAYS)]
+    return [grid_row(b, *w) for w in gen_numbers(b)]
+
+
+def regen_units(db, b: Building, overrides: dict | None = None):
+    """Пересоздаёт квартиры корпуса. По номеру сохраняются status, price, purpose, mortgageOverride (и для сетки —
+    rooms/area/view); `overrides` — те же поля из файла импорта (number -> dict)."""
     existing = {u.number: u for u in db.scalars(select(Unit).where(Unit.building_id == b.id))}
-    wanted = gen_numbers(b)
-    keep = {w[0] for w in wanted}
-    for n, u in existing.items():
-        if n not in keep:
-            db.delete(u)
-    for number, cat, floor, i in wanted:
-        u = existing.get(number)
+    rows = wanted_rows(b)
+    keep = {r["number"] for r in rows}
+    stale = [u.id for n, u in existing.items() if n not in keep]
+    if stale:
+        db.execute(delete(Unit).where(Unit.id.in_(stale)))
+    fresh = []
+    for r in rows:
+        u = existing.get(r["number"])
         if u:
-            u.category, u.floor, u.idx = cat, floor, i
+            skip = {"status", "price", "purpose", "mortgage_override", "id"} | (set() if b.layout else {"rooms", "area", "view"})
+            for k, v in r.items():
+                if k not in skip:
+                    setattr(u, k, v)
         else:
-            db.add(new_unit(b, number, cat, floor, i))
-
-
-def apply_building(b: Building, d: dict):
-    for k, v in d.items():
-        setattr(b, "per_floor" if k == "perFloor" else k, v)
+            if overrides and r["number"] in overrides:
+                r.update(overrides[r["number"]])
+            fresh.append(dict(r, id=uid("u"), complex_id=b.complex_id, building_id=b.id))
+    if fresh:
+        db.execute(insert(Unit), fresh)
 
 
 # ---------- роутер ----------
@@ -307,6 +371,11 @@ def programs():
     return PROGRAMS
 
 
+@api.get("/layouts")
+def get_layouts():
+    return LAYOUTS_RAW
+
+
 @api.get("/complexes")
 def list_complexes(db: Session = Depends(get_db)):
     bc = dict(db.execute(select(Building.complex_id, func.count()).group_by(Building.complex_id)).all())
@@ -331,14 +400,14 @@ def do_import(db, user, data: ImportIn):
         c = Complex(id=uid("c"), name=ic.name, updated_at=now())
         db.add(c)
         db.flush()
-        bmap = {}
+        bmap, raw_b = {}, []
         for raw in ic.buildings:
             try:
                 bi = BuildingIn.model_validate(raw)
             except ValidationError as e:
                 raise validation("Некорректный корпус в импорте", json.loads(e.json()))
             b = Building(id=uid("b"), complex_id=c.id)
-            apply_building(b, bi.model_dump())
+            apply_building(b, normalize_building(bi.model_dump()))
             db.add(b)
             bmap[raw.get("id")] = b
         for raw in ic.env:
@@ -348,7 +417,7 @@ def do_import(db, user, data: ImportIn):
                 raise validation("Некорректный объект района в импорте", json.loads(e.json()))
             db.add(EnvObject(id=uid("e"), complex_id=c.id, type=ei.type, name=ei.name, x=ei.x, z=ei.z, rot=ei.rot,
                              css=ei.css, custom_css=ei.customCss, model=ei.model))
-        units = []
+        rows, file_units = [], {}
         for raw in ic.units:
             try:
                 iu = ImportUnit.model_validate(raw)
@@ -359,11 +428,22 @@ def do_import(db, user, data: ImportIn):
                 raise validation(f"Объект {iu.number}: неизвестный корпус {iu.buildingId}")
             if iu.mortgageOverride is not None and not set(iu.mortgageOverride) <= PROGRAM_IDS:
                 raise validation(f"Объект {iu.number}: неизвестная программа ипотеки")
-            units.append(Unit(id=uid("u"), complex_id=c.id, building_id=b.id, category=iu.category, number=iu.number,
-                              floor=iu.floor, idx=iu.idx, rooms=iu.rooms, area=iu.area, price=iu.price, status=iu.status,
-                              view=iu.view, purpose=iu.purpose, mortgage_override=iu.mortgageOverride))
+            if b.layout:  # квартиры генерирует сервер; из файла берутся только правки
+                file_units.setdefault(b.id, {})[iu.number] = dict(
+                    status=iu.status, price=iu.price, purpose=iu.purpose, mortgage_override=iu.mortgageOverride)
+                continue
+            rows.append(dict(id=uid("u"), complex_id=c.id, building_id=b.id, category=iu.category, number=iu.number,
+                             floor=iu.floor, idx=iu.idx, rooms=iu.rooms, area=iu.area, price=iu.price, status=iu.status,
+                             view=iu.view, purpose=iu.purpose, mortgage_override=iu.mortgageOverride, section=None, side=None, corner=False,
+                             facade=None, plan=None, depth=None))
         db.flush()
-        db.add_all(units)
+        for b in bmap.values():
+            if b.layout:
+                for r in wanted_rows(b):
+                    r.update(file_units.get(b.id, {}).get(r["number"], {}))
+                    rows.append(dict(r, id=uid("u"), complex_id=c.id, building_id=b.id))
+        if rows:
+            db.execute(insert(Unit), rows)
         audit(db, user, "import", "complex", c.id, c.id)
         result.append(c)
     db.commit()
@@ -417,7 +497,7 @@ def export_complex(cid: str, u=Depends(editor_user), db: Session = Depends(get_d
 def create_building(cid: str, body: BuildingIn, u=Depends(editor_user), db: Session = Depends(get_db)):
     load_complex(db, cid)
     b = Building(id=uid("b"), complex_id=cid)
-    apply_building(b, body.model_dump())
+    apply_building(b, normalize_building(body.model_dump()))
     db.add(b)
     db.flush()
     regen_units(db, b)
@@ -432,7 +512,13 @@ def update_building(bid: str, body: BuildingIn, u=Depends(editor_user), db: Sess
     b = db.get(Building, bid)
     if not b:
         raise not_found("Корпус")
-    apply_building(b, {k: v for k, v in body.model_dump().items() if k in body.model_fields_set})
+    cur = {"name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame, "material": b.material, "color": b.color,
+           "floors": b.floors, "perFloor": b.per_floor, "layout": b.layout, "sections": b.sections,
+           "sectionFloors": b.section_floors, "x": b.x, "z": b.z, "rot": b.rot, "ptype": b.ptype, "model": b.model}
+    merged = {**cur, **{k: v for k, v in body.model_dump().items() if k in body.model_fields_set}}
+    if "layout" in body.model_fields_set and "sectionFloors" not in body.model_fields_set and body.sectionFloors is None:
+        merged["sectionFloors"] = None
+    apply_building(b, normalize_building(merged))
     db.flush()
     regen_units(db, b)
     touch(db, b.complex_id)

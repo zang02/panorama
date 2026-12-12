@@ -1,7 +1,14 @@
 # S2: FastAPI + SQLAlchemy 2 + Alembic
 
-API контракта v1.1 (`contract/openapi.yaml`). Документация: `/api/v1/docs`. Миграции Alembic и сид демо-ЖК «Аврора»
+API контракта v1.2 (`contract/openapi.yaml`). Документация: `/api/v1/docs`. Миграции Alembic и сид демо-ЖК «Аврора»
 выполняются при старте. Дополнительно раздаёт `/proto/` (прототип), `/app/` (`web/dist`), `/static/models/`.
+
+## Секционные шаблоны (1.2)
+
+Корпус с `layout` (см. `GET /layouts`, `contract/layouts.json`) строится из секций; квартиры, их фасады, планы и
+`Building.geometry` генерирует эталонный модуль `contract/tools/layouts.py` (импортируется напрямую). При изменении
+корпуса квартиры пересоздаются, по номеру сохраняются status, price, purpose, mortgageOverride. Корпус без `layout` — сетка.
+Миграция `0003_v12_layouts`; импорт/сид вставляют квартиры пакетно.
 
 ## Запуск
 

@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
@@ -24,8 +24,11 @@ class BuildingIn(BaseModel):
     frame: Literal["tower", "slab", "terraced", "lshape"] = "slab"
     material: Literal["glass", "clinker", "stone", "brick", "concrete"] = "glass"
     color: int | None = None
-    floors: int = Field(ge=1, le=60)
-    perFloor: int = Field(ge=1, le=60)
+    floors: int | None = Field(None, ge=1, le=60)
+    perFloor: int | None = Field(None, ge=1, le=60)
+    layout: str | None = Field(None, max_length=40, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    sections: int = Field(1, ge=1, le=12)
+    sectionFloors: list[Annotated[int, Field(ge=1, le=60)]] | None = Field(None, max_length=12)
     x: float = 0
     z: float = 0
     rot: float = 0

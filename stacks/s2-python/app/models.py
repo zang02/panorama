@@ -45,6 +45,9 @@ class Building(Base):
     rot: Mapped[float] = mapped_column(Float, default=0)
     ptype: Mapped[str | None] = mapped_column(String(16), nullable=True)
     model: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    layout: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    sections: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    section_floors: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
 
 
 class Unit(Base):
@@ -63,6 +66,12 @@ class Unit(Base):
     view: Mapped[str | None] = mapped_column(Text, nullable=True)
     purpose: Mapped[str | None] = mapped_column(Text, nullable=True)
     mortgage_override: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    section: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    side: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    corner: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    facade: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    plan: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    depth: Mapped[float | None] = mapped_column(Float, nullable=True)
     __table_args__ = (Index("ix_units_filter", "complex_id", "category", "status"),)
 
 
