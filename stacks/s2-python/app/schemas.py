@@ -1,0 +1,97 @@
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+
+Status = Literal["free", "reserved", "sold"]
+Category = Literal["apartment", "commercial", "parking"]
+EnvType = Literal["hospital", "school", "shop", "house", "stop", "park", "courtyard", "guard", "playground", "installation"]
+AssetKind = Literal["render", "model", "pano", "css"]
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class ComplexIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+class BuildingIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    name: str = Field(min_length=1)
+    code: str = Field(min_length=1, max_length=3)
+    kind: Literal["residential", "parking"]
+    frame: Literal["tower", "slab", "terraced", "lshape"] = "slab"
+    material: Literal["glass", "clinker", "stone", "brick", "concrete"] = "glass"
+    color: int | None = None
+    floors: int = Field(ge=1, le=60)
+    perFloor: int = Field(ge=1, le=60)
+    x: float = 0
+    z: float = 0
+    rot: float = 0
+    ptype: Literal["above", "underground", "guest"] | None = None
+    model: str | None = None
+
+
+
+class UnitPatch(BaseModel):
+    """Все поля необязательны; применяются только явно переданные (в т.ч. null)."""
+    status: Status | None = None
+    price: float | None = Field(None, ge=0)
+    area: float | None = Field(None, gt=0)
+    rooms: int | None = Field(None, ge=0, le=10)
+    purpose: str | None = None
+    view: str | None = None
+    mortgageOverride: list[str] | None = None
+
+
+class EnvIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    type: EnvType
+    name: str = Field(min_length=1)
+    x: float
+    z: float
+    rot: float = 0
+    css: str | None = None
+    customCss: str | None = Field(None, max_length=8000)
+
+
+class ImportUnit(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    buildingId: str
+    category: Category
+    number: str = Field(min_length=1)
+    floor: int
+    idx: int
+    rooms: int = Field(0, ge=0, le=10)
+    area: float = Field(gt=0)
+    price: float = Field(ge=0)
+    status: Status = "free"
+    view: str | None = None
+    purpose: str | None = None
+    mortgageOverride: list[str] | None = None
+
+
+class ImportComplex(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    name: str = Field(min_length=1, max_length=120)
+    buildings: list[dict]
+    units: list[dict]
+    env: list[dict]
+
+
+class ImportIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    v: Literal[3]
+    complexes: list[ImportComplex] = Field(min_length=1)
+
+
+class LeadIn(BaseModel):
+    unitId: str
+    name: str = Field(min_length=1, max_length=120)
+    phone: str = Field(min_length=5, max_length=30)
+    comment: str | None = Field(None, max_length=1000)
+
+
+class RenderIn(BaseModel):
+    kind: Literal["frames", "panos"]

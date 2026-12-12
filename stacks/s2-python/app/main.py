@@ -1,0 +1,693 @@
+import hashlib, json, os, pathlib, re, shutil, threading, time, uuid
+import datetime as dt
+from collections import defaultdict, deque
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+from alembic import command
+from alembic.config import Config
+from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import ValidationError
+from sqlalchemy import create_engine, delete, func, or_, select, and_
+from sqlalchemy.orm import Session, sessionmaker
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from .models import Asset, Audit, Building, Complex, EnvObject, Lead, RenderJob, Unit, User, now
+from .schemas import *
+
+HERE = pathlib.Path(__file__).resolve().parent.parent
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+psycopg://zhk@127.0.0.1:5432/zhk_s2")
+JWT_SECRET = os.environ.get("JWT_SECRET", "dev-secret-change-me-dev-secret-change-me")
+ASSETS_DIR = pathlib.Path(os.environ.get("ASSETS_DIR", HERE / "data" / "assets")).resolve()
+CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "contract"))
+LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
+LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
+VERSION = "1.0.0"
+
+RULES = json.loads((CONTRACT / "mortgage-rules.json").read_text(encoding="utf8"))
+PROGRAMS = RULES["programs"]
+PROGRAM_IDS = {p["id"] for p in PROGRAMS}
+
+engine = create_engine(DATABASE_URL, pool_size=5, max_overflow=5, pool_pre_ping=True)
+SessionLocal = sessionmaker(engine, expire_on_commit=False)
+ph = PasswordHasher()
+
+
+def uid(prefix):
+    return f"{prefix}_{uuid.uuid4().hex[:12]}"
+
+
+def get_db():
+    with SessionLocal() as s:
+        yield s
+
+
+# ---------- ошибки ----------
+class ApiError(Exception):
+    def __init__(self, status, code, message, details=None, headers=None):
+        self.status, self.code, self.message, self.details, self.headers = status, code, message, details, headers
+
+
+def err_response(status, code, message, details=None, headers=None):
+    body = {"error": {"code": code, "message": message}}
+    if details is not None:
+        body["error"]["details"] = details
+    return JSONResponse(body, status_code=status, headers=headers)
+
+
+CODES = {401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed", 413: "too_large", 415: "unsupported_media", 422: "validation", 429: "rate_limited", 501: "unsupported"}
+
+app = FastAPI(title="ZHK S2 Python", version=VERSION, docs_url="/api/v1/docs", openapi_url="/api/v1/openapi.json")
+
+
+@app.exception_handler(ApiError)
+async def _api_err(request, e):
+    return err_response(e.status, e.code, e.message, e.details, e.headers)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_err(request, e):
+    return err_response(e.status_code, CODES.get(e.status_code, "error"), str(e.detail))
+
+
+@app.exception_handler(RequestValidationError)
+async def _val_err(request, e):
+    return err_response(422, "validation", "Ошибка валидации", json.loads(json.dumps(e.errors(), default=str)))
+
+
+def validation(msg, details=None):
+    return ApiError(422, "validation", msg, details)
+
+
+def not_found(what="Объект"):
+    return ApiError(404, "not_found", f"{what} не найден")
+
+
+# ---------- авторизация ----------
+def make_token(user):
+    exp = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=12)
+    return jwt.encode({"sub": user.id, "email": user.email, "role": user.role, "exp": exp}, JWT_SECRET, algorithm="HS256")
+
+
+def current_user(request: Request):
+    h = request.headers.get("authorization", "")
+    if not h.lower().startswith("bearer "):
+        raise ApiError(401, "unauthorized", "Требуется вход")
+    try:
+        c = jwt.decode(h[7:].strip(), JWT_SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        raise ApiError(401, "unauthorized", "Недействительный токен")
+    return {"id": c["sub"], "email": c["email"], "role": c["role"]}
+
+
+def editor_user(u=Depends(current_user)):
+    if u["role"] not in ("editor", "admin"):
+        raise ApiError(403, "forbidden", "Недостаточно прав")
+    return u
+
+
+def admin_user(u=Depends(current_user)):
+    if u["role"] != "admin":
+        raise ApiError(403, "forbidden", "Только для администратора")
+    return u
+
+
+def audit(db, user, action, entity, entity_id=None, complex_id=None):
+    db.add(Audit(id=uid("au"), user=user["email"] if isinstance(user, dict) else user, action=action, entity=entity,
+                 entity_id=entity_id, complex_id=complex_id))
+
+
+def touch(db, cid):
+    db.execute(Complex.__table__.update().where(Complex.id == cid).values(updated_at=now()))
+
+
+# ---------- ипотека ----------
+def _cond(u, c):
+    v = u[c["field"]]
+    return v == c["value"] if c["op"] == "eq" else v <= c["value"] if c["op"] == "lte" else v >= c["value"]
+
+
+def mortgage_of(u: Unit):
+    if u.mortgage_override is not None:
+        return list(u.mortgage_override)
+    d = {"category": u.category, "rooms": u.rooms, "price": u.price, "area": u.area, "floor": u.floor}
+    return [p["id"] for p in PROGRAMS if all(_cond(d, c) for c in p["all"])]
+
+
+def mortgage_sql(pid):
+    p = next((p for p in PROGRAMS if p["id"] == pid), None)
+    if p is None:
+        raise validation(f"Неизвестная программа ипотеки: {pid}")
+    conds = []
+    for c in p["all"]:
+        col = getattr(Unit, c["field"])
+        conds.append(col == c["value"] if c["op"] == "eq" else col <= c["value"] if c["op"] == "lte" else col >= c["value"])
+    return or_(Unit.mortgage_override.contains([pid]),
+               and_(Unit.mortgage_override.is_(None), *conds))
+
+
+# ---------- сериализация ----------
+def ser_unit(u: Unit):
+    return {"id": u.id, "complexId": u.complex_id, "buildingId": u.building_id, "category": u.category, "number": u.number,
+            "floor": u.floor, "idx": u.idx, "rooms": u.rooms, "area": u.area, "price": u.price, "status": u.status,
+            "view": u.view, "purpose": u.purpose, "mortgageOverride": u.mortgage_override, "mortgage": mortgage_of(u)}
+
+
+def ser_building(b: Building):
+    return {"id": b.id, "complexId": b.complex_id, "name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame,
+            "material": b.material, "color": b.color, "floors": b.floors, "perFloor": b.per_floor, "x": b.x, "z": b.z,
+            "rot": b.rot, "ptype": b.ptype, "model": b.model}
+
+
+def ser_env(e: EnvObject):
+    return {"id": e.id, "complexId": e.complex_id, "type": e.type, "name": e.name, "x": e.x, "z": e.z, "rot": e.rot,
+            "css": e.css, "customCss": e.custom_css}
+
+
+def ser_lead(l: Lead):
+    return {"id": l.id, "complexId": l.complex_id, "unitId": l.unit_id, "name": l.name, "phone": l.phone,
+            "comment": l.comment, "createdAt": l.created_at.isoformat()}
+
+
+def ser_asset(a: Asset):
+    return {"id": a.id, "complexId": a.complex_id, "kind": a.kind, "filename": a.filename, "url": f"/assets/{a.id}/file", "size": a.size}
+
+
+def ser_job(j: RenderJob):
+    return {"id": j.id, "complexId": j.complex_id, "kind": j.kind, "state": j.state, "geometryHash": j.geometry_hash, "error": j.error}
+
+
+def geometry_hash(buildings, env):
+    keys = ("name", "code", "kind", "frame", "material", "color", "floors", "perFloor", "x", "z", "rot", "ptype", "model")
+    ekeys = ("type", "name", "x", "z", "rot", "css", "customCss")
+    data = [[[b[k] for k in keys] for b in buildings], [[e[k] for k in ekeys] for e in env]]
+    return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def load_complex(db, cid):
+    c = db.get(Complex, cid)
+    if not c:
+        raise not_found("ЖК")
+    return c
+
+
+def buildings_of(db, cid):
+    return db.scalars(select(Building).where(Building.complex_id == cid).order_by(Building.seq)).all()
+
+
+def env_of(db, cid):
+    return db.scalars(select(EnvObject).where(EnvObject.complex_id == cid).order_by(EnvObject.seq)).all()
+
+
+def ser_complex(db, c: Complex):
+    bs = [ser_building(b) for b in buildings_of(db, c.id)]
+    es = [ser_env(e) for e in env_of(db, c.id)]
+    return {"id": c.id, "name": c.name, "buildings": bs, "env": es, "geometryHash": geometry_hash(bs, es),
+            "updatedAt": c.updated_at.isoformat()}
+
+
+# ---------- генерация объектов корпуса (правило 1) ----------
+ROOMS_AREA = {1: 36.0, 2: 54.0, 3: 78.0, 4: 102.0}
+
+
+def gen_numbers(b: Building):
+    out = []
+    for f in range(1, b.floors + 1):
+        for i in range(b.per_floor):
+            if b.kind == "parking":
+                out.append((f"{b.code}-{f}{i + 1:02}", "parking", f, i))
+            elif f == 1:
+                out.append((f"{b.code}-К{i + 1}", "commercial", f, i))
+            else:
+                out.append((f"{b.code}-{f}{i + 1:02}", "apartment", f, i))
+    return out
+
+
+def new_unit(b, number, cat, floor, i):
+    if cat == "apartment":
+        rooms = i % 4 + 1
+        area = ROOMS_AREA[rooms]
+        price = round(area * 0.28 + floor * 0.05, 2)
+    elif cat == "commercial":
+        rooms, area, price = 0, 60.0, 8.5
+    else:
+        rooms, area, price = 0, 13.5, 2.1
+    return Unit(id=uid("u"), complex_id=b.complex_id, building_id=b.id, category=cat, number=number, floor=floor, idx=i,
+                rooms=rooms, area=area, price=price, status="free", view=None, purpose=None, mortgage_override=None)
+
+
+def regen_units(db, b: Building):
+    existing = {u.number: u for u in db.scalars(select(Unit).where(Unit.building_id == b.id))}
+    wanted = gen_numbers(b)
+    keep = {w[0] for w in wanted}
+    for n, u in existing.items():
+        if n not in keep:
+            db.delete(u)
+    for number, cat, floor, i in wanted:
+        u = existing.get(number)
+        if u:
+            u.category, u.floor, u.idx = cat, floor, i
+        else:
+            db.add(new_unit(b, number, cat, floor, i))
+
+
+def apply_building(b: Building, d: dict):
+    for k, v in d.items():
+        setattr(b, "per_floor" if k == "perFloor" else k, v)
+
+
+# ---------- роутер ----------
+api = APIRouter()
+_hits = defaultdict(deque)
+_hits_lock = threading.Lock()
+
+
+@api.get("/health")
+def health():
+    return {"status": "ok", "version": VERSION}
+
+
+@api.post("/auth/login")
+def login(body: LoginIn, db: Session = Depends(get_db)):
+    u = db.scalar(select(User).where(User.email == body.email))
+    ok = False
+    if u:
+        try:
+            ok = ph.verify(u.password_hash, body.password)
+        except VerifyMismatchError:
+            ok = False
+    else:
+        try:
+            ph.verify(DUMMY_HASH, body.password)
+        except VerifyMismatchError:
+            pass
+    if not ok:
+        raise ApiError(401, "unauthorized", "Неверный email или пароль")
+    audit(db, u.email, "login", "user", u.id)
+    db.commit()
+    return {"token": make_token(u), "user": {"id": u.id, "email": u.email, "role": u.role}}
+
+
+@api.get("/auth/me")
+def me(u=Depends(current_user)):
+    return u
+
+
+@api.get("/mortgage/programs")
+def programs():
+    return PROGRAMS
+
+
+@api.get("/complexes")
+def list_complexes(db: Session = Depends(get_db)):
+    bc = dict(db.execute(select(Building.complex_id, func.count()).group_by(Building.complex_id)).all())
+    uc = {r[0]: (r[1], r[2]) for r in db.execute(
+        select(Unit.complex_id, func.count(), func.count().filter(Unit.status == "free")).group_by(Unit.complex_id))}
+    return [{"id": c.id, "name": c.name, "buildingCount": bc.get(c.id, 0), "unitCount": uc.get(c.id, (0, 0))[0],
+             "freeCount": uc.get(c.id, (0, 0))[1]} for c in db.scalars(select(Complex).order_by(Complex.updated_at))]
+
+
+@api.post("/complexes", status_code=201)
+def create_complex(body: ComplexIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    c = Complex(id=uid("c"), name=body.name, updated_at=now())
+    db.add(c)
+    audit(db, u, "create", "complex", c.id, c.id)
+    db.commit()
+    return ser_complex(db, c)
+
+
+def do_import(db, user, data: ImportIn):
+    result = []
+    for ic in data.complexes:
+        c = Complex(id=uid("c"), name=ic.name, updated_at=now())
+        db.add(c)
+        db.flush()
+        bmap = {}
+        for raw in ic.buildings:
+            try:
+                bi = BuildingIn.model_validate(raw)
+            except ValidationError as e:
+                raise validation("Некорректный корпус в импорте", json.loads(e.json()))
+            b = Building(id=uid("b"), complex_id=c.id)
+            apply_building(b, bi.model_dump())
+            db.add(b)
+            bmap[raw.get("id")] = b
+        for raw in ic.env:
+            try:
+                ei = EnvIn.model_validate(raw)
+            except ValidationError as e:
+                raise validation("Некорректный объект района в импорте", json.loads(e.json()))
+            db.add(EnvObject(id=uid("e"), complex_id=c.id, type=ei.type, name=ei.name, x=ei.x, z=ei.z, rot=ei.rot,
+                             css=ei.css, custom_css=ei.customCss))
+        units = []
+        for raw in ic.units:
+            try:
+                iu = ImportUnit.model_validate(raw)
+            except ValidationError as e:
+                raise validation("Некорректный объект в импорте", json.loads(e.json()))
+            b = bmap.get(iu.buildingId)
+            if b is None:
+                raise validation(f"Объект {iu.number}: неизвестный корпус {iu.buildingId}")
+            if iu.mortgageOverride is not None and not set(iu.mortgageOverride) <= PROGRAM_IDS:
+                raise validation(f"Объект {iu.number}: неизвестная программа ипотеки")
+            units.append(Unit(id=uid("u"), complex_id=c.id, building_id=b.id, category=iu.category, number=iu.number,
+                              floor=iu.floor, idx=iu.idx, rooms=iu.rooms, area=iu.area, price=iu.price, status=iu.status,
+                              view=iu.view, purpose=iu.purpose, mortgage_override=iu.mortgageOverride))
+        db.flush()
+        db.add_all(units)
+        audit(db, user, "import", "complex", c.id, c.id)
+        result.append(c)
+    db.commit()
+    return result
+
+
+@api.post("/complexes/import", status_code=201)
+def import_complex(body: ImportIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    cs = do_import(db, u, body)
+    return ser_complex(db, cs[0])
+
+
+@api.get("/complexes/{cid}")
+def get_complex(cid: str, db: Session = Depends(get_db)):
+    return ser_complex(db, load_complex(db, cid))
+
+
+@api.put("/complexes/{cid}")
+def put_complex(cid: str, body: ComplexIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    c = load_complex(db, cid)
+    c.name, c.updated_at = body.name, now()
+    audit(db, u, "update", "complex", cid, cid)
+    db.commit()
+    return ser_complex(db, c)
+
+
+@api.delete("/complexes/{cid}", status_code=204)
+def delete_complex(cid: str, u=Depends(admin_user), db: Session = Depends(get_db)):
+    c = load_complex(db, cid)
+    db.delete(c)  # каскад на уровне БД
+    audit(db, u, "delete", "complex", cid, cid)
+    db.commit()
+    shutil.rmtree(ASSETS_DIR / cid, ignore_errors=True)
+
+
+@api.get("/complexes/{cid}/export")
+def export_complex(cid: str, u=Depends(editor_user), db: Session = Depends(get_db)):
+    c = load_complex(db, cid)
+    bs = buildings_of(db, cid)
+    us = db.execute(select(Unit).join(Building, Building.id == Unit.building_id).where(Unit.complex_id == cid)
+                    .order_by(Building.seq, Unit.floor, Unit.idx)).scalars().all()
+    return {"v": 3, "activeId": cid, "complexes": [{"id": cid, "name": c.name, "buildings": [ser_building(b) for b in bs],
+                                                   "units": [ser_unit(x) for x in us], "env": [ser_env(e) for e in env_of(db, cid)]}]}
+
+
+# ----- корпуса -----
+@api.post("/complexes/{cid}/buildings", status_code=201)
+def create_building(cid: str, body: BuildingIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    load_complex(db, cid)
+    b = Building(id=uid("b"), complex_id=cid)
+    apply_building(b, body.model_dump())
+    db.add(b)
+    db.flush()
+    regen_units(db, b)
+    touch(db, cid)
+    audit(db, u, "create", "building", b.id, cid)
+    db.commit()
+    return ser_building(b)
+
+
+@api.put("/buildings/{bid}")
+def update_building(bid: str, body: BuildingIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    b = db.get(Building, bid)
+    if not b:
+        raise not_found("Корпус")
+    apply_building(b, {k: v for k, v in body.model_dump().items() if k in body.model_fields_set})
+    db.flush()
+    regen_units(db, b)
+    touch(db, b.complex_id)
+    audit(db, u, "update", "building", bid, b.complex_id)
+    db.commit()
+    return ser_building(b)
+
+
+@api.delete("/buildings/{bid}", status_code=204)
+def delete_building(bid: str, u=Depends(editor_user), db: Session = Depends(get_db)):
+    b = db.get(Building, bid)
+    if not b:
+        raise not_found("Корпус")
+    db.delete(b)
+    touch(db, b.complex_id)
+    audit(db, u, "delete", "building", bid, b.complex_id)
+    db.commit()
+
+
+# ----- объекты -----
+def parse_rooms(s):
+    try:
+        return [int(x) for x in s.split(",") if x.strip() != ""]
+    except ValueError:
+        raise validation("rooms: ожидается список целых через запятую")
+
+
+@api.get("/complexes/{cid}/units")
+def list_units(cid: str, category: Category | None = None, status: Status | None = None, buildingId: str | None = None,
+               rooms: str | None = None, floorMin: int | None = None, floorMax: int | None = None,
+               priceMin: float | None = None, priceMax: float | None = None, areaMin: float | None = None,
+               areaMax: float | None = None, mortgage: str | None = None, limit: int = Query(100, ge=1, le=500),
+               offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
+    load_complex(db, cid)
+    w = [Unit.complex_id == cid]
+    for col, v in ((Unit.category, category), (Unit.status, status), (Unit.building_id, buildingId)):
+        if v is not None:
+            w.append(col == v)
+    if rooms is not None:
+        w.append(Unit.rooms.in_(parse_rooms(rooms)))
+    for col, lo, hi in ((Unit.floor, floorMin, floorMax), (Unit.price, priceMin, priceMax), (Unit.area, areaMin, areaMax)):
+        if lo is not None:
+            w.append(col >= lo)
+        if hi is not None:
+            w.append(col <= hi)
+    if mortgage is not None:
+        w.append(mortgage_sql(mortgage))
+    total = db.scalar(select(func.count()).select_from(Unit).where(*w))
+    q = (select(Unit).join(Building, Building.id == Unit.building_id).where(*w)
+         .order_by(Building.seq, Unit.floor, Unit.idx).limit(limit).offset(offset))
+    return {"items": [ser_unit(x) for x in db.scalars(q)], "total": total, "limit": limit, "offset": offset}
+
+
+@api.get("/units/{unit_id}")
+def get_unit(unit_id: str, db: Session = Depends(get_db)):
+    x = db.get(Unit, unit_id)
+    if not x:
+        raise not_found("Объект")
+    return ser_unit(x)
+
+
+@api.put("/units/{unit_id}")
+def put_unit(unit_id: str, body: UnitPatch, u=Depends(editor_user), db: Session = Depends(get_db)):
+    x = db.get(Unit, unit_id)
+    if not x:
+        raise not_found("Объект")
+    for k in body.model_fields_set:
+        v = getattr(body, k)
+        if k in ("status", "price", "area", "rooms") and v is None:
+            raise validation(f"{k} не может быть null")
+        if k == "mortgageOverride":
+            if v is not None and not set(v) <= PROGRAM_IDS:
+                raise validation("Неизвестная программа ипотеки")
+            x.mortgage_override = v
+        else:
+            setattr(x, k, v)
+    touch(db, x.complex_id)
+    audit(db, u, "update", "unit", unit_id, x.complex_id)
+    db.commit()
+    return ser_unit(x)
+
+
+# ----- район -----
+@api.post("/complexes/{cid}/env", status_code=201)
+def create_env(cid: str, body: EnvIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    load_complex(db, cid)
+    e = EnvObject(id=uid("e"), complex_id=cid, type=body.type, name=body.name, x=body.x, z=body.z, rot=body.rot,
+                  css=body.css, custom_css=body.customCss)
+    db.add(e)
+    touch(db, cid)
+    audit(db, u, "create", "env", e.id, cid)
+    db.commit()
+    return ser_env(e)
+
+
+@api.put("/env/{eid}")
+def update_env(eid: str, body: EnvIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    e = db.get(EnvObject, eid)
+    if not e:
+        raise not_found("Объект района")
+    e.type, e.name, e.x, e.z, e.rot, e.css, e.custom_css = body.type, body.name, body.x, body.z, body.rot, body.css, body.customCss
+    touch(db, e.complex_id)
+    audit(db, u, "update", "env", eid, e.complex_id)
+    db.commit()
+    return ser_env(e)
+
+
+@api.delete("/env/{eid}", status_code=204)
+def delete_env(eid: str, u=Depends(editor_user), db: Session = Depends(get_db)):
+    e = db.get(EnvObject, eid)
+    if not e:
+        raise not_found("Объект района")
+    db.delete(e)
+    touch(db, e.complex_id)
+    audit(db, u, "delete", "env", eid, e.complex_id)
+    db.commit()
+
+
+# ----- заявки -----
+@api.post("/leads", status_code=201)
+def create_lead(body: LeadIn, request: Request, db: Session = Depends(get_db)):
+    ip = request.client.host if request.client else "?"
+    t = time.monotonic()
+    with _hits_lock:
+        q = _hits[ip]
+        while q and q[0] < t - LEADS_WINDOW:
+            q.popleft()
+        if len(q) >= LEADS_LIMIT:
+            raise ApiError(429, "rate_limited", "Слишком много заявок, попробуйте позже",
+                           headers={"Retry-After": str(LEADS_WINDOW)})
+        q.append(t)
+    x = db.get(Unit, body.unitId)
+    if not x:
+        raise not_found("Объект")
+    l = Lead(id=uid("l"), complex_id=x.complex_id, unit_id=x.id, name=body.name, phone=body.phone, comment=body.comment)
+    db.add(l)
+    db.flush()
+    audit(db, "anonymous", "create", "lead", l.id, x.complex_id)
+    db.commit()
+    db.refresh(l)
+    return ser_lead(l)
+
+
+@api.get("/leads")
+def list_leads(complexId: str | None = None, u=Depends(editor_user), db: Session = Depends(get_db)):
+    q = select(Lead).order_by(Lead.created_at.desc())
+    if complexId:
+        q = q.where(Lead.complex_id == complexId)
+    return [ser_lead(l) for l in db.scalars(q)]
+
+
+# ----- файлы -----
+ASSET_RULES = {"render": ({".png", ".jpg", ".jpeg", ".webp"}, 50), "pano": ({".png", ".jpg", ".jpeg", ".webp"}, 50),
+               "model": ({".glb"}, 100), "css": ({".css"}, 1)}
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".css": "text/css"}
+
+
+@api.get("/complexes/{cid}/assets")
+def list_assets(cid: str, kind: AssetKind | None = None, db: Session = Depends(get_db)):
+    load_complex(db, cid)
+    q = select(Asset).where(Asset.complex_id == cid).order_by(Asset.filename)
+    if kind:
+        q = q.where(Asset.kind == kind)
+    return [ser_asset(a) for a in db.scalars(q)]
+
+
+@api.post("/complexes/{cid}/assets", status_code=201)
+def upload_asset(cid: str, kind: AssetKind = Form(), file: UploadFile = File(), u=Depends(editor_user), db: Session = Depends(get_db)):
+    load_complex(db, cid)
+    name = os.path.basename((file.filename or "").replace("\\", "/"))
+    ext = pathlib.Path(name).suffix.lower()
+    exts, mb = ASSET_RULES[kind]
+    if ext not in exts:
+        raise ApiError(415, "unsupported_media", f"Для kind={kind} допустимы: {', '.join(sorted(exts))}")
+    data = file.file.read(mb * 1024 * 1024 + 1)
+    if len(data) > mb * 1024 * 1024:
+        raise ApiError(413, "too_large", f"Файл больше {mb} МБ")
+    if ext == ".glb" and data[:4] != b"glTF":
+        raise ApiError(415, "unsupported_media", "Файл не является GLB")
+    aid = uid("a")
+    rel = f"{cid}/{aid}{ext}"
+    p = ASSETS_DIR / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(data)
+    a = Asset(id=aid, complex_id=cid, kind=kind, filename=re.sub(r"[^\w.\- ]", "_", name)[:255], path=rel, size=len(data))
+    db.add(a)
+    audit(db, u, "create", "asset", aid, cid)
+    db.commit()
+    return ser_asset(a)
+
+
+def asset_file(asset_id: str, db: Session = Depends(get_db)):
+    a = db.get(Asset, asset_id)
+    p = ASSETS_DIR / a.path if a else None
+    if not a or not p.is_file():
+        raise not_found("Файл")
+    return FileResponse(p, media_type=MIME.get(p.suffix, "application/octet-stream"), headers={"X-Content-Type-Options": "nosniff"})
+
+
+api.add_api_route("/assets/{asset_id}/file", asset_file, methods=["GET"])
+app.add_api_route("/assets/{asset_id}/file", asset_file, methods=["GET"], include_in_schema=False)
+
+
+@api.delete("/assets/{asset_id}", status_code=204)
+def delete_asset(asset_id: str, u=Depends(editor_user), db: Session = Depends(get_db)):
+    a = db.get(Asset, asset_id)
+    if not a:
+        raise not_found("Файл")
+    (ASSETS_DIR / a.path).unlink(missing_ok=True)
+    db.delete(a)
+    audit(db, u, "delete", "asset", asset_id, a.complex_id)
+    db.commit()
+
+
+# ----- рендер (не реализован) -----
+@api.post("/complexes/{cid}/render-jobs")
+def create_render_job(cid: str, body: RenderIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+    load_complex(db, cid)
+    raise ApiError(501, "unsupported", "Серверный рендер не реализован в этом стеке")
+
+
+@api.get("/render-jobs/{job_id}")
+def get_render_job(job_id: str, u=Depends(editor_user), db: Session = Depends(get_db)):
+    j = db.get(RenderJob, job_id)
+    if not j:
+        raise not_found("Задача")
+    return ser_job(j)
+
+
+# ----- аудит -----
+@api.get("/audit")
+def get_audit(complexId: str | None = None, limit: int = Query(100, ge=1, le=500), u=Depends(admin_user), db: Session = Depends(get_db)):
+    q = select(Audit).order_by(Audit.seq.desc()).limit(limit)
+    if complexId:
+        q = q.where(Audit.complex_id == complexId)
+    return [{"id": a.id, "at": a.at.isoformat(), "user": a.user, "action": a.action, "entity": a.entity,
+             "entityId": a.entity_id, "complexId": a.complex_id} for a in db.scalars(q)]
+
+
+app.include_router(api, prefix="/api/v1")
+DUMMY_HASH = ph.hash("dummy")
+
+
+# ---------- старт: миграции, пользователи, демо ----------
+@app.on_event("startup")
+def startup():
+    cfg = Config(str(HERE / "alembic.ini"))
+    cfg.set_main_option("script_location", str(HERE / "migrations"))
+    command.upgrade(cfg, "head")
+    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    with SessionLocal() as db:
+        for env, em, pw, role in (("ADMIN", "admin@example.com", "admin12345", "admin"), ("EDITOR", "editor@example.com", "editor12345", "editor")):
+            email = os.environ.get(f"ZHK_{env}_EMAIL", em)
+            if not db.scalar(select(User).where(User.email == email)):
+                db.add(User(id=uid("usr"), email=email, role=role, password_hash=ph.hash(os.environ.get(f"ZHK_{env}_PASSWORD", pw))))
+        db.commit()
+        if not db.scalar(select(func.count()).select_from(Complex)):
+            seed = CONTRACT / "seed" / "demo-project.json"
+            if seed.is_file():
+                do_import(db, "system", ImportIn.model_validate(json.loads(seed.read_text(encoding="utf8"))))
+
+
+# фронт-прототип статикой на / (опционально)
+_front = pathlib.Path(os.environ.get("FRONTEND_DIR", HERE.parent.parent / "frontend-proto"))
+if _front.is_dir():
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/", StaticFiles(directory=_front, html=True), name="front")

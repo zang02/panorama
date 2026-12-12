@@ -1,0 +1,17 @@
+# Не запускался в песочнице.
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: zhk, POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: zhk_s2}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: .
+    env_file: .env.example
+    environment: {DATABASE_URL: "postgresql+psycopg://zhk@db:5432/zhk_s2"}
+    depends_on: [db]
+    ports: ["8002:8002"]
+    volumes:
+      - ../../contract:/srv/contract:ro
+      - ../../frontend-proto:/srv/frontend-proto:ro
+      - assets:/srv/s2-python/data/assets
+volumes: {pgdata: {}, assets: {}}
