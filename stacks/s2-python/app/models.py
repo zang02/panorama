@@ -48,6 +48,12 @@ class Building(Base):
     layout: Mapped[str | None] = mapped_column(String(40), nullable=True)
     sections: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     section_floors: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    w: Mapped[float | None] = mapped_column(Float, nullable=True)
+    d: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ramp_side: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    ramp_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    finishes: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    geometry: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)  # только паркинг (зависит от соседей)
 
 
 class Unit(Base):
@@ -72,6 +78,8 @@ class Unit(Base):
     facade: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     plan: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     depth: Mapped[float | None] = mapped_column(Float, nullable=True)
+    spot_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    near_lift: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     __table_args__ = (Index("ix_units_filter", "complex_id", "category", "status"),)
 
 
@@ -88,6 +96,9 @@ class EnvObject(Base):
     css: Mapped[str | None] = mapped_column(Text, nullable=True)
     custom_css: Mapped[str | None] = mapped_column(Text, nullable=True)
     model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    w: Mapped[float | None] = mapped_column(Float, nullable=True)
+    d: Mapped[float | None] = mapped_column(Float, nullable=True)
+    floors: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Lead(Base):
@@ -98,6 +109,7 @@ class Lead(Base):
     name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(30))
     comment: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    finish: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

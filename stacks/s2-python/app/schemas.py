@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
 Category = Literal["apartment", "commercial", "parking"]
-EnvType = Literal["hospital", "school", "shop", "house", "stop", "park", "courtyard", "guard", "playground", "installation"]
+EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "playground", "installation"]
 AssetKind = Literal["render", "model", "pano", "css"]
 
 
@@ -25,7 +25,7 @@ class BuildingIn(BaseModel):
     material: Literal["glass", "clinker", "stone", "brick", "concrete"] = "glass"
     color: int | None = None
     floors: int | None = Field(None, ge=1, le=60)
-    perFloor: int | None = Field(None, ge=1, le=60)
+    perFloor: int | None = Field(None, ge=0, le=2000)  # для сетки 1…60 проверяет normalize_building
     layout: str | None = Field(None, max_length=40, pattern=r"^[a-z0-9][a-z0-9-]*$")
     sections: int = Field(1, ge=1, le=12)
     sectionFloors: list[Annotated[int, Field(ge=1, le=60)]] | None = Field(None, max_length=12)
@@ -34,6 +34,11 @@ class BuildingIn(BaseModel):
     rot: float = 0
     ptype: Literal["above", "underground", "guest"] | None = None
     model: str | None = None
+    w: float | None = Field(None, ge=20, le=300)
+    d: float | None = Field(None, ge=20, le=300)
+    rampSide: Literal["start", "end"] | None = None
+    rampAt: float | None = None
+    finishes: list[str] | None = Field(None, max_length=3)
 
 
 
@@ -59,6 +64,9 @@ class EnvIn(BaseModel):
     customCss: str | None = Field(None, max_length=8000)
     # v1.1: ключ «набор/модель» из assets/models/<набор>/catalog.json; null — процедурная модель по типу
     model: str | None = Field(None, max_length=120, pattern=r"^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$")
+    w: float | None = Field(None, gt=0, le=400)
+    d: float | None = Field(None, gt=0, le=400)
+    floors: int | None = Field(None, ge=1, le=40)
 
 
 class ImportUnit(BaseModel):
@@ -96,6 +104,7 @@ class LeadIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     phone: str = Field(min_length=5, max_length=30)
     comment: str | None = Field(None, max_length=1000)
+    finish: str | None = None
 
 
 class RenderIn(BaseModel):

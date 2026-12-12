@@ -1,6 +1,6 @@
 # S2: FastAPI + SQLAlchemy 2 + Alembic
 
-API контракта v1.2 (`contract/openapi.yaml`). Документация: `/api/v1/docs`. Миграции Alembic и сид демо-ЖК «Аврора»
+API контракта v1.3 (`contract/openapi.yaml`). Документация: `/api/v1/docs`. Миграции Alembic и сид демо-ЖК «Аврора»
 выполняются при старте. Дополнительно раздаёт `/proto/` (прототип), `/app/` (`web/dist`), `/static/models/`.
 
 ## Секционные шаблоны (1.2)
@@ -9,6 +9,12 @@ API контракта v1.2 (`contract/openapi.yaml`). Документация:
 `Building.geometry` генерирует эталонный модуль `contract/tools/layouts.py` (импортируется напрямую). При изменении
 корпуса квартиры пересоздаются, по номеру сохраняются status, price, purpose, mortgageOverride. Корпус без `layout` — сетка.
 Миграция `0003_v12_layouts`; импорт/сид вставляют квартиры пакетно.
+
+## Паркинг и отделки (1.3)
+
+Подземный паркинг (`w`, `d`) генерирует эталон `contract/tools/parking.py`; `geometry` хранится в `buildings.geometry`
+и пересобирается при создании/изменении паркинга (лифты — из жилых корпусов на этот момент). Отделки и цены по ним —
+`contract/tools/finishes.py`; `GET /finishes`, `GET /env-catalog` читают `contract/*.json`. Миграция `0004_v13_parking_finishes`.
 
 ## Запуск
 

@@ -28,10 +28,12 @@ CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "con
 LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
 LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
 RENDERER_URL = os.environ.get("RENDERER_URL", "").rstrip("/")
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 sys.path.insert(0, str(CONTRACT / "tools"))
 import layouts as LAY  # эталонный генератор контракта 1.2
+import finishes as FIN  # отделки 1.3
+import parking as PK  # подземный паркинг 1.3
 
 LAYOUTS_RAW = json.loads((CONTRACT / "layouts.json").read_text(encoding="utf8"))
 LAYS = LAY.load_layouts(CONTRACT / "layouts.json")
@@ -39,6 +41,8 @@ LAYS = LAY.load_layouts(CONTRACT / "layouts.json")
 RULES = json.loads((CONTRACT / "mortgage-rules.json").read_text(encoding="utf8"))
 PROGRAMS = RULES["programs"]
 PROGRAM_IDS = {p["id"] for p in PROGRAMS}
+FINISHES_RAW = json.loads((CONTRACT / "finishes.json").read_text(encoding="utf8"))
+ENV_CATALOG_RAW = json.loads((CONTRACT / "env-catalog.json").read_text(encoding="utf8"))
 
 engine = create_engine(DATABASE_URL, pool_size=5, max_overflow=5, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
@@ -159,33 +163,47 @@ def mortgage_sql(pid):
 
 
 # ---------- сериализация ----------
-def ser_unit(u: Unit):
-    return {"id": u.id, "complexId": u.complex_id, "buildingId": u.building_id, "category": u.category, "number": u.number,
+def ser_unit(u: Unit, b=None):
+    fp = mbf = None
+    if b is not None and u.category == "apartment":
+        fp = FIN.finish_prices({"category": u.category, "price": u.price, "area": u.area}, b)
+        if fp:
+            d = {"category": u.category, "rooms": u.rooms, "area": u.area, "floor": u.floor}
+            mbf = {f: FIN.eligible({**d, "price": p}, RULES) for f, p in fp.items()}
+    return {"spotType": u.spot_type, "nearLift": u.near_lift, "finishPrices": fp, "mortgageByFinish": mbf,
+            "id": u.id, "complexId": u.complex_id, "buildingId": u.building_id, "category": u.category, "number": u.number,
             "floor": u.floor, "idx": u.idx, "rooms": u.rooms, "area": u.area, "price": u.price, "status": u.status,
             "view": u.view, "purpose": u.purpose, "mortgageOverride": u.mortgage_override, "mortgage": mortgage_of(u),
             "section": u.section, "side": u.side, "corner": bool(u.corner), "facade": u.facade, "plan": u.plan, "depth": u.depth}
 
 
 def bdict(b: Building):
-    return {"code": b.code, "kind": b.kind, "floors": b.floors, "layout": b.layout, "sections": b.sections,
-            "sectionFloors": b.section_floors}
+    return {"id": b.id, "code": b.code, "kind": b.kind, "floors": b.floors, "layout": b.layout, "sections": b.sections,
+            "sectionFloors": b.section_floors, "x": b.x, "z": b.z, "rot": b.rot, "ptype": b.ptype, "perFloor": b.per_floor,
+            "w": b.w, "d": b.d, "rampSide": b.ramp_side, "rampAt": b.ramp_at, "finishes": b.finishes}
+
+
+def fin_of(b: Building):
+    return {"kind": b.kind, "finishes": b.finishes}
 
 
 def ser_building(b: Building):
     return {"layout": b.layout, "sections": b.sections, "sectionFloors": b.section_floors,
-            "geometry": LAY.building_geometry(bdict(b), LAYS),"id": b.id, "complexId": b.complex_id, "name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame,
+            "geometry": b.geometry if b.kind == "parking" else LAY.building_geometry(bdict(b), LAYS),
+            "finishes": FIN.offered(fin_of(b)), "w": b.w, "d": b.d, "rampSide": b.ramp_side, "rampAt": b.ramp_at,
+            "id": b.id, "complexId": b.complex_id, "name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame,
             "material": b.material, "color": b.color, "floors": b.floors, "perFloor": b.per_floor, "x": b.x, "z": b.z,
             "rot": b.rot, "ptype": b.ptype, "model": b.model}
 
 
 def ser_env(e: EnvObject):
     return {"id": e.id, "complexId": e.complex_id, "type": e.type, "name": e.name, "x": e.x, "z": e.z, "rot": e.rot,
-            "css": e.css, "customCss": e.custom_css, "model": e.model}
+            "css": e.css, "customCss": e.custom_css, "model": e.model, "w": e.w, "d": e.d, "floors": e.floors}
 
 
 def ser_lead(l: Lead):
     return {"id": l.id, "complexId": l.complex_id, "unitId": l.unit_id, "name": l.name, "phone": l.phone,
-            "comment": l.comment, "createdAt": l.created_at.isoformat()}
+            "comment": l.comment, "finish": l.finish, "createdAt": l.created_at.isoformat()}
 
 
 def ser_asset(a: Asset):
@@ -200,8 +218,8 @@ def ser_job(j: RenderJob):
 
 
 def geometry_hash(buildings, env):
-    keys = ("name", "code", "kind", "frame", "material", "color", "floors", "perFloor", "x", "z", "rot", "ptype", "model", "layout", "sections", "sectionFloors")
-    ekeys = ("type", "name", "x", "z", "rot", "css", "customCss", "model")
+    keys = ("name", "code", "kind", "frame", "material", "color", "floors", "perFloor", "x", "z", "rot", "ptype", "model", "layout", "sections", "sectionFloors", "w", "d", "rampSide", "rampAt")
+    ekeys = ("type", "name", "x", "z", "rot", "css", "customCss", "model", "w", "d", "floors")
     data = [[[b[k] for k in keys] for b in buildings], [[e[k] for k in ekeys] for e in env]]
     return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -238,6 +256,22 @@ GEO_FIELDS = ("section", "side", "corner", "facade", "plan", "depth")
 def normalize_building(d: dict) -> dict:
     """Проверки и вычисляемые поля корпуса (floors/perFloor/sectionFloors) по правилам контракта 1.2."""
     d = dict(d)
+    gen = d.get("w") is not None or d.get("d") is not None
+    if gen:
+        if d["kind"] != "parking" or d.get("ptype") != "underground":
+            raise validation("w и d допустимы только для подземного паркинга (kind=parking, ptype=underground)")
+        if d.get("w") is None or d.get("d") is None:
+            raise validation("w и d задаются вместе")
+    fs = d.get("finishes")
+    if fs is not None:
+        if len(set(fs)) != len(fs) or not set(fs) <= set(FIN.IDS):
+            raise validation("finishes: известные отделки без повторов")
+        if fs and d["kind"] != "residential":
+            raise validation("Отделки бывают только у жилого корпуса")
+    else:
+        d["finishes"] = FIN.default_finishes(d["kind"])
+    if d["kind"] != "parking" or not gen:
+        d["rampSide"], d["rampAt"] = (d.get("rampSide"), d.get("rampAt")) if d["kind"] == "parking" else (None, None)
     lay = d.get("layout")
     if lay:
         if d["kind"] != "residential":
@@ -252,16 +286,25 @@ def normalize_building(d: dict) -> dict:
         elif d.get("floors") is None:
             raise validation("Укажите floors или sectionFloors")
         d["perFloor"] = LAY.per_floor({**d, "sectionFloors": sf}, LAYS)
+    elif gen:
+        d["layout"], d["sectionFloors"], d["sections"] = None, None, 1
+        if d.get("floors") is None or not 1 <= d["floors"] <= 3:
+            raise validation("У подземного паркинга floors (уровней) — от 1 до 3")
+        d["perFloor"] = 0  # вычисляет сервер по геометрии (finalize_parking)
+        d["rampSide"] = d.get("rampSide") or "end"
+        d["rampAt"] = d.get("rampAt") if d.get("rampAt") is not None else 0.0
     else:
         d["layout"], d["sectionFloors"], d["sections"] = None, None, 1
         if d.get("floors") is None or d.get("perFloor") is None:
             raise validation("Без layout обязательны floors и perFloor")
+        if not 1 <= d["perFloor"] <= 60:
+            raise validation("perFloor: от 1 до 60")
     return d
 
 
 def apply_building(b: Building, d: dict):
     for k, v in d.items():
-        setattr(b, {"perFloor": "per_floor", "sectionFloors": "section_floors"}.get(k, k), v)
+        setattr(b, {"perFloor": "per_floor", "sectionFloors": "section_floors", "rampSide": "ramp_side", "rampAt": "ramp_at"}.get(k, k), v)
 
 
 def gen_numbers(b: Building):
@@ -288,17 +331,40 @@ def grid_row(b, number, cat, floor, i):
         rooms, area, price = 0, 13.5, 2.1
     return dict(category=cat, number=number, floor=floor, idx=i, rooms=rooms, area=area, price=price, status="free",
                 view=None, purpose=None, mortgage_override=None, section=None, side=None, corner=False, facade=None,
-                plan=None, depth=None)
+                plan=None, depth=None, spot_type=None, near_lift=None)
 
 
 def layout_row(g):
     return dict(category=g["category"], number=g["number"], floor=g["floor"], idx=g["idx"], rooms=g["rooms"],
                 area=g["area"], price=g["price"], status="free", view=g["view"], purpose=g["purpose"],
                 mortgage_override=None, section=g["section"], side=g["side"], corner=bool(g["corner"]),
-                facade=g["facade"], plan=g["plan"], depth=g["depth"])
+                facade=g["facade"], plan=g["plan"], depth=g["depth"], spot_type=None, near_lift=None)
 
 
-def wanted_rows(b: Building):
+def parking_row(g):
+    r = layout_row(g)
+    r.update(spot_type=g["spotType"], near_lift=g["nearLift"])
+    return r
+
+
+def residential_dicts(db, cid):
+    return [bdict(x) for x in buildings_of(db, cid) if x.kind == "residential"]
+
+
+def finalize_parking(db, b: Building, res=None):
+    """Геометрия и perFloor подземного паркинга (по соседним жилым корпусам на момент сохранения)."""
+    if not PK.is_generated(bdict(b)):
+        b.geometry = None
+        return
+    res = res if res is not None else residential_dicts(db, b.complex_id)
+    g = PK.parking_geometry(bdict(b), res, LAYS)
+    b.geometry, b.per_floor = g, g["levels"][0]["spots"]
+
+
+def wanted_rows(b: Building, res=None, db=None):
+    if PK.is_generated(bdict(b)):
+        res = res if res is not None else residential_dicts(db, b.complex_id)
+        return [parking_row(g) for g in PK.generate_parking_units(bdict(b), res, LAYS)]
     if b.layout:
         return [layout_row(g) for g in LAY.generate_units(bdict(b), LAYS)]
     return [grid_row(b, *w) for w in gen_numbers(b)]
@@ -308,7 +374,8 @@ def regen_units(db, b: Building, overrides: dict | None = None):
     """Пересоздаёт квартиры корпуса. По номеру сохраняются status, price, purpose, mortgageOverride (и для сетки —
     rooms/area/view); `overrides` — те же поля из файла импорта (number -> dict)."""
     existing = {u.number: u for u in db.scalars(select(Unit).where(Unit.building_id == b.id))}
-    rows = wanted_rows(b)
+    gen = PK.is_generated(bdict(b))
+    rows = wanted_rows(b, db=db)
     keep = {r["number"] for r in rows}
     stale = [u.id for n, u in existing.items() if n not in keep]
     if stale:
@@ -317,7 +384,7 @@ def regen_units(db, b: Building, overrides: dict | None = None):
     for r in rows:
         u = existing.get(r["number"])
         if u:
-            skip = {"status", "price", "purpose", "mortgage_override", "id"} | (set() if b.layout else {"rooms", "area", "view"})
+            skip = {"status", "price", "purpose", "mortgage_override", "id"} | (set() if b.layout or gen else {"rooms", "area", "view"})
             for k, v in r.items():
                 if k not in skip:
                     setattr(u, k, v)
@@ -371,6 +438,16 @@ def programs():
     return PROGRAMS
 
 
+@api.get("/finishes")
+def get_finishes():
+    return FINISHES_RAW
+
+
+@api.get("/env-catalog")
+def get_env_catalog():
+    return ENV_CATALOG_RAW
+
+
 @api.get("/layouts")
 def get_layouts():
     return LAYOUTS_RAW
@@ -416,7 +493,7 @@ def do_import(db, user, data: ImportIn):
             except ValidationError as e:
                 raise validation("Некорректный объект района в импорте", json.loads(e.json()))
             db.add(EnvObject(id=uid("e"), complex_id=c.id, type=ei.type, name=ei.name, x=ei.x, z=ei.z, rot=ei.rot,
-                             css=ei.css, custom_css=ei.customCss, model=ei.model))
+                             css=ei.css, custom_css=ei.customCss, model=ei.model, w=ei.w, d=ei.d, floors=ei.floors))
         rows, file_units = [], {}
         for raw in ic.units:
             try:
@@ -428,18 +505,21 @@ def do_import(db, user, data: ImportIn):
                 raise validation(f"Объект {iu.number}: неизвестный корпус {iu.buildingId}")
             if iu.mortgageOverride is not None and not set(iu.mortgageOverride) <= PROGRAM_IDS:
                 raise validation(f"Объект {iu.number}: неизвестная программа ипотеки")
-            if b.layout:  # квартиры генерирует сервер; из файла берутся только правки
+            if b.layout or PK.is_generated(bdict(b)):  # места и квартиры генерирует сервер; из файла берутся только правки
                 file_units.setdefault(b.id, {})[iu.number] = dict(
                     status=iu.status, price=iu.price, purpose=iu.purpose, mortgage_override=iu.mortgageOverride)
                 continue
             rows.append(dict(id=uid("u"), complex_id=c.id, building_id=b.id, category=iu.category, number=iu.number,
                              floor=iu.floor, idx=iu.idx, rooms=iu.rooms, area=iu.area, price=iu.price, status=iu.status,
                              view=iu.view, purpose=iu.purpose, mortgage_override=iu.mortgageOverride, section=None, side=None, corner=False,
-                             facade=None, plan=None, depth=None))
+                             facade=None, plan=None, depth=None, spot_type=None, near_lift=None))
         db.flush()
+        res = [bdict(b) for b in bmap.values() if b.kind == "residential"]
         for b in bmap.values():
-            if b.layout:
-                for r in wanted_rows(b):
+            finalize_parking(db, b, res)
+        for b in bmap.values():
+            if b.layout or PK.is_generated(bdict(b)):
+                for r in wanted_rows(b, res):
                     r.update(file_units.get(b.id, {}).get(r["number"], {}))
                     rows.append(dict(r, id=uid("u"), complex_id=c.id, building_id=b.id))
         if rows:
@@ -483,7 +563,8 @@ def export_of(db, c: Complex):
     bs = buildings_of(db, c.id)
     us = db.execute(select(Unit).join(Building, Building.id == Unit.building_id).where(Unit.complex_id == c.id)
                     .order_by(Building.seq, Unit.floor, Unit.idx)).scalars().all()
-    return {"id": c.id, "name": c.name, "buildings": [ser_building(b) for b in bs], "units": [ser_unit(x) for x in us],
+    bm = {b.id: fin_of(b) for b in bs}
+    return {"id": c.id, "name": c.name, "buildings": [ser_building(b) for b in bs], "units": [ser_unit(x, bm[x.building_id]) for x in us],
             "env": [ser_env(e) for e in env_of(db, c.id)]}
 
 
@@ -500,6 +581,7 @@ def create_building(cid: str, body: BuildingIn, u=Depends(editor_user), db: Sess
     apply_building(b, normalize_building(body.model_dump()))
     db.add(b)
     db.flush()
+    finalize_parking(db, b)
     regen_units(db, b)
     touch(db, cid)
     audit(db, u, "create", "building", b.id, cid)
@@ -514,12 +596,16 @@ def update_building(bid: str, body: BuildingIn, u=Depends(editor_user), db: Sess
         raise not_found("Корпус")
     cur = {"name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame, "material": b.material, "color": b.color,
            "floors": b.floors, "perFloor": b.per_floor, "layout": b.layout, "sections": b.sections,
-           "sectionFloors": b.section_floors, "x": b.x, "z": b.z, "rot": b.rot, "ptype": b.ptype, "model": b.model}
+           "sectionFloors": b.section_floors, "x": b.x, "z": b.z, "rot": b.rot, "ptype": b.ptype, "model": b.model, "w": b.w, "d": b.d, "rampSide": b.ramp_side,
+           "rampAt": b.ramp_at, "finishes": b.finishes}
     merged = {**cur, **{k: v for k, v in body.model_dump().items() if k in body.model_fields_set}}
     if "layout" in body.model_fields_set and "sectionFloors" not in body.model_fields_set and body.sectionFloors is None:
         merged["sectionFloors"] = None
+    if "finishes" not in body.model_fields_set and merged["kind"] != "residential":
+        merged["finishes"] = None
     apply_building(b, normalize_building(merged))
     db.flush()
+    finalize_parking(db, b)
     regen_units(db, b)
     touch(db, b.complex_id)
     audit(db, u, "update", "building", bid, b.complex_id)
@@ -569,7 +655,8 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
     total = db.scalar(select(func.count()).select_from(Unit).where(*w))
     q = (select(Unit).join(Building, Building.id == Unit.building_id).where(*w)
          .order_by(Building.seq, Unit.floor, Unit.idx).limit(limit).offset(offset))
-    return {"items": [ser_unit(x) for x in db.scalars(q)], "total": total, "limit": limit, "offset": offset}
+    bm = {b.id: fin_of(b) for b in buildings_of(db, cid)}
+    return {"items": [ser_unit(x, bm[x.building_id]) for x in db.scalars(q)], "total": total, "limit": limit, "offset": offset}
 
 
 @api.get("/units/{unit_id}")
@@ -577,7 +664,7 @@ def get_unit(unit_id: str, db: Session = Depends(get_db)):
     x = db.get(Unit, unit_id)
     if not x:
         raise not_found("Объект")
-    return ser_unit(x)
+    return ser_unit(x, fin_of(db.get(Building, x.building_id)))
 
 
 @api.put("/units/{unit_id}")
@@ -598,7 +685,7 @@ def put_unit(unit_id: str, body: UnitPatch, u=Depends(editor_user), db: Session 
     touch(db, x.complex_id)
     audit(db, u, "update", "unit", unit_id, x.complex_id)
     db.commit()
-    return ser_unit(x)
+    return ser_unit(x, fin_of(db.get(Building, x.building_id)))
 
 
 # ----- район -----
@@ -606,7 +693,7 @@ def put_unit(unit_id: str, body: UnitPatch, u=Depends(editor_user), db: Session 
 def create_env(cid: str, body: EnvIn, u=Depends(editor_user), db: Session = Depends(get_db)):
     load_complex(db, cid)
     e = EnvObject(id=uid("e"), complex_id=cid, type=body.type, name=body.name, x=body.x, z=body.z, rot=body.rot,
-                  css=body.css, custom_css=body.customCss, model=body.model)
+                  css=body.css, custom_css=body.customCss, model=body.model, w=body.w, d=body.d, floors=body.floors)
     db.add(e)
     touch(db, cid)
     audit(db, u, "create", "env", e.id, cid)
@@ -621,6 +708,7 @@ def update_env(eid: str, body: EnvIn, u=Depends(editor_user), db: Session = Depe
         raise not_found("Объект района")
     e.type, e.name, e.x, e.z, e.rot = body.type, body.name, body.x, body.z, body.rot
     e.css, e.custom_css, e.model = body.css, body.customCss, body.model
+    e.w, e.d, e.floors = body.w, body.d, body.floors
     touch(db, e.complex_id)
     audit(db, u, "update", "env", eid, e.complex_id)
     db.commit()
@@ -651,10 +739,12 @@ def create_lead(body: LeadIn, request: Request, db: Session = Depends(get_db)):
             raise ApiError(429, "rate_limited", "Слишком много заявок, попробуйте позже",
                            headers={"Retry-After": str(LEADS_WINDOW)})
         q.append(t)
+    if body.finish is not None and body.finish not in FIN.IDS:
+        raise validation(f"Неизвестная отделка: {body.finish}")
     x = db.get(Unit, body.unitId)
     if not x:
         raise not_found("Объект")
-    l = Lead(id=uid("l"), complex_id=x.complex_id, unit_id=x.id, name=body.name, phone=body.phone, comment=body.comment)
+    l = Lead(id=uid("l"), complex_id=x.complex_id, unit_id=x.id, name=body.name, phone=body.phone, comment=body.comment, finish=body.finish)
     db.add(l)
     db.flush()
     audit(db, "anonymous", "create", "lead", l.id, x.complex_id)
