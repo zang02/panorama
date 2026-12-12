@@ -1,0 +1,70 @@
+/* Фильтры витрины. Семантика совпадает с query-параметрами GET /complexes/{id}/units:
+   границы цены и площади включительные, rooms — точное совпадение из списка, mortgage — id программы из unit.mortgage. */
+import type { Unit } from '../api/client';
+import type { UnitCategory, UnitStatus } from './status';
+
+export interface Filters {
+  category: UnitCategory | 'all';
+  status: UnitStatus | 'all';
+  /** Выбранные числа комнат (0 — студия); пусто — любое. */
+  rooms: number[];
+  priceMin: string;
+  priceMax: string;
+  areaMin: string;
+  areaMax: string;
+  mortgage: string | 'all';
+}
+
+export const DEFAULT_FILTERS: Filters = {
+  category: 'apartment',
+  status: 'free',
+  rooms: [],
+  priceMin: '',
+  priceMax: '',
+  areaMin: '',
+  areaMax: '',
+  mortgage: 'all',
+};
+
+export const EMPTY_FILTERS: Filters = { ...DEFAULT_FILTERS, category: 'all', status: 'all' };
+
+/** Число из поля ввода: пустая или неверная строка — «границы нет». */
+export function parseBound(s: string): number | null {
+  const t = s.trim().replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function matchUnit(u: Unit, f: Filters): boolean {
+  if (f.category !== 'all' && u.category !== f.category) return false;
+  if (f.status !== 'all' && u.status !== f.status) return false;
+  if (f.rooms.length && !f.rooms.includes(u.rooms)) return false;
+  if (f.mortgage !== 'all' && !u.mortgage.includes(f.mortgage)) return false;
+  const pMin = parseBound(f.priceMin);
+  const pMax = parseBound(f.priceMax);
+  const aMin = parseBound(f.areaMin);
+  const aMax = parseBound(f.areaMax);
+  if (pMin !== null && u.price < pMin) return false;
+  if (pMax !== null && u.price > pMax) return false;
+  if (aMin !== null && u.area < aMin) return false;
+  if (aMax !== null && u.area > aMax) return false;
+  return true;
+}
+
+/** Есть ли что-то помимо значений по умолчанию (для кнопки «Сбросить»). */
+export function filtersChanged(f: Filters): boolean {
+  return JSON.stringify(f) !== JSON.stringify(DEFAULT_FILTERS);
+}
+
+/** Те же фильтры в виде query-параметров API (для проверки и deep-link). */
+export function filtersToQuery(f: Filters): Record<string, string> {
+  const q: Record<string, string> = {};
+  if (f.category !== 'all') q.category = f.category;
+  if (f.status !== 'all') q.status = f.status;
+  if (f.rooms.length) q.rooms = [...f.rooms].sort((a, b) => a - b).join(',');
+  if (f.mortgage !== 'all') q.mortgage = f.mortgage;
+  const pairs: [string, string][] = [['priceMin', f.priceMin], ['priceMax', f.priceMax], ['areaMin', f.areaMin], ['areaMax', f.areaMax]];
+  for (const [k, v] of pairs) if (parseBound(v) !== null) q[k] = String(parseBound(v));
+  return q;
+}

@@ -1,0 +1,82 @@
+/* Подписи в 3D: DOM-элементы поверх канваса, позиции проецируются каждый кадр.
+   (drei <Html> под StrictMode даёт ошибки размонтирования корня React, поэтому свой слой.) */
+import { useEffect } from 'react';
+import * as THREE from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { create } from 'zustand';
+import type { Vec3 } from '../../lib/layout';
+
+export interface LabelSpec {
+  pos: Vec3;
+  text: string;
+  className?: string;
+  /** Подписи дальше этого расстояния от камеры скрываются. */
+  maxDist?: number;
+}
+
+interface LabelState {
+  items: Record<string, LabelSpec>;
+  put: (id: string, spec: LabelSpec) => void;
+  drop: (id: string) => void;
+}
+
+const useLabels = create<LabelState>((set) => ({
+  items: {},
+  put: (id, spec) => set((s) => ({ items: { ...s.items, [id]: spec } })),
+  drop: (id) =>
+    set((s) => {
+      const { [id]: _removed, ...rest } = s.items;
+      return { items: rest };
+    }),
+}));
+
+let layerEl: HTMLDivElement | null = null;
+
+/** Регистрирует подпись объекта сцены на время жизни компонента. */
+export function useLabel(id: string, spec: LabelSpec | null) {
+  const key = spec ? `${spec.pos.join(',')}|${spec.text}|${spec.className ?? ''}|${spec.maxDist ?? ''}` : '';
+  useEffect(() => {
+    if (!spec) return;
+    useLabels.getState().put(id, spec);
+    return () => useLabels.getState().drop(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, key]);
+}
+
+export const PILL = 'whitespace-nowrap rounded-full bg-ink-950/75 px-3 py-1 text-xs font-bold text-white shadow-lg ring-1 ring-white/15 backdrop-blur-sm';
+export const PILL_SMALL = 'whitespace-nowrap rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-slate-100 shadow backdrop-blur-sm';
+
+/** DOM-слой подписей: размещается рядом с канвасом. */
+export function LabelLayer() {
+  const items = useLabels((s) => s.items);
+  return (
+    <div ref={(el) => { layerEl = el; }} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden data-testid="labels">
+      {Object.entries(items).map(([id, l]) => (
+        <div key={id} data-label={id} data-x={l.pos[0]} data-y={l.pos[1]} data-z={l.pos[2]} data-max={l.maxDist ?? ''} className="absolute left-0 top-0 hidden will-change-transform">
+          <div className={l.className ?? PILL}>{l.text}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const v = new THREE.Vector3();
+
+/** Проецирует подписи на экран; работает внутри Canvas. */
+export function LabelProjector() {
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  useFrame(() => {
+    if (!layerEl) return;
+    for (const el of Array.from(layerEl.children) as HTMLElement[]) {
+      v.set(Number(el.dataset.x), Number(el.dataset.y), Number(el.dataset.z));
+      const dist = v.distanceTo(camera.position);
+      const max = Number(el.dataset.max) || Infinity;
+      v.project(camera);
+      const visible = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && dist < max;
+      el.style.display = visible ? 'block' : 'none';
+      if (visible) el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px) translate(-50%, -100%)`;
+    }
+  });
+  return null;
+}

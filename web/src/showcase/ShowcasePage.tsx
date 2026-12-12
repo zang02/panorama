@@ -1,24 +1,316 @@
-/* Заглушка витрины: проверяет связку с API. Наполняет агент витрины (src/showcase/**). */
+/* Витрина выбора квартиры: 3D-сцена, фильтры и список, карточка объекта, вид этажа, фото-режим. */
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, unwrap } from '../api/client';
+import { useSearchParams } from 'react-router';
+import { Box, Building2, Camera, Layers, SlidersHorizontal } from 'lucide-react';
+import clsx from 'clsx';
+import type { Unit } from '../api/client';
+import { matchUnit } from '../lib/filters';
+import { fetchCatalog, useAllUnits, useComplex, useComplexes } from './data';
+import { focusOn } from './scene/views';
+import { useShowcase, type Mode, type ModelCatalog } from './store';
+import { Filters } from './ui/Filters';
+import { FloorView } from './ui/FloorView';
+import { CameraNav, HoverCard, Legend, SettingsMenu } from './ui/Overlays';
+import { PhotoView, usePhotoSource } from './ui/PhotoView';
+import { Results, useResults } from './ui/Results';
+import { Sheet, type SheetState } from './ui/Sheet';
+import { UnitCard } from './ui/UnitCard';
+import { useIsMobile } from './ui/common';
+
+const Scene3D = lazy(() => import('./scene/Scene3D'));
+
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="grid h-full place-items-center p-8 text-center text-slate-300" role="alert">
+        <div>
+          <Box className="mx-auto mb-3 size-10 text-slate-500" />
+          <p className="font-bold text-white">3D-сцена недоступна</p>
+          <p className="mt-1 text-sm text-slate-400">Браузер не смог запустить WebGL. Список, план этажа и карточки работают как обычно.</p>
+        </div>
+      </div>
+    );
+  }
+}
+
+const MODES: { id: Mode; label: string; icon: typeof Box }[] = [
+  { id: 'scene', label: '3D', icon: Box },
+  { id: 'photo', label: 'Фото', icon: Camera },
+  { id: 'floor', label: 'Этаж', icon: Layers },
+];
+
+function ModeSwitch({ compact }: { compact?: boolean }) {
+  const mode = useShowcase((s) => s.mode);
+  const set = useShowcase((s) => s.set);
+  return (
+    <div className="glass flex gap-0.5 rounded-2xl p-1 shadow-xl" role="tablist" aria-label="Режим просмотра" data-testid="mode-switch">
+      {MODES.map((m) => (
+        <button
+          key={m.id}
+          role="tab"
+          aria-selected={mode === m.id}
+          data-testid={`mode-${m.id}`}
+          onClick={() => set({ mode: m.id })}
+          className={clsx(
+            'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold transition-colors',
+            mode === m.id ? 'bg-indigo-500 text-white shadow' : 'text-slate-300 hover:text-white',
+          )}
+        >
+          <m.icon className="size-4" />
+          {!compact && m.label}
+          {compact && <span className="sr-only">{m.label}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ComplexSelect() {
+  const complexes = useComplexes();
+  const complexId = useShowcase((s) => s.complexId);
+  const setComplexId = useShowcase((s) => s.setComplexId);
+  const [, setParams] = useSearchParams();
+  if (!complexes.data || complexes.data.length < 2) {
+    return <div className="truncate text-sm font-semibold text-slate-300" data-testid="complex-name">{complexes.data?.[0]?.name}</div>;
+  }
+  return (
+    <select
+      aria-label="Жилой комплекс"
+      data-testid="complex-select"
+      value={complexId ?? ''}
+      onChange={(e) => {
+        setComplexId(e.target.value);
+        setParams((p) => {
+          p.set('complex', e.target.value);
+          return p;
+        });
+      }}
+      className="max-w-full rounded-lg bg-ink-950/70 px-2.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+    >
+      {complexes.data.map((c) => (
+        <option key={c.id} value={c.id}>{c.name}</option>
+      ))}
+    </select>
+  );
+}
+
+function Browse({ onPick, showFilters }: { onPick: (u: Unit) => void; showFilters: boolean }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {showFilters && <Filters />}
+      <Results onPick={onPick} hideCount />
+    </div>
+  );
+}
 
 export default function ShowcasePage() {
-  const complexes = useQuery({ queryKey: ['complexes'], queryFn: async () => unwrap(await api.GET('/complexes')) });
+  const isMobile = useIsMobile();
+  const [params] = useSearchParams();
+  const dev = params.get('photo') === 'dev';
+  const complexes = useComplexes();
+  const complexId = useShowcase((s) => s.complexId);
+  const setComplexId = useShowcase((s) => s.setComplexId);
+  const complexQ = useComplex(complexId);
+  const unitsQ = useAllUnits(complexId);
+  const filters = useShowcase((s) => s.filters);
+  const mode = useShowcase((s) => s.mode);
+  const selectedId = useShowcase((s) => s.selectedId);
+  const selected = useShowcase((s) => (selectedId ? s.unitById.get(selectedId) : undefined));
+  const select = useShowcase((s) => s.select);
+  const set = useShowcase((s) => s.set);
+  const flyTo = useShowcase((s) => s.flyTo);
+  const results = useResults();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sheet, setSheet] = useState<SheetState>('peek');
+  const [sheetH, setSheetH] = useState(136);
+  const photo = usePhotoSource(complexId, complexQ.data?.geometryHash, dev);
+
+  // выбор ЖК: из адреса или первый в списке
+  useEffect(() => {
+    if (complexId || !complexes.data?.length) return;
+    const want = params.get('complex');
+    setComplexId(complexes.data.find((c) => c.id === want)?.id ?? complexes.data[0].id);
+  }, [complexes.data, complexId, params, setComplexId]);
+
+  useEffect(() => {
+    if (dev) set({ mode: 'photo' });
+  }, [dev, set]);
+
+  // каталоги моделей всех наборов, упомянутых в объектах района
+  const sets = useMemo(() => {
+    const s = new Set(['kenney-city-commercial']);
+    for (const e of complexQ.data?.env ?? []) if (e.model) s.add(e.model.split('/')[0]);
+    for (const b of complexQ.data?.buildings ?? []) if (b.model && b.model.includes('/')) s.add(b.model.split('/')[0]);
+    return [...s].sort();
+  }, [complexQ.data]);
+  const catalogsQ = useQuery({
+    queryKey: ['catalogs', sets.join(',')],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const out: Record<string, ModelCatalog> = {};
+      for (const name of sets) {
+        const c = await fetchCatalog(name);
+        if (c) out[name] = c;
+      }
+      return out;
+    },
+  });
+
+  const ready = !!complexQ.data && !!unitsQ.data && complexQ.data.id === complexId;
+  useEffect(() => {
+    if (ready) useShowcase.getState().setData({ complex: complexQ.data!, units: unitsQ.data!, catalogs: catalogsQ.data ?? {} });
+  }, [ready, complexQ.data, unitsQ.data, catalogsQ.data]);
+
+  // результаты фильтров: единый набор для списка, 3D, плана этажа и кадров
+  const units = useShowcase((s) => s.units);
+  useEffect(() => {
+    useShowcase.getState().setMatchIds(new Set(units.filter((u) => matchUnit(u, filters)).map((u) => u.id)));
+  }, [units, filters]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && select(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [select]);
+
+  const locate = useCallback((u: Unit) => {
+    const st = useShowcase.getState();
+    const b = st.buildings.find((x) => x.id === u.buildingId);
+    if (!b) return;
+    if (st.mode === 'scene') {
+      const v = focusOn(b, u);
+      flyTo(v.pos, v.target);
+    } else if (st.mode === 'floor') set({ floorBuildingId: b.id, floorN: u.floor });
+  }, [flyTo, set]);
+
+  const pick = useCallback((u: Unit) => {
+    select(u.id);
+    locate(u);
+    if (isMobile) setSheet('half');
+  }, [select, locate, isMobile]);
+
+  const loading = !ready;
+  const card = selected ? <UnitCard unit={selected} onClose={() => select(null)} onLocate={() => locate(selected)} /> : null;
+  const rightInset = !isMobile && card ? 'right-[432px]' : 'right-4';
+  const setInsets = useShowcase((s) => s.setInsets);
+  useEffect(() => {
+    setInsets(isMobile ? 0 : 396, !isMobile && card ? 432 : 0);
+  }, [isMobile, card, setInsets]);
+
+  const header = isMobile && (
+    <div className="flex items-center justify-between gap-3 pb-2">
+      <div className="text-sm font-bold text-white" data-testid="sheet-count">
+        {selected ? `Объект №${selected.number}` : <>Найдено: {results.length}</>}
+        {!selected && <span className="font-medium text-slate-500"> из {units.length}</span>}
+      </div>
+      {selected ? (
+        <button type="button" onClick={() => select(null)} className="rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-indigo-300">К списку</button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setFiltersOpen((o) => !o);
+            setSheet('full');
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-[13px] font-semibold text-white"
+          data-testid="filters-toggle"
+        >
+          <SlidersHorizontal className="size-4" />
+          Фильтры
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-3xl font-extrabold">Выбор квартиры</h1>
-      <p className="mt-2 text-slate-400">Каркас витрины. 3D-сцена появится здесь.</p>
-      <ul className="mt-6 space-y-2" data-testid="complex-list">
-        {complexes.data?.map((c) => (
-          <li key={c.id} className="glass rounded-xl px-4 py-3">
-            <span className="font-semibold">{c.name}</span>
-            <span className="ml-3 text-sm text-slate-400">
-              корпусов {c.buildingCount}, свободно {c.freeCount} из {c.unitCount}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {complexes.isError && <p className="mt-4 text-red-400">Не удалось загрузить ЖК: {String(complexes.error)}</p>}
-    </main>
+    <div className="relative h-full overflow-hidden bg-ink-950 text-slate-100" data-testid="showcase" data-mode={mode} data-ready={loading ? '0' : '1'}>
+      <SceneBoundary>
+        <Suspense fallback={<div className="absolute inset-0 bg-gradient-to-b from-sky-300 to-slate-200" />}>
+          <Scene3D />
+        </Suspense>
+      </SceneBoundary>
+
+      {/* Фото и этаж закрывают сцену */}
+      {mode !== 'scene' && (
+        <div className={clsx('absolute inset-0 bg-ink-950', mode === 'floor' && 'bg-gradient-to-br from-ink-900 to-ink-950')} />
+      )}
+      {mode === 'photo' && (
+        <PhotoView
+          sourceUrl={photo.url}
+          dev={dev}
+          className={clsx('absolute', isMobile ? 'inset-x-2 top-14' : `bottom-2 left-[396px] top-16 ${rightInset}`)}
+          key={photo.url ?? 'none'}
+        />
+      )}
+      {mode === 'photo' && isMobile && <style>{`[data-testid="photo-view"]{bottom:${sheetH + 4}px}`}</style>}
+      {mode === 'floor' && (
+        <FloorView className={clsx('absolute', isMobile ? 'inset-x-3 top-16' : `bottom-4 left-[396px] top-16 ${rightInset}`)} />
+      )}
+      {mode === 'floor' && isMobile && <style>{`[data-testid="floor-view"]{bottom:${sheetH + 8}px}`}</style>}
+
+      {/* верхняя панель режимов */}
+      <div className={clsx('absolute z-20 flex items-center gap-2', isMobile ? 'left-3 right-3 top-3 justify-between' : `top-4 ${rightInset}`)}>
+        {isMobile && <div className="glass min-w-0 max-w-[45%] rounded-2xl px-3 py-2.5 shadow-xl"><ComplexSelect /></div>}
+        <ModeSwitch compact={isMobile} />
+        <SettingsMenu />
+      </div>
+
+      {!isMobile && (
+        <aside className="glass absolute bottom-4 left-4 top-4 z-20 flex w-[372px] flex-col gap-3 rounded-3xl p-4 shadow-2xl" data-testid="left-panel">
+          <header>
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-white">Выбор квартиры</h1>
+            <div className="mt-1"><ComplexSelect /></div>
+          </header>
+          <Filters />
+          <div className="flex min-h-0 flex-1 flex-col border-t border-white/10 pt-3">
+            <Results onPick={pick} />
+          </div>
+        </aside>
+      )}
+
+      {!isMobile && card && (
+        <aside className="glass absolute bottom-4 right-4 top-16 z-20 w-[408px] overflow-y-auto rounded-3xl p-5 shadow-2xl" data-testid="card-panel">
+          {card}
+        </aside>
+      )}
+
+      {!isMobile && mode === 'scene' && (
+        <div className={clsx('pointer-events-none absolute bottom-4 left-[396px] z-10 flex items-end justify-between gap-3', rightInset)}>
+          {card ? <div /> : <Legend className="pointer-events-auto" />}
+          <CameraNav className="pointer-events-auto" />
+          <div className="w-[180px]" />
+        </div>
+      )}
+
+      {isMobile && mode === 'scene' && (
+        <div className="absolute inset-x-0 z-10 flex justify-center transition-[bottom] duration-300" style={{ bottom: sheetH + 10 }}>
+          <CameraNav />
+        </div>
+      )}
+
+      {isMobile && (
+        <Sheet state={sheet} onState={setSheet} onHeight={setSheetH} header={header}>
+          {selected ? card : <Browse onPick={pick} showFilters={filtersOpen} />}
+        </Sheet>
+      )}
+
+      {!isMobile && <HoverCard />}
+
+      {loading && (
+        <div className="absolute inset-0 z-40 grid place-items-center bg-ink-950/80 backdrop-blur-sm" role="status" data-testid="loading">
+          <div className="flex items-center gap-3 text-slate-300">
+            <span className="size-3 animate-pulse rounded-full bg-indigo-500" />
+            {complexes.isError ? 'Не удалось загрузить данные. Попробуйте обновить страницу.' : 'Загружаем жилой комплекс…'}
+          </div>
+        </div>
+      )}
+      <div className="sr-only" data-testid="building-icon"><Building2 /></div>
+    </div>
   );
 }

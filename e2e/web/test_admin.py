@@ -158,6 +158,13 @@ def test_upload_css_asset(page, api, complex_, tmp_path):
 
 
 def test_render_without_server_shows_notice(page, complex_):
+    # Бэкенд без RENDERER_URL отвечает 501. Подменяем ответ, чтобы тест не зависел от того, подключён ли рендер
+    def not_implemented(route):
+        if route.request.method == 'POST':
+            return route.fulfill(status=501, content_type='application/json',
+                                 body='{"error":{"code":"unsupported","message":"Серверный рендер не подключён"}}')
+        return route.continue_()
+    page.route('**/api/v1/complexes/*/render-jobs', not_implemented)
     login(page)
     pick_complex(page, complex_)
     section(page, 'Рендер')

@@ -1,0 +1,3 @@
+/* Пример готового пресета: фонтан. Подключается через поле «CSS-файл» объекта в админке. */
+.zhk-inst{ --obj-color:#38bdf8; --obj-w:4; --obj-h:1.2; --obj-d:4; --obj-shape:cylinder; --obj-glow:.4; }
+.zhk-inst-label{ position:fixed;left:0;top:0;pointer-events:none;z-index:5;font:700 12px Manrope,sans-serif;color:#082f49;padding:3px 9px;border-radius:8px;background:#7dd3fc;box-shadow:0 0 14px rgba(56,189,248,.7);white-space:nowrap; }

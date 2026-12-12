@@ -1,0 +1,10 @@
+/* Стиль объекта «Инсталляция». Меняйте переменные — форма, цвет и подпись в 3D изменятся.
+   --obj-shape: box | cylinder | sphere | cone | torus */
+.zhk-inst{
+  --obj-color:#a855f7; --obj-w:2.4; --obj-h:4; --obj-d:2.4; --obj-shape:sphere; --obj-glow:.55;
+}
+.zhk-inst-label{
+  position:fixed;left:0;top:0;pointer-events:none;z-index:5;
+  font:700 12px Manrope,sans-serif;color:#fff;padding:3px 9px;border-radius:999px;
+  background:linear-gradient(135deg,#a855f7,#6366f1);box-shadow:0 0 18px rgba(168,85,247,.6);white-space:nowrap;
+}
