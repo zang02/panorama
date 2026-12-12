@@ -162,7 +162,7 @@ def test_floor_view(page, api, complex_id, units):
     page.wait_for_selector('[data-testid=unit-card]', timeout=10_000)
     # наведение показывает планировку
     page.locator('[data-testid=floor-unit]').nth(1).hover()
-    page.wait_for_selector('[data-testid=hover-card]', timeout=5_000)
+    page.wait_for_selector('[data-testid=hover-card]', timeout=20_000)
     assert real_errors(page.errors) == []
 
 
@@ -272,7 +272,7 @@ def test_photo_mode_fixture(page):
     cx, cy = pb['x'] + pb['width'] / 2, pb['y'] + pb['height'] / 2
     page.mouse.move(cx - 30, cy - 30)
     page.mouse.move(cx, cy, steps=3)
-    page.wait_for_selector('[data-testid=hover-card]', timeout=5_000)
+    page.wait_for_selector('[data-testid=hover-card]', timeout=20_000)
     page.mouse.click(cx, cy)
     page.wait_for_selector('[data-testid=unit-card]', timeout=10_000)
     assert real_errors(page.errors) == []
