@@ -26,6 +26,19 @@ function toQuery(f: Filters, limit: number, offset: number) {
   };
 }
 
+const SIDE = { front: 'улица', back: 'двор', through: 'сквозная' } as const;
+
+/** Фасад квартиры: двор / улица / сквозная и признак «угловая». */
+function facadeLabel(u: Unit) {
+  if (!u.side) return '—';
+  return (
+    <span className="flex flex-wrap items-center gap-1">
+      <span>{SIDE[u.side]}</span>
+      {u.corner && <Badge tone="warn">угловая</Badge>}
+    </span>
+  );
+}
+
 export function UnitsPage() {
   return <WithComplex>{(c) => <Content complexId={c.id} buildings={c.buildings} />}</WithComplex>;
 }
@@ -116,7 +129,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
           <THead>
             <tr>
               <Th><input type="checkbox" aria-label="Выбрать все на странице" checked={allPicked} onChange={(e) => setPicked(e.target.checked ? new Set(items.map((u) => u.id)) : new Set())} /></Th>
-              <Th>№</Th><Th>Корпус</Th><Th>Тип</Th><Th className="text-right">Этаж</Th><Th className="text-right">Комн.</Th><Th className="text-right">Площадь</Th><Th className="text-right">Цена, млн ₽</Th><Th>Статус</Th><Th>Ипотека</Th><Th className="text-right">Действия</Th>
+              <Th>№</Th><Th>Корпус</Th><Th>Тип</Th><Th className="text-right">Этаж</Th><Th className="text-right">Секция</Th><Th>Фасад</Th><Th className="text-right">Комн.</Th><Th className="text-right">Площадь</Th><Th className="text-right">Цена, млн ₽</Th><Th>Статус</Th><Th>Ипотека</Th><Th className="text-right">Действия</Th>
             </tr>
           </THead>
           <TBody>
@@ -130,6 +143,8 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
                   <Td>{bName(u.buildingId)}</Td>
                   <Td>{CATEGORY[u.category].label}</Td>
                   <Td className="text-right tabular-nums">{u.floor}</Td>
+                  <Td className="text-right tabular-nums" data-testid="section">{u.section ?? '—'}</Td>
+                  <Td data-testid="facade">{facadeLabel(u)}</Td>
                   <Td className="text-right tabular-nums">{u.category === 'apartment' ? u.rooms : '—'}</Td>
                   <Td className="text-right tabular-nums">{formatArea(u.area)}</Td>
                   <Td className="text-right tabular-nums" data-testid="price">{u.price}</Td>
@@ -216,6 +231,8 @@ function EditRow({ unit, programs, onSave, onCancel, bName }: { unit: Unit; prog
       <Td>{bName(unit.buildingId)}</Td>
       <Td>{CATEGORY[unit.category].label}</Td>
       <Td className="text-right tabular-nums">{unit.floor}</Td>
+      <Td className="text-right tabular-nums">{unit.section ?? '—'}</Td>
+      <Td>{facadeLabel(unit)}</Td>
       <Td><NumberInput aria-label="Комнаты" className="w-16" value={rooms} onChange={setRooms} /></Td>
       <Td><NumberInput aria-label="Площадь" className="w-24" value={area} onChange={setArea} /></Td>
       <Td><NumberInput aria-label="Цена, млн ₽" className="w-24" value={price} onChange={setPrice} /></Td>

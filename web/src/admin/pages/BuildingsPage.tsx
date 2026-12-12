@@ -5,6 +5,7 @@ import { Badge, Button, ConfirmDialog, EmptyState, Field, Input, Modal, NumberIn
 import { PageHeader, WithComplex } from '../PageHeader';
 import { SiteMap, toItems, type MapRef } from '../SiteMap';
 import { errorText, ok, useInvalidateComplex } from '../api';
+import { countUnits, SectionPlan, useLayouts, roomLabel, type LayoutT } from '../layouts';
 
 const KIND = [{ value: 'residential', label: 'Жилой корпус' }, { value: 'parking', label: 'Паркинг' }];
 const FRAME = [{ value: 'tower', label: 'Башня' }, { value: 'slab', label: 'Пластина' }, { value: 'terraced', label: 'Террасный' }, { value: 'lshape', label: 'Г-образный' }];
@@ -18,12 +19,13 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 type Form = {
   name: string; code: string; kind: 'residential' | 'parking'; frame: NonNullable<BuildingInput['frame']>; material: NonNullable<BuildingInput['material']>;
-  color: number | null; floors: number | null; perFloor: number | null; x: number | null; z: number | null; rot: number | null; ptype: 'above' | 'underground' | 'guest';
+  color: number | null; floors: number | null; perFloor: number | null; layout: string; sections: number | null; sectionFloors: (number | null)[]; x: number | null; z: number | null; rot: number | null; ptype: 'above' | 'underground' | 'guest';
 };
 
 const fromBuilding = (b?: Building): Form => ({
   name: b?.name ?? '', code: b?.code ?? '', kind: b?.kind ?? 'residential', frame: b?.frame ?? 'slab', material: b?.material ?? 'glass',
-  color: b?.color ?? null, floors: b?.floors ?? 9, perFloor: b?.perFloor ?? 4, x: b?.x ?? 0, z: b?.z ?? 0, rot: b?.rot ?? 0,
+  color: b?.color ?? null, floors: b?.floors ?? 9, perFloor: b?.perFloor ?? 4, layout: b?.layout ?? '', sections: b?.layout ? b.sections : 1,
+  sectionFloors: b?.layout ? (b.sectionFloors ?? Array(b.sections).fill(b.floors)) : [b?.floors ?? 9], x: b?.x ?? 0, z: b?.z ?? 0, rot: b?.rot ?? 0,
   ptype: (b?.ptype as Form['ptype'] | null | undefined) ?? 'above',
 });
 
@@ -34,18 +36,29 @@ export function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (!f.code.trim()) e.code = 'Введите код';
   else if (f.code.trim().length > 3) e.code = 'Не длиннее 3 символов';
   const int = (v: number | null) => v !== null && Number.isInteger(v) && v >= 1 && v <= 60;
-  if (!int(f.floors)) e.floors = 'Целое число от 1 до 60';
-  if (!int(f.perFloor)) e.perFloor = 'Целое число от 1 до 60';
+  if (f.layout && f.kind === 'residential') {
+    if (f.sections === null || !Number.isInteger(f.sections) || f.sections < 1 || f.sections > 8) e.sections = 'Целое число от 1 до 8';
+    if (f.sectionFloors.some((v) => !int(v))) e.sectionFloors = 'Этажность каждой секции — целое от 1 до 60';
+  } else {
+    if (!int(f.floors)) e.floors = 'Целое число от 1 до 60';
+    if (!int(f.perFloor)) e.perFloor = 'Целое число от 1 до 60';
+  }
   if (f.x === null) e.x = 'Введите число';
   if (f.z === null) e.z = 'Введите число';
   if (f.rot === null) e.rot = 'Введите число';
   return e;
 }
 
-const toInput = (f: Form): BuildingInput => ({
-  name: f.name.trim(), code: f.code.trim(), kind: f.kind, frame: f.frame, material: f.material, color: f.color,
-  floors: f.floors!, perFloor: f.perFloor!, x: f.x!, z: f.z!, rot: f.rot!, ptype: f.kind === 'parking' ? f.ptype : null,
-});
+const useLayout = (f: Form) => f.kind === 'residential' && !!f.layout;
+
+const toInput = (f: Form): BuildingInput => {
+  const base = { name: f.name.trim(), code: f.code.trim(), kind: f.kind, frame: f.frame, material: f.material, color: f.color, x: f.x!, z: f.z!, rot: f.rot!, ptype: f.kind === 'parking' ? f.ptype : null };
+  if (useLayout(f)) {
+    const sf = f.sectionFloors as number[];
+    return { ...base, layout: f.layout, sections: f.sections!, sectionFloors: sf, floors: Math.max(...sf) };
+  }
+  return { ...base, layout: null, sections: 1, sectionFloors: null, floors: f.floors!, perFloor: f.perFloor! };
+};
 
 export function BuildingsPage() {
   return (
@@ -101,7 +114,7 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
             <Table caption="Корпуса">
               <THead>
                 <tr>
-                  <Th>Код</Th><Th>Название</Th><Th>Тип</Th><Th className="text-right">Этажей</Th><Th className="text-right">На этаже</Th><Th className="text-right">x / z, м</Th><Th className="text-right">Действия</Th>
+                  <Th>Код</Th><Th>Название</Th><Th>Тип</Th><Th>Шаблон</Th><Th className="text-right">Этажей</Th><Th className="text-right">На этаже</Th><Th className="text-right">x / z, м</Th><Th className="text-right">Действия</Th>
                 </tr>
               </THead>
               <TBody>
@@ -110,7 +123,8 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
                     <Td className="font-bold">{b.code}</Td>
                     <Td>{b.name}</Td>
                     <Td><Badge tone={b.kind === 'parking' ? 'neutral' : 'info'}>{b.kind === 'parking' ? 'паркинг' : 'жилой'}</Badge></Td>
-                    <Td className="text-right tabular-nums">{b.floors}</Td>
+                    <Td data-testid="layout-cell">{b.layout ? `${b.layout} × ${b.sections}` : 'сетка'}</Td>
+                    <Td className="text-right tabular-nums">{b.sectionFloors?.length && b.layout ? b.sectionFloors.join(' / ') : b.floors}</Td>
                     <Td className="text-right tabular-nums">{b.perFloor}</Td>
                     <Td className="text-right tabular-nums">{b.x} / {b.z}</Td>
                     <Td>
@@ -136,6 +150,28 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
   );
 }
 
+function LayoutPicker({ layouts, value, onChange }: { layouts: LayoutT[]; value: string; onChange: (id: string) => void }) {
+  const card = (active: boolean) => 'rounded-xl border p-3 text-left text-xs focus-visible:outline-2 focus-visible:outline-indigo-400 ' + (active ? 'border-indigo-400 bg-indigo-500/20' : 'border-white/10 hover:bg-white/5');
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="mb-1.5 text-xs font-semibold tracking-wide text-slate-400">Шаблон секции</legend>
+      <div role="radiogroup" aria-label="Шаблон секции" className="grid gap-2 sm:grid-cols-3">
+        <button type="button" role="radio" aria-checked={value === ''} onClick={() => onChange('')} className={card(value === '')}>
+          <b className="block text-sm">Без шаблона (сетка)</b>
+          <span className="text-slate-400">Прежняя сетка прототипа: этажей × квартир на этаже.</span>
+        </button>
+        {layouts.map((l) => (
+          <button key={l.id} type="button" role="radio" aria-checked={value === l.id} data-layout={l.id} onClick={() => onChange(l.id)} className={card(value === l.id)}>
+            <b className="block text-sm">{l.title}</b>
+            <span className="block text-slate-300">{l.sectionLength} × {l.depth} м · {l.perFloor} кв. на этаже</span>
+            <span className="block text-slate-400">{Object.entries(l.mix ?? {}).sort((a, b) => +a[0] - +b[0]).map(([r, n]) => `${n}×${roomLabel(+r)}`).join(', ')}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function BuildingDialog({ complexId, target, onClose }: { complexId: string; target: Building | 'new'; onClose: () => void }) {
   const toast = useToast();
   const invalidate = useInvalidateComplex();
@@ -146,7 +182,20 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((o) => ({ ...o, [k]: v }));
-  const regen = !!existing && (existing.floors !== f.floors || existing.perFloor !== f.perFloor);
+  const layouts = useLayouts().data ?? [];
+  const lay = useLayout(f) ? layouts.find((l) => l.id === f.layout) : undefined;
+  const sf = f.sectionFloors.map((v) => v ?? 0);
+  const count = lay && f.sections ? countUnits(lay, sf.slice(0, f.sections)) : null;
+  const total = count ? count.total : f.floors! * f.perFloor!;
+  const regen = !!existing && (existing.floors !== (lay ? Math.max(...sf) : f.floors) || (existing.perFloor !== (lay ? count!.perFloor : f.perFloor)) || (existing.layout ?? '') !== (lay ? f.layout : '') || (lay && (existing.sections !== f.sections || JSON.stringify(existing.sectionFloors ?? []) !== JSON.stringify(sf))));
+  const setLayout = (id: string) => setF((o) => ({ ...o, layout: id, sections: id ? (o.layout ? o.sections : 1) : 1, sectionFloors: id && !o.layout ? [o.floors ?? 9] : o.sectionFloors }));
+  const setSections = (n: number | null) =>
+    setF((o) => {
+      const k = n !== null && Number.isInteger(n) && n >= 1 && n <= 8 ? n : o.sectionFloors.length;
+      const last = o.sectionFloors[o.sectionFloors.length - 1] ?? 9;
+      return { ...o, sections: n, sectionFloors: Array.from({ length: k }, (_, i) => o.sectionFloors[i] ?? last) };
+    });
+  const setSectionFloor = (i: number, v: number | null) => setF((o) => ({ ...o, sectionFloors: o.sectionFloors.map((x, j) => (j === i ? v : x)) }));
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -165,7 +214,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
       const body = toInput(f);
       if (existing) ok(await api.PUT('/buildings/{buildingId}', { params: { path: { buildingId: existing.id } }, body }));
       else ok(await api.POST('/complexes/{complexId}/buildings', { params: { path: { complexId } }, body }));
-      toast.show(existing ? 'Корпус сохранён' : `Корпус добавлен, объектов создано: ${f.floors! * f.perFloor!}`);
+      toast.show(existing ? 'Корпус сохранён' : `Корпус добавлен, объектов создано: ${total}`);
       await invalidate(complexId);
       onClose();
     } catch (err) {
@@ -208,8 +257,40 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
               ))}
             </div>
           </fieldset>
-          <Field label="Этажей (1–60)" error={errors.floors}><NumberInput value={f.floors} onChange={(v) => set('floors', v)} /></Field>
-          <Field label="Квартир на этаже (1–60)" error={errors.perFloor}><NumberInput value={f.perFloor} onChange={(v) => set('perFloor', v)} /></Field>
+          {f.kind === 'residential' && (
+            <LayoutPicker layouts={layouts} value={f.layout} onChange={setLayout} />
+          )}
+          {lay ? (
+            <>
+              <Field label="Секций (1–8)" error={errors.sections}><NumberInput value={f.sections} onChange={setSections} /></Field>
+              <Field label="Квартир на этаже" hint="вычисляется: секции × квартиры шаблона"><Input readOnly value={count ? String(count.perFloor) : ''} data-testid="per-floor-computed" /></Field>
+              <fieldset className="sm:col-span-2">
+                <legend className="mb-1.5 text-xs font-semibold tracking-wide text-slate-400">Этажность секций (ступенчатый корпус — разная)</legend>
+                <div className="flex flex-wrap gap-3">
+                  {f.sectionFloors.map((v, i) => (
+                    <label key={i} className="flex items-center gap-2 whitespace-nowrap text-xs text-slate-300">
+                      Секция {i + 1}
+                      <NumberInput aria-label={`Этажей в секции ${i + 1}`} className="w-20" value={v} onChange={(n) => setSectionFloor(i, n)} />
+                    </label>
+                  ))}
+                </div>
+                {errors.sectionFloors && <p role="alert" className="mt-1 text-xs text-rose-400">{errors.sectionFloors}</p>}
+              </fieldset>
+              <div className="sm:col-span-2">
+                <SectionPlan layout={lay} sections={Math.min(f.sections ?? 1, 8)} selectedFloors={sf} />
+                {count && (
+                  <p className="mt-1.5 text-xs text-slate-400" data-testid="unit-count">
+                    Будет создано: {count.apartments} квартир и {count.commercial} помещений первого этажа, всего {count.total}. Высота: {lay.groundFloorHeight} м первый этаж, далее {lay.floorHeight} м.
+                  </p>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <Field label="Этажей (1–60)" error={errors.floors}><NumberInput value={f.floors} onChange={(v) => set('floors', v)} /></Field>
+              <Field label="Квартир на этаже (1–60)" error={errors.perFloor}><NumberInput value={f.perFloor} onChange={(v) => set('perFloor', v)} /></Field>
+            </>
+          )}
           <Field label="x, м" error={errors.x}><NumberInput value={f.x} onChange={(v) => set('x', v)} /></Field>
           <Field label="z, м" error={errors.z}><NumberInput value={f.z} onChange={(v) => set('z', v)} /></Field>
           <Field label="Поворот, °" error={errors.rot}><NumberInput value={f.rot} onChange={(v) => set('rot', v)} /></Field>
@@ -218,7 +299,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
         </form>
       </Modal>
       <ConfirmDialog open={confirm} title="Пересчитать квартиры?" confirmLabel="Сохранить" onCancel={() => setConfirm(false)} onConfirm={() => void save()}>
-        Этажность или число квартир на этаже изменились: объекты корпуса будут созданы заново ({f.floors! * f.perFloor!} шт. по правилу генерации). Правки статуса, цены и площади сохранятся по номерам квартир.
+        Этажность или число квартир на этаже изменились: объекты корпуса будут созданы заново ({total} шт. по правилу генерации). Правки статуса, цены и площади сохранятся по номерам квартир.
       </ConfirmDialog>
     </>
   );

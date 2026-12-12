@@ -242,3 +242,103 @@ def test_render_jobs_list_stale_and_viewer(page, complex_):
     page.keyboard.press('Escape')
     expect(page.get_by_role('dialog')).to_have_count(0)
     page.screenshot(path=str(SHOTS / 'render-jobs.png'))
+
+
+# ---------- Секционные корпуса (контракт 1.2) ----------
+
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'contract' / 'tools'))
+import layouts as ref  # эталонный генератор contract/tools/layouts.py
+
+
+def test_building_with_layout_two_sections(page, api, admin_h, complex_):
+    """Корпус с шаблоном comfort-8 из двух секций разной этажности: число квартир = эталону."""
+    lays = ref.load_layouts()
+    spec = {'code': 'Ш', 'kind': 'residential', 'layout': 'comfort-8', 'sections': 2, 'sectionFloors': [5, 9], 'floors': 9}
+    expected = ref.generate_units(spec, lays)
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Корпуса')
+    page.get_by_role('button', name='Добавить корпус').click()
+    page.get_by_label('Название').fill('Ступенчатый')
+    page.get_by_label('Код (до 3 символов)').fill('Ш')
+    # перед выбором шаблона — сетка
+    expect(page.get_by_label('Квартир на этаже (1–60)')).to_be_visible()
+    page.get_by_role('radio', name='Без шаблона (сетка)').click()
+    page.locator('[data-layout="comfort-8"]').click()
+    expect(page.get_by_label('Квартир на этаже (1–60)')).to_have_count(0)  # perFloor скрыт
+    page.get_by_label('Секций (1–8)').fill('2')
+    page.get_by_label('Этажей в секции 1').fill('5')
+    page.get_by_label('Этажей в секции 2').fill('9')
+    expect(page.get_by_test_id('per-floor-computed')).to_have_value('16')
+    expect(page.get_by_test_id('section-plan')).to_be_visible()
+    assert page.get_by_test_id('section-plan').locator('[data-testid="slot"]').count() == 8 * 2
+    assert page.get_by_test_id('section-plan').locator('[data-testid="core"]').count() == 2
+    expect(page.get_by_test_id('unit-count')).to_contain_text(f'всего {len(expected)}')
+    page.set_viewport_size({'width': 1440, 'height': 1500})
+    page.get_by_role('dialog').screenshot(path=str(SHOTS / 'building-layout-form.png'))
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.get_by_role('button', name='Сохранить').click()
+    expect(page.get_by_role('cell', name='Ступенчатый', exact=True)).to_be_visible()
+    b = api.get(f"/complexes/{complex_['id']}").json()['buildings'][0]
+    assert b['layout'] == 'comfort-8' and b['sections'] == 2 and b['sectionFloors'] == [5, 9] and b['floors'] == 9
+    assert b['perFloor'] == 16 and b['geometry']['length'] == 60.0
+    units = api.get(f"/complexes/{complex_['id']}/units", params={'limit': 500}).json()
+    assert units['total'] == len(expected)
+    assert sorted(u['number'] for u in units['items']) == sorted(u['number'] for u in expected)
+    # карта: контур по geometry.length × geometry.depth и две секции с этажностью
+    geo = page.get_by_test_id(f"geo-{b['id']}")
+    expect(geo).to_contain_text('5 эт.')
+    expect(geo).to_contain_text('9 эт.')
+    box = page.get_by_test_id(f"map-building-{b['id']}").locator('rect').first.bounding_box()
+    assert abs(box['width'] / box['height'] - 60.0 / 16.2) < 0.08
+    page.screenshot(path=str(SHOTS / 'buildings-layout.png'))
+    # редактирование: форма подхватывает шаблон и этажность секций
+    page.get_by_role('button', name='Изменить Ступенчатый').click()
+    expect(page.get_by_label('Этажей в секции 2')).to_have_value('9')
+    expect(page.locator('[data-layout="comfort-8"]')).to_have_attribute('aria-checked', 'true')
+    page.keyboard.press('Escape')
+    # квартиры: колонки «Секция», «Фасад», «угловая»
+    section(page, 'Квартиры')
+    page.get_by_label('Категория').select_option('apartment')
+    corner = next(u for u in expected if u['category'] == 'apartment' and u['corner'])
+    row = page.locator(f'tr[data-unit="{corner["number"]}"]')
+    page.get_by_role('combobox', name='На странице').select_option('200')
+    expect(row).to_be_visible()
+    expect(row.get_by_test_id('section')).to_have_text(str(corner['section']))
+    expect(row.get_by_test_id('facade')).to_contain_text('угловая')
+    back = next(u for u in expected if u['category'] == 'apartment' and u['side'] == 'back' and not u['corner'])
+    expect(page.locator(f'tr[data-unit="{back["number"]}"]').get_by_test_id('facade')).to_contain_text('двор')
+    page.screenshot(path=str(SHOTS / 'units-layout.png'))
+
+
+def test_layout_validation_and_grid_still_works(page, api, admin_h, complex_):
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Корпуса')
+    page.get_by_role('button', name='Добавить корпус').click()
+    page.get_by_label('Название').fill('Плохая секция')
+    page.get_by_label('Код (до 3 символов)').fill('П')
+    page.locator('[data-layout="premium-2"]').click()
+    page.get_by_label('Этажей в секции 1').fill('0')
+    page.get_by_role('button', name='Сохранить').click()
+    expect(page.get_by_text('Этажность каждой секции')).to_be_visible()
+    assert api.get(f"/complexes/{complex_['id']}").json()['buildings'] == []
+    page.get_by_label('Этажей в секции 1').fill('3')
+    page.get_by_role('button', name='Сохранить').click()
+    expect(page.get_by_role('cell', name='Плохая секция', exact=True)).to_be_visible()
+    b = api.get(f"/complexes/{complex_['id']}").json()['buildings'][0]
+    assert b['layout'] == 'premium-2' and b['floors'] == 3
+
+
+def test_demo_units_show_section_and_side(page, api):
+    cx = demo(api)
+    login(page)
+    section(page, 'Квартиры')
+    page.get_by_label('Категория').select_option('apartment')
+    expect(page.get_by_role('columnheader', name='Секция')).to_be_visible()
+    expect(page.get_by_role('columnheader', name='Фасад')).to_be_visible()
+    expect(page.get_by_test_id('facade').first).to_be_visible()
+    section(page, 'Корпуса')
+    expect(page.get_by_test_id('layout-cell').first).not_to_have_text('сетка')
+    page.screenshot(path=str(SHOTS / 'buildings-demo.png'))

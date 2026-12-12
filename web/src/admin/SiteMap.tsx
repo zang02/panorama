@@ -1,12 +1,12 @@
 /* Карта участка: вид сверху в метрах. Перетаскивание меняет x/z (шаг 1 м), ручка у фасада — rot (шаг 5°).
-   Габариты корпуса — как в 3D-сцене прототипа (слот 5,2 м на секцию). Ось X вправо, Z вниз, фасад смотрит в +Z. */
+   Габариты корпуса без шаблона — как в 3D-сцене прототипа (слот 5,2 м на секцию); с шаблоном — geometry.length × geometry.depth, секции и ядра. Ось X вправо, Z вниз, фасад смотрит в +Z. */
 import { Minus, Plus } from 'lucide-react';
 import { useRef, useState, type PointerEvent as RPE } from 'react';
 import type { Building, EnvObject } from '../api/client';
 import { Button } from '../ui';
 
 export type MapRef = { kind: 'building' | 'env'; id: string };
-export type MapItem = { kind: 'building' | 'env'; id: string; label: string; x: number; z: number; rot: number; w: number; d: number; fill: string; round?: boolean };
+export type MapItem = { kind: 'building' | 'env'; id: string; label: string; x: number; z: number; rot: number; w: number; d: number; fill: string; round?: boolean; geo?: { sections: { x0: number; x1: number; floors: number }[]; cores: { x0: number; x1: number; z0: number; z1: number }[] } };
 
 const FRAME_DIM: Record<string, { w: number; d: number }> = { tower: { w: 0.78, d: 0.85 }, slab: { w: 1.3, d: 0.78 }, terraced: { w: 1.08, d: 0.92 }, lshape: { w: 1.1, d: 1 } };
 const ENV_COLOR: Record<string, string> = { hospital: '#ef4444', school: '#f59e0b', shop: '#a855f7', house: '#64748b', stop: '#0ea5e9', park: '#16a34a', courtyard: '#22c55e', guard: '#eab308', playground: '#ec4899', installation: '#06b6d4' };
@@ -14,8 +14,14 @@ const HALF = 50; // видимая область по умолчанию: от 
 
 export function toItems(buildings: Building[], env: EnvObject[]): MapItem[] {
   const b = buildings.map<MapItem>((x) => {
+    const g = x.geometry;
+    // Корпус с шаблоном — настоящий контур: длина × глубина из geometry
+    if (g) {
+      return { kind: 'building', id: x.id, label: x.code, x: x.x ?? 0, z: x.z ?? 0, rot: x.rot ?? 0, w: g.length, d: g.depth, fill: '#4f46e5',
+        geo: { sections: g.sections, cores: (g.cores ?? []) as { x0: number; x1: number; z0: number; z1: number }[] } };
+    }
     const f = FRAME_DIM[x.frame ?? 'slab'] ?? FRAME_DIM.slab;
-    return { kind: 'building', id: x.id, label: x.code, x: x.x ?? 0, z: x.z ?? 0, rot: x.rot ?? 0, w: (x.perFloor * 5.2 + 1.4) * f.w, d: 8 * f.d, fill: x.kind === 'parking' ? '#475569' : '#4f46e5' };
+    return { kind: 'building', id: x.id, label: x.code, x: x.x ?? 0, z: x.z ?? 0, rot: x.rot ?? 0, w: ((x.perFloor ?? 4) * 5.2 + 1.4) * f.w, d: 8 * f.d, fill: x.kind === 'parking' ? '#475569' : '#4f46e5' };
   });
   const e = env.map<MapItem>((x) => ({ kind: 'env', id: x.id, label: x.name, x: x.x, z: x.z, rot: x.rot ?? 0, w: 6, d: 6, fill: ENV_COLOR[x.type] ?? '#64748b', round: true }));
   return [...b, ...e];
@@ -116,6 +122,17 @@ export function SiteMap({ items, selected, onSelect, onChange }: SiteMapProps) {
                 <circle r={it.w / 2} fill={it.fill} fillOpacity={0.85} stroke={sel ? '#fff' : 'none'} strokeWidth={0.5} className="cursor-move" onPointerDown={(e) => start(e, it, 'move')} />
               ) : (
                 <rect x={-it.w / 2} y={-it.d / 2} width={it.w} height={it.d} rx={0.8} fill={it.fill} fillOpacity={0.9} stroke={sel ? '#fff' : '#c7d2fe'} strokeWidth={sel ? 0.6 : 0.2} className="cursor-move" onPointerDown={(e) => start(e, it, 'move')} />
+              )}
+              {it.geo && (
+                <g pointerEvents="none" data-testid={`geo-${it.id}`}>
+                  {it.geo.sections.map((sc) => (
+                    <g key={sc.x0}>
+                      {sc.x0 > it.geo!.sections[0].x0 && <line x1={sc.x0} x2={sc.x0} y1={-it.d / 2} y2={it.d / 2} stroke="#e0e7ff" strokeWidth={0.25} />}
+                      <text x={(sc.x0 + sc.x1) / 2} y={it.d / 2 - 2.2} fontSize={2.4} fontWeight={700} fill="#fff" textAnchor="middle">{sc.floors} эт.</text>
+                    </g>
+                  ))}
+                  {it.geo.cores.map((c, i) => <rect key={i} x={c.x0} y={c.z0} width={c.x1 - c.x0} height={c.z1 - c.z0} fill="#0f172a" fillOpacity={0.6} />)}
+                </g>
               )}
               {/* фасад — светлая полоса со стороны +Z */}
               {!it.round && <rect x={-it.w / 2} y={it.d / 2 - 0.8} width={it.w} height={0.8} fill="#e0e7ff" fillOpacity={0.8} pointerEvents="none" />}
