@@ -145,5 +145,5 @@ export const useShowcase = create<State>((set) => ({
   setInsets: (left, right) => set((s) => (s.insets.left === left && s.insets.right === right ? s : { insets: { left, right } })),
 }));
 
-// Отладка в dev-режиме: состояние доступно из консоли и скриптов скриншотов
-if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__showcase = useShowcase;
+// Хук для e2e и отладки витрины (только чтение состояния из консоли и тестов)
+(window as unknown as Record<string, unknown>).__showcase = useShowcase;
