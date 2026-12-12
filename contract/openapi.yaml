@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₽, area — м², x/z — метры в сцене, rot — градусы.
@@ -38,6 +38,13 @@ paths:
       responses:
         '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
         '401': {$ref: '#/components/responses/Err'}
+  /layouts:
+    get:
+      tags: [public]
+      summary: 'v1.2. Каталог секционных шаблонов корпусов (contract/layouts.json)'
+      security: []
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: object, required: [layouts], properties: {layouts: {type: array, items: {$ref: '#/components/schemas/Layout'}}}}}}}
   /mortgage/programs:
     get:
       tags: [public]
@@ -387,7 +394,8 @@ components:
         updatedAt: {type: string, format: date-time}
     BuildingInput:
       type: object
-      required: [name, code, kind, floors, perFloor]
+      required: [name, code, kind, floors]
+      description: 'v1.2. Корпус с шаблоном (layout) строится из секций с реальными планировками: квартиры выходят на один фасад, угловые — на два, сквозные — только в шаблонах premium. Корпус без шаблона — сетка прототипа (perFloor обязателен).'
       properties:
         name: {type: string, minLength: 1}
         code: {type: string, minLength: 1, maxLength: 3}
@@ -396,7 +404,10 @@ components:
         material: {type: string, enum: [glass, clinker, stone, brick, concrete], default: glass}
         color: {type: [integer, 'null'], description: 'RGB как число 0xRRGGBB; null — цвет материала'}
         floors: {type: integer, minimum: 1, maximum: 60}
-        perFloor: {type: integer, minimum: 1, maximum: 60}
+        perFloor: {type: integer, minimum: 1, maximum: 60, description: 'Квартир на типовом этаже. Обязателен без layout; с layout игнорируется на входе и вычисляется сервером (секции × квартиры шаблона)'}
+        layout: {type: [string, 'null'], maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$', description: 'v1.2. id секционного шаблона из GET /layouts (contract/layouts.json); только для kind=residential. null — сетка прототипа'}
+        sections: {type: integer, minimum: 1, maximum: 12, default: 1, description: 'v1.2. Число секций (подъездов) вдоль корпуса; только с layout'}
+        sectionFloors: {type: [array, 'null'], maxItems: 12, items: {type: integer, minimum: 1, maximum: 60}, description: 'v1.2. Этажность каждой секции (ступенчатый корпус); длина = sections. Если задано, сервер ставит floors = максимум'}
         x: {type: number, default: 0}
         z: {type: number, default: 0}
         rot: {type: number, default: 0}
@@ -407,7 +418,65 @@ components:
         - {$ref: '#/components/schemas/BuildingInput'}
         - type: object
           required: [id, complexId]
-          properties: {id: {type: string}, complexId: {type: string}}
+          properties:
+            id: {type: string}
+            complexId: {type: string}
+            geometry: {$ref: '#/components/schemas/BuildingGeometry'}
+    BuildingGeometry:
+      type: [object, 'null']
+      readOnly: true
+      description: 'v1.2. Геометрия корпуса с шаблоном (null — сетка прототипа). Метры, система корпуса: x вдоль от −length/2 до +length/2, z поперёк от −depth/2 до +depth/2, фасад front при z = +depth/2, торцы start/end при x = ∓length/2. Этаж 1 высотой groundFloorHeight, остальные — floorHeight. Эталон расчёта — contract/tools/layouts.py'
+      required: [layout, length, depth, floorHeight, groundFloorHeight, sections]
+      properties:
+        layout: {type: string}
+        length: {type: number}
+        depth: {type: number}
+        floorHeight: {type: number}
+        groundFloorHeight: {type: number}
+        ceiling: {type: number}
+        groundCommercial: {type: boolean}
+        corridor: {type: number}
+        sections:
+          type: array
+          items: {type: object, required: [index, x0, x1, floors, height], properties: {index: {type: integer}, x0: {type: number}, x1: {type: number}, floors: {type: integer}, height: {type: number}}}
+        cores:
+          type: array
+          description: Лестнично-лифтовые узлы (окна лестницы — на фасаде back)
+          items: {type: object, properties: {section: {type: integer}, x0: {type: number}, x1: {type: number}, z0: {type: number}, z1: {type: number}}}
+        entrances:
+          type: array
+          description: Входы в подъезды (со двора, фасад back)
+          items: {$ref: '#/components/schemas/FacadeSpan'}
+    FacadeSpan:
+      type: object
+      required: [side, from, to]
+      description: 'Участок фасада: для front/back — координаты x, для start/end — координаты z (метры, система корпуса)'
+      properties:
+        side: {type: string, enum: [front, back, start, end]}
+        from: {type: number}
+        to: {type: number}
+        section: {type: integer}
+    Layout:
+      type: object
+      required: [id, title, class, sectionLength, depth, floorHeight, groundFloorHeight, perFloor, slots]
+      description: 'v1.2. Секционный шаблон. Координаты слотов — в системе секции: x от 0 до sectionLength, z от −depth/2 до +depth/2'
+      properties:
+        id: {type: string}
+        title: {type: string}
+        class: {type: string, enum: [comfort, premium]}
+        sectionLength: {type: number}
+        depth: {type: number}
+        corridor: {type: number}
+        floorHeight: {type: number}
+        groundFloorHeight: {type: number}
+        ceiling: {type: number}
+        groundCommercial: {type: boolean}
+        pricePerM2: {type: number}
+        perFloor: {type: integer}
+        mix: {type: object, additionalProperties: {type: integer}, description: 'Квартир на этаже по числу комнат (0 — студия)'}
+        core: {type: object}
+        slots: {type: array, items: {type: object}}
+        ground: {type: array, items: {type: object}}
     UnitInput:
       type: object
       properties:
@@ -437,6 +506,12 @@ components:
         purpose: {type: [string, 'null']}
         mortgageOverride: {type: [array, 'null'], items: {type: string}}
         mortgage: {type: array, readOnly: true, items: {type: string}}
+        section: {type: [integer, 'null'], readOnly: true, description: 'v1.2. Номер секции (с 1); null — корпус без шаблона'}
+        side: {type: [string, 'null'], readOnly: true, enum: [front, back, through, null], description: 'v1.2. Основной фасад квартиры; through — сквозная (только premium)'}
+        corner: {type: boolean, readOnly: true, description: 'v1.2. Угловая: есть окна на торце корпуса'}
+        facade: {type: [array, 'null'], readOnly: true, items: {$ref: '#/components/schemas/FacadeSpan'}, description: 'v1.2. Участки фасадов с окнами квартиры на её этаже'}
+        plan: {type: [array, 'null'], readOnly: true, items: {type: array, minItems: 2, maxItems: 2, items: {type: number}}, description: 'v1.2. Контур квартиры в плане [[x, z], …], система корпуса'}
+        depth: {type: [number, 'null'], readOnly: true, description: 'v1.2. Глубина квартиры от фасада, м'}
     UnitPage:
       type: object
       required: [items, total, limit, offset]

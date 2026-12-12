@@ -1,0 +1,463 @@
+{
+ "v": 1,
+ "description": "Секционные шаблоны корпусов (контракт 1.2). Координаты слотов — в системе секции: x от 0 до sectionLength, z от −depth/2 до +depth/2, фасад front при z = +depth/2.",
+ "sources": [
+  "Высота потолков и площади квартир: объявления новостроек BI Group (Астана), krisha.kz и kn.kz, 2026",
+  "Ширина межквартирного коридора не менее 1,8 м и понятие секции: нормы проектирования жилых зданий"
+ ],
+ "layouts": [
+  {
+   "id": "comfort-8",
+   "title": "Комфорт: 8 квартир на этаже",
+   "class": "comfort",
+   "sectionLength": 30.0,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.0,
+   "groundFloorHeight": 4.5,
+   "ceiling": 2.7,
+   "groundCommercial": true,
+   "pricePerM2": 0.22,
+   "perFloor": 8,
+   "mix": {
+    "1": 2,
+    "2": 3,
+    "0": 2,
+    "3": 1
+   },
+   "core": {
+    "x0": 8.4,
+    "x1": 14.4,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 6.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 1,
+     "corner": "start",
+     "width": 6.6,
+     "depth": 7.2,
+     "area": 44.7
+    },
+    {
+     "side": "front",
+     "x0": 6.6,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": null,
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 19.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 0,
+     "corner": null,
+     "width": 4.2,
+     "depth": 7.2,
+     "area": 28.4
+    },
+    {
+     "side": "front",
+     "x0": 19.2,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 14.4,
+     "x1": 18.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 0,
+     "corner": null,
+     "width": 4.2,
+     "depth": 7.2,
+     "area": 28.4
+    },
+    {
+     "side": "back",
+     "x0": 18.6,
+     "x1": 23.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 1,
+     "corner": null,
+     "width": 4.8,
+     "depth": 7.2,
+     "area": 32.5
+    },
+    {
+     "side": "back",
+     "x0": 23.4,
+     "x1": 30.0,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 6.6,
+     "depth": 7.2,
+     "area": 44.7
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    }
+   ]
+  },
+  {
+   "id": "comfort-4",
+   "title": "Комфорт: 4 квартиры на этаже, большие планировки",
+   "class": "comfort",
+   "sectionLength": 21.6,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.0,
+   "groundFloorHeight": 4.5,
+   "ceiling": 2.7,
+   "groundCommercial": true,
+   "pricePerM2": 0.23,
+   "perFloor": 4,
+   "mix": {
+    "2": 3,
+    "3": 1
+   },
+   "core": {
+    "x0": 7.8,
+    "x1": 13.8,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 9.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": "start",
+     "width": 9.0,
+     "depth": 7.2,
+     "area": 60.9
+    },
+    {
+     "side": "front",
+     "x0": 9.0,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 12.6,
+     "depth": 7.2,
+     "area": 85.3
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 7.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    },
+    {
+     "side": "back",
+     "x0": 13.8,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 146.2
+    }
+   ]
+  },
+  {
+   "id": "compact-11",
+   "title": "Комфорт: 11 квартир на этаже, студии и евро-однушки",
+   "class": "comfort",
+   "sectionLength": 33.6,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.0,
+   "groundFloorHeight": 4.5,
+   "ceiling": 2.7,
+   "groundCommercial": true,
+   "pricePerM2": 0.21,
+   "perFloor": 11,
+   "mix": {
+    "1": 5,
+    "0": 4,
+    "2": 2
+   },
+   "core": {
+    "x0": 12.6,
+    "x1": 18.6,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 6.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 1,
+     "corner": "start",
+     "width": 6.0,
+     "depth": 7.2,
+     "area": 40.6
+    },
+    {
+     "side": "front",
+     "x0": 6.0,
+     "x1": 10.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 0,
+     "corner": null,
+     "width": 4.2,
+     "depth": 7.2,
+     "area": 28.4
+    },
+    {
+     "side": "front",
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 1,
+     "corner": null,
+     "width": 6.0,
+     "depth": 7.2,
+     "area": 40.6
+    },
+    {
+     "side": "front",
+     "x0": 16.2,
+     "x1": 24.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": null,
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 24.6,
+     "x1": 28.8,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 0,
+     "corner": null,
+     "width": 4.2,
+     "depth": 7.2,
+     "area": 28.4
+    },
+    {
+     "side": "front",
+     "x0": 28.8,
+     "x1": 33.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 1,
+     "corner": "end",
+     "width": 4.8,
+     "depth": 7.2,
+     "area": 32.5
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 8.4,
+     "x1": 12.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 0,
+     "corner": null,
+     "width": 4.2,
+     "depth": 7.2,
+     "area": 28.4
+    },
+    {
+     "side": "back",
+     "x0": 18.6,
+     "x1": 22.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 0,
+     "corner": null,
+     "width": 4.2,
+     "depth": 7.2,
+     "area": 28.4
+    },
+    {
+     "side": "back",
+     "x0": 22.8,
+     "x1": 27.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 1,
+     "corner": null,
+     "width": 4.8,
+     "depth": 7.2,
+     "area": 32.5
+    },
+    {
+     "side": "back",
+     "x0": 27.6,
+     "x1": 33.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 1,
+     "corner": "end",
+     "width": 6.0,
+     "depth": 7.2,
+     "area": 40.6
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 16.8,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 113.7
+    },
+    {
+     "side": "front",
+     "x0": 16.8,
+     "x1": 33.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 113.7
+    }
+   ]
+  },
+  {
+   "id": "premium-2",
+   "title": "Премиум: 2 сквозные квартиры на этаже, малоэтажный дом",
+   "class": "premium",
+   "sectionLength": 26.4,
+   "depth": 15.0,
+   "corridor": 0.0,
+   "floorHeight": 3.6,
+   "groundFloorHeight": 3.6,
+   "ceiling": 3.3,
+   "groundCommercial": false,
+   "pricePerM2": 0.32,
+   "perFloor": 2,
+   "mix": {
+    "4": 2
+   },
+   "core": {
+    "x0": 10.8,
+    "x1": 15.6,
+    "z0": -7.5,
+    "z1": 7.5
+   },
+   "slots": [
+    {
+     "side": "through",
+     "x0": 0.0,
+     "x1": 10.8,
+     "z0": -7.5,
+     "z1": 7.5,
+     "rooms": 4,
+     "corner": "start",
+     "width": 10.8,
+     "depth": 15.0,
+     "area": 152.3
+    },
+    {
+     "side": "through",
+     "x0": 15.6,
+     "x1": 26.4,
+     "z0": -7.5,
+     "z1": 7.5,
+     "rooms": 4,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 15.0,
+     "area": 152.3
+    }
+   ],
+   "ground": []
+  }
+ ]
+}

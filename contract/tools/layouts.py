@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Секционные шаблоны корпусов и эталонная генерация квартир (контракт 1.2).
+
+Этот файл — спецификация для бэкендов: они генерируют квартиры по тем же правилам, а контрактные тесты
+сравнивают ответ сервера с результатом `generate_units` отсюда.
+
+Размеры — по открытым данным, а не «на глаз»:
+- высота потолка 2,7 м в комфорт-классе и 3,3 м в премиальном малоэтажном доме (объявления BI Group, Астана);
+  высота этажа = потолок + перекрытие ≈ 3,0 и 3,6 м;
+- площади: студия 25–32 м², 1-комнатная 38–45, 2-комнатная 48–72, 3-комнатная 75–90, 4-комнатная 150+ м²;
+- межквартирный коридор не уже 1,8 м (нормы жилых зданий); секция — квартиры одной лестничной клетки;
+- глубина корпуса 16,2 м: коридор 1,8 м посередине и квартиры по 7,2 м к каждому фасаду (шаг монолитного каркаса).
+Квартира выходит на один фасад; угловые квартиры крайних секций — на два; сквозные — только в премиальном
+малоэтажном шаблоне с двумя квартирами на этаже.
+
+Система координат корпуса (метры, как у прототипа и three.js — Y вверх):
+  x — вдоль корпуса, от −length/2 до +length/2; z — поперёк, от −depth/2 до +depth/2;
+  фасад front — плоскость z = +depth/2, back — z = −depth/2, торцы start — x = −length/2, end — x = +length/2.
+  Пролёт фасада {side, from, to}: для front/back — координаты x, для start/end — координаты z.
+  План квартиры — многоугольник [[x, z], ...] против часовой стрелки.
+Этаж 1 высотой groundFloorHeight, остальные — floorHeight: низ этажа n (n ≥ 2) = groundFloorHeight + (n − 2)·floorHeight.
+
+    python3 contract/tools/layouts.py --write   # пересобрать contract/layouts.json из описаний ниже
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+LAYOUTS_PATH = HERE.parent / 'layouts.json'
+NET = 0.94  # доля полезной площади от площади в осях (стены, перегородки)
+
+# Компактное описание шаблонов: пролёты по фасадам в координатах секции (x от 0 до sectionLength).
+# Слот: (x0, x1, комнаты, угол) — угол 's' — у первой секции корпуса есть окна и на торце start, 'e' — на торце end.
+SPECS = [
+    {
+        'id': 'comfort-8', 'title': 'Комфорт: 8 квартир на этаже', 'class': 'comfort',
+        'sectionLength': 30.0, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
+        'groundCommercial': True, 'pricePerM2': 0.22,
+        'front': [(0.0, 6.6, 1, 's'), (6.6, 15.0, 2, ''), (15.0, 19.2, 0, ''), (19.2, 30.0, 3, 'e')],
+        'back': [(0.0, 8.4, 2, 's'), (14.4, 18.6, 0, ''), (18.6, 23.4, 1, ''), (23.4, 30.0, 2, 'e')],
+        'core': (8.4, 14.4),
+        'ground': [(0.0, 15.0), (15.0, 30.0)],
+    },
+    {
+        'id': 'comfort-4', 'title': 'Комфорт: 4 квартиры на этаже, большие планировки', 'class': 'comfort',
+        'sectionLength': 21.6, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
+        'groundCommercial': True, 'pricePerM2': 0.23,
+        'front': [(0.0, 9.0, 2, 's'), (9.0, 21.6, 3, 'e')],
+        'back': [(0.0, 7.8, 2, 's'), (13.8, 21.6, 2, 'e')],
+        'core': (7.8, 13.8),
+        'ground': [(0.0, 21.6)],
+    },
+    {
+        'id': 'compact-11', 'title': 'Комфорт: 11 квартир на этаже, студии и евро-однушки', 'class': 'comfort',
+        'sectionLength': 33.6, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
+        'groundCommercial': True, 'pricePerM2': 0.21,
+        'front': [(0.0, 6.0, 1, 's'), (6.0, 10.2, 0, ''), (10.2, 16.2, 1, ''), (16.2, 24.6, 2, ''), (24.6, 28.8, 0, ''), (28.8, 33.6, 1, 'e')],
+        'back': [(0.0, 8.4, 2, 's'), (8.4, 12.6, 0, ''), (18.6, 22.8, 0, ''), (22.8, 27.6, 1, ''), (27.6, 33.6, 1, 'e')],
+        'core': (12.6, 18.6),
+        'ground': [(0.0, 16.8), (16.8, 33.6)],
+    },
+    {
+        'id': 'premium-2', 'title': 'Премиум: 2 сквозные квартиры на этаже, малоэтажный дом', 'class': 'premium',
+        'sectionLength': 26.4, 'depth': 15.0, 'corridor': 0.0, 'floorHeight': 3.6, 'groundFloorHeight': 3.6, 'ceiling': 3.3,
+        'groundCommercial': False, 'pricePerM2': 0.32,
+        'through': [(0.0, 10.8, 4, 's'), (15.6, 26.4, 4, 'e')],
+        'core': (10.8, 15.6),
+        'ground': [],
+    },
+]
+
+
+def _r(v: float) -> float:
+    return round(v + 0.0, 2)
+
+
+def build_catalog() -> dict:
+    """Нормализованный каталог: слоты с планом и площадью в координатах секции (x от 0, z от −depth/2)."""
+    out = []
+    for s in SPECS:
+        d, c = s['depth'], s['corridor']
+        half, inner = d / 2, c / 2
+        slots = []
+        for side in ('front', 'back', 'through'):
+            for x0, x1, rooms, corner in s.get(side, []):
+                if side == 'front':
+                    z0, z1 = inner, half
+                elif side == 'back':
+                    z0, z1 = -half, -inner
+                else:
+                    z0, z1 = -half, half
+                w, dep = x1 - x0, z1 - z0
+                slots.append({
+                    'side': side, 'x0': x0, 'x1': x1, 'z0': _r(z0), 'z1': _r(z1), 'rooms': rooms,
+                    'corner': {'s': 'start', 'e': 'end'}.get(corner), 'width': _r(w), 'depth': _r(dep),
+                    'area': round(w * dep * NET, 1),
+                })
+        ground = [{'side': 'front', 'x0': a, 'x1': b, 'z0': _r(inner), 'z1': _r(half), 'area': round((b - a) * (half - inner) * NET, 1)}
+                  for a, b in s['ground']]
+        mix: dict[str, int] = {}
+        for sl in slots:
+            mix[str(sl['rooms'])] = mix.get(str(sl['rooms']), 0) + 1
+        out.append({
+            'id': s['id'], 'title': s['title'], 'class': s['class'],
+            'sectionLength': s['sectionLength'], 'depth': d, 'corridor': c,
+            'floorHeight': s['floorHeight'], 'groundFloorHeight': s['groundFloorHeight'], 'ceiling': s['ceiling'],
+            'groundCommercial': s['groundCommercial'], 'pricePerM2': s['pricePerM2'],
+            'perFloor': len(slots), 'mix': mix,
+            'core': {'x0': s['core'][0], 'x1': s['core'][1], 'z0': _r(-half), 'z1': _r(inner if c else half)},
+            'slots': slots, 'ground': ground,
+        })
+    return {
+        'v': 1,
+        'description': 'Секционные шаблоны корпусов (контракт 1.2). Координаты слотов — в системе секции: x от 0 до sectionLength, z от −depth/2 до +depth/2, фасад front при z = +depth/2.',
+        'sources': [
+            'Высота потолков и площади квартир: объявления новостроек BI Group (Астана), krisha.kz и kn.kz, 2026',
+            'Ширина межквартирного коридора не менее 1,8 м и понятие секции: нормы проектирования жилых зданий',
+        ],
+        'layouts': out,
+    }
+
+
+def load_layouts(path: pathlib.Path = LAYOUTS_PATH) -> dict[str, dict]:
+    return {l['id']: l for l in json.loads(path.read_text(encoding='utf-8'))['layouts']}
+
+
+def section_floors(b: dict) -> list[int]:
+    n = int(b.get('sections') or 1)
+    sf = b.get('sectionFloors')
+    return [int(x) for x in sf] if sf else [int(b['floors'])] * n
+
+
+def building_geometry(b: dict, layouts: dict[str, dict]) -> dict | None:
+    """Геометрия корпуса для клиентов (поле Building.geometry). None — корпус без шаблона (сетка прототипа)."""
+    lay = layouts.get(b.get('layout') or '')
+    if b.get('kind') != 'residential' or not lay:
+        return None
+    floors = section_floors(b)
+    L = lay['sectionLength'] * len(floors)
+    h, g = lay['floorHeight'], lay['groundFloorHeight']
+    secs, cores, entrances = [], [], []
+    for i, f in enumerate(floors):
+        x0 = -L / 2 + i * lay['sectionLength']
+        secs.append({'index': i + 1, 'x0': _r(x0), 'x1': _r(x0 + lay['sectionLength']), 'floors': f, 'height': _r(g + (f - 1) * h)})
+        c = lay['core']
+        cores.append({'section': i + 1, 'x0': _r(x0 + c['x0']), 'x1': _r(x0 + c['x1']), 'z0': c['z0'], 'z1': c['z1']})
+        entrances.append({'section': i + 1, 'side': 'back', 'from': _r(x0 + c['x0']), 'to': _r(x0 + c['x1'])})
+    return {
+        'layout': lay['id'], 'length': _r(L), 'depth': lay['depth'], 'floorHeight': h, 'groundFloorHeight': g,
+        'ceiling': lay['ceiling'], 'groundCommercial': lay['groundCommercial'], 'corridor': lay['corridor'],
+        'sections': secs, 'cores': cores, 'entrances': entrances,
+    }
+
+
+def _view(side: str, corner: str | None) -> str:
+    base = {'front': 'на город', 'back': 'во двор', 'through': 'на две стороны'}[side]
+    return f'угловая, {base}' if corner else base
+
+
+def _price(lay: dict, area: float, rooms: int, floor: int, side: str, corner: str | None) -> float:
+    """Цена по умолчанию, млн ₽: цена м² класса, надбавки за этаж, двор, угол; студии дороже за метр."""
+    k = 1 + 0.004 * max(0, floor - 2)
+    k *= 1.02 if side in ('back', 'through') else 1.0
+    k *= 1.03 if corner else 1.0
+    k *= 1.08 if rooms == 0 else 1.0
+    return round(area * lay['pricePerM2'] * k, 1)
+
+
+def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
+    """Квартиры и помещения корпуса с шаблоном, в порядке номеров. Поля — как у Unit контракта (без id и статусов).
+
+    Номера: коммерция первого этажа — {code}-К{n} (n по всем секциям слева направо, с 1);
+    квартиры — {code}-{этаж}{n:02}, n — сквозной номер на этаже по секциям слева направо (front, затем back
+    внутри секции, по x), idx = n − 1. Секция с меньшей этажностью просто не даёт квартир на верхних этажах.
+    """
+    lay = layouts[b['layout']]
+    geo = building_geometry(b, layouts)
+    floors = section_floors(b)
+    first, last = 0, len(floors) - 1
+    out: list[dict] = []
+    code = b['code']
+
+    def shift(sec_i: int) -> float:
+        return geo['sections'][sec_i]['x0']
+
+    if lay['groundCommercial']:
+        n = 0
+        for si in range(len(floors)):
+            for gsl in lay['ground']:
+                n += 1
+                x0, x1 = shift(si) + gsl['x0'], shift(si) + gsl['x1']
+                out.append({
+                    'category': 'commercial', 'number': f'{code}-К{n}', 'floor': 1, 'idx': n - 1, 'rooms': 0,
+                    'area': gsl['area'], 'section': si + 1, 'side': 'front', 'corner': False,
+                    'facade': [{'side': 'front', 'from': _r(x0), 'to': _r(x1)}],
+                    'plan': [[_r(x0), gsl['z0']], [_r(x1), gsl['z0']], [_r(x1), gsl['z1']], [_r(x0), gsl['z1']]],
+                    'depth': _r(gsl['z1'] - gsl['z0']), 'view': 'на город', 'purpose': None,
+                    'price': round(gsl['area'] * lay['pricePerM2'] * 0.9, 1),
+                })
+    order = sorted(lay['slots'], key=lambda s: ({'front': 0, 'through': 0, 'back': 1}[s['side']], s['x0']))
+    top = max(floors)
+    start_floor = 2 if lay['groundCommercial'] else 1
+    for floor in range(start_floor, top + 1):
+        n = 0
+        for si, f in enumerate(floors):
+            if floor > f:
+                continue
+            for sl in order:
+                n += 1
+                x0, x1 = shift(si) + sl['x0'], shift(si) + sl['x1']
+                corner = sl['corner'] if (sl['corner'] == 'start' and si == first) or (sl['corner'] == 'end' and si == last) else None
+                spans = []
+                if sl['side'] in ('front', 'through'):
+                    spans.append({'side': 'front', 'from': _r(x0), 'to': _r(x1)})
+                if sl['side'] in ('back', 'through'):
+                    spans.append({'side': 'back', 'from': _r(x0), 'to': _r(x1)})
+                if corner:
+                    spans.append({'side': corner, 'from': sl['z0'], 'to': sl['z1']})
+                out.append({
+                    'category': 'apartment', 'number': f'{code}-{floor}{n:02d}', 'floor': floor, 'idx': n - 1,
+                    'rooms': sl['rooms'], 'area': sl['area'], 'section': si + 1, 'side': sl['side'], 'corner': bool(corner),
+                    'facade': spans, 'plan': [[_r(x0), sl['z0']], [_r(x1), sl['z0']], [_r(x1), sl['z1']], [_r(x0), sl['z1']]],
+                    'depth': sl['depth'], 'view': _view(sl['side'], corner), 'purpose': None,
+                    'price': _price(lay, sl['area'], sl['rooms'], floor, sl['side'], corner),
+                })
+    return out
+
+
+def per_floor(b: dict, layouts: dict[str, dict]) -> int:
+    """perFloor корпуса с шаблоном: квартир на типовом этаже = секций × слотов шаблона."""
+    return len(section_floors(b)) * layouts[b['layout']]['perFloor']
+
+
+if __name__ == '__main__':
+    if '--write' in sys.argv:
+        LAYOUTS_PATH.write_text(json.dumps(build_catalog(), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        print('written', LAYOUTS_PATH)
+    lays = load_layouts() if LAYOUTS_PATH.exists() else {l['id']: l for l in build_catalog()['layouts']}
+    for l in lays.values():
+        print(f"{l['id']:12s} {l['perFloor']:2d} кв/этаж, секция {l['sectionLength']}×{l['depth']} м, "
+              f"площади {sorted({s['area'] for s in l['slots']})}")

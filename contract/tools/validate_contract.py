@@ -1,6 +1,7 @@
 """Проверка контракта: (1) OpenAPI валиден, (2) демо-данные соответствуют схемам,
 (3) правила ипотеки из mortgage-rules.json дают те же программы, что записаны в демо-данных,
-(4) состав объектов соответствует правилу генерации. Запуск: python3 tools/validate_contract.py"""
+(4) состав объектов соответствует правилу генерации: сетка floors*perFloor без шаблона,
+эталон tools/layouts.py для корпусов с шаблоном (контракт 1.2). Запуск: python3 tools/validate_contract.py"""
 import json, sys, pathlib, yaml
 from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
@@ -16,7 +17,7 @@ proj = json.loads((R/'seed/demo-project.json').read_text(encoding='utf8'))
 check('ComplexExport', proj)
 c = proj['complexes'][0]
 for b in c['buildings']:
-    inp = {k: b[k] for k in ['name','code','kind','frame','material','color','floors','perFloor','x','z','rot'] if k in b}
+    inp = {k: b[k] for k in ['name','code','kind','frame','material','color','floors','perFloor','x','z','rot','layout','sections','sectionFloors'] if k in b}
     if b['kind'] == 'parking': inp['ptype'] = b.get('ptype')
     check('BuildingInput', inp)
 for u in c['units']:
@@ -31,9 +32,18 @@ if bad: raise SystemExit('FAIL ипотека расходится с прото
 print('OK ипотечные правила воспроизводят прототип для', len(c['units']), 'объектов')
 by = {}
 for u in c['units']: by.setdefault(u['buildingId'], []).append(u)
+sys.path.insert(0, str(R/'tools')); import layouts as LAY
+lays = LAY.load_layouts()
 for b in c['buildings']:
-    us = by[b['id']]; assert len(us) == b['floors']*b['perFloor'], (b['name'], len(us))
+    us = by[b['id']]
+    if b.get('layout'):
+        ref = LAY.generate_units(b, lays)
+        keys = ['category', 'number', 'floor', 'idx', 'rooms', 'area', 'section', 'side', 'corner', 'facade', 'plan', 'depth']
+        assert [{k: u[k] for k in keys} for u in us] == [{k: u[k] for k in keys} for u in ref], f"{b['name']}: квартиры не совпадают с эталоном layouts.py"
+        assert b['perFloor'] == LAY.per_floor(b, lays), b['name']
+        continue
+    assert len(us) == b['floors']*b['perFloor'], (b['name'], len(us))
     if b['kind'] == 'residential':
         assert sum(u['category']=='commercial' for u in us) == b['perFloor']
         assert all(u['floor'] >= 2 for u in us if u['category']=='apartment')
-print('OK состав объектов = floors*perFloor, этаж 1 коммерция')
+print('OK состав объектов: сетка floors*perFloor, корпуса с шаблоном совпадают с эталоном layouts.py')
