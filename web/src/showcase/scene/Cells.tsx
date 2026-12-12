@@ -17,6 +17,8 @@ interface Props {
   building: Building;
   units: Unit[];
   placements: CellPlacement[];
+  /** Индекс квартиры (в units) для каждой ячейки; по умолчанию i-я ячейка — i-я квартира. У секционных корпусов окон больше, чем квартир. */
+  owners?: number[];
   /** Блоки, которые не должны перекрывать ячейки при выборе мышью. */
   noShadow?: boolean;
 }
@@ -24,15 +26,27 @@ interface Props {
 const dummy = new THREE.Object3D();
 const paint: Paint = { color: new THREE.Color(), emit: new THREE.Color() };
 
-export function Cells({ building, units, placements, noShadow }: Props) {
+export function Cells({ building, units, placements, owners, noShadow }: Props) {
+  const count = placements.length;
+  const ownerOf = (i: number) => (owners ? owners[i] : i);
   const ref = useRef<THREE.InstancedMesh>(null);
   const geometry = useMemo(() => {
     const g = new THREE.BoxGeometry(1, 1, 1);
-    g.setAttribute('aEmit', emitAttribute(Math.max(1, units.length)));
+    g.setAttribute('aEmit', emitAttribute(Math.max(1, count)));
     return g;
-  }, [units.length]);
+  }, [count]);
   const material = useMemo(() => windowMaterial(), []);
-  const indexById = useMemo(() => new Map(units.map((u, i) => [u.id, i])), [units]);
+  const cellsById = useMemo(() => {
+    const m = new Map<string, number[]>();
+    for (let i = 0; i < count; i++) {
+      const u = units[owners ? owners[i] : i];
+      if (!u) continue;
+      const l = m.get(u.id);
+      if (l) l.push(i);
+      else m.set(u.id, [i]);
+    }
+    return m;
+  }, [units, owners, count]);
 
   const matchIds = useShowcase((s) => s.matchIds);
   const colorMode = useShowcase((s) => s.colorMode);
@@ -49,14 +63,14 @@ export function Cells({ building, units, placements, noShadow }: Props) {
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     });
-    mesh.count = units.length;
+    mesh.count = count;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
     mesh.computeBoundingBox();
-  }, [placements, units.length]);
+  }, [placements, count]);
 
   const apply = (mesh: THREE.InstancedMesh, i: number, hover: string | null, selected: string | null, matched: Set<string>, mode: typeof colorMode) => {
-    const u = units[i];
+    const u = units[ownerOf(i)];
     paintUnit(u, { colorMode: mode, matched: matched.has(u.id), hovered: u.id === hover, selected: u.id === selected, material: building.material }, paint);
     mesh.setColorAt(i, paint.color);
     const emit = mesh.geometry.getAttribute('aEmit') as THREE.InstancedBufferAttribute;
@@ -67,7 +81,7 @@ export function Cells({ building, units, placements, noShadow }: Props) {
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
-    for (let i = 0; i < units.length; i++) apply(mesh, i, hoverId, selectedId, matchIds, colorMode);
+    for (let i = 0; i < count; i++) apply(mesh, i, hoverId, selectedId, matchIds, colorMode);
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     (mesh.geometry.getAttribute('aEmit') as THREE.BufferAttribute).needsUpdate = true;
     prev.current = { hover: hoverId, selected: selectedId };
@@ -83,9 +97,9 @@ export function Cells({ building, units, placements, noShadow }: Props) {
     const touched = new Set([prev.current.hover, prev.current.selected, hoverId, selectedId]);
     let any = false;
     for (const id of touched) {
-      const i = id ? indexById.get(id) : undefined;
-      if (i === undefined) continue;
-      apply(mesh, i, hoverId, selectedId, matchIds, colorMode);
+      const list = id ? cellsById.get(id) : undefined;
+      if (!list) continue;
+      for (const i of list) apply(mesh, i, hoverId, selectedId, matchIds, colorMode);
       any = true;
     }
     prev.current = { hover: hoverId, selected: selectedId };
@@ -99,12 +113,12 @@ export function Cells({ building, units, placements, noShadow }: Props) {
 
   const setHover = useShowcase((s) => s.setHover);
   const select = useShowcase((s) => s.select);
-  const idOf = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : units[e.instanceId]?.id);
+  const idOf = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : units[ownerOf(e.instanceId)]?.id);
 
   return (
     <instancedMesh
       ref={ref}
-      args={[geometry, material, Math.max(1, units.length)]}
+      args={[geometry, material, Math.max(1, count)]}
       frustumCulled={false}
       castShadow={!noShadow}
       onPointerMove={(e) => {

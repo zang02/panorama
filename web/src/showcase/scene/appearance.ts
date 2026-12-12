@@ -47,16 +47,16 @@ export function paintUnit(u: Unit, c: PaintContext, out: Paint): void {
   }
   const j = hash01(u.id);
   if (c.colorMode === 'status' && c.matched) {
-    out.color.copy(status).multiplyScalar(0.92 + j * 0.12);
-    out.emit.copy(status).multiplyScalar(0.34);
+    out.color.copy(status).multiplyScalar(0.8 + j * 0.12);
+    out.emit.copy(status).multiplyScalar(0.2);
     return;
   }
   // стекло: тёмное, с отражением неба из окружения; по статусу — приглушённое
   if (u.category === 'parking') out.color.copy(PARK);
-  else if (u.category === 'commercial') out.color.copy(SHOP).multiplyScalar(0.55 + j * 0.2);
+  else if (u.category === 'commercial') out.color.copy(SHOP).lerp(DIM, 0.45).multiplyScalar(0.7 + j * 0.2);
   else {
-    tmp.setHex(MATERIALS[c.material].glass);
-    out.color.copy(tmp).multiplyScalar(0.34 + j * 0.16);
+    tmp.setHex(c.material === 'glass' ? MATERIALS.glass.glass : 0x7d98ae);
+    out.color.copy(tmp).multiplyScalar(0.3 + j * 0.2);
     if (c.colorMode === 'status') out.color.lerp(DIM, 0.45);
   }
   out.emit.setRGB(0, 0, 0);

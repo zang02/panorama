@@ -22,7 +22,7 @@
      ],
      "x": 0.0,
      "z": -40.0,
-     "rot": 3.1416,
+     "rot": 180.0,
      "floors": 14,
      "perFloor": 24,
      "ptype": null,
@@ -42,7 +42,7 @@
      "floors": 12,
      "x": 54.0,
      "z": 0.0,
-     "rot": 1.5708,
+     "rot": 90.0,
      "perFloor": 22,
      "ptype": null,
      "model": null
@@ -84,7 +84,7 @@
      "floors": 18,
      "x": -58.0,
      "z": -5.0,
-     "rot": -1.5708,
+     "rot": -90.0,
      "perFloor": 8,
      "ptype": null,
      "model": null
@@ -39232,7 +39232,7 @@
      "name": "КПП",
      "x": 40.0,
      "z": 38.0,
-     "rot": 0.7854
+     "rot": 45.0
     },
     {
      "id": "e_stop",
@@ -39256,7 +39256,7 @@
      "name": "Супермаркет",
      "x": 95.0,
      "z": -45.0,
-     "rot": -1.5708,
+     "rot": -90.0,
      "model": "kenney-city-commercial/building-e"
     },
     {
@@ -39265,7 +39265,7 @@
      "name": "Поликлиника",
      "x": -105.0,
      "z": -60.0,
-     "rot": 1.5708,
+     "rot": 90.0,
      "model": "kenney-city-commercial/building-n"
     }
    ]

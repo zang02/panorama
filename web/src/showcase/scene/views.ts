@@ -1,6 +1,6 @@
 /* Точки обзора 360°: камера на окружности вокруг центра застройки (параметры — как у камеры облёта рендера). */
 import type { Building } from '../../api/client';
-import { FH, GFH, flybyCamera, flybyRig, unitAnchor, type Vec3 } from '../../lib/layout';
+import { FH, GFH, buildingTop, flybyCamera, flybyRig, geoOf, unitAnchor, type Vec3 } from '../../lib/layout';
 import type { Unit } from '../../api/client';
 
 export const VIEW_STEP = 45;
@@ -21,7 +21,10 @@ export const PRESETS: ViewPreset[] = [
 
 export function viewAt(buildings: Building[], az: number, el: number, k: number) {
   const rig = flybyRig(buildings);
-  const v = flybyCamera({ ...rig, R: rig.R * k }, az, el);
+  // узкий экран (телефон): отодвигаем камеру, чтобы квартал помещался по ширине
+  const aspect = typeof window === 'undefined' ? 1.6 : window.innerWidth / Math.max(1, window.innerHeight);
+  const wide = Math.min(1.9, Math.max(1, Math.pow(1.1 / aspect, 0.65)));
+  const v = flybyCamera({ ...rig, R: rig.R * k * wide }, az, el);
   return v;
 }
 
@@ -31,7 +34,7 @@ export function focusOn(b: Building, u: Unit): { pos: Vec3; target: Vec3 } {
   if (b.kind === 'parking' && b.ptype !== 'above') return { pos: [pos[0] + 10, pos[1] + 34, pos[2] + 18], target: [pos[0], 0, pos[2]] };
   // Квартира в центре кадра, корпус и соседи видны. Камера выше соседних зданий (~25° вниз),
   // чтобы низкие корпуса и паркинги перед фасадом не закрывали вид. Дистанция растёт с высотой корпуса.
-  const height = GFH + b.floors * FH;
+  const height = geoOf(b) ? buildingTop(b) : GFH + b.floors * FH;
   const dist = b.kind === 'parking' ? 40 : Math.max(58, height * 1.5);
   const side = dist * 0.3; // ракурс в три четверти, а не в лоб
   return {

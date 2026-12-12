@@ -5,6 +5,7 @@ import time
 import uuid
 
 import pytest
+from playwright.sync_api import expect
 
 from conftest import ADMIN, WEB, real_errors, token
 
@@ -18,7 +19,13 @@ def complex_id(api):
 
 @pytest.fixture(scope='module')
 def units(api, complex_id):
-    return api.get(f'/complexes/{complex_id}/units', params={'limit': 500}).json()['items']
+    out, off = [], 0
+    while True:  # все страницы: в демо «Аврора» 805 объектов, лимит страницы 500
+        page = api.get(f'/complexes/{complex_id}/units', params={'limit': 500, 'offset': off}).json()
+        out += page['items']
+        off += 500
+        if off >= page['total']:
+            return out
 
 
 def open_showcase(page, path='/', wait=True):
@@ -54,7 +61,7 @@ def test_filters_match_api(page, api, complex_id):
     # по умолчанию: свободные квартиры
     assert count(page) == api_total(api, complex_id, category='apartment', status='free')
 
-    page.get_by_role('radio', name='Любой').click()
+    page.locator('[data-testid=filter-status]').get_by_role('radio', name='Любой').click()
     assert count(page) == api_total(api, complex_id, category='apartment')
 
     page.locator('[data-testid=filter-rooms] button', has_text='2').click()
@@ -78,7 +85,7 @@ def test_filters_match_api(page, api, complex_id):
     assert count(page) == api_total(api, complex_id, category='apartment', status='free')
     page.get_by_role('radio', name='Парковки', exact=False).click() if False else None
     page.get_by_role('radio', name='Паркинг').click()
-    page.get_by_role('radio', name='Любой').click()
+    page.locator('[data-testid=filter-status]').get_by_role('radio', name='Любой').click()
     assert count(page) == api_total(api, complex_id, category='parking')
     assert real_errors(page.errors) == []
 
@@ -131,28 +138,115 @@ def test_hover_card_and_list_sync(page):
     assert page.locator('[data-testid=result-row]').nth(3).evaluate('e => e.className').count('bg-white/10') == 1
 
 
+def first_residential(api, complex_id):
+    return next(b for b in api.get(f'/complexes/{complex_id}').json()['buildings'] if b['kind'] == 'residential')
+
+
 def test_floor_view(page, api, complex_id, units):
+    """Вид этажа — план секции по plan квартир: на плане столько объектов, сколько в выбранной секции этажа."""
     open_showcase(page)
     page.click('[data-testid=mode-floor]')
     page.wait_for_selector('[data-testid=floor-plan]', timeout=15_000)
-    label = page.locator('[data-testid=floor-label]').inner_text()
-    floor = int(label.split()[-1])
-    building = api.get(f'/complexes/{complex_id}').json()['buildings']
-    first = next(b for b in building if b['kind'] == 'residential')
-    expected = [u for u in units if u['buildingId'] == first['id'] and u['floor'] == floor]
-    assert page.locator('[data-testid=floor-unit]').count() == len(expected) > 0
+    floor = int(page.locator('[data-testid=floor-label]').inner_text().split()[-1])
+    first = first_residential(api, complex_id)
+    sec = lambda f: [u for u in units if u['buildingId'] == first['id'] and u['floor'] == f and u.get('section') == 1]
+    expect(page.locator('[data-testid=floor-unit]')).to_have_count(len(sec(floor)))
+    assert len(sec(floor)) > 0
     # смена этажа
     page.click('[data-testid=floor-up]')
     floor += 1
     assert int(page.locator('[data-testid=floor-label]').inner_text().split()[-1]) == floor
-    expected = [u for u in units if u['buildingId'] == first['id'] and u['floor'] == floor]
-    assert page.locator('[data-testid=floor-unit]').count() == len(expected)
+    expect(page.locator('[data-testid=floor-unit]')).to_have_count(len(sec(floor)))
     # клик по объекту открывает карточку
     page.locator('[data-testid=floor-unit]').first.click()
     page.wait_for_selector('[data-testid=unit-card]', timeout=10_000)
     # наведение показывает планировку
     page.locator('[data-testid=floor-unit]').nth(1).hover()
     page.wait_for_selector('[data-testid=hover-card]', timeout=5_000)
+    assert real_errors(page.errors) == []
+
+
+def test_floor_section_plan(page, api, complex_id, units):
+    """Секционный план: вкладки секций, контуры не на всю глубину корпуса, ядро и коридор, выбор секции фильтрует план."""
+    open_showcase(page)
+    page.click('[data-testid=mode-floor]')
+    page.wait_for_selector('[data-testid=floor-plan]', timeout=15_000)
+    first = first_residential(api, complex_id)
+    geo = first['geometry']
+    tabs = page.locator('[data-testid=floor-section-pick]')
+    assert tabs.count() == len(geo['sections']) + 1
+    page.locator('[data-testid=floor-pick][data-floor="3"]').click()
+    # весь этаж: квартиры всех секций, сторон две, ни одна не на всю глубину
+    tabs.first.click()
+    here = [u for u in units if u['buildingId'] == first['id'] and u['floor'] == 3]
+    expect(page.locator('[data-testid=floor-unit]')).to_have_count(len(here))
+    sides = set(page.locator('[data-testid=floor-unit]').evaluate_all('els => els.map(e => e.dataset.side)'))
+    assert {'front', 'back'} <= sides
+    assert all(u['depth'] < geo['depth'] for u in here)
+    assert page.locator('[data-testid=floor-section]').count() == len(geo['sections'])
+    # секция 2 — только её квартиры
+    page.locator('[data-testid=floor-section-pick][data-section="2"]').click()
+    expect(page.locator('[data-testid=floor-unit]')).to_have_count(len([u for u in here if u['section'] == 2]))
+    # этаж выше этажности секции: секция показана кровлей (3 секции 9/12/14 эт. у корпуса A)
+    page.locator('[data-testid=floor-pick][data-floor="%d"]' % geo['sections'][0]['floors']).click()
+    page.locator('[data-testid=floor-section-pick][data-section="all"]').click()
+    top = geo['sections'][0]['floors'] + 1
+    page.locator(f'[data-testid=floor-pick][data-floor="{top}"]').click()
+    present = page.locator('[data-testid=floor-section]').evaluate_all('els => els.map(e => e.dataset.present)')
+    assert present[0] == '0' and '1' in present[1:]
+    # первый этаж: коммерция вдоль фасада
+    page.locator('[data-testid=floor-pick][data-floor="1"]').click()
+    expect(page.locator('[data-testid=floor-unit][data-side=front]')).to_have_count(len([u for u in units if u['buildingId'] == first['id'] and u['floor'] == 1]))
+    assert real_errors(page.errors) == []
+
+
+def test_view_filter_matches_fields(page, units):
+    """Фильтр «Вид» работает по side и corner квартир (клиентский, API параметров не имеет)."""
+    open_showcase(page)
+    free = [u for u in units if u['category'] == 'apartment' and u['status'] == 'free']
+    expect = {
+        'Во двор': [u for u in free if u['side'] in ('back', 'through')],
+        'На город': [u for u in free if u['side'] in ('front', 'through')],
+        'Угловая': [u for u in free if u['corner']],
+    }
+    assert all(expect.values())
+    for name, items in expect.items():
+        page.get_by_role('radio', name=name).click()
+        assert count(page) == len(items), name
+    page.get_by_role('radio', name='Неважно').click()
+    assert count(page) == len(free)
+
+
+def test_card_plan_follows_contour(page, units):
+    """Планировка в карточке строится по plan: подпись с размерами контура квартиры."""
+    open_showcase(page)
+    page.get_by_role('radio', name='Угловая').click()
+    page.locator('[data-testid=result-row]').first.click()
+    card = page.locator('[data-testid=unit-card]')
+    card.wait_for(timeout=15_000)
+    unit = next(u for u in units if u['id'] == card.get_attribute('data-unit-id'))
+    assert unit['corner'] and unit['plan'] and unit['depth']
+    plan = card.locator('[data-testid=plan-real]')
+    assert plan.count() == 1
+    xs = [p[0] for p in unit['plan']]
+    w = round(max(xs) - min(xs), 1)
+    assert f'{w}'.replace('.', ',') in plan.text_content() and card.locator('[data-testid=card-depth]').count() == 1
+    assert card.locator('[data-testid=card-section]').inner_text() == str(unit['section'])
+
+
+def test_scene_is_not_blank_and_buildings_sectional(page, api, complex_id):
+    """Сцена рисует кварталы по секциям: у корпусов есть geometry, холст непустой и разнообразный."""
+    open_showcase(page)
+    bs = api.get(f'/complexes/{complex_id}').json()['buildings']
+    assert sum(1 for b in bs if b.get('geometry')) >= 3
+    page.wait_for_selector('[data-testid=scene] canvas', timeout=OPEN_TIMEOUT)
+    time.sleep(5)
+    shot = page.locator('[data-testid=scene] canvas').screenshot()
+    from PIL import Image
+    import io
+    im = Image.open(io.BytesIO(shot)).convert('RGB').resize((96, 60))
+    colors = len(set(im.getdata()))
+    assert colors > 200, colors
     assert real_errors(page.errors) == []
 
 

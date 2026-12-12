@@ -122,6 +122,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/layouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** v1.2. Каталог секционных шаблонов корпусов (contract/layouts.json) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            layouts: components["schemas"]["Layout"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mortgage/programs": {
         parameters: {
             query?: never;
@@ -1175,6 +1213,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description v1.2. Корпус с шаблоном (layout) строится из секций с реальными планировками: квартиры выходят на один фасад, угловые — на два, сквозные — только в шаблонах premium. Корпус без шаблона — сетка прототипа (perFloor обязателен). */
         BuildingInput: {
             name: string;
             code: string;
@@ -1193,7 +1232,17 @@ export interface components {
             /** @description RGB как число 0xRRGGBB; null — цвет материала */
             color?: number | null;
             floors: number;
-            perFloor: number;
+            /** @description Квартир на типовом этаже. Обязателен без layout; с layout игнорируется на входе и вычисляется сервером (секции × квартиры шаблона) */
+            perFloor?: number;
+            /** @description v1.2. id секционного шаблона из GET /layouts (contract/layouts.json); только для kind=residential. null — сетка прототипа */
+            layout?: string | null;
+            /**
+             * @description v1.2. Число секций (подъездов) вдоль корпуса; только с layout
+             * @default 1
+             */
+            sections: number;
+            /** @description v1.2. Этажность каждой секции (ступенчатый корпус); длина = sections. Если задано, сервер ставит floors = максимум */
+            sectionFloors?: number[] | null;
             /** @default 0 */
             x: number;
             /** @default 0 */
@@ -1211,6 +1260,90 @@ export interface components {
         Building: components["schemas"]["BuildingInput"] & {
             id: string;
             complexId: string;
+            geometry?: components["schemas"]["BuildingGeometry"];
+        };
+        /** @description v1.2. Геометрия корпуса с шаблоном (null — сетка прототипа). Метры, система корпуса: x вдоль от −length/2 до +length/2, z поперёк от −depth/2 до +depth/2, фасад front при z = +depth/2, торцы start/end при x = ∓length/2. Этаж 1 высотой groundFloorHeight, остальные — floorHeight. Эталон расчёта — contract/tools/layouts.py */
+        BuildingGeometry: {
+            layout: string;
+            length: number;
+            depth: number;
+            floorHeight: number;
+            groundFloorHeight: number;
+            ceiling?: number;
+            groundCommercial?: boolean;
+            corridor?: number;
+            sections: {
+                index: number;
+                x0: number;
+                x1: number;
+                floors: number;
+                height: number;
+            }[];
+            /** @description Лестнично-лифтовые узлы (окна лестницы — на фасаде back) */
+            cores?: {
+                section?: number;
+                x0?: number;
+                x1?: number;
+                z0?: number;
+                z1?: number;
+            }[];
+            /** @description Входы в подъезды (со двора, фасад back) */
+            entrances?: components["schemas"]["FacadeSpan"][];
+        } | null;
+        /** @description Участок фасада: для front/back — координаты x, для start/end — координаты z (метры, система корпуса) */
+        FacadeSpan: {
+            /** @enum {string} */
+            side: "front" | "back" | "start" | "end";
+            from: number;
+            to: number;
+            section?: number;
+        };
+        /** @description v1.2. Секционный шаблон. Координаты слотов — в системе секции: x от 0 до sectionLength, z от −depth/2 до +depth/2 */
+        Layout: {
+            id: string;
+            title: string;
+            /** @enum {string} */
+            class: "comfort" | "premium";
+            sectionLength: number;
+            depth: number;
+            corridor?: number;
+            floorHeight: number;
+            groundFloorHeight: number;
+            ceiling?: number;
+            groundCommercial?: boolean;
+            pricePerM2?: number;
+            perFloor: number;
+            /** @description Квартир на этаже по числу комнат (0 — студия) */
+            mix?: {
+                [key: string]: number;
+            };
+            core?: {
+                x0?: number;
+                x1?: number;
+                z0?: number;
+                z1?: number;
+            };
+            slots: components["schemas"]["LayoutSlot"][];
+            ground?: components["schemas"]["LayoutSlot"][];
+        };
+        /** @description v1.2. Место квартиры (или помещения коммерции в ground) в секции: x от 0 до sectionLength, z от −depth/2 до +depth/2 */
+        LayoutSlot: {
+            /** @enum {string} */
+            side: "front" | "back" | "through";
+            x0: number;
+            x1: number;
+            z0: number;
+            z1: number;
+            /** @description 0 — студия */
+            rooms?: number;
+            /**
+             * @description Угловая, если секция крайняя с этой стороны корпуса
+             * @enum {string|null}
+             */
+            corner?: "start" | "end" | null;
+            width?: number;
+            depth?: number;
+            area: number;
         };
         UnitInput: {
             /** @enum {string} */
@@ -1241,6 +1374,21 @@ export interface components {
             purpose?: string | null;
             mortgageOverride?: string[] | null;
             readonly mortgage: string[];
+            /** @description v1.2. Номер секции (с 1); null — корпус без шаблона */
+            readonly section?: number | null;
+            /**
+             * @description v1.2. Основной фасад квартиры; through — сквозная (только premium)
+             * @enum {string|null}
+             */
+            readonly side?: "front" | "back" | "through" | null;
+            /** @description v1.2. Угловая: есть окна на торце корпуса */
+            readonly corner?: boolean;
+            /** @description v1.2. Участки фасадов с окнами квартиры на её этаже */
+            readonly facade?: components["schemas"]["FacadeSpan"][] | null;
+            /** @description v1.2. Контур квартиры в плане [[x, z], …], система корпуса */
+            readonly plan?: number[][] | null;
+            /** @description v1.2. Глубина квартиры от фасада, м */
+            readonly depth?: number | null;
         };
         UnitPage: {
             items: components["schemas"]["Unit"][];

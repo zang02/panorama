@@ -15,6 +15,16 @@ export type MaterialKey = Building['material'];
 export type ParkingType = NonNullable<Building['ptype']>;
 export type EnvType = EnvObject['type'];
 export type Vec3 = [number, number, number];
+export type BuildingGeometry = NonNullable<Building['geometry']>;
+
+/** Геометрия корпуса с секциями (контракт 1.2) или null — корпус на сетке прототипа. */
+export const geoOf = (b: Pick<Building, 'kind' | 'geometry'>): BuildingGeometry | null => (b.kind === 'residential' && b.geometry) || null;
+
+/* Поворот rot по контракту — в градусах (вокруг Y; фасад front смотрит в (sin rot, 0, cos rot)). */
+/** Совместимость: раньше единицы угадывались по данным; теперь всегда градусы, функция ничего не делает. */
+export function detectRotUnits(_buildings: Pick<Building, 'geometry'>[]): void {}
+/** Угол поворота вокруг Y в радианах из поля rot (градусы). */
+export const rotAngle = (rot: number | null | undefined): number => ((rot ?? 0) * Math.PI) / 180;
 
 export const FRAMES: Record<Frame, { name: string; w: number; d: number }> = {
   tower: { name: 'Башня', w: 0.78, d: 0.85 },
@@ -55,18 +65,20 @@ export const ENV_TYPES: Record<EnvType, { name: string; color: number; h: number
 /** Габариты корпуса как в прототипе (Scene._dims): ширина bw по X, глубина bd по Z. */
 export function dims(b: Pick<Building, 'frame' | 'perFloor'>) {
   const f = FRAMES[b.frame] ?? FRAMES.slab;
-  const base = b.perFloor * SLOT + 1.4;
+  const base = (b.perFloor ?? 1) * SLOT + 1.4;
   return { slot: SLOT, bw: base * f.w, bd: 8 * f.d };
 }
 
 /** Ширина корпуса для оболочки: у узких каркасов ячейки не должны свисать за стену. */
 export function shellWidth(b: Pick<Building, 'frame' | 'perFloor'>) {
-  return Math.max(dims(b).bw, b.perFloor * SLOT + 0.6);
+  return Math.max(dims(b).bw, (b.perFloor ?? 1) * SLOT + 0.6);
 }
 
 export const residentialHeight = (b: Pick<Building, 'floors'>) => GFH + (b.floors - 1) * FH;
 
 export function buildingTop(b: Building): number {
+  const g = geoOf(b);
+  if (g) return Math.max(...g.sections.map((x) => x.height));
   if (b.kind !== 'parking') return residentialHeight(b);
   const pt = b.ptype ?? 'above';
   if (pt === 'underground') return 2.6;
@@ -110,7 +122,7 @@ export function residentialCell(b: Building, u: Pick<Unit, 'category' | 'floor' 
   const shrink = shrinkAt(b, u.floor);
   const uw = SLOT - 0.5 - shrink * 0.3;
   const uh = fl - 0.5;
-  const x = -(b.perFloor * SLOT) / 2 + SLOT / 2 + u.idx * SLOT;
+  const x = -((b.perFloor ?? 1) * SLOT) / 2 + SLOT / 2 + u.idx * SLOT;
   const y = 0.3 + (isComm ? GFH / 2 : GFH + (u.floor - 2) * FH + FH / 2);
   const z = dims(b).bd / 2 - shrink;
   return { x, y, z, uw, uh, isComm, shrink, winW: uw * 0.9, winH: uh * (isComm ? 0.82 : 0.62), winD: 0.5, winZ: z + 0.02 };
@@ -118,7 +130,7 @@ export function residentialCell(b: Building, u: Pick<Unit, 'category' | 'floor' 
 
 /** Паркинги: габариты и места (как js/parking/*.js прототипа). */
 export function parkingDims(b: Building): { w: number; d: number; type: ParkingType } {
-  const n = b.perFloor;
+  const n = (b.perFloor ?? 1);
   const type = b.ptype ?? 'above';
   if (type === 'underground') return { w: n * 2.6 + 3, d: 8, type };
   if (type === 'guest') return { w: n * 2.8 + 3, d: 8, type };
@@ -135,7 +147,7 @@ export interface ParkingCell {
 }
 
 export function parkingCell(b: Building, u: Pick<Unit, 'floor' | 'idx'>): ParkingCell {
-  const n = Math.max(1, b.perFloor);
+  const n = Math.max(1, (b.perFloor ?? 1));
   const { w, type } = parkingDims(b);
   const i = u.idx % n;
   if (type === 'underground') {
@@ -147,8 +159,8 @@ export function parkingCell(b: Building, u: Pick<Unit, 'floor' | 'idx'>): Parkin
 }
 
 /** Поворот вокруг Y на deg градусов, как Object3D.rotation.y в three.js. */
-export function rotY(x: number, z: number, deg: number): [number, number] {
-  const a = (deg * Math.PI) / 180;
+export function rotY(x: number, z: number, rot: number): [number, number] {
+  const a = rotAngle(rot);
   const c = Math.cos(a);
   const s = Math.sin(a);
   return [x * c + z * s, -x * s + z * c];
@@ -166,8 +178,43 @@ export function facadeNormal(b: Pick<Building, 'rot'>): Vec3 {
   return [nx, 0, nz];
 }
 
+export type FacadeSide = 'front' | 'back' | 'start' | 'end';
+
+/** Нормаль плоскости фасада в системе корпуса. */
+export function sideNormal(side: FacadeSide): [number, number] {
+  return side === 'front' ? [0, 1] : side === 'back' ? [0, -1] : side === 'start' ? [-1, 0] : [1, 0];
+}
+
+/** Низ и высота этажа корпуса с секциями (этаж 1 — groundFloorHeight, остальные — floorHeight), в системе корпуса от отметки 0. */
+export function sFloor(g: BuildingGeometry, n: number): { y0: number; h: number } {
+  return n <= 1 ? { y0: 0, h: g.groundFloorHeight } : { y0: g.groundFloorHeight + (n - 2) * g.floorHeight, h: g.floorHeight };
+}
+
+/** Центр квартиры на её основном фасаде (локальные координаты корпуса) и нормаль. */
+export function sUnitAnchor(g: BuildingGeometry, u: Pick<Unit, 'floor' | 'facade' | 'plan'>): { local: Vec3; side: FacadeSide } {
+  const f = sFloor(g, u.floor);
+  const span = u.facade?.[0];
+  if (!span) {
+    const p = u.plan ?? [[0, 0]];
+    const cx = p.reduce((a, q) => a + q[0], 0) / p.length;
+    const cz = p.reduce((a, q) => a + q[1], 0) / p.length;
+    return { local: [cx, f.y0 + f.h / 2, cz], side: 'front' };
+  }
+  const mid = (span.from + span.to) / 2;
+  const side = span.side as FacadeSide;
+  if (side === 'front' || side === 'back') return { local: [mid, f.y0 + f.h / 2, side === 'front' ? g.depth / 2 : -g.depth / 2], side };
+  return { local: [side === 'start' ? -g.length / 2 : g.length / 2, f.y0 + f.h / 2, mid], side };
+}
+
 /** Центр ячейки объекта в мировых координатах и нормаль её фасада. */
 export function unitAnchor(b: Building, u: Unit): { pos: Vec3; normal: Vec3 } {
+  const g = geoOf(b);
+  if (g && u.category !== 'parking') {
+    const { local, side } = sUnitAnchor(g, u);
+    const [nx, nz] = sideNormal(side);
+    const [wx, wz] = rotY(nx, nz, b.rot ?? 0);
+    return { pos: toWorld(b, [local[0] + nx * 0.3, local[1], local[2] + nz * 0.3]), normal: [wx, 0, wz] };
+  }
   if (b.kind === 'parking') {
     const c = parkingCell(b, u);
     const { type } = parkingDims(b);
@@ -188,17 +235,19 @@ export interface Footprint {
 }
 
 export function buildingFootprints(b: Building): Footprint[] {
+  const g = geoOf(b);
+  if (g) return [{ cx: b.x, cz: b.z, hw: g.length / 2 + 2, hd: g.depth / 2 + 3, rot: rotAngle(b.rot) }];
   if (b.kind === 'parking') {
     const { w, d } = parkingDims(b);
-    return [{ cx: b.x, cz: b.z, hw: w / 2 + 2, hd: d / 2 + 4, rot: b.rot ?? 0 }];
+    return [{ cx: b.x, cz: b.z, hw: w / 2 + 2, hd: d / 2 + 4, rot: rotAngle(b.rot) }];
   }
   const { bd } = dims(b);
   const w = shellWidth(b);
-  const out: Footprint[] = [{ cx: b.x, cz: b.z, hw: w / 2 + 1.5, hd: bd / 2 + 2, rot: b.rot ?? 0 }];
+  const out: Footprint[] = [{ cx: b.x, cz: b.z, hw: w / 2 + 1.5, hd: bd / 2 + 2, rot: rotAngle(b.rot) }];
   if (b.frame === 'lshape') {
     const wing = lshapeWing(b);
     const [wx, wz] = rotY(wing.x, wing.z, b.rot ?? 0);
-    out.push({ cx: b.x + wx, cz: b.z + wz, hw: wing.w / 2 + 1, hd: wing.d / 2 + 1, rot: b.rot ?? 0 });
+    out.push({ cx: b.x + wx, cz: b.z + wz, hw: wing.w / 2 + 1, hd: wing.d / 2 + 1, rot: rotAngle(b.rot) });
   }
   return out;
 }
@@ -224,7 +273,21 @@ export function siteBounds(buildings: Building[], env: EnvObject[]) {
     minZ = Math.min(minZ, z - r);
     maxZ = Math.max(maxZ, z + r);
   };
-  for (const b of buildings) for (const f of buildingFootprints(b)) add(f.cx, f.cz, Math.hypot(f.hw, f.hd));
+  for (const b of buildings) {
+    for (const f of buildingFootprints(b)) {
+      // корпус с секциями — точный ориентированный прямоугольник (он длинный, круг дал бы лишний простор)
+      if (geoOf(b)) {
+        const c = Math.abs(Math.cos(f.rot));
+        const s = Math.abs(Math.sin(f.rot));
+        const ex = f.hw * c + f.hd * s;
+        const ez = f.hw * s + f.hd * c;
+        minX = Math.min(minX, f.cx - ex);
+        maxX = Math.max(maxX, f.cx + ex);
+        minZ = Math.min(minZ, f.cz - ez);
+        maxZ = Math.max(maxZ, f.cz + ez);
+      } else add(f.cx, f.cz, Math.hypot(f.hw, f.hd));
+    }
+  }
   for (const e of env) add(e.x, e.z, Math.max(ENV_TYPES[e.type]?.w ?? 4, ENV_TYPES[e.type]?.d ?? 4) / 2 + 2);
   if (!Number.isFinite(minX)) return { minX: -25, maxX: 25, minZ: -23, maxZ: 23, cx: 0, cz: 0, radius: 34 };
   const cx = (minX + maxX) / 2;
@@ -235,6 +298,13 @@ export function siteBounds(buildings: Building[], env: EnvObject[]) {
 /** Камера облёта как у рендера кадров (variants/b-flyby/render.js): центр, радиус, точка взгляда. */
 export function flybyRig(buildings: Building[]) {
   if (!buildings.length) return { cx: 0, cz: 0, R: 52, ty: 6 };
+  if (buildings.some((b) => geoOf(b))) {
+    // ЖК с секционными корпусами (~130 м): центр — середина застройки, радиус по её габаритам и высоте
+    const st = siteBounds(buildings, []);
+    const maxH = Math.max(10, ...buildings.map((b) => buildingTop(b)));
+    const R = Math.max(80, st.radius * 1.7 + 20, maxH * 1.6 + 30);
+    return { cx: st.cx, cz: st.cz, R, ty: Math.max(6, maxH * 0.3) };
+  }
   const cx = buildings.reduce((a, b) => a + b.x, 0) / buildings.length;
   const cz = buildings.reduce((a, b) => a + b.z, 0) / buildings.length;
   const spread = Math.max(8, ...buildings.map((b) => Math.hypot(b.x - cx, b.z - cz) + 8));

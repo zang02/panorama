@@ -1,6 +1,6 @@
 /* Детерминированное городское окружение ЖК: кольцо кварталов вокруг площадки в стиле «макет».
    Расстановка зависит только от id ЖК и границ застройки, поэтому не «прыгает» при перезагрузке. */
-import { siteBounds, type Footprint } from './layout';
+import { geoOf, siteBounds, type Footprint } from './layout';
 import type { Building, EnvObject } from '../api/client';
 
 export type ContextTier = 'near' | 'tower' | 'far';
@@ -24,15 +24,27 @@ export interface ContextCatalog {
 export interface Streets {
   roadX: number;
   roadZ: number;
+  /** Оси улиц: вертикальные (x = const) и горизонтальные (z = const). У ЖК с секциями — кольцо вокруг квартала. */
+  roads: { xs: number[]; zs: number[] };
   lawn: { cx: number; cz: number; w: number; d: number };
 }
 
 /** Улицы и газон площадки по границам застройки (для демо-ЖК совпадают с раскладкой прототипа). */
-export function siteStreets(buildings: Building[], env: EnvObject[]): Streets & { bounds: ReturnType<typeof siteBounds> } {
+export const STREET_GAP = 14;
+
+export function siteStreets(buildings: Building[], env: EnvObject[]): Streets & { bounds: ReturnType<typeof siteBounds>; quarter: ReturnType<typeof siteBounds> } {
+  if (buildings.some((x) => geoOf(x))) {
+    // квартал по корпусам, улицы — кольцом на расстоянии STREET_GAP от них; район (env) может быть и за улицами
+    const q = siteBounds(buildings, []);
+    const xs = [q.minX - STREET_GAP, q.maxX + STREET_GAP];
+    const zs = [q.minZ - STREET_GAP, q.maxZ + STREET_GAP];
+    const lawn = { cx: q.cx, cz: q.cz, w: q.maxX - q.minX + 2 * STREET_GAP - 9, d: q.maxZ - q.minZ + 2 * STREET_GAP - 9 };
+    return { bounds: q, quarter: q, roadX: xs[0], roadZ: zs[1], roads: { xs, zs }, lawn };
+  }
   const b = siteBounds(buildings, env);
   const w = Math.max(50, b.maxX - b.minX + 4);
   const d = Math.max(46, b.maxZ - b.minZ + 4);
-  return { bounds: b, roadX: b.minX - 7, roadZ: b.maxZ + 7, lawn: { cx: b.cx, cz: b.cz, w, d } };
+  return { bounds: b, quarter: b, roadX: b.minX - 7, roadZ: b.maxZ + 7, roads: { xs: [b.minX - 7], zs: [b.maxZ + 7] }, lawn: { cx: b.cx, cz: b.cz, w, d } };
 }
 
 function mulberry(seed: number) {
@@ -57,7 +69,8 @@ const PITCH = 26;
 export function contextRing(complexId: string, buildings: Building[], env: EnvObject[], cat: ContextCatalog): ContextItem[] {
   if (!cat.near.length) return [];
   const rand = mulberry(seedOf(complexId));
-  const { bounds, roadX, roadZ } = siteStreets(buildings, env);
+  const { bounds, roadX, roadZ, roads, quarter } = siteStreets(buildings, env);
+  const sectional = buildings.some((x) => geoOf(x));
   const r0 = bounds.radius + 24;
   const items: ContextItem[] = [];
   const N = Math.ceil((r0 + 170) / PITCH) + 1;
@@ -70,8 +83,17 @@ export function contextRing(complexId: string, buildings: Building[], env: EnvOb
       const pick = rand();
       const turn = rand();
       const dist = Math.hypot(x - bounds.cx, z - bounds.cz);
-      if (dist < r0 || dist > r0 + 170) continue;
-      if (x > bounds.minX - 14 && x < bounds.maxX + 14 && z > bounds.minZ - 14 && z < bounds.maxZ + 14) continue;
+      if (sectional) {
+        // за кварталом: вне кольца улиц с тротуарами, подальше от улиц и объектов района
+        const m = STREET_GAP + 14;
+        if (x > quarter.minX - m && x < quarter.maxX + m && z > quarter.minZ - m && z < quarter.maxZ + m) continue;
+        if (roads.xs.some((r) => Math.abs(x - r) < 16) || roads.zs.some((r) => Math.abs(z - r) < 16)) continue;
+        if (env.some((e) => Math.hypot(e.x - x, e.z - z) < 20)) continue;
+        if (dist > r0 + 170) continue;
+      } else {
+        if (dist < r0 || dist > r0 + 170) continue;
+        if (x > bounds.minX - 14 && x < bounds.maxX + 14 && z > bounds.minZ - 14 && z < bounds.maxZ + 14) continue;
+      }
       let tier: ContextTier = dist < r0 + 44 ? 'near' : dist < r0 + 76 ? (roll < 0.45 ? 'tower' : 'near') : 'far';
       if (tier === 'near' && roll > 0.82) continue;
       if (tier === 'far' && roll > 0.9) continue;

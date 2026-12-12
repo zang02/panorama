@@ -47,8 +47,8 @@ export function buildResidential(b: Building): ResidentialGeometry {
   }
 
   // пилястры между секциями
-  for (let i = 0; i <= b.perFloor; i++) {
-    const px = -(b.perFloor * SLOT) / 2 + i * SLOT;
+  for (let i = 0; i <= (b.perFloor ?? 1); i++) {
+    const px = -((b.perFloor ?? 1) * SLOT) / 2 + i * SLOT;
     if (b.frame === 'terraced') {
       for (let f = 1; f <= b.floors; f++) {
         const band = floorBand(f);

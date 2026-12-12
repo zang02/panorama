@@ -13,3 +13,13 @@
 Отладка в dev: `window.__showcase` — стор.
 
 Тесты: `ZHK_SITE=http://127.0.0.1:8203 ZHK_WEB=http://127.0.0.1:5201/app python3 -m pytest -q e2e/web/test_showcase.py`.
+
+## Контракт 1.2: секционные корпуса
+
+- `scene/sectional.ts` строит корпус с `geometry` боксами (секции своей высоты, окна по `facade` квартир, лоджии, витрины, входы со двора,
+  парапеты, машинные над ядрами); `SectionalBuilding.tsx` — материалы и интерактивные окна (`Cells` с `owners`: окон больше, чем квартир).
+  Без `geometry` работает прежний `Residential` (сетка прототипа).
+- `lib/sections.ts` — раскладка окон и комнат по `plan`; `lib/plan.tsx` — планировка в карточке по контуру; `ui/FloorView.tsx` — план секции.
+- `scene/Courtyard.tsx` и `Ground.tsx` — двор, дорожки от входов, улицы кольцом; `lib/context.ts` — контекст Kenney за кварталом.
+- Фильтр «Вид» (`lib/filters.ts`, поле `view`) — клиентский, по `side` и `corner`.
+- Поворот `rot` — градусы, как в контракте.

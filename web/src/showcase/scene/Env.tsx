@@ -3,7 +3,7 @@ import { Suspense, memo, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import type { EnvObject } from '../../api/client';
-import { ENV_TYPES, type Vec3 } from '../../lib/layout';
+import { ENV_TYPES, rotAngle, type Vec3 } from '../../lib/layout';
 import { useInstallationStyle } from '../../lib/installation';
 import { hash01 } from './appearance';
 import { PILL_SMALL, useLabel } from './labels';
@@ -241,7 +241,7 @@ function EnvItem({ e, modelKey }: { e: EnvObject; modelKey: string | null }) {
   }
   const showLabel = !modelKey && e.type !== 'installation' && e.type !== 'courtyard';
   return (
-    <group position={[e.x, 0, e.z]} rotation-y={((e.rot ?? 0) * Math.PI) / 180}>
+    <group position={[e.x, 0, e.z]} rotation-y={rotAngle(e.rot)}>
       {inner}
       {showLabel && <Label e={e} y={cfg.h + 1.6} />}
     </group>

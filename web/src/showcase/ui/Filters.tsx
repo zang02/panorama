@@ -32,6 +32,7 @@ export function Filters() {
   const f = useShowcase((s) => s.filters);
   const setFilters = useShowcase((s) => s.setFilters);
   const reset = useShowcase((s) => s.resetFilters);
+  const hasView = useShowcase((s) => s.buildings.some((b) => !!b.geometry));
   const programs = useMortgagePrograms();
   const toggleRoom = (n: number) => setFilters({ rooms: f.rooms.includes(n) ? f.rooms.filter((r) => r !== n) : [...f.rooms, n] });
 
@@ -61,6 +62,20 @@ export function Filters() {
           ))}
         </div>
       </div>
+      {hasView && (
+        <Segmented
+          label="Вид"
+          testId="filter-view"
+          value={f.view}
+          onChange={(v) => setFilters({ view: v })}
+          options={[
+            { value: 'all' as const, label: 'Неважно' },
+            { value: 'courtyard' as const, label: 'Во двор' },
+            { value: 'city' as const, label: 'На город' },
+            { value: 'corner' as const, label: 'Угловая' },
+          ]}
+        />
+      )}
       <div>
         <Segmented
           label="Статус"

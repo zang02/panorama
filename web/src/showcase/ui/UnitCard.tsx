@@ -106,6 +106,8 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         <Fact label="За м²" value={formatPerSqm(unit.price, unit.area)} />
         <Fact label="Площадь" value={formatArea(unit.area)} testId="card-area" />
         <Fact label="Этаж" value={building ? `${unit.floor} из ${building.floors}` : unit.floor} />
+        {unit.section != null && <Fact label="Секция" value={unit.section} testId="card-section" />}
+        {unit.depth != null && <Fact label="Глубина" value={`${formatNumber(unit.depth, 1)} м`} testId="card-depth" />}
       </div>
       <div className="-mt-2 text-xs text-slate-500">{formatRub(unit.price)}{unit.category === 'apartment' ? ` · ${formatNumber(unit.area / Math.max(1, unit.rooms || 1), 1)} м² на комнату` : ''}</div>
 

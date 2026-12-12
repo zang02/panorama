@@ -3,7 +3,8 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { invalidate } from '@react-three/fiber';
 import type { Building, Unit } from '../../api/client';
-import { PIVOT_Y, residentialCell } from '../../lib/layout';
+import { PIVOT_Y, geoOf, residentialCell, rotAngle } from '../../lib/layout';
+import { SectionalBuilding } from './SectionalBuilding';
 import { Cells, type CellPlacement } from './Cells';
 import { buildResidential } from './geometry';
 import { glassMaterial, trimMaterial, wallMaterial } from './materials';
@@ -65,7 +66,7 @@ function ResidentialImpl({ building: b, units }: { building: Building; units: Un
   );
 
   return (
-    <group position={[b.x, PIVOT_Y, b.z]} rotation-y={((b.rot ?? 0) * Math.PI) / 180}>
+    <group position={[b.x, PIVOT_Y, b.z]} rotation-y={rotAngle(b.rot)}>
       {/* оболочки перекрывают лучи к ячейкам за корпусом, чтобы клик не «проваливался» сквозь здание */}
       <mesh geometry={geo.wall} material={wall} castShadow receiveShadow onPointerMove={stop} onClick={stop} />
       <mesh geometry={geo.trim} material={trim} castShadow receiveShadow onPointerMove={stop} onClick={stop} />
@@ -81,4 +82,10 @@ function ResidentialImpl({ building: b, units }: { building: Building; units: Un
   );
 }
 
-export const Residential = memo(ResidentialImpl);
+const ResidentialLegacy = memo(ResidentialImpl);
+
+/** Корпус с geometry (контракт 1.2) строится из секций, без неё — сетка прототипа. */
+export function Residential({ building, units }: { building: Building; units: Unit[] }) {
+  const geo = geoOf(building);
+  return geo ? <SectionalBuilding building={building} geo={geo} units={units} /> : <ResidentialLegacy building={building} units={units} />;
+}

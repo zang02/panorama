@@ -474,9 +474,24 @@ components:
         pricePerM2: {type: number}
         perFloor: {type: integer}
         mix: {type: object, additionalProperties: {type: integer}, description: 'Квартир на этаже по числу комнат (0 — студия)'}
-        core: {type: object}
-        slots: {type: array, items: {type: object}}
-        ground: {type: array, items: {type: object}}
+        core: {type: object, properties: {x0: {type: number}, x1: {type: number}, z0: {type: number}, z1: {type: number}}}
+        slots: {type: array, items: {$ref: '#/components/schemas/LayoutSlot'}}
+        ground: {type: array, items: {$ref: '#/components/schemas/LayoutSlot'}}
+    LayoutSlot:
+      type: object
+      required: [side, x0, x1, z0, z1, area]
+      description: 'v1.2. Место квартиры (или помещения коммерции в ground) в секции: x от 0 до sectionLength, z от −depth/2 до +depth/2'
+      properties:
+        side: {type: string, enum: [front, back, through]}
+        x0: {type: number}
+        x1: {type: number}
+        z0: {type: number}
+        z1: {type: number}
+        rooms: {type: integer, description: '0 — студия'}
+        corner: {type: [string, 'null'], enum: [start, end, null], description: 'Угловая, если секция крайняя с этой стороны корпуса'}
+        width: {type: number}
+        depth: {type: number}
+        area: {type: number}
     UnitInput:
       type: object
       properties:

@@ -6,6 +6,7 @@ import { siteStreets } from '../../lib/context';
 import { groundTexture } from '../../lib/textures';
 import { useShowcase } from '../store';
 import { Tree } from './Env';
+import { Courtyard } from './Courtyard';
 
 const dummy = new THREE.Object3D();
 
@@ -39,9 +40,10 @@ function GroundImpl() {
   const st = useMemo(() => siteStreets(buildings, env), [buildings, env]);
   const tex = useMemo(() => groundTexture('#c3c8c0', '#c9d3dc'), []);
   useEffect(() => () => tex.dispose(), [tex]);
-  const { roadX, roadZ, lawn, bounds } = st;
+  const { roads, lawn, bounds } = st;
+  const sectional = buildings.some((b) => !!b.geometry);
   const R = 420;
-  const trees: [number, number, number][] = [
+  const trees: [number, number, number][] = sectional ? [] : [
     [bounds.minX + 4, 0.2, bounds.maxZ - 12],
     [bounds.maxX - 6, 0.2, bounds.maxZ - 14],
     [bounds.minX + 6, 0.2, bounds.minZ + 10],
@@ -57,17 +59,38 @@ function GroundImpl() {
         <boxGeometry args={[lawn.w, 0.2, lawn.d]} />
         <meshStandardMaterial color="#6b9a5a" roughness={0.95} />
       </mesh>
-      {/* улицы: широкая вдоль фасадов и поперечная */}
-      <mesh position={[bounds.cx, 0.08, roadZ]} receiveShadow>
-        <boxGeometry args={[R * 1.6, 0.16, 9]} />
-        <meshStandardMaterial color="#3a4048" roughness={0.9} />
-      </mesh>
-      <mesh position={[roadX, 0.08, bounds.cz]} receiveShadow>
-        <boxGeometry args={[9, 0.16, R * 1.6]} />
-        <meshStandardMaterial color="#3a4048" roughness={0.9} />
-      </mesh>
-      <Dashes axis="x" fixed={roadZ} from={bounds.cx - 140} to={bounds.cx + 140} />
-      <Dashes axis="z" fixed={roadX} from={bounds.cz - 140} to={bounds.cz + 140} />
+      {/* улицы с тротуарами и разметкой */}
+      {roads.zs.map((z) => (
+        <group key={`z${z}`}>
+          <mesh position={[bounds.cx, 0.08, z]} receiveShadow>
+            <boxGeometry args={[R * 1.6, 0.16, 9]} />
+            <meshStandardMaterial color="#3a4048" roughness={0.9} />
+          </mesh>
+          {sectional && (
+            <>
+              <mesh position={[bounds.cx, 0.1, z - 6]} receiveShadow><boxGeometry args={[R * 1.6, 0.2, 3]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
+              <mesh position={[bounds.cx, 0.1, z + 6]} receiveShadow><boxGeometry args={[R * 1.6, 0.2, 3]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
+            </>
+          )}
+          <Dashes axis="x" fixed={z} from={bounds.cx - 140} to={bounds.cx + 140} />
+        </group>
+      ))}
+      {roads.xs.map((x) => (
+        <group key={`x${x}`}>
+          <mesh position={[x, 0.08, bounds.cz]} receiveShadow>
+            <boxGeometry args={[9, 0.16, R * 1.6]} />
+            <meshStandardMaterial color="#3a4048" roughness={0.9} />
+          </mesh>
+          {sectional && (
+            <>
+              <mesh position={[x - 6, 0.1, bounds.cz]} receiveShadow><boxGeometry args={[3, 0.2, R * 1.6]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
+              <mesh position={[x + 6, 0.1, bounds.cz]} receiveShadow><boxGeometry args={[3, 0.2, R * 1.6]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
+            </>
+          )}
+          <Dashes axis="z" fixed={x} from={bounds.cz - 140} to={bounds.cz + 140} />
+        </group>
+      ))}
+      {sectional && <Courtyard />}
       {trees.map((p, i) => <Tree key={i} position={p} scale={1.15} seed={i + 10} />)}
     </group>
   );

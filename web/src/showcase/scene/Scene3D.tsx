@@ -89,6 +89,7 @@ export default function Scene3D() {
   const select = useShowcase((s) => s.select);
   const envModels = useShowcase((s) => s.envModels);
   const env = useShowcase((s) => s.env);
+  const sectional = useShowcase((s) => s.buildings.some((b) => !!b.geometry));
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
     <div
@@ -122,7 +123,7 @@ export default function Scene3D() {
         <Lights />
         <Ground />
         <Buildings />
-        <EnvObjects env={env} useDefaults={envModels} />
+        <EnvObjects env={sectional ? env.filter((e) => e.type !== 'courtyard') : env} useDefaults={envModels} />
         <Suspense fallback={null}>
           <City />
         </Suspense>

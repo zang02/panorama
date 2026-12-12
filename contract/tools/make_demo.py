@@ -34,16 +34,16 @@ def status(number: str) -> str:
 
 
 PI = math.pi
-# front корпуса смотрит наружу, на улицу; back — во двор (rot: поворот вокруг Y, front → (sin rot, 0, cos rot))
+# front корпуса смотрит наружу, на улицу; back — во двор. rot — градусы по контракту (поворот вокруг Y: front → (sin rot, 0, cos rot))
 BUILDINGS = [
     dict(id='b_a', name='Корпус A', code='A', kind='residential', frame='slab', material='stone', color=None,
-         layout='comfort-8', sections=3, sectionFloors=[9, 12, 14], x=0.0, z=-40.0, rot=round(PI, 4)),
+         layout='comfort-8', sections=3, sectionFloors=[9, 12, 14], x=0.0, z=-40.0, rot=180.0),
     dict(id='b_b', name='Корпус B', code='B', kind='residential', frame='slab', material='brick', color=None,
-         layout='compact-11', sections=2, sectionFloors=None, floors=12, x=54.0, z=0.0, rot=round(PI / 2, 4)),
+         layout='compact-11', sections=2, sectionFloors=None, floors=12, x=54.0, z=0.0, rot=90.0),
     dict(id='b_c', name='Корпус C', code='C', kind='residential', frame='slab', material='clinker', color=None,
          layout='comfort-4', sections=3, sectionFloors=[9, 9, 12], x=0.0, z=45.0, rot=0.0),
     dict(id='b_d', name='Башня D', code='D', kind='residential', frame='tower', material='glass', color=None,
-         layout='comfort-8', sections=1, sectionFloors=None, floors=18, x=-58.0, z=-5.0, rot=round(-PI / 2, 4)),
+         layout='comfort-8', sections=1, sectionFloors=None, floors=18, x=-58.0, z=-5.0, rot=-90.0),
 ]
 PARKING = dict(id='b_p', name='Паркинг', code='P', kind='parking', frame='slab', material='concrete', color=None,
                floors=2, perFloor=24, x=0.0, z=2.0, rot=0.0, ptype='underground', layout=None, sections=1, sectionFloors=None)
@@ -51,11 +51,11 @@ ENV = [
     dict(id='e_court', type='courtyard', name='Закрытый двор', x=0.0, z=2.0, rot=0.0),
     dict(id='e_play', type='playground', name='Детская площадка', x=-16.0, z=10.0, rot=0.0),
     dict(id='e_park', type='park', name='Сквер во дворе', x=18.0, z=-8.0, rot=0.0),
-    dict(id='e_guard', type='guard', name='КПП', x=40.0, z=38.0, rot=round(PI / 4, 4)),
+    dict(id='e_guard', type='guard', name='КПП', x=40.0, z=38.0, rot=45.0),
     dict(id='e_stop', type='stop', name='Остановка «Аврора»', x=20.0, z=70.0, rot=0.0),
     dict(id='e_school', type='school', name='Школа №7', x=-40.0, z=95.0, rot=0.0),
-    dict(id='e_shop', type='shop', name='Супермаркет', x=95.0, z=-45.0, rot=round(-PI / 2, 4), model='kenney-city-commercial/building-e'),
-    dict(id='e_clinic', type='hospital', name='Поликлиника', x=-105.0, z=-60.0, rot=round(PI / 2, 4), model='kenney-city-commercial/building-n'),
+    dict(id='e_shop', type='shop', name='Супермаркет', x=95.0, z=-45.0, rot=-90.0, model='kenney-city-commercial/building-e'),
+    dict(id='e_clinic', type='hospital', name='Поликлиника', x=-105.0, z=-60.0, rot=90.0, model='kenney-city-commercial/building-n'),
 ]
 
 

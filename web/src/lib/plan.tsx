@@ -1,6 +1,8 @@
 /* Схемы квартир: планировка (как planSVG прототипа) и локатор «этаж × секция» на фасаде корпуса. */
 import type { Building, Unit } from '../api/client';
 import { STATUS } from './status';
+import { loggiaIndex, planBox, roomLayout, windowLayout } from './sections';
+import { formatNumber } from './format';
 
 type PlanRoom = [x: number, y: number, w: number, h: number, name: string];
 
@@ -15,8 +17,69 @@ const STUDIO: PlanRoom[] = [[0, 0, 84, 62, 'Студия'], [84, 0, 36, 40, 'С/
 const WALL = '#6366f1';
 const TXT = '#94a3b8';
 
-export function PlanSVG({ unit, className = '' }: { unit: Pick<Unit, 'category' | 'rooms'>; className?: string }) {
+/** Планировка по реальному контуру квартиры (поле plan): комнаты, окна на фасадах, лоджия, вход со стороны коридора. */
+function RealPlanSVG({ unit, className }: { unit: Pick<Unit, 'category' | 'rooms' | 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'>; className: string }) {
+  const box = planBox(unit)!;
+  const { w, d } = box;
+  const through = unit.side === 'through';
+  const facadeBottom = unit.side !== 'back'; // front и through: фасад front внизу плана (z растёт вниз)
+  const comm = unit.category === 'commercial';
+  const rooms = comm ? [{ u0: 0, u1: 1, v0: 0, v1: 1, name: 'Торговый зал' }] : roomLayout(unit.rooms, through);
+  const pad = 2.2;
+  const Y = (v: number) => (facadeBottom ? d * (1 - v) : d * v);
+  const span = unit.facade?.find((f) => f.side === 'front' || f.side === 'back');
+  const fw = span ? span.to - span.from : w;
+  const lay = windowLayout(fw);
+  const logI = comm ? null : loggiaIndex(unit as Pick<Unit, 'rooms' | 'idx' | 'side' | 'category'>, fw);
+  const endWin = unit.facade?.find((f) => f.side === 'start' || f.side === 'end');
+  const WIN = '#38bdf8';
+  const winRects: React.ReactNode[] = [];
+  const faces = through ? [0, d] : [facadeBottom ? d : 0];
+  faces.forEach((fy, fi) => {
+    if (comm) {
+      winRects.push(<line key={`s${fi}`} x1={0.3} x2={w - 0.3} y1={fy} y2={fy} stroke={WIN} strokeWidth={0.5} />);
+      return;
+    }
+    lay.centers.forEach((c, k) => winRects.push(<line key={`${fi}-${k}`} x1={c - lay.w / 2} x2={c + lay.w / 2} y1={fy} y2={fy} stroke={WIN} strokeWidth={0.5} />));
+  });
+  if (endWin) {
+    const x = endWin.side === 'start' ? 0 : w;
+    const ew = windowLayout(endWin.to - endWin.from);
+    const baseZ = facadeBottom ? 0 : 0;
+    ew.centers.forEach((c, k) => {
+      const y = facadeBottom ? d - c - baseZ : c;
+      winRects.push(<line key={`e${k}`} x1={x} x2={x} y1={y - ew.w / 2} y2={y + ew.w / 2} stroke={WIN} strokeWidth={0.5} />);
+    });
+  }
+  const ldir = facadeBottom ? 1 : -1;
+  return (
+    <svg viewBox={`${-pad} ${-pad} ${w + pad * 2} ${d + pad * 2 + 1.6}`} className={className} style={{ maxHeight: 300 }} role="img" aria-label="Планировка по контуру квартиры" data-testid="plan-real">
+      {rooms.map((r) => {
+        const x = r.u0 * w, rw = (r.u1 - r.u0) * w;
+        const y0 = Y(r.v0), y1 = Y(r.v1);
+        const y = Math.min(y0, y1), rh = Math.abs(y1 - y0);
+        const fs = Math.max(0.36, Math.min(0.85, rw / (r.name.length * 0.62), rh * 0.3));
+        return (
+          <g key={r.name + r.u0 + r.v0}>
+            <rect x={x} y={y} width={rw} height={rh} fill="#0a0f1e" stroke={WALL} strokeWidth={0.14} />
+            <text x={x + rw / 2} y={y + rh / 2 + fs * 0.35} textAnchor="middle" fontSize={fs} fill={TXT}>{r.name}</text>
+          </g>
+        );
+      })}
+      <rect x={0} y={0} width={w} height={d} fill="none" stroke="#c7d2fe" strokeWidth={0.34} />
+      {winRects}
+      {logI !== null && span && (
+        <rect x={lay.centers[logI] - lay.w / 2 - 0.45} y={facadeBottom ? d : -1.3} width={lay.w + 0.9} height={1.3} fill="none" stroke="#a5b4fc" strokeWidth={0.14} strokeDasharray="0.4 0.3" />
+      )}
+      {!through && !comm && <rect x={w * 0.18} y={facadeBottom ? -0.2 : d - 0.2} width={0.9} height={0.4} fill="#f59e0b" />}
+      <text x={w / 2} y={d + (ldir > 0 ? (logI !== null ? 3.4 : 2.1) : 2.1) + (facadeBottom ? 0 : 0)} textAnchor="middle" fontSize={0.8} fill="#64748b">{formatNumber(w, 1)} × {formatNumber(d, 1)} м{unit.side === 'through' ? ' · окна на две стороны' : ''}</text>
+    </svg>
+  );
+}
+
+export function PlanSVG({ unit, className = '' }: { unit: Pick<Unit, 'category' | 'rooms'> & Partial<Pick<Unit, 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'>>; className?: string }) {
   const cls = `w-full rounded-lg bg-black/30 ${className}`;
+  if (unit.category !== 'parking' && planBox(unit)) return <RealPlanSVG unit={unit as never} className={cls} />;
   if (unit.category === 'parking') {
     return (
       <svg viewBox="-2 -2 124 74" className={cls} role="img" aria-label="Схема машино-места">
@@ -51,7 +114,7 @@ export function PlanSVG({ unit, className = '' }: { unit: Pick<Unit, 'category' 
 
 /** Схема фасада корпуса: где на нём квартира (этаж × секция). */
 export function LocatorSVG({ building, units, unit }: { building: Building; units: Unit[]; unit: Unit }) {
-  const cols = building.perFloor;
+  const cols = building.perFloor ?? 1;
   const rows = building.floors;
   const cw = Math.max(4, Math.min(22, Math.floor(300 / cols)));
   const ch = Math.max(3, Math.min(12, Math.floor(150 / rows)));
@@ -77,10 +140,10 @@ export function LocatorSVG({ building, units, unit }: { building: Building; unit
     }
   }
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg bg-black/30" role="img" aria-label={`${building.name}: этаж ${unit.floor}, секция ${unit.idx + 1}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg bg-black/30" role="img" aria-label={`${building.name}: этаж ${unit.floor}, секция ${unit.section ?? unit.idx + 1}`}>
       {cells}
       <text x={W / 2} y={H - 5} textAnchor="middle" fontSize="7" fill="#64748b">
-        {building.name}: этаж {unit.floor}, секция {unit.idx + 1}
+        {building.name}: этаж {unit.floor}, секция {unit.section ?? unit.idx + 1}
       </text>
     </svg>
   );

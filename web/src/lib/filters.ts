@@ -13,7 +13,11 @@ export interface Filters {
   areaMin: string;
   areaMax: string;
   mortgage: string | 'all';
+  /** v1.2: вид из окон — по полям side и corner квартиры (во двор = фасад back, на город = front, сквозная подходит под оба). */
+  view: ViewFilter;
 }
+
+export type ViewFilter = 'all' | 'courtyard' | 'city' | 'corner';
 
 export const DEFAULT_FILTERS: Filters = {
   category: 'apartment',
@@ -24,6 +28,7 @@ export const DEFAULT_FILTERS: Filters = {
   areaMin: '',
   areaMax: '',
   mortgage: 'all',
+  view: 'all',
 };
 
 export const EMPTY_FILTERS: Filters = { ...DEFAULT_FILTERS, category: 'all', status: 'all' };
@@ -41,6 +46,9 @@ export function matchUnit(u: Unit, f: Filters): boolean {
   if (f.status !== 'all' && u.status !== f.status) return false;
   if (f.rooms.length && !f.rooms.includes(u.rooms)) return false;
   if (f.mortgage !== 'all' && !u.mortgage.includes(f.mortgage)) return false;
+  if (f.view !== 'all') {
+    if (f.view === 'corner' ? !u.corner : f.view === 'courtyard' ? u.side !== 'back' && u.side !== 'through' : u.side !== 'front' && u.side !== 'through') return false;
+  }
   const pMin = parseBound(f.priceMin);
   const pMax = parseBound(f.priceMax);
   const aMin = parseBound(f.areaMin);

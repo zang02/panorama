@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import type { Building, Complex, EnvObject, Unit } from '../api/client';
 import { DEFAULT_FILTERS, type Filters } from '../lib/filters';
-import type { Vec3 } from '../lib/layout';
+import { detectRotUnits, type Vec3 } from '../lib/layout';
 
 export type Mode = 'scene' | 'photo' | 'floor';
 export type ColorMode = 'status' | 'plain';
@@ -100,7 +100,8 @@ export const useShowcase = create<State>((set) => ({
   insets: { left: 0, right: 0 },
 
   setComplexId: (id) => set({ complexId: id, selectedId: null, hoverId: null, floorBuildingId: null, camera: null, viewAz: 35 }),
-  setData: ({ complex, units, catalogs }) =>
+  setData: ({ complex, units, catalogs }) => {
+    detectRotUnits(complex?.buildings ?? []);
     set({
       complex,
       buildings: complex?.buildings ?? [],
@@ -108,7 +109,8 @@ export const useShowcase = create<State>((set) => ({
       units,
       unitById: new Map(units.map((u) => [u.id, u])),
       catalogs,
-    }),
+    });
+  },
   setMatchIds: (matchIds) => set({ matchIds }),
   setFilters: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })),
   resetFilters: () => set({ filters: DEFAULT_FILTERS }),

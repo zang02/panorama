@@ -2,7 +2,7 @@
 import { memo, useMemo } from 'react';
 import * as THREE from 'three';
 import type { Building, Unit } from '../../api/client';
-import { PARKING_LEVEL_H, PIVOT_Y, parkingCell, parkingDims } from '../../lib/layout';
+import { PARKING_LEVEL_H, PIVOT_Y, parkingCell, parkingDims, rotAngle } from '../../lib/layout';
 import { scaleBoxUV } from '../../lib/textures';
 import { Cells, type CellPlacement } from './Cells';
 import { glassMaterial, trimMaterial, wallMaterial } from './materials';
@@ -49,7 +49,7 @@ function ParkingImpl({ building: b, units }: { building: Building; units: Unit[]
   const lh = PARKING_LEVEL_H.above;
 
   return (
-    <group position={[b.x, PIVOT_Y, b.z]} rotation-y={((b.rot ?? 0) * Math.PI) / 180}>
+    <group position={[b.x, PIVOT_Y, b.z]} rotation-y={rotAngle(b.rot)}>
       {type === 'above' && (
         <>
           <mesh geometry={shellGeo} material={wall} position={[0, hgt / 2 + 0.2, 0]} castShadow receiveShadow onPointerMove={stop} onClick={stop} />
