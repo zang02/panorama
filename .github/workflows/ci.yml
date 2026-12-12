@@ -1,0 +1,133 @@
+# CI ЖК-платформы: контракт на обоих стеках, сборка фронтенда, браузерные тесты, Docker-сборка всей платформы.
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency: {group: "ci-${{ github.ref }}", cancel-in-progress: true}
+
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "22"
+
+jobs:
+  contract:
+    name: контракт · ${{ matrix.stack }}
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {stack: [s2-python, s3-typescript]}}
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: zhk, POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: zhk}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U zhk" --health-interval 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "${{ env.NODE_VERSION }}"}
+      - run: pip install -r contract/requirements.txt
+      - name: Проверка самого контракта
+        run: python contract/tools/validate_contract.py
+      - name: Заглушка сервиса рендера
+        run: nohup python contract/tools/fake_renderer.py --port 8090 > fake.log 2>&1 &
+      - name: Запуск S2 (Python)
+        if: matrix.stack == 's2-python'
+        working-directory: stacks/s2-python
+        env: {DATABASE_URL: "postgresql+psycopg://zhk@127.0.0.1:5432/zhk", RENDERER_URL: "http://127.0.0.1:8090", JWT_SECRET: ci-secret-0123456789abcdef0123456789}
+        run: |
+          pip install -r requirements.txt
+          nohup uvicorn app.main:app --port 8000 > ../../api.log 2>&1 &
+      - name: Запуск S3 (TypeScript)
+        if: matrix.stack == 's3-typescript'
+        working-directory: stacks/s3-typescript
+        env: {PORT: "8000", DATABASE_URL: "postgres://zhk@127.0.0.1:5432/zhk", RENDERER_URL: "http://127.0.0.1:8090", JWT_SECRET: ci-secret-0123456789abcdef0123456789}
+        run: |
+          npm ci
+          nohup npx tsx src/index.ts > ../../api.log 2>&1 &
+      - name: Ожидание API
+        run: for i in $(seq 90); do curl -sf http://127.0.0.1:8000/api/v1/health && exit 0; sleep 1; done; cat api.log; exit 1
+      - name: Контрактные тесты (с заглушкой рендера)
+        working-directory: contract
+        env: {ZHK_BASE_URL: "http://127.0.0.1:8000/api/v1"}
+        run: python -m pytest -q
+      - if: failure()
+        run: tail -n 200 api.log fake.log
+
+  web:
+    name: фронтенд · сборка
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: web/package-lock.json}
+      - working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with: {name: web-dist, path: web/dist, retention-days: 7}
+
+  e2e:
+    name: браузерные тесты · ${{ matrix.stack }}
+    needs: [web]
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {stack: [s2-python, s3-typescript]}}
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: zhk, POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: zhk}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U zhk" --health-interval 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: web-dist, path: web/dist}
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "${{ env.NODE_VERSION }}"}
+      - run: pip install pytest playwright httpx
+      - name: Запуск бэкенда
+        env: {JWT_SECRET: ci-secret-0123456789abcdef0123456789}
+        run: |
+          if [ "${{ matrix.stack }}" = s2-python ]; then
+            pip install -r stacks/s2-python/requirements.txt
+            (cd stacks/s2-python && DATABASE_URL=postgresql+psycopg://zhk@127.0.0.1:5432/zhk nohup uvicorn app.main:app --port 8000 > ../../api.log 2>&1 &)
+          else
+            (cd stacks/s3-typescript && npm ci && PORT=8000 DATABASE_URL=postgres://zhk@127.0.0.1:5432/zhk nohup npx tsx src/index.ts > ../../api.log 2>&1 &)
+          fi
+          for i in $(seq 90); do curl -sf http://127.0.0.1:8000/api/v1/health && exit 0; sleep 1; done; cat api.log; exit 1
+      - name: Тесты прототипа и нового фронтенда
+        env: {ZHK_SITE: "http://127.0.0.1:8000", ZHK_CHROME: /usr/bin/google-chrome, ZHK_SHOTS: shots}
+        run: python -m pytest -q e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: {name: "e2e-shots-${{ matrix.stack }}", path: shots, if-no-files-found: ignore}
+
+  docker:
+    name: docker compose · ${{ matrix.profile }}
+    needs: [contract]
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {profile: [s2, s3]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}"}
+      - run: pip install -r contract/requirements.txt
+      - name: Сборка и запуск всей платформы
+        run: |
+          cp .env.example .env
+          docker compose --profile ${{ matrix.profile }} up --build -d
+          for i in $(seq 120); do curl -sf http://127.0.0.1:8080/api/v1/health && break; sleep 2; done
+          curl -sf http://127.0.0.1:8080/app/ > /dev/null && curl -sf http://127.0.0.1:8080/proto/ > /dev/null
+      - name: Контракт через nginx с настоящим сервисом рендера (Blender)
+        working-directory: contract
+        env: {ZHK_BASE_URL: "http://127.0.0.1:8080/api/v1"}
+        run: python -m pytest -q
+      - if: always()
+        run: docker compose --profile ${{ matrix.profile }} logs --tail 200
+      - if: always()
+        run: docker compose --profile ${{ matrix.profile }} down -v

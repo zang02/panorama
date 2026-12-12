@@ -1,0 +1,72 @@
+# ЖК-платформа целиком: Postgres + API (S2 или S3 на выбор) + сервис рендера + nginx (фронтенды и шлюз).
+#
+#   cp .env.example .env            # задать JWT_SECRET и пароли
+#   docker compose --profile s2 up --build -d     # бэкенд на Python (FastAPI)
+#   docker compose --profile s3 up --build -d     # или бэкенд на TypeScript (Fastify)
+#
+# Сайт: http://localhost:8080/app/ — витрина, /app/admin — админка, /proto/ — прототип, /api/v1/docs — API (S2).
+name: zhk-platform
+
+x-api-env: &api-env
+  PORT: "8000"
+  JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
+  ZHK_ADMIN_EMAIL: ${ZHK_ADMIN_EMAIL:-admin@example.com}
+  ZHK_ADMIN_PASSWORD: ${ZHK_ADMIN_PASSWORD:?задайте ZHK_ADMIN_PASSWORD в .env}
+  ZHK_EDITOR_EMAIL: ${ZHK_EDITOR_EMAIL:-editor@example.com}
+  ZHK_EDITOR_PASSWORD: ${ZHK_EDITOR_PASSWORD:?задайте ZHK_EDITOR_PASSWORD в .env}
+  RENDERER_URL: http://renderer:8490
+  ASSETS_DIR: /data/assets
+  LEADS_RATE_LIMIT: ${LEADS_RATE_LIMIT:-10}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: zhk
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-zhk}
+      POSTGRES_DB: zhk
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U zhk -d zhk"], interval: 3s, timeout: 3s, retries: 30}
+    restart: unless-stopped
+
+  api-s2:
+    profiles: [s2]
+    build: {context: ., dockerfile: stacks/s2-python/Dockerfile}
+    environment:
+      <<: *api-env
+      DATABASE_URL: postgresql+psycopg://zhk:${DB_PASSWORD:-zhk}@db:5432/zhk
+      FORWARDED_ALLOW_IPS: "*"          # за nginx: реальный IP клиента для лимита заявок
+    volumes: [assets:/data/assets]
+    depends_on: {db: {condition: service_healthy}}
+    networks: {default: {aliases: [api]}}
+    restart: unless-stopped
+
+  api-s3:
+    profiles: [s3]
+    build: {context: ., dockerfile: stacks/s3-typescript/Dockerfile}
+    environment:
+      <<: *api-env
+      DATABASE_URL: postgres://zhk:${DB_PASSWORD:-zhk}@db:5432/zhk
+      TRUST_PROXY: "true"
+    volumes: [assets:/data/assets]
+    depends_on: {db: {condition: service_healthy}}
+    networks: {default: {aliases: [api]}}
+    restart: unless-stopped
+
+  renderer:
+    build: {context: ., dockerfile: services/renderer/Dockerfile}
+    environment:
+      PORT: "8490"
+      RENDER_WORK_DIR: /data/render
+    volumes: [render:/data/render]
+    restart: unless-stopped
+
+  web:
+    build: {context: ., dockerfile: deploy/web.Dockerfile}
+    ports: ["${HTTP_PORT:-8080}:80"]
+    depends_on:
+      api-s2: {condition: service_started, required: false}
+      api-s3: {condition: service_started, required: false}
+    restart: unless-stopped
+
+volumes: {pgdata: {}, assets: {}, render: {}}

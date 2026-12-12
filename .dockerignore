@@ -1,0 +1,11 @@
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/data/assets
+web/dist
+services/renderer/work
+services/renderer/samples
+.git
+.env
+docs
+e2e
