@@ -284,7 +284,9 @@ export function siteBounds(buildings: Building[], env: EnvObject[]) {
     minZ = Math.min(minZ, z - r);
     maxZ = Math.max(maxZ, z + r);
   };
-  for (const b of buildings) {
+  // подземный паркинг не задаёт границы квартала (как в прототипе): он под двором и корпусами
+  const above = buildings.filter((b) => !(b.kind === 'parking' && b.ptype === 'underground'));
+  for (const b of above.length ? above : buildings) {
     for (const f of buildingFootprints(b)) {
       // корпус с секциями — точный ориентированный прямоугольник (он длинный, круг дал бы лишний простор)
       if (geoOf(b)) {

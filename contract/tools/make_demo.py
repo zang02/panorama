@@ -56,19 +56,21 @@ BUILDINGS = [
 PARKING = dict(id='b_p', name='Подземный паркинг', code='P', kind='parking', frame='slab', material='concrete', color=None,
                floors=2, perFloor=0, x=-3.0, z=2.0, rot=0.0, ptype='underground', layout=None, sections=1, sectionFloors=None,
                w=86.0, d=100.2, rampSide='end', rampAt=-42.0, finishes=[])
-# Объекты района: габариты по env-catalog.json (w, d, floors = None — по каталогу). Улицы — кольцом в 14 м от корпусов.
+# Объекты района: габариты по env-catalog.json (w, d, floors = None — по каталогу). Улицы — кольцом вокруг корпусов
+# (подземный паркинг не считается); объекты стоят за улицами: аллея — бульвар от южной улицы между поликлиникой
+# и супермаркетом, остановка — у южной улицы напротив аллеи.
 ENV = [
     dict(id='e_court', type='courtyard', name='Двор без машин', x=0.0, z=2.0, rot=0.0),
     dict(id='e_play', type='playground', name='Детская площадка', x=-18.0, z=12.0, rot=0.0),
     dict(id='e_sport', type='sports', name='Спортплощадка', x=18.0, z=14.0, rot=0.0),
     dict(id='e_park', type='park', name='Сквер во дворе', x=16.0, z=-14.0, rot=0.0),
     dict(id='e_guard', type='guard', name='КПП', x=39.0, z=42.0, rot=45.0),
-    dict(id='e_alley', type='alley', name='Аллея Достык', x=0.0, z=-78.0, rot=0.0),
-    dict(id='e_stop', type='stop', name='Остановка «ЖК Аврора»', x=24.0, z=-69.0, rot=0.0),
+    dict(id='e_alley', type='alley', name='Аллея Достык', x=0.0, z=-140.0, rot=90.0),
+    dict(id='e_stop', type='stop', name='Остановка «ЖК Аврора»', x=24.0, z=-78.0, rot=0.0),
     dict(id='e_clinic', type='clinic', name='Поликлиника № 12', x=-40.0, z=-105.0, rot=0.0),
     dict(id='e_shop', type='shop', name='Супермаркет', x=40.0, z=-102.0, rot=0.0),
     dict(id='e_hosp', type='hospital', name='Городская больница', x=-125.0, z=-10.0, rot=90.0),
-    dict(id='e_school', type='school', name='Школа-лицей № 7', x=-20.0, z=165.0, rot=180.0),
+    dict(id='e_school', type='school', name='Школа-лицей № 7', x=-20.0, z=172.0, rot=180.0),
     dict(id='e_kinder', type='kindergarten', name='Детский сад «Балапан»', x=140.0, z=10.0, rot=-90.0),
 ]
 for e in ENV:
