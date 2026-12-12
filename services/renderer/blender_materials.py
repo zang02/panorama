@@ -1,0 +1,313 @@
+"""Материалы Blender для сцены ЖК: замена материалов GLB по именам из движка прототипа.
+
+Имена задаёт движок (frontend-proto/js): wall_<материал>, trim, window, glass, door, ground, lawn, path, road,
+roadmark, trunk, leaf; kenney — модели городского контекста; остальное остаётся с цветом из GLB.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import bpy
+
+import textures
+
+
+def base_name(name: str) -> str:
+    return re.sub(r'\.\d+$', '', name)
+
+
+def _principled(mat):
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    nt.links.new(bsdf.outputs['BSDF'], out.inputs['Surface'])
+    out.location = (600, 0)
+    return nt, bsdf
+
+
+def _set(bsdf, **kw):
+    for k, v in kw.items():
+        bsdf.inputs[k.replace('_', ' ')].default_value = v
+
+
+def _rgba(c):
+    return (c[0], c[1], c[2], 1.0)
+
+
+def _coords(nt, scale_m: float, kind='OBJECT'):
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1 / scale_m,) * 3
+    nt.links.new(tc.outputs[kind.title()], mp.inputs['Vector'])
+    return mp
+
+
+def _image(nt, path: Path, mapping, box=True, colorspace='sRGB'):
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = bpy.data.images.load(str(path), check_existing=True)
+    tex.image.colorspace_settings.name = colorspace
+    tex.interpolation = 'Cubic'
+    if box:
+        tex.projection = 'BOX'
+        tex.projection_blend = 0.15
+    nt.links.new(mapping.outputs['Vector'], tex.inputs['Vector'])
+    return tex
+
+
+def _bump(nt, bsdf, height_socket, strength, dist=0.02):
+    b = nt.nodes.new('ShaderNodeBump')
+    b.inputs['Strength'].default_value = strength
+    b.inputs['Distance'].default_value = dist
+    nt.links.new(height_socket, b.inputs['Height'])
+    nt.links.new(b.outputs['Normal'], bsdf.inputs['Normal'])
+
+
+def _noise_color(nt, scale, c1, c2, detail=8.0, rough=0.6, mapping=None):
+    """Шум → ColorRamp между двумя цветами (трава, асфальт, бетон)."""
+    n = nt.nodes.new('ShaderNodeTexNoise')
+    n.inputs['Scale'].default_value = scale
+    n.inputs['Detail'].default_value = detail
+    n.inputs['Roughness'].default_value = rough
+    if mapping is None:
+        mapping = _coords(nt, 1.0)
+    nt.links.new(mapping.outputs['Vector'], n.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = _rgba(c1)
+    ramp.color_ramp.elements[1].color = _rgba(c2)
+    nt.links.new(n.outputs['Fac'], ramp.inputs['Fac'])
+    return ramp, n
+
+
+def _enc(c: float) -> float:
+    return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def wall(key: str, color, tex_dir: Path):
+    srgb = tuple(_enc(c) for c in color)  # PNG-текстуры хранятся в sRGB
+    mat = bpy.data.materials.new(f'wall_{key}_{abs(hash(tuple(color))) % 10**6}')
+    nt, bsdf = _principled(mat)
+    if key in ('brick', 'clinker'):
+        c, h = textures.brick(srgb, tex_dir)
+        mp = _coords(nt, textures.TILE_M)
+        t = _image(nt, c, mp)
+        th = _image(nt, h, mp, colorspace='Non-Color')
+        nt.links.new(t.outputs['Color'], bsdf.inputs['Base Color'])
+        _bump(nt, bsdf, th.outputs['Color'], 0.8, 0.012)
+        _set(bsdf, Roughness=0.88 if key == 'brick' else 0.55, Specular_IOR_Level=0.3)
+    elif key == 'stone':
+        c, h = textures.stone(srgb, tex_dir)
+        mp = _coords(nt, textures.TILE_M)
+        t = _image(nt, c, mp)
+        th = _image(nt, h, mp, colorspace='Non-Color')
+        nt.links.new(t.outputs['Color'], bsdf.inputs['Base Color'])
+        _bump(nt, bsdf, th.outputs['Color'], 0.5, 0.008)
+        _set(bsdf, Roughness=0.7)
+    elif key == 'concrete':
+        c1 = tuple(x * 0.82 for x in color)
+        ramp, n = _noise_color(nt, 6.0, c1, color, 12.0, 0.7)
+        nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
+        _bump(nt, bsdf, n.outputs['Fac'], 0.25, 0.01)
+        _set(bsdf, Roughness=0.78)
+    else:  # glass: стекло и графит — навесной фасад, металлик с полосами панелей
+        ramp, n = _noise_color(nt, 3.0, tuple(x * 0.7 for x in color), color, 4.0, 0.4)
+        nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
+        _set(bsdf, Roughness=0.3, Metallic=0.2, Specular_IOR_Level=0.7)
+    return mat
+
+
+def solid(name: str, color, rough=0.6, metal=0.0):
+    mat = bpy.data.materials.new(name)
+    nt, bsdf = _principled(mat)
+    _set(bsdf, Base_Color=_rgba(color), Roughness=rough, Metallic=metal)
+    return mat
+
+
+def window():
+    """Остекление квартиры: тёмное стекло с чёткими отражениями неба и соседних корпусов."""
+    mat = bpy.data.materials.new('window')
+    nt, bsdf = _principled(mat)
+    _set(bsdf, Base_Color=(0.03, 0.055, 0.08, 1), Roughness=0.025, Metallic=0.0, IOR=1.52,
+         Specular_IOR_Level=1.0, Coat_Weight=0.35, Coat_Roughness=0.02)
+    return mat
+
+
+def balcony_glass(color):
+    mat = bpy.data.materials.new('glass')
+    nt, bsdf = _principled(mat)
+    _set(bsdf, Base_Color=_rgba(color), Roughness=0.03, Alpha=0.3, IOR=1.45, Specular_IOR_Level=1.0)
+    return mat
+
+
+CAR_COLORS = [(0.55, 0.55, 0.57), (0.02, 0.02, 0.025), (0.5, 0.06, 0.05), (0.07, 0.12, 0.3), (0.75, 0.75, 0.73), (0.12, 0.14, 0.15)]
+
+
+def car_paint(i: int):
+    """Коробка гостевой парковки — «машина»: глянцевая краска из небольшой палитры (цвет статуса на кадр не влияет)."""
+    mat = solid(f'car{i}', CAR_COLORS[i % len(CAR_COLORS)], 0.22, 0.35)
+    return mat
+
+
+def grass(name: str, base):
+    mat = bpy.data.materials.new(name)
+    nt, bsdf = _principled(mat)
+    mp = _coords(nt, 1.0)
+    big, nb = _noise_color(nt, 0.06 if name == 'ground' else 0.35, tuple(x * 0.75 for x in base), tuple(min(1, x * 1.25) for x in base), 3.0, 0.5, mp)
+    fine, nf = _noise_color(nt, 40.0, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0), 6.0, 0.7, mp)
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.blend_type = 'MULTIPLY'
+    mix.inputs[0].default_value = 0.45
+    nt.links.new(big.outputs['Color'], mix.inputs[6])  # цветовые A/B — сокеты 6 и 7 (одноимённые есть у float и vector)
+    nt.links.new(fine.outputs['Color'], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+    _bump(nt, bsdf, nf.outputs['Fac'], 0.6, 0.05)
+    _set(bsdf, Roughness=0.95)
+    if name == 'ground':
+        _horizon_haze(nt)
+    return mat
+
+
+def _horizon_haze(nt, near=120.0, far=1400.0, color=(0.62, 0.66, 0.68)):
+    """Дальняя земля плавно уходит в дымку цвета неба, чтобы горизонт не был резкой линией."""
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    depth = nt.nodes.new('ShaderNodeCameraData')
+    rng = nt.nodes.new('ShaderNodeMapRange')
+    rng.inputs['From Min'].default_value, rng.inputs['From Max'].default_value = near, far
+    rng.interpolation_type = 'SMOOTHSTEP'
+    haze = nt.nodes.new('ShaderNodeEmission')
+    haze.inputs['Color'].default_value = (*color, 1.0)
+    haze.inputs['Strength'].default_value = 1.0
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(depth.outputs['View Z Depth'], rng.inputs['Value'])
+    nt.links.new(rng.outputs['Result'], mix.inputs['Fac'])
+    nt.links.new(bsdf.outputs['BSDF'], mix.inputs[1])
+    nt.links.new(haze.outputs['Emission'], mix.inputs[2])
+    nt.links.new(mix.outputs['Shader'], out.inputs['Surface'])
+
+
+def asphalt():
+    mat = bpy.data.materials.new('road')
+    nt, bsdf = _principled(mat)
+    ramp, n = _noise_color(nt, 60.0, (0.045, 0.047, 0.05), (0.11, 0.11, 0.115), 8.0, 0.8)
+    nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
+    _bump(nt, bsdf, n.outputs['Fac'], 0.5, 0.01)
+    _set(bsdf, Roughness=0.82)
+    return mat
+
+
+def paving(color, tex_dir: Path):
+    mat = bpy.data.materials.new('path')
+    nt, bsdf = _principled(mat)
+    c, h = textures.pavers(tuple(_enc(x) for x in color), tex_dir)
+    mp = _coords(nt, textures.TILE_M)
+    t = _image(nt, c, mp)
+    th = _image(nt, h, mp, colorspace='Non-Color')
+    nt.links.new(t.outputs['Color'], bsdf.inputs['Base Color'])
+    _bump(nt, bsdf, th.outputs['Color'], 0.6, 0.006)
+    _set(bsdf, Roughness=0.7)
+    return mat
+
+
+def kenney(mat_src, mode='clay'):
+    """Контекст города: светлый матовый «макет» (mode=clay) либо исходная текстура атласа (mode=texture)."""
+    mat = bpy.data.materials.new('kenney')
+    nt, bsdf = _principled(mat)
+    img = None
+    if mat_src and mat_src.node_tree:
+        for n in mat_src.node_tree.nodes:
+            if n.type == 'TEX_IMAGE' and n.image:
+                img = n.image
+    if img is None:
+        _set(bsdf, Base_Color=(0.8, 0.8, 0.78, 1), Roughness=0.9)
+        return mat
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    tex.interpolation = 'Closest'
+    uv = nt.nodes.new('ShaderNodeUVMap')
+    nt.links.new(uv.outputs['UV'], tex.inputs['Vector'])
+    if mode == 'clay':
+        mix = nt.nodes.new('ShaderNodeMix')
+        mix.data_type = 'RGBA'
+        mix.inputs[0].default_value = 0.62
+        mix.inputs[7].default_value = (0.5, 0.49, 0.47, 1)
+        nt.links.new(tex.outputs['Color'], mix.inputs[6])
+        nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+    else:
+        nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    _set(bsdf, Roughness=0.88, Specular_IOR_Level=0.25)
+    return mat
+
+
+def _lin(c: float) -> float:
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def source_color(mat) -> tuple[float, float, float]:
+    """Базовый цвет исходного материала из GLB, переведённый из sRGB в линейный.
+
+    three r128 без управления цветом хранит hex-цвета «как есть» (0x586b4e → 0.35, 0.42, 0.31) и показывает их без гаммы,
+    поэтому в экспорт они попадают в sRGB-кодировке, а Blender ждёт линейные значения.
+    """
+    if mat and mat.node_tree:
+        for n in mat.node_tree.nodes:
+            if n.type == 'BSDF_PRINCIPLED':
+                c = n.inputs['Base Color'].default_value
+                return (_lin(c[0]), _lin(c[1]), _lin(c[2]))
+    return (0.2, 0.2, 0.2)
+
+
+def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
+    """Заменяет материалы всех мешей по имени; возвращает счётчик по классам."""
+    tex_dir.mkdir(parents=True, exist_ok=True)
+    cache: dict[tuple, bpy.types.Material] = {}
+    stats: dict[str, int] = {}
+    for obj in bpy.data.objects:
+        if obj.type != 'MESH':
+            continue
+        for i, slot in enumerate(obj.material_slots):
+            src = slot.material
+            name = base_name(src.name) if src else ''
+            col = source_color(src)
+            key = (name, tuple(round(c, 3) for c in col))
+            if name == 'car':
+                key = ('car', stats.get('car', 0) % len(CAR_COLORS))
+            if key not in cache:
+                if name == 'wall_env':
+                    cache[key] = wall('concrete', tuple(0.55 * c + 0.45 * 0.6 for c in col), tex_dir)
+                elif name.startswith('wall_'):
+                    cache[key] = wall(name[5:], col, tex_dir)
+                elif name == 'window':
+                    cache[key] = window()
+                elif name == 'glass':
+                    cache[key] = balcony_glass(col)
+                elif name == 'car':
+                    cache[key] = car_paint(key[1])
+                elif name == 'door':
+                    cache[key] = solid('door', col, 0.25, 0.6)
+                elif name == 'trim':
+                    cache[key] = solid('trim', col, 0.5, 0.15)
+                elif name == 'ground':
+                    cache[key] = grass('ground', col)
+                elif name == 'lawn':
+                    cache[key] = grass('lawn', col)
+                elif name == 'path':
+                    cache[key] = paving(col, tex_dir)
+                elif name == 'road':
+                    cache[key] = asphalt()
+                elif name == 'roadmark':
+                    cache[key] = solid('roadmark', (0.75, 0.75, 0.72), 0.7)
+                elif name == 'trunk':
+                    cache[key] = solid('trunk', col, 0.95)
+                elif name == 'leaf':
+                    cache[key] = solid('leaf', col, 0.85)
+                elif name == 'kenney':
+                    cache[key] = kenney(src, context_mode)
+                else:
+                    cache[key] = solid(name or 'misc', col, 0.6)
+            stats[name or 'misc'] = stats.get(name or 'misc', 0) + 1
+            obj.material_slots[i].material = cache[key]
+    return stats

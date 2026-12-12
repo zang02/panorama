@@ -56,7 +56,7 @@ window.goTo=goTo;
 const loadScript=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('не загрузился '+src));document.head.appendChild(e);});
 async function fallbackAdapter(reason){
   // Three.js r128 и запасной просмотрщик грузятся только когда нужны (чтобы не конфликтовать с three из PSV)
-  if(!window.THREE)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+  if(!window.THREE)await loadScript('../../vendor/three/three.min.js');
   if(!window.MiniPano)await loadScript('js/tour-fallback.js');
   const mp=new MiniPano($('viewer'),{onMarker,onYaw:(y,f)=>{yaw=y;fov=f;updCone();}});
   TOURSTATE.engine='fallback';$('badge').textContent='запасной просмотрщик'+(reason?` (${reason})`:'');
@@ -69,7 +69,7 @@ async function psvAdapter(){
   const [{Viewer},{MarkersPlugin},{VirtualTourPlugin}]=mods;
   // стили должны быть загружены ДО создания Viewer (PSV это проверяет)
   await Promise.all(['core','markers-plugin','virtual-tour-plugin'].map(n=>new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';
-    l.href=`https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/${n}@5.15.1/index.css`;l.onload=res;l.onerror=()=>rej(new Error('css '+n));document.head.appendChild(l);})));
+    l.href=`../../vendor/photo-sphere-viewer/${n}/index.css`;l.onload=res;l.onerror=()=>rej(new Error('css '+n));document.head.appendChild(l);})));
   TOURSTATE.ms.psvImport=Math.round(performance.now()-t0);
   const nodes=D.tour.points.map(p=>{const m=TOUR.markers(p,D.tour,D.active);return{id:p.id,panorama:p.file,name:p.name,caption:p.name,
     links:m.links.map(l=>({nodeId:l.id,position:{yaw:l.yaw,pitch:l.pitch},name:l.name})),

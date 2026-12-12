@@ -9,6 +9,8 @@ const Scene=APP.Scene={
   buildingGroup:null,envGroup:null,labelGroup:null,unitMeshes:new Map(),hitboxes:[],
   hoverId:null,selectedId:null,viewAngle:0,
   highlightFn:null,onHover:null,onSelect:null,
+  /** Параметры сцены: context — кольцо городского контекста; envDefaultModels — модели Kenney для типовых объектов района без поля model. */
+  opts:{context:false,envDefaultModels:false},contextGroup:null,
 
   init(container){
     const T=THREE;this.three=T;
@@ -25,8 +27,8 @@ const Scene=APP.Scene={
     sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.near=8;sun.shadow.camera.far=200;
     const s=70;sun.shadow.camera.left=-s;sun.shadow.camera.right=s;sun.shadow.camera.top=s;sun.shadow.camera.bottom=-s;sun.shadow.bias=-0.0004;sc.add(sun);
     const rim=new T.DirectionalLight(0x9ec5ff,0.3);rim.position.set(-34,26,-30);sc.add(rim);
-    this.buildingGroup=new T.Group();this.envGroup=new T.Group();this.labelGroup=new T.Group();
-    sc.add(this.buildingGroup,this.envGroup,this.labelGroup);
+    this.buildingGroup=new T.Group();this.envGroup=new T.Group();this.labelGroup=new T.Group();this.contextGroup=new T.Group();
+    sc.add(this.buildingGroup,this.envGroup,this.labelGroup,this.contextGroup);
     this._terrain();addEventListener('resize',()=>this._resize());this._pointer();this._loop();
   },
   _sky(){const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d');
@@ -39,16 +41,16 @@ const Scene=APP.Scene={
     sp.scale.set(o.sx||5,o.sy||1.4,1);return sp;},
   _terrain(){
     const T=this.three,g=new T.Group();
-    const ground=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshStandardMaterial({color:0x586b4e,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;g.add(ground);
-    const lawn=new T.Mesh(new T.BoxGeometry(50,0.2,46),new T.MeshStandardMaterial({color:0x3e6b39,roughness:0.95}));lawn.position.y=0.1;lawn.receiveShadow=true;g.add(lawn);
-    const path=new T.MeshStandardMaterial({color:0xb9b0a0,roughness:0.9});
+    const ground=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshStandardMaterial({name:'ground',color:0x586b4e,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;g.add(ground);
+    const lawn=new T.Mesh(new T.BoxGeometry(50,0.2,46),new T.MeshStandardMaterial({name:'lawn',color:0x3e6b39,roughness:0.95}));lawn.position.y=0.1;lawn.receiveShadow=true;g.add(lawn);
+    const path=new T.MeshStandardMaterial({name:'path',color:0xb9b0a0,roughness:0.9});
     g.add(put(new T.Mesh(new T.BoxGeometry(50,0.22,3),path),{position:new T.Vector3(0,0.12,0)}));
     g.add(put(new T.Mesh(new T.BoxGeometry(3,0.22,46),path),{position:new T.Vector3(0,0.12,0)}));
-    const road=new T.MeshStandardMaterial({color:0x2f343b,roughness:0.9});
+    const road=new T.MeshStandardMaterial({name:'road',color:0x2f343b,roughness:0.9});
     g.add(put(new T.Mesh(new T.BoxGeometry(140,0.16,9),road),{position:new T.Vector3(0,0.08,30),receiveShadow:true}));
     g.add(put(new T.Mesh(new T.BoxGeometry(9,0.16,140),road),{position:new T.Vector3(-34,0.08,0),receiveShadow:true}));
-    for(let x=-64;x<=64;x+=7)g.add(put(new T.Mesh(new T.BoxGeometry(3.4,0.18,0.3),new T.MeshStandardMaterial({color:0xe6edf2})),{position:new T.Vector3(x,0.1,30)}));
-    for(let z=-64;z<=64;z+=7)g.add(put(new T.Mesh(new T.BoxGeometry(0.3,0.18,3.4),new T.MeshStandardMaterial({color:0xe6edf2})),{position:new T.Vector3(-34,0.1,z)}));
+    for(let x=-64;x<=64;x+=7)g.add(put(new T.Mesh(new T.BoxGeometry(3.4,0.18,0.3),new T.MeshStandardMaterial({name:'roadmark',color:0xe6edf2})),{position:new T.Vector3(x,0.1,30)}));
+    for(let z=-64;z<=64;z+=7)g.add(put(new T.Mesh(new T.BoxGeometry(0.3,0.18,3.4),new T.MeshStandardMaterial({name:'roadmark',color:0xe6edf2})),{position:new T.Vector3(-34,0.1,z)}));
     this.scene.add(g);
   },
   _dims(b){const f=FRAMES[b.frame]||FRAMES.slab;const slot=5.2;const base=b.perFloor*slot+1.4;return{slot,bw:base*f.w,bd:8*f.d};},
@@ -64,23 +66,60 @@ const Scene=APP.Scene={
       const top=(b.kind==='parking'?(b.ptype==='underground'?2:b.floors*1.7):GFH+(b.floors-1)*FH)+3;
       const lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6),fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
     });
-    this._env(active);this.refresh();
+    this._env(active);this._context(active);this.refresh();
   },
+  /** Promise: все модели GLB, запрошенные при последней перестройке, загружены (или заменены процедурными). */
+  ready(){return APP.Models?APP.Models.idle():Promise.resolve();},
   _env(active){
     const T=this.three;while(this.envGroup.children.length)this.envGroup.remove(this.envGroup.children[0]);
     if(this._htmlLabels)this._htmlLabels.forEach(h=>h.el.remove());this._htmlLabels=[];
     (active.env||[]).forEach(e=>{
       const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0,e.z);grp.rotation.y=(e.rot||0)*Math.PI/180;
       const fn=APP.envBuilders[e.type]||APP.envBuilders.house;fn.call(this,e,cfg,grp);
-      if(!cfg.noLabel){const lab=this._label((cfg.icon?cfg.icon+' ':'')+e.name,{sx:Math.max(4,e.name.length*0.42),fg:'#e2e8f0'});
+      let lab=null;
+      if(!cfg.noLabel){lab=this._label((cfg.icon?cfg.icon+' ':'')+e.name,{sx:Math.max(4,e.name.length*0.42),fg:'#e2e8f0'});
       lab.position.set(e.x,(cfg.h||2)+1.6,e.z);this.labelGroup.add(lab);}
+      this._envModel(e,grp,lab);
       this.envGroup.add(grp);
     });
     for(const[x,z]of[[-18,9],[18,8],[-17,-10],[17,-12]])this.envGroup.add(this._tree(x,z,1));
   },
+  /** Ключ модели объекта: e.model, а при включённой опции envDefaultModels — модель из envDefaults каталога для зданий района. */
+  _envModelKey(e,cat){
+    if(e.model)return e.model;
+    const list=this.opts.envDefaultModels&&cat&&cat.envDefaults&&cat.envDefaults[e.type];
+    if(!list||!list.length)return null;
+    let h=0;String(e.id||'').split('').forEach(c=>{h=(h*31+c.charCodeAt(0))>>>0;});
+    return APP.contextSet+'/'+list[h%list.length];
+  },
+  /** Заменяет процедурную модель объекта на GLB; при ошибке загрузки процедурная остаётся. */
+  _envModel(e,grp,lab){
+    if(!APP.Models||!(e.model||this.opts.envDefaultModels))return;
+    const set=e.model?APP.Models.splitKey(e.model):[APP.contextSet];if(!set)return;
+    APP.Models.track(APP.Models.catalog(set[0]).then(cat=>{
+      const key=this._envModelKey(e,cat);if(!key)return null;
+      return APP.Models.create(key);
+    }).then(m=>{
+      if(!m||grp.parent!==this.envGroup)return; // объект уже убран перестройкой сцены
+      while(grp.children.length)grp.remove(grp.children[0]);grp.add(m);
+      if(lab)lab.position.y=m.userData.info.h+1.6;
+    }));
+  },
+  /** Кольцо городского контекста (если включено опцией context): расстановка детерминирована от id ЖК. */
+  _context(active){
+    if(!this.contextGroup){this.contextGroup=new this.three.Group();this.scene.add(this.contextGroup);}
+    const g=this.contextGroup;while(g.children.length)g.remove(g.children[0]);
+    if(!this.opts.context||!APP.Models||!APP.contextPlan)return;
+    APP.Models.track(APP.Models.catalog(APP.contextSet).then(cat=>{
+      if(!cat||g!==this.contextGroup)return;
+      const list=APP.contextPlan(active,b=>this._dims(b),cat);
+      return Promise.all(list.map(p=>APP.Models.create(p.model).then(m=>{
+        if(!m)return;m.position.set(p.x,0,p.z);m.rotation.y=p.rot*Math.PI/180;m.userData.context=true;g.add(m);})));
+    }));
+  },
   _tree(x,z,s){const T=this.three,g=new T.Group();
-    g.add(put(new T.Mesh(new T.CylinderGeometry(0.14,0.2,1.2,7),new T.MeshStandardMaterial({color:0x5a3a1a})),{position:new T.Vector3(0,0.6,0)}));
-    g.add(put(new T.Mesh(new T.DodecahedronGeometry(1.1,0),new T.MeshStandardMaterial({color:0x2f7d37,roughness:0.85})),{position:new T.Vector3(0,1.8,0),castShadow:true}));
+    g.add(put(new T.Mesh(new T.CylinderGeometry(0.14,0.2,1.2,7),new T.MeshStandardMaterial({name:'trunk',color:0x5a3a1a})),{position:new T.Vector3(0,0.6,0)}));
+    g.add(put(new T.Mesh(new T.DodecahedronGeometry(1.1,0),new T.MeshStandardMaterial({name:'leaf',color:0x2f7d37,roughness:0.85})),{position:new T.Vector3(0,1.8,0),castShadow:true}));
     g.position.set(x,0.2,z);g.scale.setScalar(s);return g;},
   refresh(){if(this.highlightFn)this.highlightFn();},
   paint(u,mode){const v=this.unitMeshes.get(u.id);if(!v)return;const cfg=STATUS[u.status];

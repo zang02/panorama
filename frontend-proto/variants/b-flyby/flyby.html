@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Облёт ЖК — вариант B (кадры + SVG)</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="flyby.css">
 </head><body>
 <header>
   <div class="brand"><b>Облёт ЖК</b><span>вариант B · кадры + SVG-полигоны</span></div>
   <select id="cx" title="ЖК"></select>
   <div class="stats" id="stats"></div>
+  <span id="mode" class="lnk" title="Источник данных">…</span>
   <a class="lnk" href="../../admin.html">Админка</a>
 </header>
 <div id="banner" class="banner" hidden></div>
@@ -35,11 +37,14 @@
       <div class="box">
         <h2>Для этого ЖК нет кадров облёта</h2>
         <p id="emptyWhy"></p>
+        <p id="emptyApi" hidden><a class="pri" id="toAdmin" href="../../admin.html" style="display:inline-block;padding:10px 16px;border-radius:8px;text-decoration:none">Открыть админ-панель</a></p>
+        <div id="emptyDemo">
         <button id="loadDemo" class="pri">Загрузить демо-проект (data/project.json)</button>
         <p>Или отрендерьте кадры для вашего ЖК:</p>
         <pre id="cmd">python3 tools/render_frames.py --project project.json --frames 36 --elevs 26,10</pre>
         <button id="copyProj">Показать JSON проекта для --project</button>
         <textarea id="projTxt" hidden readonly></textarea>
+        </div>
       </div>
     </div>
   </section>
@@ -50,6 +55,7 @@
 <script src="../../js/core/constants.js"></script>
 <script src="../../js/core/mortgage.js"></script>
 <script src="../../js/core/units.js"></script>
+<script src="../../js/core/api.js"></script>
 <script src="../../js/core/store.js"></script>
 <script src="../../js/ui/plans.js"></script>
 <script src="b-common.js"></script>

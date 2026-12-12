@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>360° тур по ЖК</title>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../vendor/fonts/manrope/manrope.css">
 <script type="importmap">
 {"imports":{
- "three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js",
- "@photo-sphere-viewer/core":"https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/core@5.15.1/index.module.js",
- "@photo-sphere-viewer/markers-plugin":"https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/markers-plugin@5.15.1/index.module.js",
- "@photo-sphere-viewer/virtual-tour-plugin":"https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/virtual-tour-plugin@5.15.1/index.module.js"}}
+ "three":"../../vendor/three-module/three.module.min.js",
+ "@photo-sphere-viewer/core":"../../vendor/photo-sphere-viewer/core/index.module.js",
+ "@photo-sphere-viewer/markers-plugin":"../../vendor/photo-sphere-viewer/markers-plugin/index.module.js",
+ "@photo-sphere-viewer/virtual-tour-plugin":"../../vendor/photo-sphere-viewer/virtual-tour-plugin/index.module.js"}}
 </script>
 <style>
   *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#05080f;color:#e2e8f0;font-family:Manrope,system-ui,sans-serif}
@@ -46,6 +46,9 @@
 
 <script src="../../js/core/constants.js"></script><script src="../../js/core/mortgage.js"></script><script src="../../js/core/units.js"></script>
 <script src="../../js/core/store.js"></script><script src="../../js/ui/plans.js"></script><script src="../../js/scene/engine.js"></script>
+<script src="../../vendor/three/GLTFLoader.js"></script>
+<script src="../../js/scene/models.js"></script>
+<script src="../../js/scene/context.js"></script>
 <script src="js/tour-core.js"></script>
 <script type="module" src="js/tour-main.js"></script>
 </body></html>

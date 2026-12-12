@@ -1,38 +1,60 @@
-/* flyby.js — просмотрщик облёта: кадры (canvas) + SVG-полигоны квартир. Данные квартир — живые, из APP.load() (localStorage).
-   Кадры и полигоны — из polygons/<complexId>.json (генерируются tools/render_frames.py). Без tailwind и без three.js. */
+/* flyby.js — просмотрщик облёта: кадры (canvas) + SVG-полигоны квартир. Данные квартир — живые.
+   API-режим: данные из /api/v1, кадры — манифест последней готовой задачи рендера (GET /complexes/{id}/render-jobs, kind=frames, state=done → manifestUrl).
+   Демо-режим (localStorage): кадры и полигоны — из polygons/<complexId>.json (tools/render_frames.py). Без tailwind и без three.js. */
 (function(){
 'use strict';
-const {STATUS,CATS,MORTGAGE,planSVG,locatorSVG,geoHash}=APP;
+const {STATUS,CATS,MORTGAGE,planSVG,locatorSVG,geoHash,API}=APP;
+const isApi=()=>APP.mode==='api';
 const $=id=>document.getElementById(id);
 const T0=performance.now();
-let st=APP.load(),active=st.active,man=null,imgs={},fi=0,ei=0,drag=null,playT=null,selId=null;
+let st=null,active=null,job=null,man=null,imgs={},fi=0,ei=0,drag=null,playT=null,selId=null;
 const F={cat:'all',status:'all',rooms:'all',mort:'all'};
 const cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov');
 const fmtP=p=>p.toFixed(1).replace('.0','')+' млн ₽';
 
 /* ---------- выбор ЖК, манифест ---------- */
 function fillSelect(){
-  $('cx').innerHTML=st.complexes.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');$('cx').value=active.id;
+  $('cx').innerHTML=st.complexes.map(c=>`<option value="${c.id}">${c.name.replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';')}</option>`).join('');if(active)$('cx').value=active.id;
 }
 async function getJSON(u){const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now());if(!r.ok)throw new Error(r.status);return r.json();}
 async function open(){
-  stopPlay();man=null;imgs={};$('banner').hidden=true;$('empty').hidden=true;ctx.clearRect(0,0,1280,720);ov.innerHTML='';
+  stopPlay();man=null;job=null;imgs={};$('banner').hidden=true;$('empty').hidden=true;ctx.clearRect(0,0,1280,720);ov.innerHTML='';
   fillSelect();fillMort();
-  try{man=await getJSON('polygons/'+active.id+'.json');}catch(e){man=null;}
-  if(!man&&!sessionStorage.getItem('zhkB_auto')){ // свежий браузер: данные демо-ЖК случайны — подхватываем демо-проект, по которому рендерили
+  if(!active){showEmpty();return;}
+  if(isApi()){
+    try{job=await latestFramesJob(active.id);if(job)man=await getJSON(job.manifestUrl);}catch(e){job=null;man=null;}
+  }else{
+    try{man=await getJSON('polygons/'+active.id+'.json');}catch(e){man=null;}
+  }
+  if(!man&&!isApi()&&!sessionStorage.getItem('zhkB_auto')){ // свежий браузер: данные демо-ЖК случайны — подхватываем демо-проект, по которому рендерили
     try{const idx=await getJSON('polygons/index.json');if(idx.some(x=>x.name===active.name)){const p=await getJSON('data/project.json');
       sessionStorage.setItem('zhkB_auto','1');localStorage.setItem(APP.STORE,JSON.stringify(p));st=APP.load();active=st.active;return open();}}catch(e){}}
   if(!man){showEmpty();return;}
   cv.width=man.w;cv.height=man.h;ov.setAttribute('viewBox',`0 0 ${man.w} ${man.h}`);
   fi=0;ei=0;checkStale();preload();updateAll();
 }
+/** Последняя готовая задача рендера кадров ЖК (список приходит новыми сверху) */
+async function latestFramesJob(id){
+  const jobs=await API.get(`/complexes/${id}/render-jobs`);
+  return jobs.find(j=>j.kind==='frames'&&j.state==='done'&&j.manifestUrl)||null;
+}
 function showEmpty(){
   $('empty').hidden=false;$('stats').textContent='';
-  $('emptyWhy').textContent='ЖК «'+active.name+'» (id '+active.id+') не имеет отрендеренных кадров. Кадры привязаны к id ЖК и создаются отдельно командой ниже.';
+  $('emptyDemo').hidden=isApi();$('emptyApi').hidden=!isApi();
+  $('emptyWhy').textContent=!active?'Нет жилых комплексов. Создайте ЖК в админ-панели.'
+    :isApi()?'Для «'+active.name+'» ещё нет готового рендера облёта. Запустите рендер кадров на сервере в админ-панели — после завершения облёт появится здесь.'
+    :'«'+active.name+'» (id '+active.id+') не имеет отрендеренных кадров. Кадры привязаны к id ЖК и создаются отдельно командой ниже.';
   $('hud').textContent='';$('found').textContent='';$('load').style.display='none';
 }
 function checkStale(){
   const b=$('banner');const msgs=[];
+  if(isApi()){ // сервер хранит хэш геометрии в ЖК и в задаче рендера
+    const stale=!!job.geometryHash&&job.geometryHash!==active.geometryHash;
+    b.innerHTML=stale?'⚠ Рендер устарел: геометрия ЖК изменилась после рендера — здания на кадрах не совпадают с данными. Запустите рендер заново в админ-панели.':'';
+    b.hidden=!stale;b.className='banner'+(stale?' err':'');
+    const inFr=new Set();man.list.forEach(f=>Object.keys(f.units).forEach(k=>inFr.add(k)));
+    man._stale=stale;man._missing=active.units.filter(u=>!inFr.has(u.id));return;
+  }
   const h=geoHash(active);
   if(h!==man.hash)msgs.push('⚠ Геометрия ЖК изменилась после рендера (хэш '+man.hash+' → '+h+'): кадры устарели — здания на картинке не совпадают с данными. Перерендерьте кадры: <code>python3 tools/render_frames.py --project project.json</code>. Полигоны могут лежать не на тех окнах.');
   const inFrames=new Set();man.list.forEach(f=>Object.keys(f.units).forEach(k=>inFrames.add(k)));
@@ -85,7 +107,7 @@ function draw(){
 }
 function updateAll(){
   const total=active.units.length,free=active.units.filter(u=>u.status==='free').length;
-  $('stats').textContent=`Всего ${total} · свободно ${free} · кадров ${man.list.length} · ${(man.stats.bytes/1e6).toFixed(1)} МБ`;
+  $('stats').textContent=`Всего ${total} · свободно ${free} · кадров ${man.list.length} · ${man.stats&&man.stats.bytes?(man.stats.bytes/1e6).toFixed(1)+' МБ':(man.stats&&man.stats.engine)||''}`;
   hiddenList();draw();
 }
 function hiddenList(){
@@ -158,13 +180,27 @@ document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{cons
 function fillMort(){$('f-mort').innerHTML='<option value="all">Любая</option>'+MORTGAGE.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');$('f-mort').value=F.mort;}
 $('f-mort').onchange=e=>{F.mort=e.target.value;if(man){hiddenList();draw();}};
 $('hlist').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(b)select(b.dataset.h);});
-$('cx').onchange=e=>{st.activeId=e.target.value;st.active=active=st.complexes.find(c=>c.id===e.target.value);APP.save(st);open();};
+$('cx').onchange=async e=>{active=await APP.activate(st,e.target.value);open();};
 $('loadDemo').onclick=async()=>{try{const p=await getJSON('data/project.json');localStorage.setItem(APP.STORE,JSON.stringify(p));st=APP.load();active=st.active;open();}catch(e){toast('Нет data/project.json');}};
 $('copyProj').onclick=()=>{const t=$('projTxt');t.value=JSON.stringify({v:st.v,activeId:st.activeId,complexes:st.complexes});t.hidden=false;t.select();try{document.execCommand('copy');toast('Скопировано — сохраните как project.json');}catch(e){}};
-/* данные изменились в админке (другая вкладка) → статусы/цены обновляются вживую, геометрия → предупреждение */
-addEventListener('storage',e=>{if(e.key!==APP.STORE)return;const id=active.id;st=APP.load();active=st.complexes.find(c=>c.id===id)||st.active;
-  if(man){checkStale();updateAll();if(selId)select(selId);}});
+/* данные изменились в админке: статусы и цены обновляются вживую, геометрия → предупреждение «рендер устарел» */
+function onDataChanged(){if(man){checkStale();updateAll();if(selId&&unit(selId))select(selId);}}
+async function refreshApi(){
+  if(!isApi()||!active)return;
+  try{await APP.reloadActive(st);active=st.active;if(!active)return open();
+    const j=await latestFramesJob(active.id);
+    if((j&&j.id)!==(job&&job.id)){return open();}   // появился новый рендер
+    onDataChanged();}catch(e){/* нет связи — остаёмся на показанных данных */}
+}
+APP.onChange(refreshApi);addEventListener('focus',refreshApi);setInterval(()=>{if(!document.hidden)refreshApi();},30000);
+addEventListener('storage',e=>{if(e.key!==APP.STORE||isApi())return;const id=active.id;st=APP.load();active=st.complexes.find(c=>c.id===id)||st.active;onDataChanged();});
 
-open().then(()=>{window.__ready=true;});
-window.__fly={get state(){return{fi,ei,sel:selId,stale:man&&man._stale}},setFrame,select};
+async function init(){
+  await APP.detectMode();
+  $('mode').textContent=isApi()?'Данные: API':'Демо-режим';$('mode').dataset.mode=APP.mode;
+  try{st=await APP.loadAsync();active=st.active;}catch(e){st={complexes:[]};active=null;}
+  await open();window.__ready=true;
+}
+init();
+window.__fly={get state(){return{fi,ei,sel:selId,stale:man&&man._stale,job:job&&job.id}},setFrame,select};
 })();

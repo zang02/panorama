@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>3D-витрина квартир — выбор</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Manrope','sans-serif']},colors:{ink:{900:'#0a0f1e',850:'#111933',800:'#18213f'}}}}}</script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/tailwind.css">
+<link rel="stylesheet" href="vendor/fonts/manrope/manrope.css">
+<link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/OrbitControls.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
@@ -33,6 +33,7 @@
       <p class="text-[11px] text-slate-400">Витрина продаж · выбор квартиры в 3D</p></div>
     </div>
     <div class="pointer-events-auto flex items-center gap-2">
+      <span id="mode-badge" class="glass rounded-2xl px-3 py-2.5 text-[11px] font-semibold flex items-center gap-1.5 shadow-xl" title="Источник данных"><i class="fa-solid fa-circle-notch fa-spin text-slate-400"></i><span>Загрузка…</span></span>
       <a href="admin.html" class="glass rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xl hover:bg-ink-800 transition"><i class="fa-solid fa-sliders text-amber-300"></i><span class="hidden sm:inline">Админ-панель</span></a>
       <div class="hidden xl:flex items-center gap-3.5 glass rounded-2xl px-4 py-2.5 text-xs shadow-xl">
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Свободно <b id="lg-free" class="text-white">0</b></span>
@@ -78,6 +79,8 @@
   <div class="pointer-events-auto glass rounded-2xl shadow-2xl flex-1 overflow-y-auto p-5 space-y-4"></div>
 </aside>
 
+<div id="empty" class="fixed inset-0 z-10 hidden items-center justify-center p-6 pointer-events-none"><div class="glass rounded-2xl px-6 py-5 max-w-sm text-center space-y-2 pointer-events-auto"><div id="empty-t" class="font-bold"></div><div id="empty-m" class="text-xs text-slate-400"></div></div></div>
+
 <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[96vw]">
   <div class="glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto shadow-2xl">
     <button onclick="APP.Scene.cam('overview')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-cube text-indigo-400"></i>Обзор</button>
@@ -95,9 +98,13 @@
 <script src="js/core/css.js"></script>
 <script src="js/core/mortgage.js"></script>
 <script src="js/core/units.js"></script>
+<script src="js/core/api.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/ui/plans.js"></script>
 <script src="js/scene/engine.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="js/scene/models.js"></script>
+<script src="js/scene/context.js"></script>
 <script src="js/buildings/residential.js"></script>
 <script src="js/parking/core.js"></script>
 <script src="js/parking/guest.js"></script>
@@ -111,8 +118,8 @@
 <script src="js/env/building.js"></script>
 <script src="js/env/installation.js"></script>
 <script>
-const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG}=APP;
-let state=APP.load(), active=state.active, selectedId=null;
+const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
+let state=null, active=null, selectedId=null;
 let filters={cat:'all',mort:'all',status:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
 const fmtPrice=u=>u.price<3?(Math.round(u.price*1000)).toLocaleString('ru-RU')+' тыс ₽':u.price.toFixed(1)+' млн ₽';
@@ -165,8 +172,16 @@ function renderCard(u){
     <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-indigo-400"></i>Проходит по ипотеке</div>
     ${(u.mortgage||[]).length?`<div class="flex flex-wrap gap-1.5">${(u.mortgage||[]).map(id=>{const p=MORTGAGE.find(m=>m.id===id);return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${p?p.short:id}</span>`}).join('')}</div>`:'<div class="text-xs text-slate-500">Нет подходящих программ (по правилам банка).</div>'}
   </div>`;
+  const fld='w-full bg-ink-900/80 border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-400';
   const book=u.status==='free'
-    ?`<button onclick="book('${u.id}')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25"><i class="fa-solid fa-bookmark"></i>Забронировать</button>`
+    ?`<form id="lead-form" onsubmit="return sendLead(event,'${u.id}')" novalidate class="space-y-2">
+      <div class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-bookmark text-indigo-400"></i>Оставить заявку</div>
+      <input name="name" autocomplete="name" placeholder="Ваше имя" maxlength="120" class="${fld}">
+      <input name="phone" type="tel" autocomplete="tel" placeholder="Телефон" maxlength="30" class="${fld}">
+      <textarea name="comment" rows="2" placeholder="Комментарий (необязательно)" maxlength="1000" class="${fld} resize-none"></textarea>
+      <div id="lead-err" class="hidden text-xs text-rose-300" role="alert"></div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25"><i class="fa-solid fa-paper-plane"></i>Отправить заявку</button>
+    </form>`
     :u.status==='reserved'
     ?`<button disabled class="w-full py-3 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-clock"></i>Забронирована</button>`
     :`<button disabled class="w-full py-3 rounded-xl bg-ink-800 border border-white/10 text-slate-400 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-lock"></i>Продана</button>`;
@@ -189,8 +204,39 @@ function renderCard(u){
       <div class="flex items-baseline justify-between"><span class="text-xs text-slate-400">Стоимость</span><span class="text-xl font-bold text-emerald-400">${rub.toLocaleString('ru-RU')} ₽</span></div>${book}
     </div>`;
 }
-function book(id){const u=active.units.find(z=>z.id===id);if(!u||u.status!=='free')return;u.status='reserved';APP.save(state);Scene.refresh();renderCard(u);toast(`${u.number} — бронь`);}
-window.book=book;
+/* Заявка: в API-режиме — POST /leads (422 подсвечивает поля, 429 — просит подождать); в демо-режиме — бронь в localStorage */
+const LEAD_FIELDS=['name','phone','comment'];
+function leadError(form,text,fields){
+  LEAD_FIELDS.forEach(n=>form.elements[n].classList.toggle('border-rose-500',(fields||[]).includes(n)));
+  const el=$('lead-err');el.textContent=text||'';el.classList.toggle('hidden',!text);
+}
+async function sendLead(ev,id){
+  ev.preventDefault();
+  const form=ev.target,u=active.units.find(z=>z.id===id);if(!u)return false;
+  const data={unitId:id,name:form.name.value.trim(),phone:form.phone.value.trim(),comment:form.comment.value.trim()||null};
+  leadError(form,'');
+  if(APP.mode==='demo'){
+    const bad=['name','phone'].filter(n=>data[n].length<(n==='phone'?5:1));
+    if(bad.length){leadError(form,'Укажите имя и телефон',bad);return false;}
+    u.status='reserved';APP.save(state);Scene.refresh();renderCard(u);toast(`${u.number} — бронь`);return false;
+  }
+  const btn=form.querySelector('button[type=submit]');btn.disabled=true;
+  try{
+    await API.post('/leads',data,{auth:false});
+    $('card').firstElementChild.querySelector('#lead-form').outerHTML=`<div id="lead-ok" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-sm font-semibold p-3 flex items-center gap-2"><i class="fa-solid fa-circle-check"></i>Заявка отправлена, мы свяжемся с вами</div>`;
+    toast('Заявка отправлена');
+  }catch(e){
+    btn.disabled=false;
+    if(e.status===429)leadError(form,'Слишком много заявок, попробуйте позже');
+    else if(e.status===422){ // стеки сообщают то одно, то все неверные поля — добавляем очевидно пустые обязательные
+      const f=new Set(e.fields.filter(n=>LEAD_FIELDS.includes(n)));
+      if(!data.name)f.add('name');if(data.phone.length<5)f.add('phone');
+      leadError(form,'Проверьте поля: имя и телефон обязательны',[...f]);}
+    else leadError(form,e.message);
+  }
+  return false;
+}
+window.sendLead=sendLead;
 
 /* фильтры UI */
 function buildUI(){
@@ -228,14 +274,61 @@ window.resetFilters=resetFilters;
 function resetView(){deselect();Scene.viewAngle=0;Scene.cam('overview');}
 window.resetView=resetView;
 function refreshCxSelect(){$('cx').innerHTML=state.complexes.map(c=>`<option value="${c.id}" ${c.id===active.id?'selected':''}>${c.name}</option>`).join('');}
-function switchCx(id){const c=state.complexes.find(x=>x.id===id);if(!c)return;active=c;state.active=c;state.activeId=id;APP.save(state);deselect();Scene.rebuild(active);resetFilters();refreshCxSelect();Scene.cam('overview');}
+async function switchCx(id){
+  try{active=await APP.activate(state,id);}catch(e){toast(e.message,'warn');refreshCxSelect();return;}
+  if(!active)return;
+  deselect();Scene.rebuild(active);resetFilters();refreshCxSelect();Scene.cam('overview');}
 window.switchCx=switchCx;
-let toastT=null;function toast(m){const b=$('toast');$('toast-m').textContent=m;b.classList.remove('opacity-0','-translate-y-2');if(toastT)clearTimeout(toastT);toastT=setTimeout(()=>b.classList.add('opacity-0','-translate-y-2'),2400);}
+let toastT=null;function toast(m,type){const b=$('toast');$('toast-m').textContent=m;$('toast-i').className=type==='warn'?'fa-solid fa-triangle-exclamation text-amber-400':'fa-solid fa-circle-check text-indigo-300';b.classList.remove('opacity-0','-translate-y-2');if(toastT)clearTimeout(toastT);toastT=setTimeout(()=>b.classList.add('opacity-0','-translate-y-2'),2400);}
+function showEmpty(t,m){$('empty-t').textContent=t||'';$('empty-m').innerHTML=m||'';$('empty').classList.toggle('hidden',!t);$('empty').classList.toggle('flex',!!t);}
+function setBadge(){const api=APP.mode==='api';
+  $('mode-badge').innerHTML=api?'<i class="fa-solid fa-database text-emerald-400"></i><span>Данные: API</span>':'<i class="fa-solid fa-flask text-amber-300"></i><span>Демо-режим</span>';
+  $('mode-badge').title=api?'Данные загружаются с сервера (/api/v1)':'Сервер недоступен: данные хранятся в браузере (localStorage)';
+  $('mode-badge').dataset.mode=APP.mode;}
 
-// синхронизация, если админка изменила данные в другой вкладке
-addEventListener('storage',e=>{if(e.key===APP.STORE){state=APP.load();active=state.active;deselect();Scene.rebuild(active);resetFilters();refreshCxSelect();toast('Данные обновлены из админки');}});
+/* обновление данных (API-режим): при фокусе вкладки, раз в 30 с и сразу по сигналу из админки */
+const unitsSnap=()=>active?active.units.map(u=>[u.id,u.status,u.price,u.area,u.rooms,u.mortgage.join('+')].join()).join(';'):'';
+let refreshing=false;
+async function refreshData(announce){
+  if(APP.mode!=='api'||refreshing||!state)return;
+  refreshing=true;
+  try{
+    const before=unitsSnap(),hadId=active&&active.id;
+    const r=await APP.reloadActive(state);
+    await APP.reloadList(state);
+    active=state.active;
+    if(r.gone||!active||active.id!==hadId){
+      if(active&&active.id!==hadId)await APP.activate(state,active.id);
+      active=state.active;deselect();showEmpty(active?'':'Нет жилых комплексов','Добавьте ЖК в <a class="underline text-indigo-300" href="admin.html">админ-панели</a>.');
+      if(active){Scene.rebuild(active);resetFilters();}refreshCxSelect();toast('Данные обновлены');return;
+    }
+    refreshCxSelect();
+    if(r.geometry){if(selectedId&&!active.units.some(u=>u.id===selectedId))deselect();Scene.rebuild(active);}else Scene.refresh();
+    const changed=r.geometry||before!==unitsSnap();
+    if(selectedId){const u=active.units.find(z=>z.id===selectedId);if(u&&changed&&!(document.activeElement&&document.activeElement.form))renderCard(u);}
+    if(changed&&announce)toast('Данные обновлены');
+  }catch(e){/* связи нет — оставляем показанные данные, попробуем при следующем обновлении */}
+  finally{refreshing=false;}
+}
+APP.onChange(()=>refreshData(true));
+addEventListener('focus',()=>refreshData(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshData(true);});
+setInterval(()=>{if(!document.hidden)refreshData(true);},30000);
 
-window.onload=function(){buildUI();Scene.init($('stage'));Scene.rebuild(active);resetFilters();refreshCxSelect();};
+// демо-режим: админка изменила данные в другой вкладке
+addEventListener('storage',e=>{if(e.key===APP.STORE&&APP.mode==='demo'){state=APP.load();active=state.active;deselect();Scene.rebuild(active);resetFilters();refreshCxSelect();toast('Данные обновлены из админки');}});
+
+window.onload=async function(){
+  Scene.init($('stage'));
+  await APP.detectMode();setBadge();
+  try{state=await APP.loadAsync();}
+  catch(e){showEmpty('Не удалось загрузить данные',e.message);return;}
+  buildUI();active=state.active;
+  if(!active){showEmpty('Нет жилых комплексов','Добавьте ЖК в <a class="underline text-indigo-300" href="admin.html">админ-панели</a>.');return;}
+  Scene.opts.context=true; // городской контекст Kenney вокруг ЖК — как на серверных рендерах
+  Scene.rebuild(active);resetFilters();refreshCxSelect();
+  document.body.dataset.ready='1';
+};
 </script>
 </body>
 </html>

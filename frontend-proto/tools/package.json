@@ -1,0 +1,16 @@
+{
+  "name": "zhk-proto-vendor",
+  "private": true,
+  "description": "Сборка vendor/ и css/tailwind.css прототипа из npm (без CDN). Запуск: tools/vendor.sh",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource/manrope": "5.3.2",
+    "@fortawesome/fontawesome-free": "6.5.1",
+    "@photo-sphere-viewer/core": "5.15.1",
+    "@photo-sphere-viewer/markers-plugin": "5.15.1",
+    "@photo-sphere-viewer/virtual-tour-plugin": "5.15.1",
+    "autoprefixer": "10.4.21",
+    "tailwindcss": "3.4.19",
+    "three": "0.185.1"
+  }
+}

@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Админ-панель — ЖК и объекты</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Manrope','sans-serif']},colors:{ink:{900:'#0a0f1e',850:'#111933',800:'#18213f'}}}}}</script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/tailwind.css">
+<link rel="stylesheet" href="vendor/fonts/manrope/manrope.css">
+<link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/OrbitControls.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
   ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#334155;border-radius:99px}
   .glass{background:rgba(17,25,51,.92);backdrop-filter:blur(12px);border:1px solid rgba(99,114,160,.25)}
   input,select{color-scheme:dark}
+  body[data-mode=demo] .api-only{display:none}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -31,7 +32,11 @@
       <div><select id="cx" onchange="switchCx(this.value)" class="bg-transparent font-extrabold text-sm sm:text-base tracking-tight text-white focus:outline-none cursor-pointer"></select>
       <p class="text-[11px] text-amber-300/80">Режим администратора · редактирование проекта</p></div>
     </div>
-    <a href="index.html" class="pointer-events-auto glass rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xl hover:bg-ink-800 transition"><i class="fa-solid fa-store text-indigo-300"></i><span class="hidden sm:inline">Витрина продаж</span></a>
+    <div class="pointer-events-auto flex items-center gap-2">
+      <span id="mode-badge" class="glass rounded-2xl px-3 py-2.5 text-[11px] font-semibold flex items-center gap-1.5 shadow-xl"><i class="fa-solid fa-circle-notch fa-spin text-slate-400"></i><span>Загрузка…</span></span>
+      <div id="user-box" class="glass rounded-2xl pl-3.5 pr-1.5 py-1.5 text-xs font-semibold hidden items-center gap-2 shadow-xl"><i class="fa-solid fa-user-shield text-amber-300"></i><span id="user-label"></span><button id="logout-btn" onclick="logout()" class="px-2.5 py-1.5 rounded-xl bg-ink-800 hover:bg-rose-600/80 text-[11px]">Выйти</button></div>
+      <a href="index.html" class="glass rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xl hover:bg-ink-800 transition"><i class="fa-solid fa-store text-indigo-300"></i><span class="hidden sm:inline">Витрина продаж</span></a>
+    </div>
   </div>
 </header>
 
@@ -42,6 +47,9 @@
       <button onclick="tab('design')" id="t-design" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Дизайн</button>
       <button onclick="tab('env')" id="t-env" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Район</button>
       <button onclick="tab('data')" id="t-data" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Данные</button>
+      <button onclick="tab('files')" id="t-files" class="api-only py-1.5 rounded-lg text-slate-400 hover:text-white">Файлы</button>
+      <button onclick="tab('leads')" id="t-leads" class="api-only py-1.5 rounded-lg text-slate-400 hover:text-white">Заявки</button>
+      <button onclick="tab('audit')" id="t-audit" class="api-only py-1.5 rounded-lg text-slate-400 hover:text-white">Журнал</button>
     </div>
 
     <!-- СТРОЙКА -->
@@ -82,13 +90,41 @@
     <div id="p-data" class="hidden space-y-3">
       <div><label class="block text-[11px] text-slate-400 mb-1">Название активного ЖК</label>
         <div class="flex gap-1.5"><input id="d-name" class="flex-1 bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-400"><button onclick="renameCx()" class="px-3 py-2 rounded-xl bg-amber-500 text-ink-900 text-xs font-bold">ОК</button></div></div>
-      <div class="bg-ink-850 border border-white/10 rounded-xl p-3 text-xs text-slate-400">Ипотечные программы: правила прохождения зашиты в модуле. У каждой квартиры свой список допущенных программ — его можно поправить вручную в карточке квартиры.</div>
+      <div class="bg-ink-850 border border-white/10 rounded-xl p-3 text-xs text-slate-400">Ипотечные программы: правила прохождения считает сервер. У каждой квартиры свой список допущенных программ — его можно поправить вручную в карточке квартиры или вернуть «Авто».</div>
       <button onclick="exportJSON()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-file-export"></i>Экспорт проекта в JSON</button>
       <button onclick="openImport()" class="w-full py-2.5 rounded-xl bg-ink-800 hover:bg-ink-800/60 border border-white/10 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-file-import"></i>Импорт JSON</button>
-      <button onclick="resetProject()" class="w-full py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-rose-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i>Сбросить к демо-проекту</button>
+      <button id="reset-btn" onclick="resetProject()" class="w-full py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-rose-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i>Сбросить к демо-проекту</button>
     </div>
+
+    <!-- ФАЙЛЫ -->
+    <div id="p-files" class="hidden space-y-3">
+      <div class="bg-ink-850 border border-white/10 rounded-xl p-3 space-y-2">
+        <div class="text-xs font-semibold text-slate-300">Загрузить файл в активный ЖК</div>
+        <select id="up-kind" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none"><option value="model">Модель (.glb)</option><option value="render">Рендер (изображение)</option><option value="pano">Панорама 360°</option><option value="css">CSS-пресет</option></select>
+        <input id="up-file" type="file" class="w-full text-xs text-slate-300 file:mr-2 file:rounded-lg file:border-0 file:bg-ink-800 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-200">
+        <button onclick="uploadAsset()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-upload"></i>Загрузить</button>
+      </div>
+      <div id="asset-list" class="space-y-1.5"></div>
+    </div>
+
+    <!-- ЗАЯВКИ -->
+    <div id="p-leads" class="hidden space-y-2"><div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">Заявки по активному ЖК</span><button onclick="renderLeads()" class="px-2.5 py-1 rounded-lg bg-ink-800 text-[11px] font-semibold"><i class="fa-solid fa-rotate"></i></button></div><div id="lead-list" class="space-y-1.5"></div></div>
+
+    <!-- ЖУРНАЛ -->
+    <div id="p-audit" class="hidden space-y-2"><div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">Журнал изменений (только admin)</span><button onclick="renderAudit()" class="px-2.5 py-1 rounded-lg bg-ink-800 text-[11px] font-semibold"><i class="fa-solid fa-rotate"></i></button></div><div id="audit-list" class="space-y-1"></div></div>
   </div>
 </aside>
+
+<!-- вход -->
+<div id="login-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-ink-900/90 backdrop-blur-sm p-4">
+  <form id="login-form" onsubmit="return doLogin(event)" class="glass border-amber-400/30 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+    <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 grid place-items-center"><i class="fa-solid fa-lock text-white"></i></div><div><h2 class="font-extrabold">Вход в админ-панель</h2><p class="text-[11px] text-slate-400">Редактирование доступно сотрудникам</p></div></div>
+    <div><label class="block text-[11px] text-slate-400 mb-1" for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="username" class="w-full bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400"></div>
+    <div><label class="block text-[11px] text-slate-400 mb-1" for="login-pass">Пароль</label><input id="login-pass" name="password" type="password" autocomplete="current-password" class="w-full bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400"></div>
+    <div id="login-err" class="hidden text-xs text-rose-300" role="alert"></div>
+    <button id="login-btn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-900 font-bold text-sm">Войти</button>
+  </form>
+</div>
 
 <!-- редактор квартиры -->
 <aside id="editor" class="fixed top-20 right-3 sm:right-4 bottom-16 z-20 w-[calc(100vw-24px)] sm:w-[400px] pointer-events-none hidden flex-col">
@@ -118,9 +154,13 @@
 <script src="js/core/css.js"></script>
 <script src="js/core/mortgage.js"></script>
 <script src="js/core/units.js"></script>
+<script src="js/core/api.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/ui/plans.js"></script>
 <script src="js/scene/engine.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="js/scene/models.js"></script>
+<script src="js/scene/context.js"></script>
 <script src="js/buildings/residential.js"></script>
 <script src="js/parking/core.js"></script>
 <script src="js/parking/guest.js"></script>
@@ -134,44 +174,79 @@
 <script src="js/env/building.js"></script>
 <script src="js/env/installation.js"></script>
 <script>
-const {Scene,STATUS,CATS,MATERIALS,FRAMES,PARKING_TYPES,MORTGAGE,ENV_TYPES,eligiblePrograms,planSVG}=APP;
-let state=APP.load(), active=state.active, selectedId=null, curTab='build', designBld=null;
+const {Scene,STATUS,CATS,MATERIALS,FRAMES,PARKING_TYPES,MORTGAGE,ENV_TYPES,eligiblePrograms,planSVG,API}=APP;
+let state=null, active=null, selectedId=null, curTab='build', designBld=null, MODELS=[];
+const TABS=['build','design','env','data','files','leads','audit'];
+const MODEL_TYPES=['shop','house','school','hospital'];   // типы района, для которых можно выбрать 3D-модель
+const MODEL_SET='kenney-city-commercial';
 const $=id=>document.getElementById(id);
+const isApi=()=>APP.mode==='api';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-Scene.highlightFn=function(){active.units.forEach(u=>{
+Scene.highlightFn=function(){if(!active)return;active.units.forEach(u=>{
   if(selectedId===u.id)Scene.paint(u,'selected');else if(Scene.hoverId===u.id)Scene.paint(u,'hover');else Scene.paint(u,'match');});};
 Scene.onHover=(id,x,y)=>{const tip=$('tip');if(!id){tip.classList.add('hidden');return;}const u=active.units.find(z=>z.id===id);if(!u)return;const c=STATUS[u.status];
-  tip.innerHTML=`<div class="flex items-center justify-between"><b class="text-sm">${u.number}</b><span class="text-[11px] px-2 py-0.5 rounded-full ${c.bg} ${c.txt}">${c.t}</span></div><div class="text-[11px] text-slate-400 mt-1">${CATS[u.category]} · этаж ${u.floor} · ${u.area} м²</div><div class="text-[11px] text-amber-300 mt-1">Клик — редактировать</div>`;
+  tip.innerHTML=`<div class="flex items-center justify-between"><b class="text-sm">${esc(u.number)}</b><span class="text-[11px] px-2 py-0.5 rounded-full ${c.bg} ${c.txt}">${c.t}</span></div><div class="text-[11px] text-slate-400 mt-1">${CATS[u.category]} · этаж ${u.floor} · ${u.area} м²</div><div class="text-[11px] text-amber-300 mt-1">Клик — редактировать</div>`;
   let l=x+16,t=y+16;if(l+230>innerWidth)l=x-246;tip.style.left=l+'px';tip.style.top=t+'px';tip.classList.remove('hidden');};
 Scene.onSelect=id=>editUnit(id);
 
+/* ---------- Ошибки API и общий вызов ---------- */
+function handleError(e){
+  if(e.status===401)toast('Сессия истекла — войдите снова','warn');
+  else if(e.status===403)toast('Недостаточно прав для этого действия','warn');
+  else if(e.status===422)toast('Проверьте значения'+(e.fields.length?': '+e.fields.join(', '):'')+(e.fields.length?'':' — '+e.message),'warn');
+  else if(e.status===0)toast('Нет связи с сервером','warn');
+  else toast(e.message,'warn');
+}
+/** Выполнить действие с API: понятное сообщение при ошибке, сообщение об успехе. Возвращает true, если действие прошло. */
+async function run(fn,okMsg){
+  try{await fn();if(okMsg)toast(okMsg);return true;}
+  catch(e){if(!(e instanceof API.ApiError))throw e;handleError(e);return false;}
+}
+/** Перечитать активный ЖК с сервера и обновить сцену и панели; сообщить витрине. */
+async function sync(){
+  const r=await APP.reloadActive(state);
+  if(r.gone){await APP.reloadList(state);active=state.active;}
+  else active=state.active;
+  if(!active){closeEditor();renderPanels();APP.notify();return;}
+  if(selectedId&&!active.units.some(u=>u.id===selectedId))closeEditor();
+  Scene.rebuild(active);renderPanels();APP.notify();
+}
+function commit(){APP.save(state);if(!isApi())APP.notify();}
+
 /* ---------- Вкладки ---------- */
-function tab(t){curTab=t;['build','design','env','data'].forEach(x=>{$('t-'+x).className=`py-1.5 rounded-lg ${x===t?'bg-amber-500 text-ink-900':'text-slate-400 hover:text-white'}`;$('p-'+x).classList.toggle('hidden',x!==t);});renderPanels();}
+function tab(t){curTab=t;TABS.forEach(x=>{$('t-'+x).className=`${$('t-'+x).classList.contains('api-only')?'api-only ':''}py-1.5 rounded-lg ${x===t?'bg-amber-500 text-ink-900':'text-slate-400 hover:text-white'}`;$('p-'+x).classList.toggle('hidden',x!==t);});renderPanels();}
 window.tab=tab;
 
 function renderPanels(){
+  refreshCxSelect();
   if(curTab==='build')renderBuild();
+  if(!active)return;
   if(curTab==='design')renderDesign();
   if(curTab==='env')renderEnv();
   if(curTab==='data')$('d-name').value=active.name;
-  refreshCxSelect();
+  if(curTab==='files')renderAssets();
+  if(curTab==='leads')renderLeads();
+  if(curTab==='audit')renderAudit();
 }
-function refreshCxSelect(){$('cx').innerHTML=state.complexes.map(c=>`<option value="${c.id}" ${c.id===active.id?'selected':''}>${c.name}</option>`).join('');}
+function refreshCxSelect(){$('cx').innerHTML=state.complexes.map(c=>`<option value="${esc(c.id)}" ${active&&c.id===active.id?'selected':''}>${esc(c.name)}</option>`).join('');}
+const cxCounts=c=>c.loaded===false?[c.buildingCount,c.unitCount]:[c.buildings.length,c.units.length];
 
 /* ---------- Стройка ---------- */
 function renderBuild(){
-  $('cx-list').innerHTML=state.complexes.map(c=>`
-    <div class="rounded-xl p-2.5 border ${c.id===active.id?'bg-amber-500/10 border-amber-400/50':'bg-ink-850 border-white/10'}">
+  $('cx-list').innerHTML=state.complexes.map(c=>{const [nb,nu]=cxCounts(c);return `
+    <div class="rounded-xl p-2.5 border ${active&&c.id===active.id?'bg-amber-500/10 border-amber-400/50':'bg-ink-850 border-white/10'}" data-cx="${esc(c.id)}">
       <div class="flex items-center justify-between gap-2">
-        <button onclick="switchCx('${c.id}')" class="text-left flex-1"><div class="text-xs font-bold">${c.name}</div><div class="text-[11px] text-slate-400">${c.buildings.length} корп. · ${c.units.length} объектов</div></button>
-        ${state.complexes.length>1?`<button onclick="delCx('${c.id}')" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}
-      </div></div>`).join('');
+        <button onclick="switchCx('${c.id}')" class="text-left flex-1"><div class="text-xs font-bold">${esc(c.name)}</div><div class="text-[11px] text-slate-400">${nb} корп. · ${nu} объектов</div></button>
+        ${state.complexes.length>1?`<button onclick="delCx('${c.id}')" aria-label="Удалить ЖК" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}
+      </div></div>`;}).join('');
+  if(!active){$('bld-list').innerHTML='<div class="text-xs text-slate-500">Нет жилых комплексов — создайте первый кнопкой «ЖК».</div>';return;}
   $('bld-list').innerHTML=active.buildings.map(b=>{
     const n=active.units.filter(u=>u.buildingId===b.id).length;const icon=b.kind==='parking'?'fa-square-parking':'fa-building';
     const ptypeSel=b.kind==='parking'?`<label class="col-span-3 flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Тип<select onchange="setPtype('${b.id}',this.value)" class="flex-1 bg-transparent focus:outline-none">${Object.entries(PARKING_TYPES).map(([k,v])=>`<option value="${k}" ${b.ptype===k?'selected':''}>${v.name}</option>`).join('')}</select></label>`:'';
-    return `<div class="bg-ink-850 border border-white/10 rounded-xl p-2.5 space-y-2">
-      <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 flex-1"><i class="fa-solid ${icon} text-slate-400"></i><input value="${b.name}" onchange="bldField('${b.id}','name',this.value)" class="flex-1 bg-transparent text-xs font-bold focus:outline-none border-b border-transparent focus:border-amber-400"></div>
-      ${active.buildings.length>1?`<button onclick="delBld('${b.id}')" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}</div>
+    return `<div class="bg-ink-850 border border-white/10 rounded-xl p-2.5 space-y-2" data-bld="${b.id}">
+      <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 flex-1"><i class="fa-solid ${icon} text-slate-400"></i><input value="${esc(b.name)}" onchange="bldField('${b.id}','name',this.value)" class="flex-1 bg-transparent text-xs font-bold focus:outline-none border-b border-transparent focus:border-amber-400"></div>
+      ${active.buildings.length>1?`<button onclick="delBld('${b.id}')" aria-label="Удалить корпус" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}</div>
       <div class="grid grid-cols-3 gap-1.5 text-[11px]">
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">${b.kind==='parking'?'Ур.':'Эт.'}<input type="number" min="1" value="${b.floors}" onchange="setFloors('${b.id}',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Ряд<input type="number" min="1" value="${b.perFloor}" onchange="setPerFloor('${b.id}',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
@@ -182,31 +257,83 @@ function renderBuild(){
         ${ptypeSel}
       </div></div>`;}).join('');
 }
-function addCx(){const c=APP.makeComplex('ЖК «Новый» '+(state.complexes.length+1));state.complexes.push(c);active=c;state.active=c;state.activeId=c.id;commit();switchCx(c.id);toast('ЖК создан');}
-function delCx(id){if(state.complexes.length<=1){toast('Нельзя удалить единственный ЖК','warn');return;}state.complexes=state.complexes.filter(c=>c.id!==id);active=state.complexes[0];state.active=active;state.activeId=active.id;commit();switchCx(active.id);toast('ЖК удалён');}
-function addBuilding(kind){const n=active.buildings.length;const code=kind==='parking'?'P':String.fromCharCode(65+n);
-  const b=APP.makeBuilding({name:kind==='parking'?'Паркинг':`Корпус ${n+1}`,code,kind,material:kind==='parking'?'concrete':'glass',frame:'slab',floors:kind==='parking'?2:9,perFloor:kind==='parking'?8:3,x:(n%2?1:-1)*(8+n*2),z:(n%2?-1:1)*(6+n*2)});
-  active.buildings.push(b);active.units.push(...APP.genUnits(b));commit();Scene.rebuild(active);renderBuild();toast(kind==='parking'?'Паркинг добавлен':'Корпус добавлен');}
-function delBld(id){if(active.buildings.length<=1){toast('Нельзя удалить единственный корпус','warn');return;}active.buildings=active.buildings.filter(b=>b.id!==id);active.units=active.units.filter(u=>u.buildingId!==id);if(selectedId&&!active.units.find(u=>u.id===selectedId))closeEditor();commit();Scene.rebuild(active);renderBuild();toast('Корпус удалён');}
-function floors(id,d){const b=active.buildings.find(x=>x.id===id);if(!b)return;const nf=b.floors+d;const max=b.kind==='parking'?5:24;if(nf<(b.kind==='parking'?1:2)){toast('Минимум достигнут','warn');return;}if(nf>max){toast('Максимум '+max,'warn');return;}
-  if(d>0){b.floors=nf;const all=APP.genUnits(b);active.units.push(...all.filter(u=>u.floor===nf));}
-  else{active.units=active.units.filter(u=>!(u.buildingId===id&&u.floor===b.floors));b.floors=nf;}
-  commit();Scene.rebuild(active);renderBuild();}
-function regen(b){active.units=active.units.filter(u=>u.buildingId!==b.id);active.units.push(...APP.genUnits(b));if(selectedId&&!active.units.find(u=>u.id===selectedId))closeEditor();commit();Scene.rebuild(active);renderBuild();toast('Объекты корпуса пересозданы');}
-function setFloors(id,val){const b=active.buildings.find(x=>x.id===id);if(!b)return;const max=b.kind==='parking'?6:30,min=b.kind==='parking'?1:2;val=Math.max(min,Math.min(max,val|0));
-  while(b.floors<val){b.floors++;active.units.push(...APP.genUnits(b).filter(u=>u.floor===b.floors));}
-  while(b.floors>val){active.units=active.units.filter(u=>!(u.buildingId===id&&u.floor===b.floors));b.floors--;}
-  if(selectedId&&!active.units.find(u=>u.id===selectedId))closeEditor();commit();Scene.rebuild(active);renderBuild();}
-function setPerFloor(id,val){const b=active.buildings.find(x=>x.id===id);if(!b)return;b.perFloor=Math.max(1,Math.min(10,val|0));regen(b);}
-function setPtype(id,val){const b=active.buildings.find(x=>x.id===id);if(!b)return;b.ptype=val;regen(b);}
-function bldField(id,f,v){const b=active.buildings.find(x=>x.id===id);if(!b)return;b[f]=v;commit();Scene.rebuild(active);if(f==='name')renderBuild();}
-window.addCx=addCx;window.delCx=delCx;window.addBuilding=addBuilding;window.delBld=delBld;window.floors=floors;
+
+async function addCx(){
+  const name='ЖК «Новый» '+(state.complexes.length+1);
+  if(isApi()){
+    await run(async()=>{const c=await API.post('/complexes',{name});await APP.reloadList(state);await switchCx(c.id);APP.notify();},'ЖК создан');
+    return;
+  }
+  const c=APP.makeComplex(name);state.complexes.push(c);active=c;state.active=c;state.activeId=c.id;commit();switchCx(c.id);toast('ЖК создан');
+}
+async function delCx(id){
+  if(state.complexes.length<=1){toast('Нельзя удалить единственный ЖК','warn');return;}
+  if(!confirm('Удалить ЖК со всеми корпусами, объектами и заявками?'))return;
+  if(isApi()){
+    await run(async()=>{await API.del('/complexes/'+id);await APP.reloadList(state);
+      if(!active||active.id===id){active=null;state.active=null;await switchCx(state.complexes[0].id);}else renderPanels();APP.notify();},'ЖК удалён');
+    return;
+  }
+  state.complexes=state.complexes.filter(c=>c.id!==id);active=state.complexes[0];state.active=active;state.activeId=active.id;commit();switchCx(active.id);toast('ЖК удалён');
+}
+/** Код корпуса: первая свободная буква для жилого, P, P2… для паркинга */
+function freeCode(kind){
+  const used=new Set(active.buildings.map(b=>b.code));
+  if(kind==='parking'){let c='P',i=2;while(used.has(c))c='P'+i++;return c;}
+  for(let i=0;i<26;i++){const c=String.fromCharCode(65+i);if(!used.has(c))return c;}
+  return 'Z'+active.buildings.length;
+}
+async function addBuilding(kind){
+  if(!active)return;
+  const n=active.buildings.length,code=freeCode(kind);
+  const opt={name:kind==='parking'?'Паркинг':`Корпус ${n+1}`,code,kind,material:kind==='parking'?'concrete':'glass',frame:'slab',floors:kind==='parking'?2:9,perFloor:kind==='parking'?8:3,x:(n%2?1:-1)*(8+n*2),z:(n%2?-1:1)*(6+n*2)};
+  if(isApi()){
+    await run(async()=>{await API.post(`/complexes/${active.id}/buildings`,bldBody(Object.assign({color:null,rot:0,ptype:kind==='parking'?'above':null},opt)));await sync();},kind==='parking'?'Паркинг добавлен':'Корпус добавлен');
+    return;
+  }
+  const b=APP.makeBuilding(opt);
+  active.buildings.push(b);active.units.push(...APP.genUnits(b));commit();Scene.rebuild(active);renderBuild();toast(kind==='parking'?'Паркинг добавлен':'Корпус добавлен');
+}
+async function delBld(id){
+  if(active.buildings.length<=1){toast('Нельзя удалить единственный корпус','warn');return;}
+  if(isApi()){await run(async()=>{await API.del('/buildings/'+id);await sync();},'Корпус удалён');return;}
+  active.buildings=active.buildings.filter(b=>b.id!==id);active.units=active.units.filter(u=>u.buildingId!==id);
+  if(selectedId&&!active.units.find(u=>u.id===selectedId))closeEditor();commit();Scene.rebuild(active);renderBuild();toast('Корпус удалён');
+}
+/** Тело запроса корпуса (BuildingInput) из локального объекта */
+function bldBody(b){
+  return {name:b.name,code:b.code,kind:b.kind,frame:b.frame,material:b.material,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,
+    x:b.x,z:b.z,rot:b.rot||0,ptype:b.kind==='parking'?(b.ptype||'above'):null,model:b.model||null};
+}
+/** Демо-режим: пересоздать объекты корпуса; у сохранивших номер остаются статус, цена, площадь, комнаты, назначение, ипотека (правило 2 контракта) */
+function regen(b){
+  const old=new Map(active.units.filter(u=>u.buildingId===b.id).map(u=>[u.number,u]));
+  const fresh=APP.genUnits(b).map(u=>{const o=old.get(u.number);return o?Object.assign(u,{status:o.status,price:o.price,area:o.area,rooms:o.rooms,purpose:o.purpose,view:o.view,mortgage:o.mortgage}):u;});
+  active.units=active.units.filter(u=>u.buildingId!==b.id).concat(fresh);
+  if(selectedId&&!active.units.find(u=>u.id===selectedId))closeEditor();
+}
+/** Изменить поля корпуса: PUT /buildings/{id} (сервер сам пересоздаёт объекты) или локально */
+async function patchBuilding(id,patch,okMsg){
+  const b=active.buildings.find(x=>x.id===id);if(!b)return;
+  if(isApi()){await run(async()=>{await API.put('/buildings/'+id,bldBody(Object.assign({},b,patch)));await sync();},okMsg);return;}
+  const regenKeys=['floors','perFloor','ptype','code','kind'];
+  Object.assign(b,patch);if(Object.keys(patch).some(k=>regenKeys.includes(k)))regen(b);
+  commit();Scene.rebuild(active);renderPanels();if(okMsg)toast(okMsg);
+}
+function setFloors(id,val){const b=active.buildings.find(x=>x.id===id);if(!b)return;const max=b.kind==='parking'?6:60,min=b.kind==='parking'?1:2;
+  if(!isFinite(val)){renderBuild();return;}
+  const v=Math.max(min,Math.min(max,val|0));if(v!==val)toast(`Этажей: от ${min} до ${max}`,'warn');patchBuilding(id,{floors:v});}
+function setPerFloor(id,val){if(!isFinite(val)){renderBuild();return;}patchBuilding(id,{perFloor:Math.max(1,Math.min(10,val|0))},'Объекты корпуса пересозданы');}
+function setPtype(id,val){patchBuilding(id,{ptype:val},'Объекты корпуса пересозданы');}
+function bldField(id,f,v){if(typeof v==='number'&&!isFinite(v)){renderBuild();return;}if(f==='name'&&!String(v).trim()){renderBuild();return;}patchBuilding(id,{[f]:v});}
+window.addCx=addCx;window.delCx=delCx;window.addBuilding=addBuilding;window.delBld=delBld;
 window.setFloors=setFloors;window.setPerFloor=setPerFloor;window.setPtype=setPtype;window.bldField=bldField;
 
 /* ---------- Дизайн ---------- */
 function renderDesign(){
-  if(!active.buildings.find(b=>b.id===designBld))designBld=active.buildings[0].id;
-  $('d-bld').innerHTML=active.buildings.map(b=>`<option value="${b.id}" ${b.id===designBld?'selected':''}>${b.name}</option>`).join('');
+  if(!active.buildings.find(b=>b.id===designBld))designBld=active.buildings[0]&&active.buildings[0].id;
+  if(!designBld){$('d-bld').innerHTML='';$('d-frame').innerHTML='';$('d-material').innerHTML='';return;}
+  $('d-bld').innerHTML=active.buildings.map(b=>`<option value="${b.id}" ${b.id===designBld?'selected':''}>${esc(b.name)}</option>`).join('');
   const b=active.buildings.find(x=>x.id===designBld);
   $('d-frame').innerHTML=Object.entries(FRAMES).map(([k,f])=>`<button onclick="setFrame('${k}')" class="py-2 rounded-xl text-xs font-semibold ${b.frame===k?'bg-amber-500 text-ink-900':'bg-ink-800 text-slate-300'}">${f.name}</button>`).join('');
   $('d-material').innerHTML=Object.entries(MATERIALS).map(([k,m])=>`
@@ -216,99 +343,254 @@ function renderDesign(){
   $('d-color').value='#'+(b.color!=null?b.color:MATERIALS[b.material].core).toString(16).padStart(6,'0');
 }
 function pickDesignBuilding(id){designBld=id;renderDesign();}
-function setFrame(k){const b=active.buildings.find(x=>x.id===designBld);b.frame=k;commit();Scene.rebuild(active);renderDesign();toast('Каркас: '+FRAMES[k].name);}
-function setMaterial(k){const b=active.buildings.find(x=>x.id===designBld);b.material=k;commit();Scene.rebuild(active);renderDesign();toast('Материал: '+MATERIALS[k].name);}
-function setColor(hex){const b=active.buildings.find(x=>x.id===designBld);b.color=hex==null?null:parseInt(hex.slice(1),16);commit();Scene.rebuild(active);renderDesign();toast(hex==null?'Цвет: авто':'Цвет обновлён');}
+function setFrame(k){patchBuilding(designBld,{frame:k},'Каркас: '+FRAMES[k].name);}
+function setMaterial(k){patchBuilding(designBld,{material:k},'Материал: '+MATERIALS[k].name);}
+function setColor(hex){patchBuilding(designBld,{color:hex==null?null:parseInt(hex.slice(1),16)},hex==null?'Цвет: авто':'Цвет обновлён');}
 window.pickDesignBuilding=pickDesignBuilding;window.setFrame=setFrame;window.setMaterial=setMaterial;window.setColor=setColor;
 
 /* ---------- Район (окружение) ---------- */
 let PRESETS=[{id:'installation',name:'Инсталляция',css:'css/objects/installation.css'}];
-fetch('css/objects/manifest.json').then(r=>r.json()).then(m=>{PRESETS=m.presets;renderEnv();}).catch(()=>{});
+fetch('css/objects/manifest.json').then(r=>r.json()).then(m=>{PRESETS=m.presets;if(state&&active&&curTab==='env')renderEnv();}).catch(()=>{});
+/** Каталог 3D-моделей (поле model объекта района, контракт 1.1) — только при работе с бэкендом, который раздаёт /static/models/ */
+async function loadModels(){
+  try{const r=await fetch(`/static/models/${MODEL_SET}/catalog.json`,{cache:'no-store'});if(!r.ok)return;const c=await r.json();
+    MODELS=Object.entries(c.models).filter(([,m])=>m.kind==='block'||m.kind==='tower').map(([id,m])=>({key:`${MODEL_SET}/${id}`,id,w:m.w,d:m.d,h:m.h,floors:m.floors}));
+    if(curTab==='env'&&active)renderEnv();}catch(e){}
+}
+const modelPreview=key=>key?`/static/models/${key.split('/')[0]}/previews/${key.split('/')[1]}.png`:'';
+function modelSelect(e){
+  if(!MODELS.length||!MODEL_TYPES.includes(e.type))return '';
+  return `<div class="flex items-center gap-2 bg-ink-900 border border-white/10 rounded-lg p-1.5">
+    ${e.model?`<img src="${modelPreview(e.model)}" alt="Превью модели" class="w-14 h-14 rounded-md object-contain bg-ink-850 shrink-0">`:`<div class="w-14 h-14 rounded-md bg-ink-850 grid place-items-center text-slate-600 shrink-0"><i class="fa-solid fa-cube"></i></div>`}
+    <label class="flex-1 min-w-0 text-[11px] text-slate-400">3D-модель<select data-model="${e.id}" onchange="envField('${e.id}','model',this.value||null)" class="mt-0.5 w-full bg-ink-850 border border-white/10 rounded-md px-1.5 py-1 text-slate-100 focus:outline-none">
+      <option value="">Процедурная (по типу)</option>${MODELS.map(m=>`<option value="${m.key}" ${e.model===m.key?'selected':''}>${m.id} · ${m.w}×${m.d}×${m.h} м</option>`).join('')}</select></label></div>`;
+}
 function renderEnv(){
   $('env-type').innerHTML=Object.entries(ENV_TYPES).map(([k,v])=>`<option value="${k}">${v.icon} ${v.name}</option>`).join('');
   $('env-list').innerHTML=(active.env||[]).map(e=>{const cfg=ENV_TYPES[e.type]||{};return `
-    <div class="bg-ink-850 border border-white/10 rounded-xl p-2.5 space-y-2">
-      <div class="flex items-center justify-between"><div class="text-xs font-bold">${cfg.icon||''} ${e.name}</div>
-      <button onclick="delEnv('${e.id}')" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button></div>
+    <div class="bg-ink-850 border border-white/10 rounded-xl p-2.5 space-y-2" data-env="${e.id}" data-type="${e.type}">
+      <div class="flex items-center justify-between"><div class="text-xs font-bold">${cfg.icon||''} ${esc(e.name)}</div>
+      <button onclick="delEnv('${e.id}')" aria-label="Удалить объект" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button></div>
       <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-        <input value="${e.name}" onchange="envField('${e.id}','name',this.value)" class="col-span-3 bg-ink-900 border border-white/10 rounded-lg px-2 py-1 focus:outline-none" placeholder="Название">
+        <input value="${esc(e.name)}" onchange="envField('${e.id}','name',this.value)" class="col-span-3 bg-ink-900 border border-white/10 rounded-lg px-2 py-1 focus:outline-none" placeholder="Название">
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">X<input type="number" value="${e.x}" onchange="envField('${e.id}','x',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Z<input type="number" value="${e.z}" onchange="envField('${e.id}','z',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">∠°<input type="number" step="15" value="${e.rot||0}" onchange="envField('${e.id}','rot',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
-      </div>${e.type==='installation'?`
+      </div>${modelSelect(e)}${e.type==='installation'?`
       <div class="space-y-1.5 text-[11px]">
-        <select onchange="envField('${e.id}','css',this.value)" class="w-full bg-ink-900 border border-white/10 rounded-lg px-2 py-1">${PRESETS.map(p=>`<option value="${p.css}" ${(e.css||ENV_TYPES.installation.css)===p.css?'selected':''}>CSS: ${p.name}</option>`).join('')}</select>
-        <textarea rows="5" spellcheck="false" onchange="envField('${e.id}','customCss',this.value)" class="w-full bg-ink-900 border border-white/10 rounded-lg px-2 py-1 font-mono text-[10px] focus:outline-none" placeholder=".zhk-inst{ --obj-color:#ff0080; --obj-shape:cone; --obj-h:5; }">${(e.customCss||'').replace(/</g,'&lt;')}</textarea>
-        <div class="text-slate-500">Свой CSS действует только на этот объект. Переменные: --obj-color, --obj-shape (box|cylinder|sphere|cone|torus), --obj-w/h/d, --obj-glow, --obj-label.</div>
+        <select onchange="envField('${e.id}','css',this.value)" class="w-full bg-ink-900 border border-white/10 rounded-lg px-2 py-1">${PRESETS.map(p=>`<option value="${esc(p.css)}" ${(e.css||ENV_TYPES.installation.css)===p.css?'selected':''}>CSS: ${esc(p.name)}</option>`).join('')}</select>
+        <textarea rows="5" spellcheck="false" onchange="envField('${e.id}','customCss',this.value)" class="w-full bg-ink-900 border border-white/10 rounded-lg px-2 py-1 font-mono text-[10px] focus:outline-none" placeholder=".zhk-inst{ --obj-color:#ff0080; --obj-shape:cone; --obj-h:5; }">${esc(e.customCss||'')}</textarea>
+        <div class="text-slate-500">Свой CSS действует только на этот объект (до 8000 символов). Переменные: --obj-color, --obj-shape (box|cylinder|sphere|cone|torus), --obj-w/h/d, --obj-glow, --obj-label.</div>
       </div>`:''}</div>`;}).join('')||'<div class="text-xs text-slate-500">Объекты района не добавлены.</div>';
 }
-function addEnv(){const type=$('env-type').value;const cfg=ENV_TYPES[type];const e={id:APP.uid('e'),type,name:cfg.name,x:Math.round((Math.random()*40-20)),z:18+Math.round(Math.random()*6)};(active.env=active.env||[]).push(e);commit();Scene.rebuild(active);renderEnv();toast(cfg.name+' добавлен');}
-function delEnv(id){active.env=(active.env||[]).filter(e=>e.id!==id);commit();Scene.rebuild(active);renderEnv();toast('Объект удалён');}
-function envField(id,f,v){const e=(active.env||[]).find(x=>x.id===id);if(!e)return;e[f]=v;commit();Scene.rebuild(active);}
+function envBody(e){
+  const inst=e.type==='installation';
+  return {type:e.type,name:e.name,x:e.x,z:e.z,rot:e.rot||0,css:inst?(e.css||null):null,customCss:inst?(e.customCss||null):null,model:MODEL_TYPES.includes(e.type)?(e.model||null):null};
+}
+async function addEnv(){
+  const type=$('env-type').value,cfg=ENV_TYPES[type];
+  const e={type,name:cfg.name,x:Math.round(Math.random()*40-20),z:18+Math.round(Math.random()*6),rot:0};
+  if(isApi()){await run(async()=>{await API.post(`/complexes/${active.id}/env`,envBody(e));await sync();},cfg.name+' добавлен');return;}
+  e.id=APP.uid('e');(active.env=active.env||[]).push(e);commit();Scene.rebuild(active);renderEnv();toast(cfg.name+' добавлен');
+}
+async function delEnv(id){
+  if(isApi()){await run(async()=>{await API.del('/env/'+id);await sync();},'Объект удалён');return;}
+  active.env=(active.env||[]).filter(e=>e.id!==id);commit();Scene.rebuild(active);renderEnv();toast('Объект удалён');
+}
+async function envField(id,f,v){
+  const e=(active.env||[]).find(x=>x.id===id);if(!e)return;
+  if(typeof v==='number'&&!isFinite(v)){renderEnv();return;}
+  if(f==='name'&&!String(v).trim()){renderEnv();return;}
+  if(isApi()){const ok=await run(async()=>{await API.put('/env/'+id,envBody(Object.assign({},e,{[f]:v})));await sync();});if(!ok)renderEnv();return;}
+  e[f]=v;commit();Scene.rebuild(active);if(f==='model')renderEnv();
+}
 window.addEnv=addEnv;window.delEnv=delEnv;window.envField=envField;
 
 /* ---------- Редактор квартиры ---------- */
 let tmpStatus='free';
-function editUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();Scene.focusUnit(id);
+function editUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();Scene.focusUnit(id);renderEditor(u);}
+function renderEditor(u){
   const el=$('editor');el.classList.remove('hidden');el.classList.add('flex');tmpStatus=u.status;
   const b=active.buildings.find(x=>x.id===u.buildingId);
-  const roomsField=u.category==='apartment'?`<div><label class="block text-slate-400 mb-1">Комнат</label><select id="e-rooms" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none">${[1,2,3,4].map(r=>`<option value="${r}" ${u.rooms===r?'selected':''}>${r}</option>`).join('')}</select></div>`
-    :u.category==='commercial'?`<div><label class="block text-slate-400 mb-1">Назначение</label><select id="e-purpose" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none">${APP.COMM_PURPOSE.map(p=>`<option ${u.purpose===p?'selected':''}>${p}</option>`).join('')}</select></div>`
+  const inp='w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none focus:border-amber-400';
+  const roomsField=u.category==='apartment'?`<div><label class="block text-slate-400 mb-1">Комнат</label><select id="e-rooms" class="${inp}">${[1,2,3,4].map(r=>`<option value="${r}" ${u.rooms===r?'selected':''}>${r}</option>`).join('')}</select></div>`
+    :u.category==='commercial'?`<div><label class="block text-slate-400 mb-1">Назначение</label><select id="e-purpose" class="${inp}">${APP.COMM_PURPOSE.map(p=>`<option ${u.purpose===p?'selected':''}>${p}</option>`).join('')}</select></div>`
     :`<div><label class="block text-slate-400 mb-1">Тип</label><input disabled value="Машино-место" class="w-full bg-ink-900 border border-white/10 rounded-xl px-2.5 py-1.5 text-slate-500"></div>`;
+  const viewField=u.category==='parking'?'':`<div class="col-span-2"><label class="block text-slate-400 mb-1">Вид из окон</label><input id="e-view" value="${esc(u.view||'')}" list="view-opts" maxlength="80" class="${inp}"><datalist id="view-opts">${['во двор','на город','на парк','панорамный'].map(v=>`<option value="${v}">`).join('')}</datalist></div>`;
+  const auto=isApi()?u.mortgageOverride==null:true;
   const mortField=u.category==='parking'?'':`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3 space-y-2">
     <div class="flex items-center justify-between"><span class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-indigo-400"></i>Ипотечные программы</span>
     <button onclick="autoMort('${u.id}')" class="text-[11px] px-2 py-0.5 rounded bg-ink-800 hover:bg-ink-800/60 border border-white/10">Авто</button></div>
-    <div class="space-y-1">${MORTGAGE.map(m=>`<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="mort-ch" value="${m.id}" ${(u.mortgage||[]).includes(m.id)?'checked':''}> ${m.name}</label>`).join('')}</div></div>`;
+    ${isApi()?`<div class="text-[10px] ${auto?'text-emerald-400':'text-amber-300'}">${auto?'Список считается автоматически по правилам':'Список задан вручную'}</div>`:''}
+    <div class="space-y-1">${MORTGAGE.map(m=>`<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="mort-ch" value="${m.id}" ${(u.mortgage||[]).includes(m.id)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div></div>`;
   el.firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-2.5">
-      <div><span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Редактирование · ${CATS[u.category]}</span><h3 class="text-base font-bold">${u.number} · ${b?b.name:''}, ${u.floor} эт.</h3></div>
-      <button onclick="closeEditor()" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button></div>
+      <div><span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Редактирование · ${CATS[u.category]}</span><h3 class="text-base font-bold">${esc(u.number)} · ${b?esc(b.name):''}, ${u.floor} эт.</h3></div>
+      <button onclick="closeEditor()" aria-label="Закрыть" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="grid grid-cols-3 gap-1.5 text-xs" id="e-status">${['free','reserved','sold'].map(s=>`<button onclick="eStatus('${s}')" data-s="${s}" class="py-1.5 rounded-xl border font-semibold">${STATUS[s].t}</button>`).join('')}</div>
     <div class="grid grid-cols-2 gap-2 text-xs">
-      <div><label class="block text-slate-400 mb-1">Номер</label><input id="e-num" value="${u.number}" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none focus:border-amber-400"></div>
+      <div><label class="block text-slate-400 mb-1">Номер</label><input id="e-num" value="${esc(u.number)}" ${isApi()?'disabled title="Номер задаётся кодом корпуса, этажом и позицией"':''} class="${inp} ${isApi()?'text-slate-500':''}"></div>
       ${roomsField}
-      <div><label class="block text-slate-400 mb-1">Площадь, м²</label><input id="e-area" type="number" step="0.1" value="${u.area}" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none focus:border-amber-400"></div>
-      <div><label class="block text-slate-400 mb-1">Цена, млн ₽</label><input id="e-price" type="number" step="0.1" value="${u.price}" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none focus:border-amber-400"></div>
+      <div><label class="block text-slate-400 mb-1">Площадь, м²</label><input id="e-area" type="number" step="0.1" min="0" value="${u.area}" class="${inp}"></div>
+      <div><label class="block text-slate-400 mb-1">Цена, млн ₽</label><input id="e-price" type="number" step="0.1" min="0" value="${u.price}" class="${inp}"></div>
+      ${viewField}
     </div>
     ${mortField}
     <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
-    <button onclick="saveUnit('${u.id}')" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-900 font-bold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-floppy-disk"></i>Сохранить</button>`;
+    <button id="e-save" onclick="saveUnit('${u.id}')" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-900 font-bold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-floppy-disk"></i>Сохранить</button>`;
   eStatus(u.status);
 }
 function eStatus(s){tmpStatus=s;document.querySelectorAll('#e-status button').forEach(b=>{const on=b.dataset.s===s;b.className=`py-1.5 rounded-xl border font-semibold ${on?(s==='free'?'bg-emerald-600 border-emerald-500 text-white':s==='reserved'?'bg-amber-500 border-amber-400 text-ink-900':'bg-slate-600 border-slate-500 text-white'):'bg-ink-800 border-white/10 text-slate-300'}`;});}
-function autoMort(id){const u=active.units.find(z=>z.id===id);if(!u)return;u.mortgage=eligiblePrograms(u);commit();editUnit(id);toast('Программы пересчитаны');}
-function saveUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;
-  u.number=$('e-num').value.trim()||u.number;u.area=parseFloat($('e-area').value)||u.area;u.price=parseFloat($('e-price').value)||u.price;u.status=tmpStatus;
-  if(u.category==='apartment'&&$('e-rooms'))u.rooms=parseInt($('e-rooms').value,10)||u.rooms;
-  if(u.category==='commercial'&&$('e-purpose'))u.purpose=$('e-purpose').value;
-  if(u.category!=='parking')u.mortgage=[...document.querySelectorAll('.mort-ch:checked')].map(c=>c.value);
-  commit();Scene.rebuild(active);selectedId=id;Scene.refresh();toast(`${u.number} сохранена`);}
+async function autoMort(id){
+  const u=active.units.find(z=>z.id===id);if(!u)return;
+  if(isApi()){await run(async()=>{await API.put('/units/'+id,{mortgageOverride:null});await sync();const f=active.units.find(z=>z.id===id);if(f)renderEditor(f);},'Программы пересчитаны');return;}
+  u.mortgage=eligiblePrograms(u);commit();renderEditor(u);toast('Программы пересчитаны');
+}
+async function saveUnit(id){
+  const u=active.units.find(z=>z.id===id);if(!u)return;
+  const price=parseFloat($('e-price').value),area=parseFloat($('e-area').value);
+  const checked=[...document.querySelectorAll('.mort-ch:checked')].map(c=>c.value);
+  if(!isApi()){
+    u.number=$('e-num').value.trim()||u.number;u.area=area||u.area;u.price=price||u.price;u.status=tmpStatus;
+    if(u.category==='apartment'&&$('e-rooms'))u.rooms=parseInt($('e-rooms').value,10)||u.rooms;
+    if(u.category==='commercial'&&$('e-purpose'))u.purpose=$('e-purpose').value;
+    if($('e-view'))u.view=$('e-view').value.trim();
+    if(u.category!=='parking')u.mortgage=checked;
+    commit();Scene.rebuild(active);selectedId=id;Scene.refresh();toast(`${u.number} сохранена`);return;
+  }
+  if(!(price>=0)||!(area>0)){toast('Проверьте цену и площадь','warn');return;}
+  const body={status:tmpStatus,price,area};
+  if(u.category==='apartment'&&$('e-rooms'))body.rooms=parseInt($('e-rooms').value,10);
+  if(u.category==='commercial'&&$('e-purpose'))body.purpose=$('e-purpose').value;
+  if($('e-view'))body.view=$('e-view').value.trim()||null;
+  if(u.category!=='parking'){ // список не менялся и был автоматическим — оставляем автоматику
+    const same=checked.length===u.mortgage.length&&checked.every(c=>u.mortgage.includes(c));
+    body.mortgageOverride=u.mortgageOverride==null&&same?null:checked;
+  }
+  await run(async()=>{await API.put('/units/'+id,body);await sync();const f=active.units.find(z=>z.id===id);if(f){selectedId=id;Scene.refresh();renderEditor(f);}},`${u.number} сохранена`);
+}
 function closeEditor(){selectedId=null;Scene.refresh();const el=$('editor');el.classList.add('hidden');el.classList.remove('flex');}
 window.editUnit=editUnit;window.eStatus=eStatus;window.autoMort=autoMort;window.saveUnit=saveUnit;window.closeEditor=closeEditor;
 
 /* ---------- ЖК / данные ---------- */
-function switchCx(id){const c=state.complexes.find(x=>x.id===id);if(!c)return;active=c;state.active=c;state.activeId=id;designBld=active.buildings[0].id;commit();closeEditor();Scene.rebuild(active);renderPanels();Scene.cam('overview');}
-function renameCx(){const v=$('d-name').value.trim();if(!v)return;active.name=v;commit();refreshCxSelect();toast('Название обновлено');}
+async function switchCx(id){
+  const c=state.complexes.find(x=>x.id===id);if(!c)return;
+  if(isApi()){const ok=await run(async()=>{active=await APP.activate(state,id);});if(!ok)return;}
+  else{active=c;state.active=c;state.activeId=id;commit();}
+  designBld=active.buildings[0]&&active.buildings[0].id;closeEditor();Scene.rebuild(active);renderPanels();Scene.cam('overview');
+}
+async function renameCx(){
+  const v=$('d-name').value.trim();if(!v)return;
+  if(isApi()){await run(async()=>{await API.put('/complexes/'+active.id,{name:v});await APP.reloadList(state);await sync();},'Название обновлено');return;}
+  active.name=v;commit();refreshCxSelect();toast('Название обновлено');
+}
 window.switchCx=switchCx;window.renameCx=renameCx;
 
-function exportJSON(){$('im-title').textContent='Экспорт проекта';const a=$('im-area');a.readOnly=true;a.value=JSON.stringify({v:state.v,activeId:state.activeId,complexes:state.complexes},null,2);
+async function exportJSON(){
+  let data;
+  if(isApi()){try{data=await API.get(`/complexes/${active.id}/export`);}catch(e){if(e instanceof API.ApiError){handleError(e);return;}throw e;}}
+  else data={v:state.v,activeId:state.activeId,complexes:state.complexes};
+  $('im-title').textContent='Экспорт проекта';const a=$('im-area');a.readOnly=true;a.value=JSON.stringify(data,null,2);
   $('im-actions').innerHTML=`<button onclick="copyJSON()" class="px-4 py-2.5 rounded-xl bg-ink-800 text-xs font-semibold flex items-center gap-2"><i class="fa-regular fa-copy"></i>Копировать</button><button onclick="downloadJSON()" class="px-4 py-2.5 rounded-xl bg-sky-600 text-xs font-semibold flex items-center gap-2"><i class="fa-solid fa-download"></i>Скачать</button>`;
-  openModal();}
-function openImport(){$('im-title').textContent='Импорт проекта';const a=$('im-area');a.readOnly=false;a.value='';$('im-actions').innerHTML=`<button onclick="closeImport()" class="px-4 py-2.5 rounded-xl bg-ink-800 text-xs font-semibold">Отмена</button><button onclick="applyImport()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-xs font-semibold">Применить</button>`;openModal();}
+  openModal();
+}
+function openImport(){$('im-title').textContent='Импорт проекта';const a=$('im-area');a.readOnly=false;a.value='';$('im-actions').innerHTML=`<button onclick="closeImport()" class="px-4 py-2.5 rounded-xl bg-ink-800 text-xs font-semibold">Отмена</button><button id="im-apply" onclick="applyImport()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-xs font-semibold">Применить</button>`;openModal();}
 function openModal(){const m=$('import-modal');m.classList.remove('hidden');m.classList.add('flex');}
 function closeImport(){const m=$('import-modal');m.classList.add('hidden');m.classList.remove('flex');}
-function applyImport(){let p;try{p=JSON.parse($('im-area').value);if(!p||!Array.isArray(p.complexes)||!p.complexes.length)throw 0;}catch(e){toast('Некорректный JSON','warn');return;}
+async function applyImport(){
+  let p;try{p=JSON.parse($('im-area').value);if(!p||!Array.isArray(p.complexes)||!p.complexes.length)throw 0;}catch(e){toast('Некорректный JSON','warn');return;}
+  if(isApi()){
+    // сервер принимает ЖК целиком; идентификаторы заменяются новыми, на каждый ЖК файла создаётся новый ЖК
+    const ok=await run(async()=>{let last=null;for(const c of p.complexes)last=await API.post('/complexes/import',{v:3,complexes:[c]});
+      await APP.reloadList(state);await switchCx(last.id);APP.notify();closeImport();},'Проект импортирован');
+    return ok;
+  }
   localStorage.setItem(APP.STORE,JSON.stringify({v:p.v||2,activeId:p.activeId||p.complexes[0].id,complexes:p.complexes}));
-  state=APP.load();active=state.active;designBld=active.buildings[0].id;closeEditor();Scene.rebuild(active);renderPanels();closeImport();toast('Проект импортирован');}
+  state=APP.load();active=state.active;designBld=active.buildings[0].id;closeEditor();Scene.rebuild(active);renderPanels();closeImport();APP.notify();toast('Проект импортирован');
+}
 function copyJSON(){const a=$('im-area');a.select();try{document.execCommand('copy');toast('Скопировано');}catch(e){}}
 function downloadJSON(){const b=new Blob([$('im-area').value],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='zhk_project.json';a.click();URL.revokeObjectURL(u);toast('Скачано');}
-function resetProject(){localStorage.removeItem(APP.STORE);state=APP.demoProject();localStorage.setItem(APP.STORE,JSON.stringify(state));state=APP.load();active=state.active;designBld=active.buildings[0].id;closeEditor();Scene.rebuild(active);renderPanels();toast('Сброшено к демо');}
+function resetProject(){localStorage.removeItem(APP.STORE);state=APP.demoProject();localStorage.setItem(APP.STORE,JSON.stringify(state));state=APP.load();active=state.active;designBld=active.buildings[0].id;closeEditor();Scene.rebuild(active);renderPanels();APP.notify();toast('Сброшено к демо');}
 window.exportJSON=exportJSON;window.openImport=openImport;window.closeImport=closeImport;window.applyImport=applyImport;window.copyJSON=copyJSON;window.downloadJSON=downloadJSON;window.resetProject=resetProject;
 
-function commit(){APP.save(state);}
-let toastT=null;function toast(m,type){const b=$('toast');$('toast-m').textContent=m;$('toast-i').className=type==='warn'?'fa-solid fa-triangle-exclamation text-amber-400':'fa-solid fa-circle-check text-amber-300';b.classList.remove('opacity-0','-translate-y-2');if(toastT)clearTimeout(toastT);toastT=setTimeout(()=>b.classList.add('opacity-0','-translate-y-2'),2400);}
+/* ---------- Файлы, заявки, журнал (только API) ---------- */
+const KIND_NAMES={render:'Рендер',model:'Модель',pano:'Панорама',css:'CSS'};
+const fmtSize=n=>n<1024?n+' Б':n<1048576?(n/1024).toFixed(1)+' КБ':(n/1048576).toFixed(1)+' МБ';
+const fmtTime=s=>new Date(s).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const emptyRow=t=>`<div class="text-xs text-slate-500">${t}</div>`;
+async function renderAssets(){
+  if(!isApi())return;
+  try{const list=await API.get(`/complexes/${active.id}/assets`);
+    $('asset-list').innerHTML=list.map(a=>`<div class="flex items-center gap-2 bg-ink-850 border border-white/10 rounded-xl px-2.5 py-2 text-xs" data-asset="${a.id}">
+      <span class="px-1.5 py-0.5 rounded bg-ink-800 text-[10px] font-semibold text-sky-300">${KIND_NAMES[a.kind]||a.kind}</span>
+      <a href="${esc(a.url)}" target="_blank" rel="noopener" class="flex-1 truncate hover:underline" title="${esc(a.filename)}">${esc(a.filename)}</a><span class="text-slate-500">${fmtSize(a.size)}</span>
+      <button onclick="delAsset('${a.id}')" aria-label="Удалить файл" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button></div>`).join('')||emptyRow('Файлов нет.');
+  }catch(e){if(e instanceof API.ApiError)handleError(e);else throw e;}
+}
+async function uploadAsset(){
+  const f=$('up-file').files[0];if(!f){toast('Выберите файл','warn');return;}
+  const form=new FormData();form.append('kind',$('up-kind').value);form.append('file',f);
+  const ok=await run(async()=>{await API.upload(`/complexes/${active.id}/assets`,form);$('up-file').value='';await renderAssets();APP.notify();},'Файл загружен');
+  return ok;
+}
+async function delAsset(id){if(await run(async()=>{await API.del('/assets/'+id);await renderAssets();APP.notify();},'Файл удалён'));}
+async function renderLeads(){
+  if(!isApi())return;
+  try{const list=await API.get('/leads',{complexId:active.id});
+    $('lead-list').innerHTML=list.map(l=>{const u=active.units.find(x=>x.id===l.unitId);return `<div class="bg-ink-850 border border-white/10 rounded-xl px-2.5 py-2 text-xs space-y-0.5" data-lead="${l.id}">
+      <div class="flex justify-between gap-2"><b>${esc(l.name)}</b><span class="text-slate-500">${fmtTime(l.createdAt)}</span></div>
+      <div class="text-slate-300">${esc(l.phone)} · <span class="text-amber-300">${u?esc(u.number):'объект удалён'}</span></div>${l.comment?`<div class="text-slate-400">${esc(l.comment)}</div>`:''}</div>`;}).join('')||emptyRow('Заявок пока нет.');
+  }catch(e){if(e instanceof API.ApiError){handleError(e);$('lead-list').innerHTML=emptyRow('Заявки недоступны.');}else throw e;}
+}
+async function renderAudit(){
+  if(!isApi())return;
+  try{const list=await API.get('/audit',{complexId:active.id,limit:100});
+    $('audit-list').innerHTML=list.map(a=>`<div class="bg-ink-850 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] flex items-center gap-2"><span class="text-slate-500 shrink-0">${fmtTime(a.at)}</span><span class="font-semibold text-amber-300 shrink-0">${esc(a.action)}</span><span class="shrink-0">${esc(a.entity)}</span><span class="text-slate-400 truncate">${esc(a.user)}</span></div>`).join('')||emptyRow('Записей нет.');
+  }catch(e){if(e instanceof API.ApiError){$('audit-list').innerHTML=emptyRow(e.status===403?'Журнал доступен только роли admin.':e.message);}else throw e;}
+}
+window.uploadAsset=uploadAsset;window.delAsset=delAsset;window.renderLeads=renderLeads;window.renderAudit=renderAudit;
 
-window.onload=function(){Scene.init($('stage'));Scene.rebuild(active);designBld=active.buildings[0].id;tab('build');Scene.cam('overview');};
+/* ---------- Вход ---------- */
+function showLogin(msg){const m=$('login-modal');m.classList.remove('hidden');m.classList.add('flex');loginError(msg||'');$('user-box').classList.add('hidden');$('user-box').classList.remove('flex');
+  setTimeout(()=>$('login-email').focus(),0);}
+function loginError(t){const e=$('login-err');e.textContent=t;e.classList.toggle('hidden',!t);}
+function showUser(){
+  const s=API.session();if(!isApi()||!s)return;
+  $('login-modal').classList.add('hidden');$('login-modal').classList.remove('flex');
+  $('user-label').textContent=`${s.user.email} · ${s.user.role==='admin'?'admin':'editor'}`;$('user-box').classList.remove('hidden');$('user-box').classList.add('flex');
+}
+async function doLogin(ev){
+  ev.preventDefault();loginError('');
+  const email=$('login-email').value.trim(),pass=$('login-pass').value;
+  if(!email||!pass){loginError('Введите email и пароль');return false;}
+  $('login-btn').disabled=true;
+  try{await API.login(email,pass);$('login-pass').value='';showUser();renderPanels();}
+  catch(e){if(!(e instanceof API.ApiError))throw e;
+    loginError(e.status===401?'Неверный email или пароль':e.status===422?'Введите корректный email и пароль':e.message);}
+  finally{$('login-btn').disabled=false;}
+  return false;
+}
+function logout(){API.logout();showLogin('Вы вышли из системы');}
+API.on('unauthorized',()=>showLogin('Сессия истекла — войдите снова'));
+window.doLogin=doLogin;window.logout=logout;
+
+let toastT=null;function toast(m,type){const b=$('toast');$('toast-m').textContent=m;$('toast-i').className=type==='warn'?'fa-solid fa-triangle-exclamation text-amber-400':'fa-solid fa-circle-check text-amber-300';b.classList.remove('opacity-0','-translate-y-2');if(toastT)clearTimeout(toastT);toastT=setTimeout(()=>b.classList.add('opacity-0','-translate-y-2'),2400);}
+function setBadge(){const api=isApi();document.body.dataset.mode=APP.mode;
+  $('mode-badge').innerHTML=api?'<i class="fa-solid fa-database text-emerald-400"></i><span>Данные: API</span>':'<i class="fa-solid fa-flask text-amber-300"></i><span>Демо-режим</span>';
+  $('mode-badge').title=api?'Правки сохраняются на сервере (/api/v1)':'Сервер недоступен: правки хранятся в браузере (localStorage)';
+  $('reset-btn').classList.toggle('hidden',api);}
+
+window.onload=async function(){
+  Scene.init($('stage'));
+  await APP.detectMode();setBadge();
+  if(isApi()){if(API.session())showUser();else showLogin();loadModels();}
+  try{state=await APP.loadAsync();}
+  catch(e){toast(e.message||'Не удалось загрузить данные','warn');return;}
+  active=state.active;
+  if(active){designBld=active.buildings[0]&&active.buildings[0].id;Scene.rebuild(active);Scene.cam('overview');}
+  tab('build');
+  document.body.dataset.ready='1';
+};
 </script>
 </body>
 </html>

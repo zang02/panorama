@@ -6,7 +6,7 @@ const {put,STATUS}=APP;
 APP.parkingBuilders=APP.parkingBuilders||{};
 APP.parkingBuilders.underground=function({T,mat,col,n,units,b,pivot,active}){
       const w=n*2.6+3, d=8, levelH=2.2;
-      pivot.add(put(new T.Mesh(new T.BoxGeometry(w+2,0.3,d+2),new T.MeshStandardMaterial({color:0x3e6b39,roughness:0.95})),{position:new T.Vector3(0,0.15,0),receiveShadow:true}));
+      pivot.add(put(new T.Mesh(new T.BoxGeometry(w+2,0.3,d+2),new T.MeshStandardMaterial({name:'lawn',color:0x3e6b39,roughness:0.95})),{position:new T.Vector3(0,0.15,0),receiveShadow:true}));
       pivot.add(put(new T.Mesh(new T.BoxGeometry(4,2.6,3),new T.MeshPhysicalMaterial({color:mat.glass,transparent:true,opacity:0.5,roughness:0.1,metalness:0.3})),{position:new T.Vector3(w/2-2,1.3,d/2-1.5),castShadow:true}));
       pivot.add(put(new T.Mesh(new T.BoxGeometry(3.4,0.2,6),new T.MeshStandardMaterial({color:0x2b2f36})),{position:new T.Vector3(-w/2+2,-0.6,d/2+2),rotation:new T.Euler(0.28,0,0)}));
       const sign=this._label('P ↓',{sx:2.2,sy:1.3,bg:'rgba(37,99,235,0.85)',fg:'#fff'});sign.position.set(b.x+(w/2-2),0.2+3.2,b.z+(d/2-1.5));this.labelGroup.add(sign);

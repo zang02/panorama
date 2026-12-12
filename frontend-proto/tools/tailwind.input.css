@@ -1,0 +1,4 @@
+/* Вход для сборки css/tailwind.css (tools/vendor.sh). Стили страниц остаются в их <style>. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
