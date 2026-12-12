@@ -2,6 +2,7 @@
 // размеры и площади берутся из contract/layouts.json, здесь только сборка геометрии и квартир.
 import { readFileSync } from 'node:fs';
 import { config, HttpError } from './lib.ts';
+import { firstPrice, FINISH_IDS, defaultFinishes } from './finishes.ts';
 
 export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number };
 export type Ground = { side: 'front'; x0: number; x1: number; z0: number; z1: number; area: number };
@@ -11,7 +12,7 @@ export type Layout = {
   core: { x0: number; x1: number; z0: number; z1: number }; slots: Slot[]; ground: Ground[];
 };
 export type Span = { side: string; from: number; to: number };
-export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number };
+export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null };
 export type GenUnit = {
   category: 'apartment' | 'commercial'; number: string; floor: number; idx: number; rooms: number; area: number; section: number;
   side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number;
@@ -102,7 +103,7 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
           category: 'apartment', number: `${b.code}-${floor}${String(n).padStart(2, '0')}`, floor, idx: n - 1, rooms: sl.rooms, area: sl.area,
           section: si + 1, side: sl.side, corner: !!corner, facade: spans,
           plan: [[r2(x0), sl.z0], [r2(x1), sl.z0], [r2(x1), sl.z1], [r2(x0), sl.z1]],
-          depth: sl.depth, view: view(sl.side, !!corner), purpose: null, price: price(lay, sl.area, sl.rooms, floor, sl.side, !!corner),
+          depth: sl.depth, view: view(sl.side, !!corner), purpose: null, price: firstPrice(b, price(lay, sl.area, sl.rooms, floor, sl.side, !!corner), sl.area),
         });
       }
     });
@@ -112,12 +113,34 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
 
 const bad = (m: string): never => { throw new HttpError(422, 'validation', m); };
 
-/** Проверка и нормализация полей корпуса (создание, изменение, импорт). */
+function normalizeFinishes(b: any): string[] {
+  const f = b.finishes;
+  if (f == null) return defaultFinishes(b.kind);
+  if (!Array.isArray(f) || f.some((x) => !FINISH_IDS.includes(x))) bad('finishes: известные id отделок');
+  if (new Set(f).size !== f.length) bad('finishes: без повторов');
+  if (b.kind === 'parking' && f.length) bad('У паркинга нет отделок');
+  return f;
+}
+
+/** Проверка и нормализация полей корпуса (создание, изменение, импорт). generated — подземный паркинг с w и d (места и perFloor считает сервер). */
 export function normalizeBuilding(b: any) {
   const layout: string | null = b.layout ?? null;
+  const finishes = normalizeFinishes(b);
+  const hasW = b.w != null, hasD = b.d != null;
+  if (hasW || hasD) {
+    if (b.kind !== 'parking' || b.ptype !== 'underground') bad('w и d допустимы только для подземного паркинга');
+    if (!hasW || !hasD) bad('w и d задаются вместе');
+    for (const v of [b.w, b.d]) if (typeof v !== 'number' || !(v >= 20 && v <= 300)) bad('w и d: 20..300 м');
+    if (layout) bad('layout не бывает у паркинга');
+    if (!Number.isInteger(b.floors) || b.floors < 1 || b.floors > 3) bad('Уровней подземного паркинга: 1..3');
+    if (b.rampSide != null && b.rampSide !== 'start' && b.rampSide !== 'end') bad('rampSide: start | end');
+    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: 0, finishes,
+      w: b.w as number | null, d: b.d as number | null, rampSide: (b.rampSide ?? 'end') as string | null, rampAt: (b.rampAt ?? 0) as number | null, generated: true };
+  }
+  const base = { finishes, w: null as number | null, d: null as number | null, rampSide: null as string | null, rampAt: null as number | null, generated: false };
   if (!layout) {
     if (!Number.isInteger(b.perFloor) || b.perFloor < 1 || b.perFloor > 60) bad('perFloor обязателен для корпуса без layout (1..60)');
-    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: b.perFloor as number };
+    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: b.perFloor as number, ...base };
   }
   const lay = LAYOUTS.get(layout);
   if (!lay) bad(`Неизвестный layout: ${layout}`);
@@ -131,7 +154,7 @@ export function normalizeBuilding(b: any) {
     if (sf!.some((x) => !Number.isInteger(x) || x < 1 || x > 60)) bad('Этажность секции: 1..60');
     floors = Math.max(...sf!);
   }
-  return { layout, sections, sectionFloors: sf, floors, perFloor: sections * lay!.perFloor };
+  return { layout, sections, sectionFloors: sf, floors, perFloor: sections * lay!.perFloor, ...base };
 }
 
 export type Keep = { id?: string; status?: string; price?: number; purpose?: string | null; mortgageOverride?: string[] | null };

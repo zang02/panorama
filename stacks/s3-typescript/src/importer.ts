@@ -1,10 +1,13 @@
+import { eq } from 'drizzle-orm';
 import { db, newId, computeMortgage, isEnvModel, HttpError } from './lib.ts';
 import { complexes, buildings, units, env } from './db/schema.ts';
 import { normalizeBuilding, layoutUnitRows, type Keep } from './layouts.ts';
+import { parkingUnitRows } from './parking.ts';
+import { FINISH_IDS, ENV_TYPES } from './finishes.ts';
 
 const BKINDS = ['residential', 'parking'], FRAMES = ['tower', 'slab', 'terraced', 'lshape'], MATS = ['glass', 'clinker', 'stone', 'brick', 'concrete'];
 const STATUS = ['free', 'reserved', 'sold'], CATS = ['apartment', 'commercial', 'parking'];
-const ENVT = ['hospital', 'school', 'shop', 'house', 'stop', 'park', 'courtyard', 'guard', 'playground', 'installation'];
+const ENVT = ENV_TYPES;
 const bad = (m: string): never => { throw new HttpError(422, 'validation', m); };
 const num = (v: unknown, d?: number) => (v === undefined && d !== undefined ? d : typeof v === 'number' && isFinite(v) ? v : bad('ожидалось число'));
 
@@ -30,6 +33,8 @@ export async function importExport(data: any): Promise<string[]> {
     for (const e of c.env) {
       if (!ENVT.includes(e.type) || typeof e.name !== 'string') bad('env');
       if (e.model != null && !isEnvModel(e.model)) bad('env.model: ключ «набор/модель» из каталога');
+      for (const k of ['w', 'd']) if (e[k] != null && !(typeof e[k] === 'number' && e[k] > 0 && e[k] <= 400)) bad(`env.${k}: 0..400`);
+      if (e.floors != null && !(Number.isInteger(e.floors) && e.floors >= 1 && e.floors <= 40)) bad('env.floors: 1..40');
     }
   }
   const created: string[] = [];
@@ -39,7 +44,9 @@ export async function importExport(data: any): Promise<string[]> {
       await tx.insert(complexes).values({ id: cid, name: c.name });
       const bmap = new Map<string, string>();
       const layoutRows: any[] = [];
-      const layoutIds = new Set(c.buildings.filter((b: any) => b.layout).map((b: any) => b.id));
+      const parkings: { brow: typeof buildings.$inferSelect; srcId: string }[] = [];
+      const residentials: (typeof buildings.$inferSelect)[] = [];
+      const layoutIds = new Set(c.buildings.filter((b: any) => b.layout || (b.kind === 'parking' && b.ptype === 'underground' && b.w != null && b.d != null)).map((b: any) => b.id));
       /** Правки квартир корпуса с шаблоном из файла по номеру: status, price, purpose, mortgageOverride. */
       const fileKeep = (bid: string) => new Map<string, Keep>(c.units.filter((u: any) => u.buildingId === bid).map((u: any) => [u.number, {
         status: u.status, price: typeof u.price === 'number' ? u.price : undefined, purpose: u.purpose ?? null,
@@ -47,13 +54,21 @@ export async function importExport(data: any): Promise<string[]> {
       }]));
       for (const b of c.buildings) {
         const id = newId('b'); bmap.set(b.id, id);
-        const nb = normalizeBuilding(b);
+        const { generated, ...nb } = normalizeBuilding(b);
         const [brow] = await tx.insert(buildings).values({
           id, complexId: cid, name: b.name, code: b.code, kind: b.kind, frame: b.frame ?? 'slab', material: b.material ?? 'glass',
           color: b.color ?? null, ...nb, x: num(b.x, 0), z: num(b.z, 0), rot: num(b.rot, 0),
           ptype: b.ptype ?? null, model: null,
         }).returning();
+        if (b.kind === 'residential') residentials.push(brow);
         if (nb.layout) layoutRows.push(...layoutUnitRows(brow, fileKeep(b.id), (p) => newId(p), computeMortgage));
+        if (generated) parkings.push({ brow, srcId: b.id });
+      }
+      // подземный паркинг: места и геометрия по жилым корпусам ЖК (лифты), правки по номеру из файла
+      for (const { brow, srcId } of parkings) {
+        const { geometry, rows } = parkingUnitRows(brow, residentials, fileKeep(srcId), (p) => newId(p), computeMortgage);
+        await tx.update(buildings).set({ geometry, perFloor: geometry!.levels[0].spots }).where(eq(buildings.id, brow.id));
+        layoutRows.push(...rows);
       }
       const rows = c.units.filter((u: any) => !layoutIds.has(u.buildingId)).map((u: any) => {
         const row = {
@@ -69,6 +84,7 @@ export async function importExport(data: any): Promise<string[]> {
       if (c.env.length) await tx.insert(env).values(c.env.map((e: any) => ({
         id: newId('e'), complexId: cid, type: e.type, name: e.name, x: num(e.x, 0), z: num(e.z, 0), rot: num(e.rot, 0),
         css: e.css ?? null, customCss: e.customCss ?? null, model: e.model ?? null,
+        w: e.w ?? null, d: e.d ?? null, floors: e.floors ?? null,
       })));
       created.push(cid);
     }

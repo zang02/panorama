@@ -33,6 +33,12 @@ export const buildings = pgTable('buildings', {
   layout: text('layout'),
   sections: integer('sections').notNull().default(1),
   sectionFloors: jsonb('section_floors').$type<number[] | null>(),
+  w: doublePrecision('w'),
+  d: doublePrecision('d'),
+  rampSide: text('ramp_side'),
+  rampAt: doublePrecision('ramp_at'),
+  finishes: jsonb('finishes').$type<string[]>().notNull().default([]),
+  geometry: jsonb('geometry').$type<any>(),
 }, (t) => [index('buildings_complex_idx').on(t.complexId)]);
 
 export const units = pgTable('units', {
@@ -58,6 +64,8 @@ export const units = pgTable('units', {
   facade: jsonb('facade').$type<{ side: string; from: number; to: number }[] | null>(),
   plan: jsonb('plan').$type<number[][] | null>(),
   depth: doublePrecision('depth'),
+  spotType: text('spot_type'),
+  nearLift: jsonb('near_lift').$type<{ code: string; section: number; distance: number } | null>(),
 }, (t) => [index('units_complex_idx').on(t.complexId, t.buildingId, t.floor, t.idx)]);
 
 export const env = pgTable('env', {
@@ -73,6 +81,9 @@ export const env = pgTable('env', {
   customCss: text('custom_css'),
   /** v1.1: ключ готовой модели «набор/модель» из assets/models/<набор>/catalog.json; null — процедурная модель. */
   model: text('model'),
+  w: doublePrecision('w'),
+  d: doublePrecision('d'),
+  floors: integer('floors'),
 });
 
 export const leads = pgTable('leads', {
@@ -82,6 +93,7 @@ export const leads = pgTable('leads', {
   name: text('name').notNull(),
   phone: text('phone').notNull(),
   comment: text('comment'),
+  finish: text('finish'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

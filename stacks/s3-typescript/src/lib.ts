@@ -39,6 +39,8 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET ?? 'dev-secret-change-me-please-0123456789',
   rulesPath: process.env.MORTGAGE_RULES_PATH ?? path.resolve(root, '../../contract/mortgage-rules.json'),
   layoutsPath: process.env.LAYOUTS_PATH ?? path.resolve(root, '../../contract/layouts.json'),
+  finishesPath: process.env.FINISHES_PATH ?? path.resolve(root, '../../contract/finishes.json'),
+  envCatalogPath: process.env.ENV_CATALOG_PATH ?? path.resolve(root, '../../contract/env-catalog.json'),
   seedPath: process.env.SEED_PATH ?? path.resolve(root, '../../contract/seed/demo-project.json'),
   assetsDir: path.resolve(process.env.ASSETS_DIR ?? path.join(root, 'data/assets')),
   migrationsDir: path.resolve(root, 'drizzle'),
@@ -104,8 +106,8 @@ export function defaults(s: GenSlot) {
 
 // ---- хэш геометрии ----
 export function geometryHash(buildings: Record<string, any>[], envs: Record<string, any>[]): string {
-  const b = buildings.map((x) => [x.id, x.code, x.kind, x.frame, x.material, x.color, x.floors, x.perFloor, x.x, x.z, x.rot, x.ptype, x.model, x.layout ?? null, x.sections ?? 1, x.sectionFloors ?? null]);
-  const e = envs.map((x) => [x.id, x.type, x.name, x.x, x.z, x.rot, x.css, x.customCss, x.model ?? null]);
+  const b = buildings.map((x) => [x.id, x.code, x.kind, x.frame, x.material, x.color, x.floors, x.perFloor, x.x, x.z, x.rot, x.ptype, x.model, x.layout ?? null, x.sections ?? 1, x.sectionFloors ?? null, x.w ?? null, x.d ?? null, x.rampSide ?? null, x.rampAt ?? null]);
+  const e = envs.map((x) => [x.id, x.type, x.name, x.x, x.z, x.rot, x.css, x.customCss, x.model ?? null, x.w ?? null, x.d ?? null, x.floors ?? null]);
   return createHash('sha256').update(JSON.stringify([b, e])).digest('hex').slice(0, 16);
 }
 
