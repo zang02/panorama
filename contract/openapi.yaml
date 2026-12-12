@@ -48,6 +48,7 @@ paths:
     get:
       tags: [public]
       summary: Список ЖК
+      description: 'v1.1. Список упорядочен по названию, при одинаковых названиях — по id. Порядок не зависит от правок: витрина по умолчанию открывает первый ЖК.'
       responses:
         '200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ComplexSummary'}}}}}
     post:

@@ -173,7 +173,7 @@ export async function buildApp() {
         (select count(*)::int from buildings b where b.complex_id = c.id) as "buildingCount",
         (select count(*)::int from units u where u.complex_id = c.id) as "unitCount",
         (select count(*)::int from units u where u.complex_id = c.id and u.status = 'free') as "freeCount"
-        from complexes c order by c.updated_at desc, c.id`;
+        from complexes c order by c.name, c.id`; // контракт 1.1: устойчивый порядок
       return rows;
     });
     r.post('/complexes', { ...editor, schema: { body: COMPLEX_BODY } }, async (req, reply) => {

@@ -160,6 +160,21 @@ def test_env_model_v11(api, cx, editor_h):
     ex = api.get(f"/complexes/{cx['id']}/export", headers=editor_h).json()
     assert any(x.get('name') == 'Магазин' for x in ex['complexes'][0]['env'])
 
+def test_complexes_list_stable_order_v11(api, admin_h):
+    """v1.1: список ЖК упорядочен по названию (при равных — по id) и не меняется от правок."""
+    tag = os.urandom(3).hex()
+    a = api.post('/complexes', json={'name': f'ЖК А {tag}'}, headers=admin_h); assert a.status_code == 201, a.text
+    b = api.post('/complexes', json={'name': f'ЖК Б {tag}'}, headers=admin_h); assert b.status_code == 201, b.text
+    a, b = a.json(), b.json()
+    try:
+        order = lambda: [c['id'] for c in api.get('/complexes').json() if c['id'] in (a['id'], b['id'])]
+        assert order() == [a['id'], b['id']]
+        r = api.post(f"/complexes/{a['id']}/env", json={'type': 'park', 'name': 'Сквер', 'x': 0, 'z': 0}, headers=admin_h)
+        assert r.status_code == 201, r.text
+        assert order() == [a['id'], b['id']], 'правка ЖК не должна менять его место в списке'
+    finally:
+        for c in (a, b): api.delete(f"/complexes/{c['id']}", headers=admin_h)
+
 # ---------- заявки ----------
 def test_leads(api, cx, editor_h):
     uid = units(api, cx['id'])[0]['id']

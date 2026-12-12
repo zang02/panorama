@@ -4,4 +4,4 @@ fastapi==0.168.0
 uvicorn==0.54.0
 pydantic==2.13.5
 numpy==2.5.3
-pillow==13.0.0.post1
+pillow==13.0.0

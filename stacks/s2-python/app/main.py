@@ -313,7 +313,7 @@ def list_complexes(db: Session = Depends(get_db)):
     uc = {r[0]: (r[1], r[2]) for r in db.execute(
         select(Unit.complex_id, func.count(), func.count().filter(Unit.status == "free")).group_by(Unit.complex_id))}
     return [{"id": c.id, "name": c.name, "buildingCount": bc.get(c.id, 0), "unitCount": uc.get(c.id, (0, 0))[0],
-             "freeCount": uc.get(c.id, (0, 0))[1]} for c in db.scalars(select(Complex).order_by(Complex.updated_at))]
+             "freeCount": uc.get(c.id, (0, 0))[1]} for c in db.scalars(select(Complex).order_by(Complex.name, Complex.id))]  # контракт 1.1: устойчивый порядок
 
 
 @api.post("/complexes", status_code=201)
