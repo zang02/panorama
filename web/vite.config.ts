@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // Бэкенд для dev-сервера: любой стек по контракту (S2 — :8002, S3 — :8003)
 const api = process.env.ZHK_API ?? 'http://127.0.0.1:8003';
-const proxy = { '/api': api, '/static': api };
+const proxy = { '/api': api, '/static': api, '/proto': api };
 
 export default defineConfig({
   base: '/app/',

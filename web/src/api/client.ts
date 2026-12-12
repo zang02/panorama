@@ -58,8 +58,10 @@ api.use(authMiddleware);
 /** Достаёт data из ответа openapi-fetch или бросает ApiError с сообщением сервера. */
 export function unwrap<T>(r: { data?: T; error?: unknown; response: Response }): T {
   if (r.error !== undefined || !r.response.ok) {
-    const e = (r.error ?? {}) as { code?: string; message?: string };
-    throw new ApiError(r.response.status, e.code ?? 'error', e.message ?? r.response.statusText ?? 'Ошибка запроса');
+    // Контракт: { error: { code, message, details? } }
+    const body = (r.error ?? {}) as { error?: { code?: string; message?: string } };
+    const e = body.error ?? {};
+    throw new ApiError(r.response.status, e.code ?? 'error', e.message ?? (r.response.statusText || 'Ошибка запроса'));
   }
   return r.data as T;
 }

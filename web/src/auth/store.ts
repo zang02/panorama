@@ -26,7 +26,7 @@ export const useAuth = create<AuthState>()(
           body: JSON.stringify({ email, password }),
         });
         const j = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(res.status === 401 ? 'Неверный email или пароль' : (j.message ?? 'Не удалось войти'));
+        if (!res.ok) throw new Error(res.status === 401 ? 'Неверный email или пароль' : (j.error?.message ?? 'Не удалось войти'));
         set({ token: j.token, user: j.user });
         return j.user as User;
       },
