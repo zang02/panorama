@@ -1,7 +1,9 @@
 """Материалы Blender для сцены ЖК: замена материалов GLB по именам из движка прототипа.
 
 Имена задаёт движок (frontend-proto/js): wall_<материал>, trim, window, glass, door, ground, lawn, path, road,
-roadmark, trunk, leaf; kenney — модели городского контекста; остальное остаётся с цветом из GLB.
+roadmark, trunk, leaf; kenney — модели городского контекста; секционные корпуса (этап 3) добавляют shopglass (витрины и
+остекление подъездов), frame (рамы и переплёты, козырьки-оконные откосы), roof (кровля), interior (тёмный объём за окнами);
+козырьки, парапетные оголовки и пояса — trim; остальное остаётся с цветом из GLB.
 """
 from __future__ import annotations
 
@@ -131,6 +133,31 @@ def window():
     nt, bsdf = _principled(mat)
     _set(bsdf, Base_Color=(0.03, 0.055, 0.08, 1), Roughness=0.025, Metallic=0.0, IOR=1.52,
          Specular_IOR_Level=1.0, Coat_Weight=0.35, Coat_Roughness=0.02)
+    return mat
+
+
+def shop_glass():
+    """Витрины и вестибюли подъездов: светлое стекло, за которым угадывается тёплый свет помещения."""
+    mat = bpy.data.materials.new('shopglass')
+    nt, bsdf = _principled(mat)
+    _set(bsdf, Base_Color=(0.07, 0.1, 0.12, 1), Roughness=0.03, IOR=1.5, Specular_IOR_Level=1.0, Coat_Weight=0.25,
+         Emission_Color=(1.0, 0.82, 0.55, 1), Emission_Strength=0.35)
+    return mat
+
+
+def frame(color):
+    """Рамы и импосты: белый ПВХ или тёмный алюминий витрин; чуть глянца."""
+    return solid('frame', color, 0.38, 0.1)
+
+
+def roof(color):
+    """Кровля: тёмный рубероид с лёгкой неровностью."""
+    mat = bpy.data.materials.new('roof')
+    nt, bsdf = _principled(mat)
+    ramp, n = _noise_color(nt, 8.0, tuple(x * 0.75 for x in color), tuple(min(1, x * 1.15) for x in color), 6.0, 0.6)
+    nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
+    _bump(nt, bsdf, n.outputs['Fac'], 0.2, 0.01)
+    _set(bsdf, Roughness=0.92)
     return mat
 
 
@@ -284,6 +311,14 @@ def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
                     cache[key] = window()
                 elif name == 'glass':
                     cache[key] = balcony_glass(col)
+                elif name == 'shopglass':
+                    cache[key] = shop_glass()
+                elif name == 'frame':
+                    cache[key] = frame(col)
+                elif name == 'roof':
+                    cache[key] = roof(col)
+                elif name == 'interior':
+                    cache[key] = solid('interior', (0.01, 0.014, 0.02), 0.6)
                 elif name == 'car':
                     cache[key] = car_paint(key[1])
                 elif name == 'door':

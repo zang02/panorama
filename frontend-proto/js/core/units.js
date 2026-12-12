@@ -61,6 +61,12 @@ function makeComplex(name){
   c.units=[...genUnits(bA),...genUnits(bB),...genUnits(bP)];
   return c;
 }
-function demoProject(){const c=makeComplex('ЖК «Аврора»');return{v:3,activeId:c.id,complexes:[c]}}
+/** Демо без API: проект из data/demo-project.json (js/core/demo-data.js, контракт 1.2: секционные корпуса «Аврора»);
+    если файл данных не подключён — прежний ЖК-сетка. */
+function demoProject(){
+  if(APP.DEMO_PROJECT&&APP.DEMO_PROJECT.complexes&&APP.DEMO_PROJECT.complexes.length){
+    const d=JSON.parse(JSON.stringify(APP.DEMO_PROJECT));return{v:3,activeId:d.complexes[0].id,complexes:d.complexes};}
+  const c=makeComplex('ЖК «Аврора»');return{v:3,activeId:c.id,complexes:[c]};
+}
 Object.assign(APP,{uid,genUnits,makeBuilding,makeComplex,demoProject,COMM_PURPOSE});
 })();

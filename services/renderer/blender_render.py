@@ -80,10 +80,34 @@ def _setup_world(scene, strength=0.12) -> None:
     nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
 
 
+def _pick_device() -> str:
+    """Устройство рендера из RENDER_DEVICE: CPU (по умолчанию), OPTIX, CUDA, HIP, ONEAPI или AUTO (лучшее доступное).
+    Если видеокарты нужного типа нет — рендер идёт на CPU, в лог пишется предупреждение."""
+    import os
+    want = os.environ.get('RENDER_DEVICE', 'CPU').upper()
+    if want == 'CPU':
+        return 'CPU'
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for kind in (['OPTIX', 'CUDA', 'HIP', 'ONEAPI'] if want == 'AUTO' else [want]):
+        try:
+            prefs.compute_device_type = kind
+            prefs.get_devices()
+        except Exception:  # тип не поддерживается этой сборкой или драйвером
+            continue
+        gpus = [d for d in prefs.devices if d.type == kind]
+        if gpus:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            print(f'[render] GPU: {kind}, устройств {len(gpus)}: ' + ', '.join(d.name for d in gpus), flush=True)
+            return 'GPU'
+    print(f'[render] видеокарта {want} не найдена — рендер на CPU', flush=True)
+    return 'CPU'
+
+
 def _setup_render(scene, w: int, h: int, samples: int) -> None:
     scene.render.engine = 'CYCLES'
     cy = scene.cycles
-    cy.device = 'CPU'
+    cy.device = _pick_device()
     cy.samples = samples
     cy.use_adaptive_sampling = True
     cy.adaptive_threshold = 0.02

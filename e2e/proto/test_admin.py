@@ -1,4 +1,6 @@
 """Админка (admin.html): вход, правки через API, обновление витрины, CRUD ЖК и корпусов, вкладки."""
+import pathlib
+import sys
 import time
 from conftest import ADMIN, EDITOR, real_errors
 from proto_helpers import (open_page, admin_login, pick_unit, cx, all_units, programs)  # noqa: F401
@@ -156,13 +158,71 @@ def test_import_export(page, api, admin_h):
         assert '"complexes"' in data and '"units"' in data
         page.click('#import-modal button:has(i.fa-xmark)')
         before = {c['id'] for c in api.get('/complexes').json()}
+        expected = api.get('/complexes').json()[0]['unitCount']  # экспортируется активный (первый) ЖК
         page.click('button:has-text("Импорт JSON")')
-        page.fill('#im-area', data)
+        page.evaluate('v => { document.getElementById("im-area").value = v; }', data)  # большой JSON: fill слишком медленный
         page.click('#im-apply')
         page.wait_for_function("document.getElementById('toast-m').textContent.includes('импортирован')")
         new = [c for c in api.get('/complexes').json() if c['id'] not in before]
-        assert len(new) == 1 and new[0]['unitCount'] == 91
+        assert len(new) == 1 and new[0]['unitCount'] == expected
         created = new[0]['id']
+    finally:
+        if created:
+            api.delete(f'/complexes/{created}', headers=admin_h)
+
+
+REF = pathlib.Path(__file__).resolve().parents[2] / 'contract' / 'tools'
+sys.path.insert(0, str(REF))
+import layouts as LAY  # noqa: E402  (эталонный генератор контракта 1.2)
+
+
+def test_building_with_layout_in_admin(page, api, admin_h):
+    """Корпус с шаблоном из каталога GET /layouts: две секции разной этажности; число квартир — как у эталона."""
+    created = None
+    bad = []
+    page.on('response', lambda r: r.status >= 400 and bad.append((r.status, r.url)))
+    page.on('dialog', lambda d: d.accept())
+    try:
+        admin_login(page)
+        page.click('button:has-text("ЖК"):has(i.fa-plus)')
+        page.wait_for_function("document.getElementById('toast-m').textContent.includes('ЖК создан')")
+        created = [c for c in api.get('/complexes').json() if c['name'].startswith('ЖК «Новый»')][-1]['id']
+        # каталог шаблонов доступен в форме
+        lays = {l['id']: l for l in api.get('/layouts').json()['layouts']}
+        assert page.locator('#new-layout option').count() == len(lays) + 1
+        page.select_option('#new-layout', 'comfort-4')
+        page.fill('#new-sections', '2')
+        page.click('button:has-text("Жилой")')
+        page.wait_for_function("document.getElementById('toast-m').textContent.includes('Корпус добавлен')")
+        b = api.get(f'/complexes/{created}').json()['buildings'][0]
+        card = page.locator(f'[data-bld="{b["id"]}"]')
+        assert b['layout'] == 'comfort-4' and b['sections'] == 2 and b['geometry']
+        assert b['perFloor'] == 2 * lays['comfort-4']['perFloor']
+        # perFloor вычислен, а не редактируется; этажность секций редактируется
+        assert card.locator('input[type=number][disabled]').count() == 2
+        card.locator('[data-sec="1"]').fill('12')
+        page.keyboard.press('Tab')
+        page.wait_for_function("document.querySelector('[data-bld] [data-sec=\"1\"]') && document.querySelector('[data-bld] [data-sec=\"1\"]').value === '12'")
+        page.wait_for_function(f"fetch('/api/v1/complexes/{created}').then(r => r.json()).then(c => c.buildings[0].floors === 12)")
+        b = api.get(f'/complexes/{created}').json()['buildings'][0]
+        assert b['sectionFloors'] == [9, 12] and b['floors'] == 12
+        ref = LAY.generate_units(b, LAY.load_layouts())
+        got = api.get(f'/complexes/{created}/units', params={'limit': 1}).json()['total']
+        assert got == len(ref) and got > 0
+        # третья секция: список этажности растёт, число квартир по эталону
+        card.locator('[data-f=sections]').fill('3')
+        page.keyboard.press('Tab')
+        page.wait_for_function(f"fetch('/api/v1/complexes/{created}').then(r => r.json()).then(c => c.buildings[0].sections === 3)")
+        b = api.get(f'/complexes/{created}').json()['buildings'][0]
+        assert len(b['sectionFloors']) == 3
+        got = api.get(f'/complexes/{created}/units', params={'limit': 1}).json()['total']
+        assert got == len(LAY.generate_units(b, LAY.load_layouts()))
+        # возврат к сетке: perFloor снова редактируется
+        card.locator('[data-f=layout]').select_option('')
+        page.wait_for_function(f"fetch('/api/v1/complexes/{created}').then(r => r.json()).then(c => c.buildings[0].layout === null)")
+        assert api.get(f'/complexes/{created}').json()['buildings'][0]['geometry'] is None
+        errs = real_errors(page.errors)
+        assert errs == [], (errs, bad)
     finally:
         if created:
             api.delete(f'/complexes/{created}', headers=admin_h)

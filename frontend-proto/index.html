@@ -55,7 +55,8 @@
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Ипотечная программа</label>
       <select id="f-mort" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Статус</label><div class="grid grid-cols-2 gap-1.5" id="f-status"></div></div>
-    <div id="f-rooms-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Комнатность</label><div class="grid grid-cols-5 gap-1" id="f-rooms"></div></div>
+    <div id="f-view-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Вид</label><div class="grid grid-cols-4 gap-1" id="f-view"></div></div>
+    <div id="f-rooms-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Комнатность</label><div class="grid grid-cols-6 gap-1" id="f-rooms"></div></div>
     <div><div class="flex justify-between mb-1.5"><label class="text-[11px] text-slate-400">Этаж</label><span id="f-floor-lbl" class="text-xs font-semibold">1 — 12</span></div>
       <div class="grid grid-cols-2 gap-2">
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">От</span><input id="f-fmin" type="number" min="1" value="1" oninput="readFilters()" class="w-12 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
@@ -97,6 +98,7 @@
 <script src="js/core/constants.js"></script>
 <script src="js/core/css.js"></script>
 <script src="js/core/mortgage.js"></script>
+<script src="js/core/demo-data.js"></script>
 <script src="js/core/units.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/store.js"></script>
@@ -106,6 +108,9 @@
 <script src="js/scene/models.js"></script>
 <script src="js/scene/context.js"></script>
 <script src="js/buildings/residential.js"></script>
+<script src="js/buildings/layouts-data.js"></script>
+<script src="js/scene/site.js"></script>
+<script src="js/buildings/sectional.js"></script>
 <script src="js/parking/core.js"></script>
 <script src="js/parking/guest.js"></script>
 <script src="js/parking/underground.js"></script>
@@ -120,14 +125,22 @@
 <script>
 const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
 let state=null, active=null, selectedId=null;
-let filters={cat:'all',mort:'all',status:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+let filters={cat:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
 const fmtPrice=u=>u.price<3?(Math.round(u.price*1000)).toLocaleString('ru-RU')+' тыс ₽':u.price.toFixed(1)+' млн ₽';
 
+/** Фильтр «Вид» по полям side/corner (контракт 1.2): front — на улицу, back — во двор, through — на обе стороны; corner — угловая. */
+function viewMatch(u,v){
+  if(v==='court')return u.side==='back'||u.side==='through';
+  if(v==='street')return u.side==='front'||u.side==='through';
+  if(v==='corner')return !!u.corner;
+  return true;
+}
 function matches(u){
   if(filters.cat!=='all'&&u.category!==filters.cat)return false;
   if(filters.mort!=='all'&&!(u.mortgage||[]).includes(filters.mort))return false;
   if(filters.status!=='all'&&u.status!==filters.status)return false;
+  if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
   if(u.category==='apartment'&&filters.rooms.length&&!filters.rooms.includes(u.rooms))return false;
   if(u.floor<filters.fmin||u.floor>filters.fmax)return false;
   if(u.price<filters.priceMin||u.price>filters.priceMax)return false;
@@ -155,7 +168,7 @@ function tipHTML(u){const c=STATUS[u.status];const progs=(u.mortgage||[]).length
   <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''}</div>
   ${planSVG(u)}
   <div class="text-xs text-slate-400 space-y-1 mt-2">
-    <div class="flex justify-between"><span>Этаж ${u.floor}</span><span class="text-slate-200 font-medium">${u.category==='apartment'?u.rooms+'-комн.':CATS[u.category]}</span></div>
+    <div class="flex justify-between"><span>Этаж ${u.floor}</span><span class="text-slate-200 font-medium">${u.category==='apartment'?(u.rooms?u.rooms+'-комн.':'студия'):CATS[u.category]}</span></div>
     <div class="flex justify-between"><span>Площадь</span><span class="text-slate-200 font-medium">${u.area} м²</span></div>
     ${u.category!=='parking'?`<div class="flex justify-between"><span>Ипотека</span><span class="text-slate-200 font-medium">${progs} прогр.</span></div>`:''}
     <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена</span><b class="text-emerald-400">${fmtPrice(u)}</b></div>
@@ -188,14 +201,14 @@ function renderCard(u){
   $('card').firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-3">
       <div><div class="flex items-center gap-2"><span class="text-lg font-bold">${u.number}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
-      <p class="text-xs text-slate-400 mt-1">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''} · этаж ${u.floor} · вид ${u.view}</p></div>
+      <p class="text-xs text-slate-400 mt-1">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''} · этаж ${u.floor}${u.section?' · секция '+u.section:''}${u.corner?' · угловая':''} · вид ${u.view}</p></div>
       <button onclick="deselect()" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
     <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
     <div class="grid grid-cols-2 gap-2">
       <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">Площадь</div><div class="text-sm font-bold">${u.area} м²</div></div>
-      <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">${u.category==='apartment'?'Комнат':'Тип'}</div><div class="text-sm font-bold">${u.category==='apartment'?u.rooms:CATS[u.category]}</div></div>
+      <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">${u.category==='apartment'?'Комнат':'Тип'}</div><div class="text-sm font-bold">${u.category==='apartment'?(u.rooms||'студия'):CATS[u.category]}</div></div>
       <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">Этаж</div><div class="text-sm font-bold">${u.floor}</div></div>
       <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">Цена за м²</div><div class="text-sm font-bold">${sqm.toLocaleString('ru-RU')} ₽</div></div>
     </div>
@@ -244,11 +257,14 @@ function buildUI(){
     .map(([v,t])=>`<button onclick="setCat('${v}')" data-c="${v}" class="cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-status').innerHTML=[['all','Все'],['free','Свободные'],['reserved','Бронь'],['sold','Проданы']]
     .map(([v,t])=>`<button onclick="setStatus('${v}')" data-s="${v}" class="st-b py-1.5 px-2 rounded-xl text-xs font-medium ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
-  $('f-rooms').innerHTML=[['all','Все'],[1,'1К'],[2,'2К'],[3,'3К'],[4,'4К']]
+  $('f-rooms').innerHTML=[['all','Все'],[0,'Ст'],[1,'1К'],[2,'2К'],[3,'3К'],[4,'4К']]
     .map(([v,t])=>`<button onclick="toggleRoom('${v}')" data-r="${v}" class="rm-b py-1.5 rounded-xl text-xs font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
+  $('f-view').innerHTML=[['all','Все'],['court','Двор'],['street','Улица'],['corner','Угловая']]
+    .map(([v,t])=>`<button onclick="setView('${v}')" data-v="${v}" class="vw-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-mort').innerHTML=`<option value="all">Любая</option>`+MORTGAGE.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
 }
-function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=(v==='all'||v==='apartment')?'':'none';Scene.refresh();}
+function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';Scene.refresh();}
+function setView(v){filters.view=v;document.querySelectorAll('.vw-b').forEach(b=>b.className=`vw-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${b.dataset.v===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 function setStatus(v){filters.status=v;document.querySelectorAll('.st-b').forEach(b=>b.className=`st-b py-1.5 px-2 rounded-xl text-xs font-medium ${b.dataset.s===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 function toggleRoom(v){if(v==='all')filters.rooms=[];else{const r=+v,i=filters.rooms.indexOf(r);if(i>=0)filters.rooms.splice(i,1);else filters.rooms.push(r);}
   document.querySelectorAll('.rm-b').forEach(b=>{const on=b.dataset.r==='all'?filters.rooms.length===0:filters.rooms.includes(+b.dataset.r);b.className=`rm-b py-1.5 rounded-xl text-xs font-semibold ${on?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`;});Scene.refresh();}
@@ -262,13 +278,13 @@ function readFilters(){
   $('f-floor-lbl').textContent=`${filters.fmin} — ${filters.fmax}`;
   Scene.refresh();
 }
-window.readFilters=readFilters;
+window.readFilters=readFilters;window.setView=setView;
 function resetFilters(){
   const fl=Math.max(...active.buildings.map(b=>b.floors));
-  filters={cat:'all',mort:'all',status:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+  filters={cat:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
   ['f-pmin','f-pmax','f-amin','f-amax'].forEach(id=>$(id).value='');
   $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-mort').value='all';
-  setCat('all');setStatus('all');toggleRoom('all');readFilters();
+  setCat('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
 }
 window.resetFilters=resetFilters;
 function resetView(){deselect();Scene.viewAngle=0;Scene.cam('overview');}

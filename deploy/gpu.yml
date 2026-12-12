@@ -1,0 +1,14 @@
+# Надстройка для машины с видеокартой NVIDIA: сервис рендера получает GPU (Blender Cycles, OptiX/CUDA).
+# Нужны драйвер NVIDIA и NVIDIA Container Toolkit на хосте.
+#
+#   docker compose -f docker-compose.yml -f deploy/gpu.yml --profile s2 up --build -d
+services:
+  renderer:
+    environment:
+      RENDER_DEVICE: AUTO                 # OPTIX → CUDA → HIP → ONEAPI; без видеокарты — CPU
+      NVIDIA_DRIVER_CAPABILITIES: all     # OptiX требует graphics-библиотеки драйвера в контейнере
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, count: all, capabilities: [gpu]}

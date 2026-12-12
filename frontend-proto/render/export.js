@@ -29,7 +29,8 @@ async function setup(complex,opts){
   await S.ready();
   S.scene.traverse(o=>{if(o.isLineSegments)o.visible=false;});
   S.scene.updateMatrixWorld(true);
-  occ=[];S.scene.traverse(o=>{if(o.isMesh&&o.visible&&!(o.material&&o.material.transparent))occ.push(o);});
+  // перекрытия считаем по крупным объёмам: мелкая фасадная деталь (userData.detail) только рисуется, лучи по ней не бьём
+  occ=[];S.scene.traverse(o=>{if(o.isMesh&&o.visible&&!o.userData.detail&&!(o.material&&o.material.transparent))occ.push(o);});
   cam=new T.PerspectiveCamera(FOV,W/H,0.5,1500);ray=new T.Raycaster();
   const bs=active.buildings;
   return{units:active.units.length,buildings:bs.length,hitboxes:S.hitboxes.length,context:S.contextGroup.children.length,
@@ -37,11 +38,9 @@ async function setup(complex,opts){
 }
 
 function center(){
-  const bs=active.buildings;
-  const cx=bs.reduce((a,b)=>a+b.x,0)/bs.length,cz=bs.reduce((a,b)=>a+b.z,0)/bs.length;
-  const spread=Math.max(8,...bs.map(b=>Math.hypot(b.x-cx,b.z-cz)+8));
-  const maxH=Math.max(10,...bs.filter(b=>b.kind!=='parking').map(b=>APP.GFH+(b.floors-1)*APP.FH));
-  return{cx,cz,R:Math.max(52,spread*2.0+26,maxH*1.55+12),target:new T.Vector3(cx,Math.max(6,maxH*0.36),cz)};
+  const inf=S.site&&S.site.info||APP.Site.info(active,S);
+  // радиус облёта: весь квартал в кадре; высота цели — по самому высокому корпусу
+  return{cx:inf.cx,cz:inf.cz,R:Math.max(52,inf.R*1.75+14,inf.maxH*1.55+12),target:new T.Vector3(inf.cx,Math.max(6,inf.maxH*0.36),inf.cz)};
 }
 function place(pos,target){
   cam.position.copy(pos);cam.up.set(0,1,0);cam.lookAt(target);cam.updateMatrixWorld(true);cam.updateProjectionMatrix();
@@ -75,7 +74,9 @@ const area=p=>Math.abs(p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0
 function faceSamples(m,eye,n,inset){
   const p=m.geometry.parameters,h=[p.width/2,p.height/2,p.depth/2];
   const q=new T.Matrix3().getNormalMatrix(m.matrixWorld),out=[];
+  const only=m.userData.nrm; // хитбокс фасадного участка: считаем только наружную грань, а не торцы и верх
   for(const f of FACES){
+    if(only&&(f[0]!==only[0]||f[1]!==only[1]||f[2]!==only[2]))continue;
     const c=new T.Vector3(f[0]*h[0],f[1]*h[1],f[2]*h[2]),cw=c.clone().applyMatrix4(m.matrixWorld);
     const nrm=new T.Vector3(f[0],f[1],f[2]).applyMatrix3(q).normalize();
     if(nrm.dot(eye.clone().sub(cw))<=0)continue;
@@ -98,28 +99,85 @@ function visibility(m,eye){
   return s.length?s.filter(x=>x.vis).length/s.length:0;
 }
 const toPx=v=>{const w=v.clone().project(cam);return[(w.x*0.5+0.5)*W,(-w.y*0.5+0.5)*H];};
-/** Контур хитбокса квартиры в пикселях кадра W×H и видимость.
-    Полностью видимая — выпуклая оболочка 8 углов; частично закрытая — оболочка видимых точек сетки 7×7 на гранях
-    (контур не заходит на закрывающий объект). Результат обрезается кадром. */
-function unitPoly(m,minVis){
-  const p=m.geometry.parameters,hx=p.width/2,hy=p.height/2,hz=p.depth/2,px=[];
-  for(const s of SIGNS){
-    const v=new T.Vector3(s[0]*hx,s[1]*hy,s[2]*hz).applyMatrix4(m.matrixWorld);
-    if(v.clone().applyMatrix4(cam.matrixWorldInverse).z>-0.3)return null;
-    v.project(cam);px.push([(v.x*0.5+0.5)*W,(-v.y*0.5+0.5)*H]);
+const BOXC=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+/** Объединение выпуклых контуров (фасадные участки угловой квартиры) в один многоугольник: растеризация в 2× и обход контура.
+    Выпуклая оболочка здесь не годится — она заметала бы клинья между гранями, лежащими под углом. */
+function unionPoly(polys){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  polys.forEach(p=>p.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}));
+  const K=2,pad=3,w=Math.ceil((x1-x0)*K)+2*pad+1,h=Math.ceil((y1-y0)*K)+2*pad+1;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.fillStyle='#fff';
+  polys.forEach(p=>{g.beginPath();p.forEach((q,i)=>{const X=(q[0]-x0)*K+pad,Y=(q[1]-y0)*K+pad;if(i)g.lineTo(X,Y);else g.moveTo(X,Y);});g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=1.4;g.stroke();});
+  const d=g.getImageData(0,0,w,h).data,on=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]>110;
+  // стартовая точка — верхний левый пиксель самой большой связной области (если грани не сошлись, берём большую)
+  const lab=new Int32Array(w*h);let best=0,sx=-1,sy=-1,n=0;
+  for(let y0=0;y0<h;y0++)for(let x0=0;x0<w;x0++){
+    if(!on(x0,y0)||lab[y0*w+x0])continue;n++;let cnt=0;const st=[[x0,y0]];lab[y0*w+x0]=n;
+    while(st.length){const[cx,cy]=st.pop();cnt++;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(on(nx,ny)&&!lab[ny*w+nx]){lab[ny*w+nx]=n;st.push([nx,ny]);}}}
+    if(cnt>best){best=cnt;sx=x0;sy=y0;}
   }
-  let poly=clip(hull(px));if(poly.length<3||area(poly)<8)return null;
-  let v=visibility(m,cam.position);if(v<minVis)return null;
-  if(v<1){
-    const fine=faceSamples(m,cam.position,7,0.98),seen=fine.filter(x=>x.vis);
-    v=seen.length/fine.length;if(v<minVis||seen.length<3)return null;
-    poly=clip(hull(seen.map(x=>toPx(x.wp))));if(poly.length<3||area(poly)<6)return null;
+  if(sx<0)return polys[0];
+  const D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]],out=[[sx,sy]];
+  let px=sx,py=sy,ci=4,guard=0; // ci — направление на «белую» клетку, откуда пришли (сначала — слева)
+  while(guard++<40000){
+    let moved=false;
+    for(let k=1;k<=8;k++){const i=(ci+k)%8,nx=px+D[i][0],ny=py+D[i][1];
+      if(on(nx,ny)){const pi=(i+7)%8,wx=px+D[pi][0]-nx,wy=py+D[pi][1]-ny;
+        ci=D.findIndex(v=>v[0]===wx&&v[1]===wy);if(ci<0)ci=(i+4)%8;px=nx;py=ny;moved=true;break;}}
+    if(!moved||(px===sx&&py===sy))break;
+    out.push([px,py]);
   }
+  const pts=out.map(q=>[(q[0]-pad+0.5)/K+x0,(q[1]-pad+0.5)/K+y0]);
+  return rdp(pts,0.45);
+}
+function rdp(pts,eps){ // упрощение замкнутого контура (Дуглас — Пекер от двух самых далёких точек)
+  if(pts.length<5)return pts;
+  const seg=(a,b,lst)=>{let dm=0,im=-1;const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;
+    for(let i=0;i<lst.length;i++){const q=lst[i],dd=Math.abs((q[0]-a[0])*dy-(q[1]-a[1])*dx)/L;if(dd>dm){dm=dd;im=i;}}
+    if(dm<=eps)return[];return[...seg(a,lst[im],lst.slice(0,im)),lst[im],...seg(lst[im],b,lst.slice(im+1))];};
+  let ia=0,ib=0,best=0;for(let i=0;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[0][0],pts[i][1]-pts[0][1]);if(d>best){best=d;ib=i;}}
+  const A=pts[ia],B=pts[ib],p1=pts.slice(ia+1,ib),p2=pts.slice(ib+1);
+  return[A,...seg(A,B,p1),B,...seg(B,A,p2)];
+}
+/** Контур квартиры в пикселях кадра W×H и видимость. Квартира — один или несколько хитбоксов (фасадные участки:
+    угловая лежит на двух фасадах). У каждого видимого участка свой выпуклый контур (полностью видимый — по углам,
+    частично закрытый — по видимым точкам сетки 7×7 на грани, контур не заходит на закрывающий объект);
+    контуры участков объединяются в один многоугольник и обрезаются кадром. */
+function unitPoly(boxes,minVis){
+  // хитбокс участвует, только если к камере обращена его наружная грань (торец угловой квартиры с другой стороны здания — нет)
+  const use=[],coarse=[];
+  for(const m of boxes){const smp=faceSamples(m,cam.position,2,0.8);if(smp.length){use.push(m);coarse.push(...smp);}}
+  if(!use.length)return null;
+  let v=coarse.filter(x=>x.vis).length/coarse.length;if(v<minVis)return null;
+  const polys=[];let seenN=0,allN=0;
+  for(const m of use){
+    let pts;
+    if(v>=1){
+      const p=m.geometry.parameters,hx=p.width/2,hy=p.height/2,hz=p.depth/2;pts=[];
+      for(const s of BOXC){
+        const w=new T.Vector3(s[0]*hx,s[1]*hy,s[2]*hz).applyMatrix4(m.matrixWorld);
+        if(w.clone().applyMatrix4(cam.matrixWorldInverse).z>-0.3)return null;
+        w.project(cam);pts.push([(w.x*0.5+0.5)*W,(-w.y*0.5+0.5)*H]);
+      }
+    }else{
+      const fine=faceSamples(m,cam.position,7,0.98),seen=fine.filter(x=>x.vis);allN+=fine.length;seenN+=seen.length;
+      if(seen.length<3)continue;pts=seen.map(x=>toPx(x.wp));
+    }
+    const poly=clip(hull(pts));if(poly.length>=3&&area(poly)>=(v<1?3:8))polys.push(poly);
+  }
+  if(v<1){v=allN?seenN/allN:0;if(v<minVis)return null;}
+  if(!polys.length)return null;
+  let poly=polys.length===1?polys[0]:unionPoly(polys);
+  if(poly.length<3||area(poly)<6)return null;
+  // грань, видимая почти ребром, даёт полоску в 1–2 пикселя — такая квартира на кадре «не видна»
+  const per=poly.reduce((a,q,i)=>{const r=poly[(i+1)%poly.length];return a+Math.hypot(r[0]-q[0],r[1]-q[1]);},0);
+  if(2*area(poly)/per<1.8*W/640)return null;
   return{poly:poly.map(a=>[r1(a[0]),r1(a[1])]),v:Math.round(v*100)/100};
 }
 function framePolys(minVis){
-  S.scene.updateMatrixWorld(true);const units={},vis={};
-  for(const m of S.hitboxes){const r=unitPoly(m,minVis);if(r){units[m.userData.id]=r.poly;vis[m.userData.id]=r.v;}}
+  S.scene.updateMatrixWorld(true);const units={},vis={},byId={};
+  for(const m of S.hitboxes)(byId[m.userData.id]=byId[m.userData.id]||[]).push(m);
+  for(const id in byId){const r=unitPoly(byId[id],minVis);if(r){units[id]=r.poly;vis[id]=r.v;}}
   return{units,vis};
 }
 
@@ -139,27 +197,33 @@ function frames(o){
 
 /* Точки обзора панорам. Рамка: yaw 0 — взгляд в −Z, положительный yaw — поворот к +X; pitch — вверх. */
 const dirYawPitch=d=>({yaw:r3(Math.atan2(d.x,-d.z)),pitch:r3(Math.atan2(d.y,Math.hypot(d.x,d.z)))});
-function facadePoint(b,out,y){ // точка перед фасадом корпуса: локально (0,y,bd/2+out) → мир
-  const dim=S._dims(b),a=(b.rot||0)*Math.PI/180;
-  const l=new T.Vector3(0,0,dim.bd/2+out);l.applyAxisAngle(new T.Vector3(0,1,0),a);
-  return{pos:new T.Vector3(b.x+l.x,y,b.z+l.z),face:new T.Vector3(Math.sin(a),0,Math.cos(a))};
+function facadePoint(b,out,y,side,u){ // точка перед фасадом корпуса: локально → мир; side: 1 — front, −1 — back (для корпусов по шаблону)
+  const geo=APP.geometryOf(b),sd=side||1,dep=geo?geo.depth:S._dims(b).bd,a=APP.rotRad(b.rot);
+  const l=new T.Vector3(u||0,0,sd*(dep/2+out));l.applyAxisAngle(new T.Vector3(0,1,0),a);
+  return{pos:new T.Vector3(b.x+l.x,y,b.z+l.z),face:new T.Vector3(Math.sin(a)*sd,0,Math.cos(a)*sd)};
 }
 function panos(o){
   const res=active.buildings.filter(b=>b.kind!=='parking'),pts=[];
   const c=center();
   // двор: центр группы корпусов, сдвинутый из-под корпусов на свободное место
   let cp=new T.Vector3(c.cx,1.7,c.cz);
-  const free=p=>active.buildings.every(b=>{const d=b.kind==='parking'?{bw:b.perFloor*2.8+3,bd:8}:S._dims(b);return Math.hypot(b.x-p.x,b.z-p.z)>Math.hypot(d.bw,d.bd)/2+3;});
+  const free=p=>active.buildings.every(b=>{const d=APP.Site.footprint(b,S);return Math.hypot(b.x-p.x,b.z-p.z)>Math.hypot(d.w,d.d)/2+3;});
   for(let r=0;!free(cp)&&r<60;r+=2)for(let k=0;k<12&&!free(cp);k++)cp=new T.Vector3(c.cx+Math.cos(k*0.5236)*r,1.7,c.cz+Math.sin(k*0.5236)*r);
   const yard=active.env.find(e=>e.type==='courtyard');if(yard)cp=new T.Vector3(yard.x,1.7,yard.z+2.2); // не на скамье в центре двора
   pts.push({id:'yard',name:'Двор',pos:cp,view:{yaw:0,pitch:0}});
   const entrances=[],windows=[];
   res.forEach((b,i)=>{
-    const f=facadePoint(b,7,1.7);
+    const geo=APP.geometryOf(b);
+    // корпус по шаблону: вход и окна — со стороны двора (back), у первого подъезда; иначе — фасад front сетки
+    const ent=geo&&geo.entrances&&geo.entrances[Math.floor(geo.entrances.length/2)];
+    const f=geo?facadePoint(b,7,1.7,-1,ent?(ent.from+ent.to)/2:0):facadePoint(b,7,1.7);
     entrances.push({id:'in-'+i,name:'Вход, '+b.name,pos:f.pos,view:dirYawPitch(f.face.clone().negate())});
     const fl=o.floors||[Math.ceil(b.floors/2),Math.max(2,b.floors-1)];
-    [...new Set(fl)].filter(x=>x>=2&&x<=b.floors).forEach(fv=>{
-      const y=0.5+APP.GFH+(fv-2)*APP.FH+APP.FH/2,w=facadePoint(b,0.7+0.27,y);
+    const lowH=geo?Math.min(...geo.sections.map(x=>x.floors)):b.floors;
+    [...new Set(fl)].filter(x=>x>=2&&x<=(geo?lowH:b.floors)).forEach(fv=>{
+      let w,y;
+      if(geo){y=geo.groundFloorHeight+(fv-2)*geo.floorHeight+1.6+0.2;w=facadePoint(b,2.4,y,-1,ent?(ent.from+ent.to)/2-6:0);}
+      else{y=0.5+APP.GFH+(fv-2)*APP.FH+APP.FH/2;w=facadePoint(b,0.7+0.27,y);}
       windows.push({id:'win-'+i+'-'+fv,name:'Вид из окна, '+b.name+', '+fv+' этаж',pos:w.pos,view:dirYawPitch(w.face)});
     });
   });

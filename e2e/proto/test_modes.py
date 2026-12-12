@@ -36,11 +36,30 @@ def test_admin_demo_mode_has_no_login(page):
     assert not page.is_visible('#login-modal') and not page.is_visible('#user-box')
     assert not page.is_visible('#t-leads')
     before = page.evaluate('state.active.units.length')
+    nb = page.evaluate('state.active.buildings.length')  # демо-квартал из data/demo-project.json
+    assert nb >= 4
     page.click('#t-build')
     page.click('button:has-text("Жилой")')
-    assert page.evaluate('state.active.buildings.length') == 4
+    assert page.evaluate('state.active.buildings.length') == nb + 1
     assert page.evaluate('state.active.units.length') > before
-    assert page.evaluate('APP.load().active.buildings.length') == 4  # сохранено в localStorage
+    assert page.evaluate('APP.load().active.buildings.length') == nb + 1  # сохранено в localStorage
+
+
+def test_admin_demo_layout_building(page):
+    """Демо-режим: корпус с шаблоном и двумя секциями; нужен генератор секций в units.js (зона ENG) — иначе пропуск."""
+    page.route('**/api/v1/health', lambda r: r.fulfill(status=404, content_type='application/json', body='{}'))
+    open_page(page, 'admin.html')
+    assert page.evaluate('LAYOUTS.length') >= 4  # data/layouts.json
+    assert page.evaluate("APP.genUnits({id:'t',name:'T',code:'T',kind:'residential',floors:3,perFloor:8,layout:'comfort-8',sections:1,sectionFloors:[3]}).some(u=>u.side)") or pytest.skip('units.js ещё без секционной генерации')
+    before = page.evaluate('state.active.units.length')
+    page.click('#t-build')
+    page.select_option('#new-layout', 'comfort-4')
+    page.fill('#new-sections', '2')
+    page.click('button:has-text("Жилой")')
+    b = page.evaluate("state.active.buildings[state.active.buildings.length - 1]")
+    assert b['layout'] == 'comfort-4' and b['sections'] == 2 and b['perFloor'] == 8
+    assert page.evaluate('state.active.units.length') > before
+    assert page.evaluate("state.active.units.filter(u => u.buildingId === state.active.buildings.at(-1).id && u.side).length") > 0
 
 
 def _engine_supports_models():

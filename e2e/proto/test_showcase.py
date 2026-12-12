@@ -4,12 +4,12 @@ from conftest import ADMIN, real_errors
 from proto_helpers import (open_page, admin_login, pick_unit, cx, all_units, programs)  # noqa: F401
 
 
-def test_showcase_loads_from_api(page, all_units):
+def test_showcase_loads_from_api(page, all_units, cx):
     open_page(page, 'index.html')
     assert page.get_attribute('#mode-badge', 'data-mode') == 'api'
     assert 'API' in page.inner_text('#mode-badge')
     total = len(all_units)
-    assert total >= 91
+    assert total == cx['unitCount'] and total > 0
     assert int(page.inner_text('#f-count')) == total
     legend = sum(int(page.inner_text(i)) for i in ('#lg-free', '#lg-res', '#lg-sold'))
     assert legend == total
@@ -91,3 +91,22 @@ def test_lead_form_errors(page, all_units):
     page.click('#lead-form button[type=submit]')
     page.wait_for_function("document.getElementById('lead-err').textContent.includes('Слишком много заявок')")
     assert page.is_visible('#lead-err')
+
+
+def test_view_filter_by_side_and_corner(page, all_units):
+    """Фильтр «Вид» (двор, улица, угловая) работает по полям side и corner квартир."""
+    apts = [u for u in all_units if u['category'] == 'apartment']
+    court = sum(1 for u in apts if u.get('side') in ('back', 'through'))
+    street = sum(1 for u in apts if u.get('side') in ('front', 'through'))
+    corner = sum(1 for u in apts if u.get('corner'))
+    if not court:
+        import pytest
+        pytest.skip('в данных нет квартир с side (корпуса-сетки)')
+    open_page(page, 'index.html')
+    total = int(page.inner_text('#f-count'))
+    for v, n in (('court', court), ('street', street), ('corner', corner)):
+        page.click(f'.vw-b[data-v={v}]')
+        assert int(page.inner_text('#f-count')) == n, v
+        assert 0 < n < total
+    page.click('.vw-b[data-v=all]')
+    assert int(page.inner_text('#f-count')) == total

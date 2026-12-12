@@ -9,8 +9,17 @@ const STORE='zhk_city_v3', ACTIVE_KEY='zhk_active_id', PAGE=500;
 APP.mode='demo';
 
 /* ---------- демо-режим: localStorage ---------- */
+/** Поля корпуса контракта 1.2: без layout — сетка прототипа (sections=1, sectionFloors=null, geometry=null). */
+function normBuilding(b){
+  if(b.layout==null)b.layout=null;
+  if(b.sections==null)b.sections=1;
+  if(b.sectionFloors===undefined)b.sectionFloors=null;
+  if(b.geometry===undefined)b.geometry=null;
+  return b;
+}
 function normalize(st){
   st.complexes.forEach(c=>{if(!c.env)c.env=[];c.buildings.forEach(b=>{if(b.ptype==null)b.ptype='above';if(b.rot==null)b.rot=0;});
+    c.buildings.forEach(normBuilding);
     c.units.forEach(u=>{if(!u.mortgage)u.mortgage=eligiblePrograms(u);if(!u.category)u.category='apartment';});});
   st.active=st.complexes.find(c=>c.id===st.activeId)||st.complexes[0]||null;st.activeId=st.active?st.active.id:null;
   return st;
@@ -23,6 +32,27 @@ function load(){
 function save(st){
   if(APP.mode==='api'){try{localStorage.setItem(ACTIVE_KEY,st.activeId||'');}catch(e){}return;}
   try{localStorage.setItem(STORE,JSON.stringify({v:st.v,activeId:st.activeId,complexes:st.complexes}))}catch(e){}
+}
+
+/* ---------- каталог секционных шаблонов ---------- */
+let layoutsP=null;
+/** Каталог шаблонов: API-режим — GET /layouts, демо-режим по http(s) — data/layouts.json (копия contract/layouts.json); файлом — пусто. */
+function loadLayouts(){
+  if(!layoutsP)layoutsP=(async()=>{
+    try{
+      if(APP.mode==='api')return (await APP.API.get('/layouts')).layouts||[];
+      if(/^https?:$/.test(location.protocol)){const r=await fetch('data/layouts.json',{cache:'no-store'});if(r.ok)return (await r.json()).layouts||[];}
+    }catch(e){}
+    return [];
+  })();
+  return layoutsP;
+}
+/** Демо-режим без сохранённого проекта: стартовые данные из data/demo-project.json (секционный квартал), иначе — встроенное демо units.js. */
+async function seedDemo(){
+  let raw=null;try{raw=localStorage.getItem(STORE);}catch(e){}
+  if(raw||!/^https?:$/.test(location.protocol))return;
+  try{const r=await fetch('data/demo-project.json',{cache:'no-store'});if(!r.ok)return;const p=await r.json();
+    if(p&&Array.isArray(p.complexes)&&p.complexes.length){p.v=p.v||3;p.activeId=p.complexes[0].id;localStorage.setItem(STORE,JSON.stringify(p));}}catch(e){}
 }
 
 /* ---------- API-режим ---------- */
@@ -49,7 +79,7 @@ async function loadUnits(id){
 async function fetchComplex(id){
   const [c,units]=await Promise.all([APP.API.get('/complexes/'+id),loadUnits(id)]);
   return {id:c.id,name:c.name,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
-    buildings:c.buildings.map(b=>Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0})),
+    buildings:c.buildings.map(b=>normBuilding(Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0}))),
     env:c.env,units};
 }
 function summaryOf(s){return {id:s.id,name:s.name,loaded:false,buildings:[],units:[],env:[],
@@ -57,7 +87,7 @@ function summaryOf(s){return {id:s.id,name:s.name,loaded:false,buildings:[],unit
 
 /** Загрузка всего состояния. В API-режиме полностью загружается только активный ЖК, остальные — краткие сводки. */
 async function loadAsync(preferId){
-  if(APP.mode!=='api')return load();
+  if(APP.mode!=='api'){await seedDemo();return load();}
   const [list]=await Promise.all([APP.API.get('/complexes'),loadPrograms()]);
   let want=preferId;
   if(!want){try{want=localStorage.getItem(ACTIVE_KEY);}catch(e){}}
@@ -104,5 +134,5 @@ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('zhk'):n
 function notify(what){if(channel)channel.postMessage({t:what||'changed',at:Date.now()});}
 function onChange(fn){if(channel)channel.addEventListener('message',e=>fn(e.data));}
 
-Object.assign(APP,{STORE,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
+Object.assign(APP,{STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
 })();

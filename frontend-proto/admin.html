@@ -59,6 +59,10 @@
       <div class="flex items-center justify-between pt-2 border-t border-white/10"><span class="text-xs font-semibold text-slate-300">Корпуса</span>
         <div class="flex gap-1.5"><button onclick="addBuilding('residential')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold flex items-center gap-1.5"><i class="fa-solid fa-plus"></i>Жилой</button>
         <button onclick="addBuilding('parking')" class="px-2.5 py-1.5 rounded-xl bg-slate-600 hover:bg-slate-500 text-xs font-semibold flex items-center gap-1.5"><i class="fa-solid fa-square-parking"></i>Паркинг</button></div></div>
+      <div class="flex items-center gap-1.5 text-[11px]" id="new-bld-opts">
+        <label class="flex-1 flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Шаблон<select id="new-layout" class="flex-1 min-w-0 bg-transparent focus:outline-none"><option value="">Без шаблона (сетка)</option></select></label>
+        <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Секций<input id="new-sections" type="number" min="1" max="12" value="2" class="w-10 bg-transparent text-right focus:outline-none"></label>
+      </div>
       <div id="bld-list" class="space-y-2"></div>
     </div>
 
@@ -153,6 +157,7 @@
 <script src="js/core/constants.js"></script>
 <script src="js/core/css.js"></script>
 <script src="js/core/mortgage.js"></script>
+<script src="js/core/demo-data.js"></script>
 <script src="js/core/units.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/store.js"></script>
@@ -162,6 +167,9 @@
 <script src="js/scene/models.js"></script>
 <script src="js/scene/context.js"></script>
 <script src="js/buildings/residential.js"></script>
+<script src="js/buildings/layouts-data.js"></script>
+<script src="js/scene/site.js"></script>
+<script src="js/buildings/sectional.js"></script>
 <script src="js/parking/core.js"></script>
 <script src="js/parking/guest.js"></script>
 <script src="js/parking/underground.js"></script>
@@ -232,6 +240,52 @@ function renderPanels(){
 function refreshCxSelect(){$('cx').innerHTML=state.complexes.map(c=>`<option value="${esc(c.id)}" ${active&&c.id===active.id?'selected':''}>${esc(c.name)}</option>`).join('');}
 const cxCounts=c=>c.loaded===false?[c.buildingCount,c.unitCount]:[c.buildings.length,c.units.length];
 
+/* ---------- Шаблоны секций (контракт 1.2) ---------- */
+let LAYOUTS=[];
+const layoutOf=id=>LAYOUTS.find(l=>l.id===id);
+const MAX_FLOORS=60;
+/** Блок формы корпуса: шаблон, число секций, этажность каждой секции (только для жилых). */
+function layoutBlock(b){
+  if(b.kind==='parking')return '';
+  const cell='bg-ink-900 border border-white/10 rounded-lg px-2 py-1';
+  const opts=`<option value="">Без шаблона (сетка)</option>`+LAYOUTS.map(l=>`<option value="${esc(l.id)}" ${b.layout===l.id?'selected':''}>${esc(l.title)}</option>`).join('');
+  const sel=`<label class="col-span-3 flex items-center gap-1 ${cell}">Шаблон<select data-f="layout" onchange="setLayout('${b.id}',this.value)" class="flex-1 min-w-0 bg-transparent focus:outline-none">${opts}</select></label>`;
+  const lay=b.layout&&layoutOf(b.layout);
+  if(!lay)return sel;
+  const secs=b.sections||1,sf=secFloors(b);
+  const g=b.geometry,size=g?`${g.length} × ${g.depth} м`:`${+(secs*lay.sectionLength).toFixed(1)} × ${lay.depth} м`;
+  return sel+`<div class="col-span-3 text-[11px] text-slate-400" data-f="layout-info">${esc(lay.title)} · секция ${lay.sectionLength} × ${lay.depth} м · ${lay.perFloor} кв./этаж · корпус ${size}</div>
+    <label class="flex items-center gap-1 ${cell}">Секций<input data-f="sections" type="number" min="1" max="12" value="${secs}" onchange="setSections('${b.id}',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
+    <div class="col-span-2 flex flex-wrap items-center gap-1 ${cell}" data-f="section-floors"><span class="text-slate-400">Эт. секций</span>${sf.map((v,i)=>`<input data-sec="${i}" type="number" min="1" max="${MAX_FLOORS}" value="${v}" title="Секция ${i+1}" onchange="setSecFloors('${b.id}',${i},+this.value)" class="w-9 bg-ink-800 rounded text-center focus:outline-none">`).join('')}</div>`;
+}
+/** Этажность секций корпуса: sectionFloors, а если не задана — floors для каждой секции. */
+function secFloors(b){const n=b.sections||1;return Array.isArray(b.sectionFloors)&&b.sectionFloors.length===n?b.sectionFloors.slice():Array(n).fill(b.floors);}
+/** Поля корпуса, которые меняются вместе: этажность секций → floors (максимум), perFloor = секции × квартиры шаблона. */
+function layoutPatch(layout,sections,sf){
+  const lay=layoutOf(layout);
+  const p={layout,sections,sectionFloors:sf,floors:Math.max(...sf)};if(lay)p.perFloor=sections*lay.perFloor;return p;
+}
+function setLayout(id,val){
+  const b=active.buildings.find(x=>x.id===id);if(!b)return;
+  if(!val)return patchBuilding(id,{layout:null,sections:1,sectionFloors:null,geometry:null,perFloor:Math.min(b.perFloor,10)},'Корпус переведён на сетку');
+  const secs=b.layout?(b.sections||1):1;
+  patchBuilding(id,layoutPatch(val,secs,Array(secs).fill(b.floors)),'Объекты корпуса пересозданы');
+}
+function setSections(id,val){
+  const b=active.buildings.find(x=>x.id===id);if(!b||!b.layout)return;
+  if(!isFinite(val)){renderBuild();return;}
+  const n=Math.max(1,Math.min(12,val|0));if(n!==val)toast('Секций: от 1 до 12','warn');
+  const sf=secFloors(b);while(sf.length<n)sf.push(sf[sf.length-1]);sf.length=n;
+  patchBuilding(id,layoutPatch(b.layout,n,sf),'Объекты корпуса пересозданы');
+}
+function setSecFloors(id,i,val){
+  const b=active.buildings.find(x=>x.id===id);if(!b||!b.layout)return;
+  if(!isFinite(val)){renderBuild();return;}
+  const v=Math.max(1,Math.min(MAX_FLOORS,val|0));if(v!==val)toast(`Этажей: от 1 до ${MAX_FLOORS}`,'warn');
+  const sf=secFloors(b);sf[i]=v;
+  patchBuilding(id,layoutPatch(b.layout,b.sections||1,sf));
+}
+
 /* ---------- Стройка ---------- */
 function renderBuild(){
   $('cx-list').innerHTML=state.complexes.map(c=>{const [nb,nu]=cxCounts(c);return `
@@ -240,6 +294,9 @@ function renderBuild(){
         <button onclick="switchCx('${c.id}')" class="text-left flex-1"><div class="text-xs font-bold">${esc(c.name)}</div><div class="text-[11px] text-slate-400">${nb} корп. · ${nu} объектов</div></button>
         ${state.complexes.length>1?`<button onclick="delCx('${c.id}')" aria-label="Удалить ЖК" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}
       </div></div>`;}).join('');
+  const nl=$('new-layout'),keep=nl.value;
+  nl.innerHTML=`<option value="">Без шаблона (сетка)</option>`+LAYOUTS.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join('');nl.value=LAYOUTS.some(l=>l.id===keep)?keep:'';
+  $('new-bld-opts').classList.toggle('hidden',!LAYOUTS.length);
   if(!active){$('bld-list').innerHTML='<div class="text-xs text-slate-500">Нет жилых комплексов — создайте первый кнопкой «ЖК».</div>';return;}
   $('bld-list').innerHTML=active.buildings.map(b=>{
     const n=active.units.filter(u=>u.buildingId===b.id).length;const icon=b.kind==='parking'?'fa-square-parking':'fa-building';
@@ -248,8 +305,9 @@ function renderBuild(){
       <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 flex-1"><i class="fa-solid ${icon} text-slate-400"></i><input value="${esc(b.name)}" onchange="bldField('${b.id}','name',this.value)" class="flex-1 bg-transparent text-xs font-bold focus:outline-none border-b border-transparent focus:border-amber-400"></div>
       ${active.buildings.length>1?`<button onclick="delBld('${b.id}')" aria-label="Удалить корпус" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}</div>
       <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-        <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">${b.kind==='parking'?'Ур.':'Эт.'}<input type="number" min="1" value="${b.floors}" onchange="setFloors('${b.id}',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
-        <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Ряд<input type="number" min="1" value="${b.perFloor}" onchange="setPerFloor('${b.id}',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
+        ${layoutBlock(b)}
+        <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">${b.kind==='parking'?'Ур.':'Эт.'}<input type="number" min="1" value="${b.floors}" ${b.layout?'disabled title="Этажность задаётся по секциям"':`onchange="setFloors('${b.id}',+this.value)"`} class="w-full bg-transparent text-right focus:outline-none ${b.layout?'text-slate-500':''}"></label>
+        <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Ряд<input type="number" min="1" value="${b.perFloor}" ${b.layout?'disabled title="Вычислено: секции × квартиры шаблона"':`onchange="setPerFloor('${b.id}',+this.value)"`} class="w-full bg-transparent text-right focus:outline-none ${b.layout?'text-slate-500':''}"></label>
         <span class="bg-ink-900/50 rounded-lg px-2 py-1 text-slate-500 text-center grid place-items-center">${n} об.</span>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">X<input type="number" value="${b.x}" onchange="bldField('${b.id}','x',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Z<input type="number" value="${b.z}" onchange="bldField('${b.id}','z',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
@@ -286,12 +344,15 @@ function freeCode(kind){
 async function addBuilding(kind){
   if(!active)return;
   const n=active.buildings.length,code=freeCode(kind);
-  const opt={name:kind==='parking'?'Паркинг':`Корпус ${n+1}`,code,kind,material:kind==='parking'?'concrete':'glass',frame:'slab',floors:kind==='parking'?2:9,perFloor:kind==='parking'?8:3,x:(n%2?1:-1)*(8+n*2),z:(n%2?-1:1)*(6+n*2)};
+  const lid=kind==='residential'?$('new-layout').value:'',lay=lid&&layoutOf(lid);
+  const secs=Math.max(1,Math.min(12,parseInt($('new-sections').value,10)||1));
+  const opt={name:kind==='parking'?'Паркинг':`Корпус ${n+1}`,code,kind,material:kind==='parking'?'concrete':'glass',frame:'slab',floors:kind==='parking'?2:9,perFloor:kind==='parking'?8:lay?secs*lay.perFloor:3,x:(n%2?1:-1)*(8+n*2),z:(n%2?-1:1)*(6+n*2)};
+  if(lay)Object.assign(opt,{layout:lid,sections:secs,sectionFloors:Array(secs).fill(9),floors:9});
   if(isApi()){
     await run(async()=>{await API.post(`/complexes/${active.id}/buildings`,bldBody(Object.assign({color:null,rot:0,ptype:kind==='parking'?'above':null},opt)));await sync();},kind==='parking'?'Паркинг добавлен':'Корпус добавлен');
     return;
   }
-  const b=APP.makeBuilding(opt);
+  const b=APP.makeBuilding(opt);if(lay)Object.assign(b,{layout:opt.layout,sections:secs,sectionFloors:opt.sectionFloors,floors:opt.floors,perFloor:opt.perFloor});
   active.buildings.push(b);active.units.push(...APP.genUnits(b));commit();Scene.rebuild(active);renderBuild();toast(kind==='parking'?'Паркинг добавлен':'Корпус добавлен');
 }
 async function delBld(id){
@@ -302,13 +363,14 @@ async function delBld(id){
 }
 /** Тело запроса корпуса (BuildingInput) из локального объекта */
 function bldBody(b){
-  return {name:b.name,code:b.code,kind:b.kind,frame:b.frame,material:b.material,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,
+  return {name:b.name,code:b.code,kind:b.kind,frame:b.frame,material:b.material,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
     x:b.x,z:b.z,rot:b.rot||0,ptype:b.kind==='parking'?(b.ptype||'above'):null,model:b.model||null};
 }
 /** Демо-режим: пересоздать объекты корпуса; у сохранивших номер остаются статус, цена, площадь, комнаты, назначение, ипотека (правило 2 контракта) */
 function regen(b){
   const old=new Map(active.units.filter(u=>u.buildingId===b.id).map(u=>[u.number,u]));
-  const fresh=APP.genUnits(b).map(u=>{const o=old.get(u.number);return o?Object.assign(u,{status:o.status,price:o.price,area:o.area,rooms:o.rooms,purpose:o.purpose,view:o.view,mortgage:o.mortgage}):u;});
+  const fresh=APP.genUnits(b).map(u=>{const o=old.get(u.number);if(o&&b.layout)return Object.assign(u,{status:o.status,mortgage:o.mortgage}); /* секционные квартиры: площадь и комнаты задаёт шаблон */
+    return o?Object.assign(u,{status:o.status,price:o.price,area:o.area,rooms:o.rooms,purpose:o.purpose,view:o.view,mortgage:o.mortgage}):u;});
   active.units=active.units.filter(u=>u.buildingId!==b.id).concat(fresh);
   if(selectedId&&!active.units.find(u=>u.id===selectedId))closeEditor();
 }
@@ -316,7 +378,7 @@ function regen(b){
 async function patchBuilding(id,patch,okMsg){
   const b=active.buildings.find(x=>x.id===id);if(!b)return;
   if(isApi()){await run(async()=>{await API.put('/buildings/'+id,bldBody(Object.assign({},b,patch)));await sync();},okMsg);return;}
-  const regenKeys=['floors','perFloor','ptype','code','kind'];
+  const regenKeys=['floors','perFloor','ptype','code','kind','layout','sections','sectionFloors'];
   Object.assign(b,patch);if(Object.keys(patch).some(k=>regenKeys.includes(k)))regen(b);
   commit();Scene.rebuild(active);renderPanels();if(okMsg)toast(okMsg);
 }
@@ -327,7 +389,7 @@ function setPerFloor(id,val){if(!isFinite(val)){renderBuild();return;}patchBuild
 function setPtype(id,val){patchBuilding(id,{ptype:val},'Объекты корпуса пересозданы');}
 function bldField(id,f,v){if(typeof v==='number'&&!isFinite(v)){renderBuild();return;}if(f==='name'&&!String(v).trim()){renderBuild();return;}patchBuilding(id,{[f]:v});}
 window.addCx=addCx;window.delCx=delCx;window.addBuilding=addBuilding;window.delBld=delBld;
-window.setFloors=setFloors;window.setPerFloor=setPerFloor;window.setPtype=setPtype;window.bldField=bldField;
+window.setLayout=setLayout;window.setSections=setSections;window.setSecFloors=setSecFloors;window.setFloors=setFloors;window.setPerFloor=setPerFloor;window.setPtype=setPtype;window.bldField=bldField;
 
 /* ---------- Дизайн ---------- */
 function renderDesign(){
@@ -413,7 +475,7 @@ function renderEditor(u){
   const el=$('editor');el.classList.remove('hidden');el.classList.add('flex');tmpStatus=u.status;
   const b=active.buildings.find(x=>x.id===u.buildingId);
   const inp='w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none focus:border-amber-400';
-  const roomsField=u.category==='apartment'?`<div><label class="block text-slate-400 mb-1">Комнат</label><select id="e-rooms" class="${inp}">${[1,2,3,4].map(r=>`<option value="${r}" ${u.rooms===r?'selected':''}>${r}</option>`).join('')}</select></div>`
+  const roomsField=u.category==='apartment'?`<div><label class="block text-slate-400 mb-1">Комнат</label><select id="e-rooms" class="${inp}">${[0,1,2,3,4].map(r=>`<option value="${r}" ${u.rooms===r?'selected':''}>${r||'Студия'}</option>`).join('')}</select></div>`
     :u.category==='commercial'?`<div><label class="block text-slate-400 mb-1">Назначение</label><select id="e-purpose" class="${inp}">${APP.COMM_PURPOSE.map(p=>`<option ${u.purpose===p?'selected':''}>${p}</option>`).join('')}</select></div>`
     :`<div><label class="block text-slate-400 mb-1">Тип</label><input disabled value="Машино-место" class="w-full bg-ink-900 border border-white/10 rounded-xl px-2.5 py-1.5 text-slate-500"></div>`;
   const viewField=u.category==='parking'?'':`<div class="col-span-2"><label class="block text-slate-400 mb-1">Вид из окон</label><input id="e-view" value="${esc(u.view||'')}" list="view-opts" maxlength="80" class="${inp}"><datalist id="view-opts">${['во двор','на город','на парк','панорамный'].map(v=>`<option value="${v}">`).join('')}</datalist></div>`;
@@ -452,7 +514,7 @@ async function saveUnit(id){
   const checked=[...document.querySelectorAll('.mort-ch:checked')].map(c=>c.value);
   if(!isApi()){
     u.number=$('e-num').value.trim()||u.number;u.area=area||u.area;u.price=price||u.price;u.status=tmpStatus;
-    if(u.category==='apartment'&&$('e-rooms'))u.rooms=parseInt($('e-rooms').value,10)||u.rooms;
+    if(u.category==='apartment'&&$('e-rooms')){const r=parseInt($('e-rooms').value,10);if(!isNaN(r))u.rooms=r;}
     if(u.category==='commercial'&&$('e-purpose'))u.purpose=$('e-purpose').value;
     if($('e-view'))u.view=$('e-view').value.trim();
     if(u.category!=='parking')u.mortgage=checked;
@@ -584,7 +646,7 @@ window.onload=async function(){
   Scene.init($('stage'));
   await APP.detectMode();setBadge();
   if(isApi()){if(API.session())showUser();else showLogin();loadModels();}
-  try{state=await APP.loadAsync();}
+  try{state=await APP.loadAsync();LAYOUTS=await APP.loadLayouts();}
   catch(e){toast(e.message||'Не удалось загрузить данные','warn');return;}
   active=state.active;
   if(active){designBld=active.buildings[0]&&active.buildings[0].id;Scene.rebuild(active);Scene.cam('overview');}

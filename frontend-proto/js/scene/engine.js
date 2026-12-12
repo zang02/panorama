@@ -6,7 +6,7 @@ const {put,STATUS,MATERIALS,FRAMES,ENV_TYPES,GFH,FH}=APP;
 APP.buildingBuilders=APP.buildingBuilders||{};APP.parkingBuilders=APP.parkingBuilders||{};APP.envBuilders=APP.envBuilders||{};
 const Scene=APP.Scene={
   three:null,scene:null,camera:null,renderer:null,controls:null,tween:null,
-  buildingGroup:null,envGroup:null,labelGroup:null,unitMeshes:new Map(),hitboxes:[],
+  buildingGroup:null,envGroup:null,labelGroup:null,siteGroup:null,unitMeshes:new Map(),hitboxes:[],occluders:[],site:null,sun:null,
   hoverId:null,selectedId:null,viewAngle:0,
   highlightFn:null,onHover:null,onSelect:null,
   /** Параметры сцены: context — кольцо городского контекста; envDefaultModels — модели Kenney для типовых объектов района без поля model. */
@@ -23,7 +23,7 @@ const Scene=APP.Scene={
     ctr.enableDamping=true;ctr.dampingFactor=0.07;ctr.maxPolarAngle=Math.PI/2-0.03;ctr.minDistance=8;ctr.maxDistance=160;ctr.target.set(0,7,0);
     ctr.addEventListener('start',()=>this.tween=null);
     sc.add(new T.HemisphereLight(0xdcecff,0x55606e,0.95));
-    const sun=new T.DirectionalLight(0xfff3df,1.4);sun.position.set(40,60,30);sun.castShadow=true;
+    const sun=this.sun=new T.DirectionalLight(0xfff3df,1.4);sc.add(sun.target);sun.position.set(40,60,30);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.near=8;sun.shadow.camera.far=200;
     const s=70;sun.shadow.camera.left=-s;sun.shadow.camera.right=s;sun.shadow.camera.top=s;sun.shadow.camera.bottom=-s;sun.shadow.bias=-0.0004;sc.add(sun);
     const rim=new T.DirectionalLight(0x9ec5ff,0.3);rim.position.set(-34,26,-30);sc.add(rim);
@@ -34,6 +34,8 @@ const Scene=APP.Scene={
   _sky(){const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d');
     const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#5f9fd4');gr.addColorStop(.5,'#9fc2e0');gr.addColorStop(1,'#d8e6f0');
     g.fillStyle=gr;g.fillRect(0,0,2,256);return new THREE.CanvasTexture(c);},
+  /** Масштаб подписей: на кварталах крупнее 80 м подписи растут, чтобы читаться с общего вида. */
+  _labelK(){const R=this.site&&this.site.info?this.site.info.R:30;return Math.max(1,R/42);},
   _label(text,o){o=o||{};const c=document.createElement('canvas');c.width=256;c.height=72;const g=c.getContext('2d');
     g.fillStyle=o.bg||'rgba(10,15,30,0.78)';const rr=10;g.beginPath();g.moveTo(rr,2);g.arcTo(254,2,254,70,rr);g.arcTo(254,70,2,70,rr);g.arcTo(2,70,2,2,rr);g.arcTo(2,2,254,2,rr);g.closePath();g.fill();
     g.fillStyle=o.fg||'#fff';g.font='bold '+(o.fs||38)+'px Manrope,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,38);
@@ -42,31 +44,39 @@ const Scene=APP.Scene={
   _terrain(){
     const T=this.three,g=new T.Group();
     const ground=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshStandardMaterial({name:'ground',color:0x586b4e,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;g.add(ground);
-    const lawn=new T.Mesh(new T.BoxGeometry(50,0.2,46),new T.MeshStandardMaterial({name:'lawn',color:0x3e6b39,roughness:0.95}));lawn.position.y=0.1;lawn.receiveShadow=true;g.add(lawn);
-    const path=new T.MeshStandardMaterial({name:'path',color:0xb9b0a0,roughness:0.9});
-    g.add(put(new T.Mesh(new T.BoxGeometry(50,0.22,3),path),{position:new T.Vector3(0,0.12,0)}));
-    g.add(put(new T.Mesh(new T.BoxGeometry(3,0.22,46),path),{position:new T.Vector3(0,0.12,0)}));
-    const road=new T.MeshStandardMaterial({name:'road',color:0x2f343b,roughness:0.9});
-    g.add(put(new T.Mesh(new T.BoxGeometry(140,0.16,9),road),{position:new T.Vector3(0,0.08,30),receiveShadow:true}));
-    g.add(put(new T.Mesh(new T.BoxGeometry(9,0.16,140),road),{position:new T.Vector3(-34,0.08,0),receiveShadow:true}));
-    for(let x=-64;x<=64;x+=7)g.add(put(new T.Mesh(new T.BoxGeometry(3.4,0.18,0.3),new T.MeshStandardMaterial({name:'roadmark',color:0xe6edf2})),{position:new T.Vector3(x,0.1,30)}));
-    for(let z=-64;z<=64;z+=7)g.add(put(new T.Mesh(new T.BoxGeometry(0.3,0.18,3.4),new T.MeshStandardMaterial({name:'roadmark',color:0xe6edf2})),{position:new T.Vector3(-34,0.1,z)}));
-    this.scene.add(g);
+    this.scene.add(g);this.siteGroup=new T.Group();this.scene.add(this.siteGroup);
+  },
+  /** Площадка и улицы вокруг корпусов квартала; по габаритам настраиваются тени, туман и пределы камеры. */
+  _site(active){
+    const T=this.three;if(!this.siteGroup){this.siteGroup=new T.Group();this.scene.add(this.siteGroup);}
+    while(this.siteGroup.children.length)this.siteGroup.remove(this.siteGroup.children[0]);
+    const site=this.site=APP.Site.build(this,active);this.siteGroup.add(site.group);
+    const inf=site.info,R=inf.R;
+    if(this.scene.fog){this.scene.fog.near=Math.max(80,R*1.6);this.scene.fog.far=Math.max(240,R*5);}
+    if(this.controls){this.controls.maxDistance=Math.max(160,R*3.6);this.controls.minDistance=Math.max(8,Math.min(14,R*0.15));}
+    if(this.camera)this.camera.far=Math.max(600,R*12);
+    if(this.sun){const s=Math.max(70,R*1.25),c=this.sun.shadow.camera;c.left=-s;c.right=s;c.top=s;c.bottom=-s;c.far=Math.max(200,R*4);
+      this.sun.target.position.set(inf.cx,0,inf.cz);this.sun.position.set(inf.cx+0.55*R*1.4,R*1.5,inf.cz+0.4*R*1.4);
+      this.sun.shadow.mapSize.set(2048,2048);
+      if(this.sun.shadow.map){this.sun.shadow.map.dispose();this.sun.shadow.map=null;}
+      c.updateProjectionMatrix();}
+    return site;
   },
   _dims(b){const f=FRAMES[b.frame]||FRAMES.slab;const slot=5.2;const base=b.perFloor*slot+1.4;return{slot,bw:base*f.w,bd:8*f.d};},
 
   rebuild(active){
     const T=this.three;
     [this.buildingGroup,this.labelGroup].forEach(grp=>{while(grp.children.length)grp.remove(grp.children[0]);});
-    this.unitMeshes.clear();this.hitboxes=[];
+    this.unitMeshes.clear();this.hitboxes=[];this.occluders=[];this._site(active);
     active.buildings.forEach(b=>{
-      const pivot=new T.Group();pivot.position.set(b.x,0.2,b.z);pivot.rotation.y=(b.rot||0)*Math.PI/180;
+      const pivot=new T.Group();pivot.position.set(b.x,0.2,b.z);pivot.rotation.y=APP.rotRad(b.rot);
       const bf=APP.buildingBuilders[b.kind==='parking'?'parking':'residential'];bf.call(this,b,pivot,active);
       this.buildingGroup.add(pivot);
-      const top=(b.kind==='parking'?(b.ptype==='underground'?2:b.floors*1.7):GFH+(b.floors-1)*FH)+3;
-      const lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6),fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
+      const top=APP.Site.buildingHeight(b)+3;
+      const k=this._labelK(),lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6)*k,sy:1.4*k,fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
     });
     this._env(active);this._context(active);this.refresh();
+    if(this.camera&&this._frameKey!==active.id){this._frameKey=active.id;this.cam('overview',true);} // новый ЖК — сразу общий вид по габаритам квартала
   },
   /** Promise: все модели GLB, запрошенные при последней перестройке, загружены (или заменены процедурными). */
   ready(){return APP.Models?APP.Models.idle():Promise.resolve();},
@@ -74,15 +84,14 @@ const Scene=APP.Scene={
     const T=this.three;while(this.envGroup.children.length)this.envGroup.remove(this.envGroup.children[0]);
     if(this._htmlLabels)this._htmlLabels.forEach(h=>h.el.remove());this._htmlLabels=[];
     (active.env||[]).forEach(e=>{
-      const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0,e.z);grp.rotation.y=(e.rot||0)*Math.PI/180;
+      const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0,e.z);grp.rotation.y=APP.rotRad(e.rot);
       const fn=APP.envBuilders[e.type]||APP.envBuilders.house;fn.call(this,e,cfg,grp);
       let lab=null;
-      if(!cfg.noLabel){lab=this._label((cfg.icon?cfg.icon+' ':'')+e.name,{sx:Math.max(4,e.name.length*0.42),fg:'#e2e8f0'});
+      if(!cfg.noLabel){const k=this._labelK();lab=this._label((cfg.icon?cfg.icon+' ':'')+e.name,{sx:Math.max(4,e.name.length*0.42)*k,sy:1.4*k,fg:'#e2e8f0'});
       lab.position.set(e.x,(cfg.h||2)+1.6,e.z);this.labelGroup.add(lab);}
       this._envModel(e,grp,lab);
       this.envGroup.add(grp);
     });
-    for(const[x,z]of[[-18,9],[18,8],[-17,-10],[17,-12]])this.envGroup.add(this._tree(x,z,1));
   },
   /** Ключ модели объекта: e.model, а при включённой опции envDefaultModels — модель из envDefaults каталога для зданий района. */
   _envModelKey(e,cat){
@@ -123,6 +132,7 @@ const Scene=APP.Scene={
     g.position.set(x,0.2,z);g.scale.setScalar(s);return g;},
   refresh(){if(this.highlightFn)this.highlightFn();},
   paint(u,mode){const v=this.unitMeshes.get(u.id);if(!v)return;const cfg=STATUS[u.status];
+    if(v.facade&&v.edges)v.edges.visible=(mode==='hover'||mode==='selected'); // 800 контуров в общем виде только тормозят отрисовку
     const edge=(c,o)=>{if(v.edges&&v.edges.material&&v.edges.material.color){v.edges.material.color.setHex(c);v.edges.material.opacity=o;}};
     if(mode==='selected'){v.mat.color.setHex(cfg.base);v.mat.opacity=1;v.mat.emissive.setHex(0x6366f1);v.mat.emissiveIntensity=0.8;edge(0xffffff,1);}
     else if(mode==='hover'){v.mat.color.setHex(cfg.base);v.mat.opacity=1;v.mat.emissive.setHex(cfg.base);v.mat.emissiveIntensity=0.6;edge(0xffffff,0.9);}
@@ -133,16 +143,32 @@ const Scene=APP.Scene={
     dom.addEventListener('pointerdown',e=>down={x:e.clientX,y:e.clientY});
     dom.addEventListener('pointermove',e=>{if(e.target!==dom){if(this.onHover)this.onHover(null);return;}
       m.x=(e.clientX/innerWidth)*2-1;m.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(m,this.camera);
-      const hit=ray.intersectObjects(this.hitboxes,false);
+      const hit=this._pick(ray);
       if(hit.length){const id=hit[0].object.userData.id;dom.style.cursor='pointer';if(this.hoverId!==id){this.hoverId=id;this.refresh();}if(this.onHover)this.onHover(id,e.clientX,e.clientY);return;}
       if(this.hoverId){this.hoverId=null;this.refresh();}dom.style.cursor='grab';if(this.onHover)this.onHover(null);});
     dom.addEventListener('pointerup',e=>{if(e.target!==dom)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;
       m.x=(e.clientX/innerWidth)*2-1;m.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(m,this.camera);
-      const hit=ray.intersectObjects(this.hitboxes,false);if(hit.length&&this.onSelect)this.onSelect(hit[0].object.userData.id);});},
+      const hit=this._pick(ray);if(hit.length&&this.onSelect)this.onSelect(hit[0].object.userData.id);});},
   flyTo(pos,look){this.tween={sp:this.camera.position.clone(),ep:pos.clone(),st:this.controls.target.clone(),et:look.clone(),t:0};},
-  focusUnit(id){const v=this.unitMeshes.get(id);if(!v)return;const p=new this.three.Vector3();v.grp.getWorldPosition(p);this.flyTo(p.clone().add(new this.three.Vector3(13,6,15)),p);},
-  cam(p){const T=this.three,M={overview:[[40,30,46],[0,7,0]],front:[[0,15,48],[0,10,0]],top:[[0,70,10],[0,2,0]],aerial:[[48,46,0],[0,5,0]]}[p];if(M)this.flyTo(new T.Vector3(...M[0]),new T.Vector3(...M[1]));},
-  turn(d){this.viewAngle+=d;const r=50,a=this.viewAngle*Math.PI/4;this.flyTo(new this.three.Vector3(Math.sin(a)*r,28,Math.cos(a)*r),new this.three.Vector3(0,7,0));},
+  /** Ближайшее пересечение луча с хитбоксами квартир; объёмы корпусов (occluders) закрывают квартиры за ними. */
+  _pick(ray){
+    const hit=ray.intersectObjects(this.hitboxes.concat(this.occluders),false);
+    return hit.length&&hit[0].object.userData.id?[hit[0]]:[];
+  },
+  focusUnit(id){const v=this.unitMeshes.get(id);if(!v)return;const T=this.three,p=new T.Vector3();v.grp.getWorldPosition(p);
+    if(v.facade){ // корпус по шаблону: камера перед фасадом квартиры, чуть сбоку и выше
+      const n=new T.Vector3(0,0,1);if(v.grp.userData.side==='back')n.set(0,0,-1);else if(v.grp.userData.side==='start')n.set(-1,0,0);else if(v.grp.userData.side==='end')n.set(1,0,0);
+      n.transformDirection(v.grp.matrixWorld);const side=new T.Vector3(-n.z,0,n.x);
+      this.flyTo(p.clone().addScaledVector(n,26).addScaledVector(side,9).add(new T.Vector3(0,8,0)),p);return;}
+    this.flyTo(p.clone().add(new T.Vector3(13,6,15)),p);},
+  /** Параметры обзора по габаритам квартала: центр, радиус обзора D, высота цели. */
+  _view(){const i=this.site&&this.site.info||{cx:0,cz:0,R:30,maxH:12};const D=i.R*1.7+i.maxH*0.6;return{c:i,D,ty:Math.max(7,i.maxH*0.3)};},
+  cam(p,instant){const T=this.three,v=this._view(),c=v.c,D=v.D,V=(x,y,z)=>new T.Vector3(x,y,z);
+    const M={overview:[V(c.cx+D*0.55,D*0.52,c.cz+D*0.85),V(c.cx,v.ty,c.cz)],front:[V(c.cx,D*0.3+8,c.cz+D*1.05),V(c.cx,v.ty*1.1,c.cz)],
+      top:[V(c.cx,D*1.75,c.cz+D*0.12),V(c.cx,1,c.cz)],aerial:[V(c.cx+D*1.0,D*0.68,c.cz),V(c.cx,v.ty*0.7,c.cz)]}[p];
+    if(!M)return;if(instant){this.camera.position.copy(M[0]);this.controls.target.copy(M[1]);this.tween=null;this.controls.update();}else this.flyTo(M[0],M[1]);},
+  turn(d){this.viewAngle+=d;const v=this._view(),r=v.D*0.98,a=this.viewAngle*Math.PI/4;
+    this.flyTo(new this.three.Vector3(v.c.cx+Math.sin(a)*r,v.D*0.5,v.c.cz+Math.cos(a)*r),new this.three.Vector3(v.c.cx,v.ty,v.c.cz));},
   _resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);},
   _loop(){const self=this;(function anim(){requestAnimationFrame(anim);
     if(self.tween){self.tween.t=Math.min(1,self.tween.t+0.05);const e=1-Math.pow(1-self.tween.t,3);self.camera.position.lerpVectors(self.tween.sp,self.tween.ep,e);self.controls.target.lerpVectors(self.tween.st,self.tween.et,e);if(self.tween.t>=1)self.tween=null;}

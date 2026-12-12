@@ -16,7 +16,7 @@ from pipeline import run_job
 def geometry_hash(cx: dict) -> str:
     import hashlib
     keys = [[b.get('id'), b.get('kind'), b.get('frame'), b.get('material'), b.get('color'), b.get('floors'), b.get('perFloor'),
-             b.get('x'), b.get('z'), b.get('rot'), b.get('ptype'), b.get('model')] for b in cx['buildings']]
+             b.get('x'), b.get('z'), b.get('rot'), b.get('ptype'), b.get('model'), b.get('layout'), b.get('sections'), b.get('sectionFloors')] for b in cx['buildings']]
     env = [[e.get('id'), e.get('type'), e.get('x'), e.get('z'), e.get('rot'), e.get('model')] for e in cx.get('env', [])]
     return hashlib.sha1(json.dumps([keys, env], default=str).encode()).hexdigest()[:16]
 
