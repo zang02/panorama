@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Облёт ЖК — вариант B (кадры + SVG)</title>
+<link rel="stylesheet" href="flyby.css">
+</head><body>
+<header>
+  <div class="brand"><b>Облёт ЖК</b><span>вариант B · кадры + SVG-полигоны</span></div>
+  <select id="cx" title="ЖК"></select>
+  <div class="stats" id="stats"></div>
+  <a class="lnk" href="../../admin.html">Админка</a>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main>
+  <aside id="filters">
+    <h3>Подбор</h3>
+    <div class="grp"><label>Тип</label><div class="seg" data-f="cat"><button data-v="all" class="on">Все</button><button data-v="apartment">Кв.</button><button data-v="commercial">Коммерция</button><button data-v="parking">Паркинг</button></div></div>
+    <div class="grp"><label>Статус</label><div class="seg" data-f="status"><button data-v="all" class="on">Все</button><button data-v="free">Своб.</button><button data-v="reserved">Бронь</button><button data-v="sold">Прод.</button></div></div>
+    <div class="grp"><label>Комнат</label><div class="seg" data-f="rooms"><button data-v="all" class="on">Все</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+    <div class="grp"><label>Ипотека</label><select id="f-mort"><option value="all">Любая</option></select></div>
+    <div class="found" id="found"></div>
+    <details id="hidden"><summary>Не видно с фасада: <span id="hcount">0</span></summary><div id="hlist"></div></details>
+  </aside>
+  <section id="stage">
+    <div id="wrap">
+      <canvas id="cv" width="1280" height="720"></canvas>
+      <svg id="ov" viewBox="0 0 1280 720" preserveAspectRatio="none"></svg>
+      <div id="load"><div id="bar"></div><span id="loadt"></span></div>
+    </div>
+    <div class="ctrl">
+      <button id="prev" title="←">◀</button><button id="play">▶ Облёт</button><button id="next" title="→">▶</button>
+      <button id="up" title="Вид сверху">⤒</button><button id="down" title="Вид ниже">⤓</button>
+      <span id="hud"></span>
+    </div>
+    <div id="empty" hidden>
+      <div class="box">
+        <h2>Для этого ЖК нет кадров облёта</h2>
+        <p id="emptyWhy"></p>
+        <button id="loadDemo" class="pri">Загрузить демо-проект (data/project.json)</button>
+        <p>Или отрендерьте кадры для вашего ЖК:</p>
+        <pre id="cmd">python3 tools/render_frames.py --project project.json --frames 36 --elevs 26,10</pre>
+        <button id="copyProj">Показать JSON проекта для --project</button>
+        <textarea id="projTxt" hidden readonly></textarea>
+      </div>
+    </div>
+  </section>
+  <aside id="card"><div class="ph">Наведите курсор на окно квартиры.<br>Клик — карточка.<br>Перетаскивание / колесо — облёт.</div></aside>
+</main>
+<div id="tip" hidden></div>
+<div id="toast"></div>
+<script src="../../js/core/constants.js"></script>
+<script src="../../js/core/mortgage.js"></script>
+<script src="../../js/core/units.js"></script>
+<script src="../../js/core/store.js"></script>
+<script src="../../js/ui/plans.js"></script>
+<script src="b-common.js"></script>
+<script src="flyby.js"></script>
+</body></html>

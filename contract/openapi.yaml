@@ -1,0 +1,519 @@
+openapi: 3.1.0
+info:
+  title: ЖК-платформа API
+  version: 1.0.0
+  description: |
+    Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
+    Единицы: price — млн ₽, area — м², x/z — метры в сцене, rot — градусы.
+    Роли: anonymous (чтение опубликованных данных, создание заявок), editor (правка данных ЖК), admin (всё, включая удаление ЖК, аудит и пользователей).
+    Правила, которые обязан соблюдать любой бэкенд:
+    1. Состав квартир корпуса задаётся floors и perFloor. Жилой корпус: этаж 1 — коммерция (perFloor помещений, номер `{code}-К{n}`), этажи 2..floors — квартиры (номер `{code}-{этаж}{n:02}`). Паркинг: floors уровней по perFloor мест (номер `{code}-{уровень}{n:02}`). Всего floors*perFloor объектов.
+    2. При создании корпуса и при изменении floors, perFloor, kind, code объекты корпуса перегенерируются; объекты, чей number сохранился, сохраняют status, price, area, rooms, purpose, mortgageOverride.
+    3. Поле mortgage у объекта вычисляется на сервере по mortgage-rules.json, если mortgageOverride равен null; иначе равно mortgageOverride. Клиент mortgage не записывает.
+    4. Каждая запись (POST/PUT/DELETE) пишется в журнал аудита.
+    5. Ошибки — всегда Error-объект. Валидация — 422, нет прав — 403, нет токена — 401, не найдено — 404.
+servers:
+  - url: /api/v1
+tags: [{name: auth}, {name: public}, {name: editor}, {name: admin}]
+security: []
+paths:
+  /health:
+    get:
+      summary: Проверка живости
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: object, required: [status], properties: {status: {const: ok}, version: {type: string}}}}}}
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Вход, выдаёт токен доступа (Bearer)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoginRequest'}}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/LoginResponse'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+  /auth/me:
+    get:
+      tags: [auth]
+      security: [{bearer: []}]
+      summary: Текущий пользователь
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+  /mortgage/programs:
+    get:
+      tags: [public]
+      summary: Ипотечные программы и их правила (содержимое mortgage-rules.json)
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MortgageProgram'}}}}}
+  /complexes:
+    get:
+      tags: [public]
+      summary: Список ЖК
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ComplexSummary'}}}}}
+    post:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Создать ЖК (пустой). Корпуса и объекты добавляются отдельно или через import.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ComplexInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Complex'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+  /complexes/import:
+    post:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Импорт ЖК целиком (формат ComplexExport, совместим с экспортом прототипа v3). Идентификаторы заменяются новыми.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ComplexExport'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Complex'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+  /complexes/{complexId}:
+    parameters: [{$ref: '#/components/parameters/complexId'}]
+    get:
+      tags: [public]
+      summary: ЖК с корпусами и объектами района (без квартир, они на /units)
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Complex'}}}}
+        '404': {$ref: '#/components/responses/Err'}
+    put:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Изменить название и параметры ЖК
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ComplexInput'}}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Complex'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+    delete:
+      tags: [admin]
+      security: [{bearer: []}]
+      summary: Удалить ЖК со всеми корпусами, объектами, заявками и файлами (только admin)
+      responses:
+        '204': {description: deleted}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+  /complexes/{complexId}/export:
+    parameters: [{$ref: '#/components/parameters/complexId'}]
+    get:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Экспорт ЖК целиком
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/ComplexExport'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+  /complexes/{complexId}/buildings:
+    parameters: [{$ref: '#/components/parameters/complexId'}]
+    post:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Добавить корпус или паркинг; объекты генерируются по правилу 1
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BuildingInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Building'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+  /buildings/{buildingId}:
+    parameters: [{$ref: '#/components/parameters/buildingId'}]
+    put:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Изменить корпус (положение, каркас, материал, цвет, этажность, тип паркинга, модель). Правило 2.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BuildingInput'}}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Building'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+    delete:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Удалить корпус вместе с его объектами
+      responses:
+        '204': {description: deleted}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+  /complexes/{complexId}/units:
+    parameters: [{$ref: '#/components/parameters/complexId'}]
+    get:
+      tags: [public]
+      summary: Квартиры, коммерция и парковки ЖК с фильтрами и страницами
+      parameters:
+        - {name: category, in: query, schema: {type: string, enum: [apartment, commercial, parking]}}
+        - {name: status, in: query, schema: {type: string, enum: [free, reserved, sold]}}
+        - {name: buildingId, in: query, schema: {type: string}}
+        - {name: rooms, in: query, description: 'Список через запятую, например 1,2', schema: {type: string}}
+        - {name: floorMin, in: query, schema: {type: integer}}
+        - {name: floorMax, in: query, schema: {type: integer}}
+        - {name: priceMin, in: query, schema: {type: number}}
+        - {name: priceMax, in: query, schema: {type: number}}
+        - {name: areaMin, in: query, schema: {type: number}}
+        - {name: areaMax, in: query, schema: {type: number}}
+        - {name: mortgage, in: query, description: 'id программы; вернутся только подходящие', schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/UnitPage'}}}}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+  /units/{unitId}:
+    parameters: [{$ref: '#/components/parameters/unitId'}]
+    get:
+      tags: [public]
+      summary: Один объект
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Unit'}}}}
+        '404': {$ref: '#/components/responses/Err'}
+    put:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Изменить объект (статус, цена, площадь, комнаты, назначение, вид, ипотека вручную). Положение в корпусе (buildingId, floor, idx, number, category) не меняется.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UnitInput'}}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Unit'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+  /complexes/{complexId}/env:
+    parameters: [{$ref: '#/components/parameters/complexId'}]
+    post:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Добавить объект района (включая инсталляцию с собственным CSS)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/EnvInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/EnvObject'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+  /env/{envId}:
+    parameters: [{name: envId, in: path, required: true, schema: {type: string}}]
+    put:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Изменить объект района
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/EnvInput'}}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/EnvObject'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+    delete:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Удалить объект района
+      responses:
+        '204': {description: deleted}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+  /leads:
+    post:
+      tags: [public]
+      summary: Заявка на бронь/просмотр (без входа; сервер ограничивает частоту)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LeadInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Lead'}}}}
+        '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
+        '429': {$ref: '#/components/responses/Err'}
+    get:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Список заявок
+      parameters: [{name: complexId, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Lead'}}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+  /complexes/{complexId}/assets:
+    parameters: [{$ref: '#/components/parameters/complexId'}]
+    get:
+      tags: [public]
+      summary: Файлы ЖК (рендеры, модели .glb, панорамы, CSS)
+      parameters: [{name: kind, in: query, schema: {$ref: '#/components/schemas/AssetKind'}}]
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Asset'}}}}}
+        '404': {$ref: '#/components/responses/Err'}
+    post:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: 'Загрузить файл (multipart/form-data: поля kind и file). Допустимые типы по kind, лимит размера задаёт сервер.'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, file]
+              properties: {kind: {$ref: '#/components/schemas/AssetKind'}, file: {type: string, format: binary}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Asset'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '413': {$ref: '#/components/responses/Err'}
+        '415': {$ref: '#/components/responses/Err'}
+  /assets/{assetId}:
+    parameters: [{name: assetId, in: path, required: true, schema: {type: string}}]
+    delete:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Удалить файл
+      responses:
+        '204': {description: deleted}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+  /complexes/{complexId}/render-jobs:
+    parameters: [{$ref: '#/components/parameters/complexId'}]
+    post:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Запустить серверный рендер кадров облёта или панорам (асинхронно)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [kind], properties: {kind: {type: string, enum: [frames, panos]}}}}}}
+      responses:
+        '202': {description: accepted, content: {application/json: {schema: {$ref: '#/components/schemas/RenderJob'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+        '501': {$ref: '#/components/responses/Err'}
+  /render-jobs/{jobId}:
+    parameters: [{name: jobId, in: path, required: true, schema: {type: string}}]
+    get:
+      tags: [editor]
+      security: [{bearer: []}]
+      summary: Состояние задачи рендера
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/RenderJob'}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '404': {$ref: '#/components/responses/Err'}
+  /audit:
+    get:
+      tags: [admin]
+      security: [{bearer: []}]
+      summary: Журнал изменений (новые сверху)
+      parameters:
+        - {name: complexId, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AuditEntry'}}}}}
+        '401': {$ref: '#/components/responses/Err'}
+        '403': {$ref: '#/components/responses/Err'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    complexId: {name: complexId, in: path, required: true, schema: {type: string}}
+    buildingId: {name: buildingId, in: path, required: true, schema: {type: string}}
+    unitId: {name: unitId, in: path, required: true, schema: {type: string}}
+  responses:
+    Err: {description: Ошибка, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string, description: 'unauthorized | forbidden | not_found | validation | rate_limited | unsupported'}
+            message: {type: string}
+            details: {}
+    LoginRequest: {type: object, required: [email, password], properties: {email: {type: string}, password: {type: string}}}
+    LoginResponse: {type: object, required: [token, user], properties: {token: {type: string}, user: {$ref: '#/components/schemas/User'}}}
+    User: {type: object, required: [id, email, role], properties: {id: {type: string}, email: {type: string}, role: {type: string, enum: [admin, editor]}}}
+    MortgageProgram:
+      type: object
+      required: [id, name, short, all]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        short: {type: string}
+        all:
+          type: array
+          items:
+            type: object
+            required: [field, op, value]
+            properties: {field: {type: string}, op: {type: string, enum: [eq, lte, gte]}, value: {}}
+    EnvType: {type: string, enum: [hospital, school, shop, house, stop, park, courtyard, guard, playground, installation]}
+    AssetKind: {type: string, enum: [render, model, pano, css]}
+    ComplexInput:
+      type: object
+      required: [name]
+      properties: {name: {type: string, minLength: 1, maxLength: 120}}
+    ComplexSummary:
+      type: object
+      required: [id, name, buildingCount, unitCount, freeCount]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        buildingCount: {type: integer}
+        unitCount: {type: integer}
+        freeCount: {type: integer}
+    Complex:
+      type: object
+      required: [id, name, buildings, env, geometryHash, updatedAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        buildings: {type: array, items: {$ref: '#/components/schemas/Building'}}
+        env: {type: array, items: {$ref: '#/components/schemas/EnvObject'}}
+        geometryHash: {type: string, description: 'Хэш корпусов и объектов района; меняется при любой правке геометрии. Кадры и панорамы привязаны к нему.'}
+        updatedAt: {type: string, format: date-time}
+    BuildingInput:
+      type: object
+      required: [name, code, kind, floors, perFloor]
+      properties:
+        name: {type: string, minLength: 1}
+        code: {type: string, minLength: 1, maxLength: 3}
+        kind: {type: string, enum: [residential, parking]}
+        frame: {type: string, enum: [tower, slab, terraced, lshape], default: slab}
+        material: {type: string, enum: [glass, clinker, stone, brick, concrete], default: glass}
+        color: {type: [integer, 'null'], description: 'RGB как число 0xRRGGBB; null — цвет материала'}
+        floors: {type: integer, minimum: 1, maximum: 60}
+        perFloor: {type: integer, minimum: 1, maximum: 60}
+        x: {type: number, default: 0}
+        z: {type: number, default: 0}
+        rot: {type: number, default: 0}
+        ptype: {type: [string, 'null'], enum: [above, underground, guest, null], description: 'Только для kind=parking'}
+        model: {type: [string, 'null'], description: 'id загруженного файла kind=model; null — корпус строится из кода'}
+    Building:
+      allOf:
+        - {$ref: '#/components/schemas/BuildingInput'}
+        - type: object
+          required: [id, complexId]
+          properties: {id: {type: string}, complexId: {type: string}}
+    UnitInput:
+      type: object
+      properties:
+        status: {type: string, enum: [free, reserved, sold]}
+        price: {type: number, minimum: 0}
+        area: {type: number, exclusiveMinimum: 0}
+        rooms: {type: integer, minimum: 0, maximum: 10}
+        purpose: {type: [string, 'null']}
+        view: {type: [string, 'null']}
+        mortgageOverride: {type: [array, 'null'], items: {type: string}, description: 'null — автоматически по правилам'}
+    Unit:
+      type: object
+      required: [id, complexId, buildingId, category, number, floor, idx, rooms, area, price, status, mortgage]
+      properties:
+        id: {type: string}
+        complexId: {type: string}
+        buildingId: {type: string}
+        category: {type: string, enum: [apartment, commercial, parking]}
+        number: {type: string}
+        floor: {type: integer}
+        idx: {type: integer}
+        rooms: {type: integer}
+        area: {type: number}
+        price: {type: number}
+        status: {type: string, enum: [free, reserved, sold]}
+        view: {type: [string, 'null']}
+        purpose: {type: [string, 'null']}
+        mortgageOverride: {type: [array, 'null'], items: {type: string}}
+        mortgage: {type: array, readOnly: true, items: {type: string}}
+    UnitPage:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Unit'}}
+        total: {type: integer}
+        limit: {type: integer}
+        offset: {type: integer}
+    EnvInput:
+      type: object
+      required: [type, name, x, z]
+      properties:
+        type: {$ref: '#/components/schemas/EnvType'}
+        name: {type: string, minLength: 1}
+        x: {type: number}
+        z: {type: number}
+        rot: {type: number, default: 0}
+        css: {type: [string, 'null'], description: 'Только для installation: путь к CSS-пресету'}
+        customCss: {type: [string, 'null'], description: 'Только для installation: свой CSS объекта (максимум 8000 символов)', maxLength: 8000}
+    EnvObject:
+      allOf:
+        - {$ref: '#/components/schemas/EnvInput'}
+        - type: object
+          required: [id, complexId]
+          properties: {id: {type: string}, complexId: {type: string}}
+    ComplexExport:
+      type: object
+      required: [v, complexes]
+      description: 'Формат файла проекта прототипа (v=3): один или несколько ЖК с корпусами, объектами и квартирами. activeId игнорируется.'
+      properties:
+        v: {const: 3}
+        activeId: {type: string}
+        complexes:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [name, buildings, units, env]
+            properties:
+              id: {type: string}
+              name: {type: string}
+              buildings: {type: array, items: {type: object}}
+              units: {type: array, items: {type: object}}
+              env: {type: array, items: {type: object}}
+    LeadInput:
+      type: object
+      required: [unitId, name, phone]
+      properties:
+        unitId: {type: string}
+        name: {type: string, minLength: 1, maxLength: 120}
+        phone: {type: string, minLength: 5, maxLength: 30}
+        comment: {type: [string, 'null'], maxLength: 1000}
+    Lead:
+      allOf:
+        - {$ref: '#/components/schemas/LeadInput'}
+        - type: object
+          required: [id, complexId, createdAt]
+          properties: {id: {type: string}, complexId: {type: string}, createdAt: {type: string, format: date-time}}
+    Asset:
+      type: object
+      required: [id, complexId, kind, filename, url, size]
+      properties:
+        id: {type: string}
+        complexId: {type: string}
+        kind: {$ref: '#/components/schemas/AssetKind'}
+        filename: {type: string}
+        url: {type: string}
+        size: {type: integer}
+    RenderJob:
+      type: object
+      required: [id, complexId, kind, state]
+      properties:
+        id: {type: string}
+        complexId: {type: string}
+        kind: {type: string, enum: [frames, panos]}
+        state: {type: string, enum: [queued, running, done, failed]}
+        geometryHash: {type: string, description: 'Хэш геометрии, для которой выполнен рендер'}
+        error: {type: [string, 'null']}
+    AuditEntry:
+      type: object
+      required: [id, at, user, action, entity]
+      properties:
+        id: {type: string}
+        at: {type: string, format: date-time}
+        user: {type: string, description: email или anonymous}
+        action: {type: string, enum: [create, update, delete, import, login]}
+        entity: {type: string, description: 'complex | building | unit | env | asset | lead | render-job'}
+        entityId: {type: [string, 'null']}
+        complexId: {type: [string, 'null']}

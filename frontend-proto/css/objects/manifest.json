@@ -1,0 +1,5 @@
+{"presets":[
+ {"id":"installation","name":"Инсталляция (сфера)","css":"css/objects/installation.css"},
+ {"id":"fountain","name":"Фонтан","css":"css/objects/fountain.css"},
+ {"id":"arch","name":"Арка","css":"css/objects/arch.css"}
+]}

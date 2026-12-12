@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "Единый источник правил ипотеки. Квартира подходит под программу, если выполнены ВСЕ условия (all). price в млн ₽. Бэкенды читают этот файл, правила в коде не дублируются.",
+  "ops": ["eq", "lte", "gte"],
+  "programs": [
+    {"id": "base",     "name": "Базовая ставка",   "short": "Базовая",      "all": []},
+    {"id": "gov",      "name": "Господдержка",     "short": "Господдержка", "all": [{"field":"category","op":"eq","value":"apartment"},{"field":"price","op":"lte","value":12}]},
+    {"id": "family",   "name": "Семейная ипотека", "short": "Семейная",     "all": [{"field":"category","op":"eq","value":"apartment"},{"field":"rooms","op":"gte","value":2},{"field":"price","op":"lte","value":35}]},
+    {"id": "it",       "name": "IT-ипотека",       "short": "IT",           "all": [{"field":"category","op":"eq","value":"apartment"},{"field":"price","op":"lte","value":50}]},
+    {"id": "military", "name": "Военная ипотека",  "short": "Военная",      "all": [{"field":"category","op":"eq","value":"apartment"},{"field":"rooms","op":"lte","value":2},{"field":"price","op":"lte","value":18}]}
+  ]
+}

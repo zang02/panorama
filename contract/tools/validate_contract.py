@@ -1,0 +1,39 @@
+"""Проверка контракта: (1) OpenAPI валиден, (2) демо-данные соответствуют схемам,
+(3) правила ипотеки из mortgage-rules.json дают те же программы, что записаны в демо-данных,
+(4) состав объектов соответствует правилу генерации. Запуск: python3 tools/validate_contract.py"""
+import json, sys, pathlib, yaml
+from jsonschema import Draft202012Validator
+from openapi_spec_validator import validate
+R = pathlib.Path(__file__).resolve().parent.parent
+spec = yaml.safe_load((R/'openapi.yaml').read_text(encoding='utf8'))
+validate(spec); print('OK openapi валиден,', sum(len(v) for v in spec['paths'].values()), 'операций/параметров в путях')
+S = spec['components']['schemas']
+def check(name, obj):
+    v = Draft202012Validator({'$ref': '#/components/schemas/'+name, 'components': {'schemas': S}})
+    errs = sorted(v.iter_errors(obj), key=lambda e: e.path)
+    if errs: raise SystemExit(f'FAIL {name}: {errs[0].message} @ {list(errs[0].path)}')
+proj = json.loads((R/'seed/demo-project.json').read_text(encoding='utf8'))
+check('ComplexExport', proj)
+c = proj['complexes'][0]
+for b in c['buildings']:
+    inp = {k: b[k] for k in ['name','code','kind','frame','material','color','floors','perFloor','x','z','rot'] if k in b}
+    if b['kind'] == 'parking': inp['ptype'] = b.get('ptype')
+    check('BuildingInput', inp)
+for u in c['units']:
+    check('UnitInput', {k: u[k] for k in ['status','price','area','rooms'] if k in u})
+for e in c['env']: check('EnvInput', {k: e[k] for k in ['type','name','x','z','rot'] if k in e})
+print('OK демо-данные:', len(c['buildings']), 'корпуса,', len(c['units']), 'объектов,', len(c['env']), 'объектов района')
+rules = json.loads((R/'mortgage-rules.json').read_text(encoding='utf8'))
+OPS = {'eq': lambda a, b: a == b, 'lte': lambda a, b: a <= b, 'gte': lambda a, b: a >= b}
+def eligible(u): return [p['id'] for p in rules['programs'] if all(OPS[r['op']](u[r['field']], r['value']) for r in p['all'])]
+bad = [u['number'] for u in c['units'] if eligible(u) != u['mortgage']]
+if bad: raise SystemExit('FAIL ипотека расходится с прототипом: ' + ', '.join(bad[:5]))
+print('OK ипотечные правила воспроизводят прототип для', len(c['units']), 'объектов')
+by = {}
+for u in c['units']: by.setdefault(u['buildingId'], []).append(u)
+for b in c['buildings']:
+    us = by[b['id']]; assert len(us) == b['floors']*b['perFloor'], (b['name'], len(us))
+    if b['kind'] == 'residential':
+        assert sum(u['category']=='commercial' for u in us) == b['perFloor']
+        assert all(u['floor'] >= 2 for u in us if u['category']=='apartment')
+print('OK состав объектов = floors*perFloor, этаж 1 коммерция')

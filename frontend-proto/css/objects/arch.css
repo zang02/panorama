@@ -1,0 +1,3 @@
+/* Пример: арка-портал у входа (форма torus). */
+.zhk-inst{ --obj-color:#f59e0b; --obj-w:3; --obj-h:3.4; --obj-d:3; --obj-shape:torus; --obj-glow:.2; }
+.zhk-inst-label{ position:fixed;left:0;top:0;pointer-events:none;z-index:5;font:700 12px Manrope,sans-serif;color:#451a03;padding:3px 9px;border-radius:6px;background:#fbbf24;white-space:nowrap; }

@@ -1,0 +1,14 @@
+{
+ "models": [
+  {
+   "file": "tower_demo.glb",
+   "name": "Демо: башня",
+   "license": "CC0 (сгенерировано)"
+  },
+  {
+   "file": "slab_demo.glb",
+   "name": "Демо: стеклянная пластина",
+   "license": "CC0 (сгенерировано)"
+  }
+ ]
+}

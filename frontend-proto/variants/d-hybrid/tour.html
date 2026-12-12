@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>360° тур по ЖК</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js",
+ "@photo-sphere-viewer/core":"https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/core@5.15.1/index.module.js",
+ "@photo-sphere-viewer/markers-plugin":"https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/markers-plugin@5.15.1/index.module.js",
+ "@photo-sphere-viewer/virtual-tour-plugin":"https://cdn.jsdelivr.net/npm/@photo-sphere-viewer/virtual-tour-plugin@5.15.1/index.module.js"}}
+</script>
+<style>
+  *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#05080f;color:#e2e8f0;font-family:Manrope,system-ui,sans-serif}
+  #viewer{position:fixed;inset:0}
+  .glass{background:rgba(17,25,51,.88);backdrop-filter:blur(10px);border:1px solid rgba(99,114,160,.28);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+  #top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;z-index:20;pointer-events:none}#top>*{pointer-events:auto}
+  #pts{display:flex;gap:6px;padding:6px;flex-wrap:wrap}
+  .pt{background:#18213f;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 12px;font:600 12px Manrope,sans-serif;color:#e2e8f0;cursor:pointer}.pt.on{background:#4f46e5;border-color:#6366f1}
+  .x{background:#18213f;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#e2e8f0;padding:8px 12px;cursor:pointer;font:600 12px Manrope,sans-serif}
+  #badge{position:fixed;left:14px;top:64px;z-index:20;font-size:11px;color:#94a3b8;padding:5px 10px}
+  #mini{position:fixed;left:12px;bottom:46px;width:190px;z-index:20;padding:6px}#mini svg{width:100%;display:block}
+  #panel{position:fixed;right:12px;top:64px;bottom:12px;width:350px;z-index:20;padding:14px;overflow:auto;display:none;font-size:12px}
+  #panel h2{margin:0 0 4px;font-size:17px}.sub{color:#94a3b8}
+  .chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;margin:2px 3px 2px 0;border:1px solid rgba(255,255,255,.15);background:#18213f}
+  .box{background:rgba(10,15,30,.7);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px;margin-top:9px}.box svg{width:100%;display:block}
+  .kv{display:flex;justify-content:space-between;padding:3px 0;color:#94a3b8}.kv b{color:#e2e8f0}
+  .ulist{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.ub{background:#18213f;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px 8px;cursor:pointer;text-align:left;color:#e2e8f0;font:600 11px Manrope,sans-serif}.ub:hover{background:#27336a}.ub small{display:block;color:#94a3b8;font-weight:400}
+  /* маркеры (общие для PSV и запасного просмотрщика) */
+  .mk-b{background:rgba(10,15,30,.86);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:12px;padding:5px 11px;font:700 12px Manrope,sans-serif;text-align:center;white-space:nowrap;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+  .mk-b small{display:block;font-weight:600;color:#86efac;font-size:10px}.mk-b:hover{background:#4f46e5}
+  .mk-u{width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.6);cursor:pointer}.mk-u:hover{transform:scale(1.6)}
+  .mk-l{display:flex;flex-direction:column;align-items:center;cursor:pointer;color:#fff;font:700 11px Manrope,sans-serif;text-shadow:0 1px 4px #000}
+  .mk-l i{display:block;width:46px;height:46px;border-radius:50%;background:rgba(79,70,229,.82);border:2px solid #fff;display:grid;place-items:center;font-style:normal;font-size:22px;box-shadow:0 0 22px rgba(99,102,241,.8)}.mk-l:hover i{background:#6366f1}
+  .fm{position:fixed;left:0;top:0;z-index:10;will-change:transform}
+  #fade{position:fixed;inset:0;background:#05080f;opacity:0;pointer-events:none;transition:opacity .25s;z-index:15}
+  #msg{position:fixed;inset:0;display:none;place-items:center;z-index:30;color:#94a3b8}
+</style>
+</head>
+<body>
+<div id="viewer"></div><div id="fade"></div><div id="msg"></div>
+<div id="top"><div class="glass" id="pts"></div><div style="display:flex;gap:8px"><button class="x glass" id="btnClose" style="display:none" onclick="parent.postMessage({type:'zhk-close'},'*')">✕ Закрыть 360°</button></div></div>
+<div id="mini" class="glass"></div><div id="badge" class="glass">загрузка…</div>
+<aside id="panel" class="glass"></aside>
+
+<script src="../../js/core/constants.js"></script><script src="../../js/core/mortgage.js"></script><script src="../../js/core/units.js"></script>
+<script src="../../js/core/store.js"></script><script src="../../js/ui/plans.js"></script><script src="../../js/scene/engine.js"></script>
+<script src="js/tour-core.js"></script>
+<script type="module" src="js/tour-main.js"></script>
+</body></html>

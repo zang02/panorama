@@ -1,0 +1,7 @@
+{
+  "note": "Какому корпусу (по коду) какую GLB-модель ставить. Корпуса без записи остаются процедурными. Файл должен быть в assets/models/manifest.json.",
+  "models": {
+    "A": {"model": "assets/models/tower_demo.glb", "modelFit": "stretch"},
+    "B": {"model": "assets/models/slab_demo.glb", "modelFit": "stretch"}
+  }
+}

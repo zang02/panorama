@@ -1,0 +1,15 @@
+{
+  "_doc": "Точки 360°-тура. Ключ — название ЖК (в демо ids случайные). pos = [x,y,z] в метрах сцены (y — высота глаз). view — стартовый ракурс (радианы), links — id точек, куда ведут стрелки (направление считается из pos). file — equirect jpg 2:1, центр кадра = направление −Z сцены (север). Панорамы строит tools/render_panos.py.",
+  "tours": {
+    "ЖК «Аврора»": {
+      "slug": "aurora",
+      "start": "entrance",
+      "points": [
+        {"id": "entrance",   "name": "У въезда",   "pos": [4, 1.7, 22],     "file": "panos/aurora/entrance.jpg",   "links": ["courtyard", "crossroads"], "view": {"yaw": 0, "pitch": 0.05}},
+        {"id": "courtyard",  "name": "Во дворе",   "pos": [-4.5, 1.7, 6],   "file": "panos/aurora/courtyard.jpg",  "links": ["entrance", "roof"], "view": {"yaw": -0.35, "pitch": 0.1}},
+        {"id": "roof",       "name": "С крыши",    "pos": [-17, 41, -3],    "file": "panos/aurora/roof.jpg",       "links": ["courtyard"], "view": {"yaw": 2.2, "pitch": -0.42}},
+        {"id": "crossroads", "name": "Перекрёсток","pos": [-29, 1.7, 25.5], "file": "panos/aurora/crossroads.jpg", "links": ["entrance"], "view": {"yaw": 0.85, "pitch": 0}}
+      ]
+    }
+  }
+}

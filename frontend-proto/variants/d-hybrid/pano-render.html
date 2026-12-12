@@ -1,0 +1,51 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>pano-render</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<style>html,body{margin:0;background:#000}</style></head><body><div id="stage"></div>
+<script src="../../js/core/constants.js"></script><script src="../../js/core/css.js"></script><script src="../../js/core/mortgage.js"></script>
+<script src="../../js/core/units.js"></script><script src="../../js/core/store.js"></script><script src="../../js/ui/plans.js"></script>
+<script src="../../js/scene/engine.js"></script><script src="../../js/buildings/residential.js"></script>
+<script src="../../js/parking/core.js"></script><script src="../../js/parking/guest.js"></script><script src="../../js/parking/underground.js"></script><script src="../../js/parking/above.js"></script>
+<script src="../../js/env/stop.js"></script><script src="../../js/env/park.js"></script><script src="../../js/env/courtyard.js"></script><script src="../../js/env/playground.js"></script>
+<script src="../../js/env/guard.js"></script><script src="../../js/env/building.js"></script><script src="../../js/env/installation.js"></script>
+<script src="js/glb.js"></script><script src="js/hybrid-config.js"></script>
+<script>
+/* Рендер equirect-панорам из 3D-сцены: CubeCamera → шейдер «куб→equirect».
+   Соглашение: центр кадра = направление −Z; yaw растёт вправо (к +X). lon=(u-.5)*2π, dir=(sin lon·cos lat, sin lat, −cos lon·cos lat). */
+const {Scene}=APP;
+window.ready=(async function(){
+  const cfg=await APP.loadHybridConfig();
+  const st=APP.load();const active=st.active;APP.applyHybridConfig(active,cfg);
+  Scene.init(document.getElementById('stage'));Scene.rebuild(active);
+  active.units.forEach(u=>Scene.paint(u,'match'));              // подсветка статусов
+  // ждём GLB
+  for(let i=0;i<100;i++){const s=APP.GLB.stats;if(s.loaded+s.fallback>=s.requested)break;await new Promise(r=>setTimeout(r,100));}
+  active.units.forEach(u=>Scene.paint(u,'match'));
+  return {complex:active.name,glb:APP.GLB.stats};
+})();
+window.renderPano=function(pos,W){
+  const T=THREE,r=Scene.renderer,sc=Scene.scene;W=W||4096;const H=W/2;
+  const prevSize=r.getSize(new T.Vector2()),prevPR=r.getPixelRatio();
+  Scene.labelGroup.visible=false;sc.userData._bg=sc.background;
+  // небо-купол вместо экранного градиента
+  const dome=new T.Mesh(new T.SphereGeometry(450,32,16),new T.ShaderMaterial({side:T.BackSide,fog:false,depthWrite:false,
+    vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec3 vP;void main(){float h=normalize(vP).y;vec3 hz=vec3(.76,.84,.91),top=vec3(.37,.62,.83);vec3 c=mix(hz,top,smoothstep(0.,.55,h));if(h<0.)c=hz*.9;gl_FragColor=vec4(c,1.);}'}));
+  dome.position.set(pos[0],pos[1],pos[2]);sc.add(dome);sc.background=new T.Color(0xc2d6e8);
+  const rt=new T.WebGLCubeRenderTarget(W/4,{format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+  const cc=new T.CubeCamera(0.3,700,rt);cc.position.set(pos[0],pos[1],pos[2]);sc.add(cc);
+  cc.update(r,sc);
+  r.setPixelRatio(1);r.setSize(W,H);
+  const q=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
+  const mat=new T.ShaderMaterial({uniforms:{t:{value:rt.texture}},toneMapped:true,
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform samplerCube t;varying vec2 vUv;void main(){float lon=(vUv.x-.5)*6.2831853,lat=(vUv.y-.5)*3.14159265;vec3 d=vec3(sin(lon)*cos(lat),sin(lat),-cos(lon)*cos(lat));gl_FragColor=vec4(textureCube(t,d).rgb,1.);\n#include <tonemapping_fragment>\n}'});
+  q.add(new T.Mesh(new T.PlaneGeometry(2,2),mat));
+  r.render(q,cam);
+  const url=r.domElement.toDataURL('image/jpeg',0.86);
+  sc.remove(dome);sc.remove(cc);rt.dispose();dome.geometry.dispose();dome.material.dispose();mat.dispose();
+  sc.background=sc.userData._bg;Scene.labelGroup.visible=true;r.setPixelRatio(prevPR);r.setSize(prevSize.x,prevSize.y);
+  return url;
+};
+</script></body></html>
