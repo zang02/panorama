@@ -1,13 +1,15 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
-    Единицы: price — млн ₽, area — м², x/z — метры в сцене, rot — градусы.
+    Единицы: price — млн ₸ (с 1.3; цена квартиры — в первой отделке корпуса), area — м², x/z — метры в сцене, rot — градусы.
+    v1.3: подземный паркинг с генерацией мест по нормам (contract/tools/parking.py), отделки (contract/finishes.json), каталог объектов района с габаритами (contract/env-catalog.json), ипотечные программы Казахстана.
     Роли: anonymous (чтение опубликованных данных, создание заявок), editor (правка данных ЖК), admin (всё, включая удаление ЖК, аудит и пользователей).
     Правила, которые обязан соблюдать любой бэкенд:
     1. Состав квартир корпуса задаётся floors и perFloor. Жилой корпус: этаж 1 — коммерция (perFloor помещений, номер `{code}-К{n}`), этажи 2..floors — квартиры (номер `{code}-{этаж}{n:02}`). Паркинг: floors уровней по perFloor мест (номер `{code}-{уровень}{n:02}`). Всего floors*perFloor объектов.
+    1a. v1.3: подземный паркинг с w и d — места генерируются по contract/tools/parking.py (номер `{code}{уровень}-{nnn}`), лифтовые узлы берутся из жилых корпусов того же ЖК на момент сохранения паркинга. Перегенерация — при создании паркинга и при любом его изменении; импорт берёт статусы и цены мест из файла по номеру.
     2. При создании корпуса и при изменении floors, perFloor, kind, code объекты корпуса перегенерируются; объекты, чей number сохранился, сохраняют status, price, area, rooms, purpose, mortgageOverride.
     3. Поле mortgage у объекта вычисляется на сервере по mortgage-rules.json, если mortgageOverride равен null; иначе равно mortgageOverride. Клиент mortgage не записывает.
     4. Каждая запись (POST/PUT/DELETE) пишется в журнал аудита.
@@ -45,6 +47,20 @@ paths:
       security: []
       responses:
         '200': {description: ok, content: {application/json: {schema: {type: object, required: [layouts], properties: {layouts: {type: array, items: {$ref: '#/components/schemas/Layout'}}}}}}}
+  /finishes:
+    get:
+      tags: [public]
+      summary: 'v1.3. Каталог отделок (содержимое contract/finishes.json)'
+      security: []
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/FinishCatalog'}}}}
+  /env-catalog:
+    get:
+      tags: [public]
+      summary: 'v1.3. Каталог объектов района с габаритами по умолчанию (содержимое contract/env-catalog.json)'
+      security: []
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/EnvCatalog'}}}}
   /mortgage/programs:
     get:
       tags: [public]
@@ -361,13 +377,54 @@ components:
         id: {type: string}
         name: {type: string}
         short: {type: string}
+        note: {type: string, description: 'v1.3. Условия программы для покупателя (ставка, взнос, срок)'}
         all:
           type: array
           items:
             type: object
             required: [field, op, value]
             properties: {field: {type: string}, op: {type: string, enum: [eq, lte, gte]}, value: {}}
-    EnvType: {type: string, enum: [hospital, school, shop, house, stop, park, courtyard, guard, playground, installation]}
+    EnvType: {type: string, enum: [hospital, clinic, school, kindergarten, shop, house, stop, park, alley, sports, courtyard, guard, playground, installation]}
+    FinishId: {type: string, enum: [rough, whitebox, turnkey]}
+    FinishCatalog:
+      type: object
+      required: [v, currency, finishes]
+      properties:
+        v: {type: integer}
+        currency: {type: string}
+        note: {type: string}
+        finishes:
+          type: array
+          items:
+            type: object
+            required: [id, title, short, surcharge, includes]
+            properties:
+              id: {$ref: '#/components/schemas/FinishId'}
+              title: {type: string}
+              short: {type: string}
+              surcharge: {type: number, description: 'Доплата относительно черновой, млн ₸ за м²'}
+              includes: {type: array, items: {type: string}}
+    EnvCatalog:
+      type: object
+      required: [v, walk, types]
+      properties:
+        v: {type: integer}
+        note: {type: string}
+        walk: {type: object, required: [speed, factor], properties: {speed: {type: number, description: 'м/мин'}, factor: {type: number, description: 'путь = прямая × factor'}}}
+        types:
+          type: object
+          additionalProperties:
+            type: object
+            required: [title, w, d, floors, floorHeight, h, infra]
+            properties:
+              title: {type: string}
+              w: {type: [number, 'null']}
+              d: {type: [number, 'null']}
+              floors: {type: [integer, 'null']}
+              floorHeight: {type: [number, 'null']}
+              h: {type: [number, 'null']}
+              infra: {type: boolean}
+              detail: {type: string}
     AssetKind: {type: string, enum: [render, model, pano, css]}
     ComplexInput:
       type: object
@@ -404,7 +461,7 @@ components:
         material: {type: string, enum: [glass, clinker, stone, brick, concrete], default: glass}
         color: {type: [integer, 'null'], description: 'RGB как число 0xRRGGBB; null — цвет материала'}
         floors: {type: integer, minimum: 1, maximum: 60}
-        perFloor: {type: integer, minimum: 1, maximum: 60, description: 'Квартир на типовом этаже. Обязателен без layout; с layout игнорируется на входе и вычисляется сервером (секции × квартиры шаблона)'}
+        perFloor: {type: integer, minimum: 0, maximum: 2000, description: 'Квартир на типовом этаже. Обязателен без layout (на входе 1–60, больше — 422); с layout игнорируется на входе и вычисляется сервером (секции × квартиры шаблона). v1.3: у подземного паркинга с w и d — мест на уровне −1, вычисляется сервером'}
         layout: {type: [string, 'null'], maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$', description: 'v1.2. id секционного шаблона из GET /layouts (contract/layouts.json); только для kind=residential. null — сетка прототипа'}
         sections: {type: integer, minimum: 1, maximum: 12, default: 1, description: 'v1.2. Число секций (подъездов) вдоль корпуса; только с layout'}
         sectionFloors: {type: [array, 'null'], maxItems: 12, items: {type: integer, minimum: 1, maximum: 60}, description: 'v1.2. Этажность каждой секции (ступенчатый корпус); длина = sections. Если задано, сервер ставит floors = максимум'}
@@ -412,6 +469,11 @@ components:
         z: {type: number, default: 0}
         rot: {type: number, default: 0}
         ptype: {type: [string, 'null'], enum: [above, underground, guest, null], description: 'Только для kind=parking'}
+        w: {type: [number, 'null'], minimum: 20, maximum: 300, description: 'v1.3. Только kind=parking, ptype=underground: габарит в плане вдоль x, м. С w и d паркинг генерируется по нормам (contract/tools/parking.py): floors — число уровней (1–3), perFloor вычисляется (мест на уровне −1). null — сетка прототипа'}
+        d: {type: [number, 'null'], minimum: 20, maximum: 300, description: 'v1.3. Габарит паркинга вдоль z, м (см. w)'}
+        rampSide: {type: [string, 'null'], enum: [start, end, null], default: end, description: 'v1.3. Торец паркинга с въездной рампой'}
+        rampAt: {type: [number, 'null'], default: 0, description: 'v1.3. Положение рампы вдоль торца (координата z в системе паркинга), м'}
+        finishes: {type: [array, 'null'], uniqueItems: true, maxItems: 3, items: {$ref: '#/components/schemas/FinishId'}, description: 'v1.3. Отделки, в которых продаются квартиры корпуса, по порядку; Unit.price — в первой. null на входе — по умолчанию: жилой корпус [rough, whitebox, turnkey], паркинг []'}
         model: {type: [string, 'null'], description: 'id загруженного файла kind=model; null — корпус строится из кода'}
     Building:
       allOf:
@@ -421,7 +483,10 @@ components:
           properties:
             id: {type: string}
             complexId: {type: string}
-            geometry: {$ref: '#/components/schemas/BuildingGeometry'}
+            geometry:
+              anyOf:
+                - {$ref: '#/components/schemas/BuildingGeometry'}
+                - {$ref: '#/components/schemas/ParkingGeometry'}
     BuildingGeometry:
       type: [object, 'null']
       readOnly: true
@@ -447,6 +512,53 @@ components:
           type: array
           description: Входы в подъезды (со двора, фасад back)
           items: {$ref: '#/components/schemas/FacadeSpan'}
+    ParkingGeometry:
+      type: object
+      readOnly: true
+      description: 'v1.3. Геометрия подземного паркинга с генерацией. Метры, система паркинга: x от −width/2 до +width/2, z от −depth/2 до +depth/2 (как у корпусов, центр — x, z корпуса, поворот rot). Прямоугольник — {x0, x1, z0, z1}. Уровень n — пол на floorY (отрицательный, от земли). Лифты — узлы секций жилых корпусов над паркингом на момент генерации. Эталон — contract/tools/parking.py'
+      required: [type, width, depth, wall, cover, levelHeight, clear, columnSize, levels, aisles, columns, stairs, lifts, tech, ramp, innerRamps]
+      properties:
+        type: {const: underground}
+        width: {type: number}
+        depth: {type: number}
+        wall: {type: number}
+        cover: {type: number, description: 'Грунт и плита над паркингом, м'}
+        levelHeight: {type: number}
+        clear: {type: number, description: 'Высота в чистоте, м'}
+        columnSize: {type: number}
+        levels: {type: array, items: {type: object, required: [level, floorY, spots], properties: {level: {type: integer}, floorY: {type: number}, spots: {type: integer}}}}
+        aisles: {type: array, items: {$ref: '#/components/schemas/Rect'}}
+        columns: {type: array, items: {type: array, minItems: 2, maxItems: 2, items: {type: number}}}
+        stairs: {type: array, items: {$ref: '#/components/schemas/Rect'}}
+        lifts:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/Rect'}
+              - {type: object, required: [code, section, label], properties: {code: {type: string}, section: {type: integer}, label: {type: string}}}
+        tech: {type: array, items: {$ref: '#/components/schemas/Rect'}}
+        ramp:
+          allOf:
+            - {$ref: '#/components/schemas/Rect'}
+            - type: object
+              required: [side, width, length, slope, depth, portal]
+              properties:
+                side: {type: string, enum: [start, end]}
+                width: {type: number}
+                length: {type: number}
+                slope: {type: number}
+                depth: {type: number, description: 'Перепад от земли до пола уровня −1, м'}
+                portal: {$ref: '#/components/schemas/Rect'}
+        innerRamps:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/Rect'}
+              - {type: object, required: [from, to, length], properties: {from: {type: integer}, to: {type: integer}, length: {type: number}}}
+    Rect:
+      type: object
+      required: [x0, x1, z0, z1]
+      properties: {x0: {type: number}, x1: {type: number}, z0: {type: number}, z1: {type: number}}
     FacadeSpan:
       type: object
       required: [side, from, to]
@@ -522,11 +634,15 @@ components:
         mortgageOverride: {type: [array, 'null'], items: {type: string}}
         mortgage: {type: array, readOnly: true, items: {type: string}}
         section: {type: [integer, 'null'], readOnly: true, description: 'v1.2. Номер секции (с 1); null — корпус без шаблона'}
-        side: {type: [string, 'null'], readOnly: true, enum: [front, back, through, null], description: 'v1.2. Основной фасад квартиры; through — сквозная (только premium)'}
+        side: {type: [string, 'null'], readOnly: true, enum: [front, back, through, null], description: 'v1.2. Основной фасад квартиры; through — сквозная (только premium). v1.3: у машино-места — куда оно открыто к проезду (front = +z, back = −z)'}
         corner: {type: boolean, readOnly: true, description: 'v1.2. Угловая: есть окна на торце корпуса'}
         facade: {type: [array, 'null'], readOnly: true, items: {$ref: '#/components/schemas/FacadeSpan'}, description: 'v1.2. Участки фасадов с окнами квартиры на её этаже'}
         plan: {type: [array, 'null'], readOnly: true, items: {type: array, minItems: 2, maxItems: 2, items: {type: number}}, description: 'v1.2. Контур квартиры в плане [[x, z], …], система корпуса'}
         depth: {type: [number, 'null'], readOnly: true, description: 'v1.2. Глубина квартиры от фасада, м'}
+        spotType: {type: [string, 'null'], readOnly: true, enum: [standard, wide, accessible, null], description: 'v1.3. Тип машино-места: стандартное 2,5 × 5,3, широкое 3,0 × 5,3, для МГН 3,6 × 5,3; null — не место сгенерированного паркинга'}
+        nearLift: {type: [object, 'null'], readOnly: true, required: [code, section, distance], properties: {code: {type: string}, section: {type: integer}, distance: {type: number}}, description: 'v1.3. Ближайший лифт в жилой корпус (код корпуса, секция) и расстояние до него по прямой, м'}
+        finishPrices: {type: [object, 'null'], readOnly: true, additionalProperties: {type: number}, description: 'v1.3. Цена квартиры в каждой отделке корпуса, млн ₸ (contract/tools/finishes.py); null — не квартира или корпус без отделок'}
+        mortgageByFinish: {type: [object, 'null'], readOnly: true, additionalProperties: {type: array, items: {type: string}}, description: 'v1.3. Программы ипотеки по цене в каждой отделке'}
     UnitPage:
       type: object
       required: [items, total, limit, offset]
@@ -544,6 +660,9 @@ components:
         x: {type: number}
         z: {type: number}
         rot: {type: number, default: 0}
+        w: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 400, description: 'v1.3. Габарит вдоль локальной x, м; null — по каталогу GET /env-catalog. Входит в geometryHash'}
+        d: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 400, description: 'v1.3. Габарит вдоль локальной z, м; null — по каталогу'}
+        floors: {type: [integer, 'null'], minimum: 1, maximum: 40, description: 'v1.3. Этажность здания; null — по каталогу'}
         css: {type: [string, 'null'], description: 'Только для installation: путь к CSS-пресету'}
         customCss: {type: [string, 'null'], description: 'Только для installation: свой CSS объекта (максимум 8000 символов)', maxLength: 8000}
         model: {type: [string, 'null'], maxLength: 120, pattern: '^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$', description: 'v1.1. Готовая 3D-модель объекта района, ключ «набор/модель» из assets/models/<набор>/catalog.json (например kenney-city-commercial/building-n). null — процедурная модель по типу. Входит в geometryHash.'}
@@ -580,6 +699,7 @@ components:
         name: {type: string, minLength: 1, maxLength: 120}
         phone: {type: string, minLength: 5, maxLength: 30}
         comment: {type: [string, 'null'], maxLength: 1000}
+        finish: {anyOf: [{$ref: '#/components/schemas/FinishId'}, {type: 'null'}], description: 'v1.3. Выбранная покупателем отделка'}
     Lead:
       allOf:
         - {$ref: '#/components/schemas/LeadInput'}

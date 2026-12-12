@@ -41,16 +41,16 @@ def test_units_pagination(api, cx):
 
 def test_units_filters(api, cx):
     allu = units(api, cx['id'])
-    ap = units(api, cx['id'], category='apartment', status='free', rooms='2,3', priceMin=10, priceMax=20, floorMin=3)
-    exp = [u for u in allu if u['category'] == 'apartment' and u['status'] == 'free' and u['rooms'] in (2, 3) and 10 <= u['price'] <= 20 and u['floor'] >= 3]
+    ap = units(api, cx['id'], category='apartment', status='free', rooms='2,3', priceMin=20, priceMax=35, floorMin=3)
+    exp = [u for u in allu if u['category'] == 'apartment' and u['status'] == 'free' and u['rooms'] in (2, 3) and 20 <= u['price'] <= 35 and u['floor'] >= 3]
     assert {u['id'] for u in ap} == {u['id'] for u in exp} and exp
     ar = units(api, cx['id'], areaMin=60, areaMax=90)
     assert {u['id'] for u in ar} == {u['id'] for u in allu if 60 <= u['area'] <= 90}
 
 def test_mortgage_filter_and_rules(api, cx):
-    fam = units(api, cx['id'], mortgage='family')
-    assert fam and all('family' in u['mortgage'] and u['category'] == 'apartment' and u['rooms'] >= 2 and u['price'] <= 35 for u in fam)
-    assert all(u['mortgage'] == ['base'] for u in units(api, cx['id'], category='commercial'))
+    nz = units(api, cx['id'], mortgage='nauryz')
+    assert nz and all('nauryz' in u['mortgage'] and u['category'] == 'apartment' and u['price'] <= 36 for u in nz)
+    assert all(u['mortgage'] == ['bank', 'install'] for u in units(api, cx['id'], category='commercial'))
 
 def test_units_bad_filter_422(api, cx):
     assert api.get(f"/complexes/{cx['id']}/units", params={'status': 'zzz'}).status_code == 422
@@ -71,12 +71,12 @@ def test_unit_update_and_mortgage_override(api, cx, editor_h):
     u = next(u for u in units(api, cx['id']) if u['category'] == 'apartment' and u['status'] == 'free')
     r = api.put(f"/units/{u['id']}", json={'status': 'reserved', 'price': 99}, headers=editor_h)
     assert r.status_code == 200; j = r.json(); schema_ok('Unit', j)
-    assert j['status'] == 'reserved' and j['price'] == 99 and j['mortgage'] == ['base']  # 99 млн: только базовая ставка
+    assert j['status'] == 'reserved' and j['price'] == 99 and j['mortgage'] == ['bank', 'install']  # 99 млн ₸: только банки и рассрочка
     assert api.get(f"/units/{u['id']}").json()['status'] == 'reserved'
-    j = api.put(f"/units/{u['id']}", json={'mortgageOverride': ['gov']}, headers=editor_h).json()
-    assert j['mortgage'] == ['gov'] and j['mortgageOverride'] == ['gov']
+    j = api.put(f"/units/{u['id']}", json={'mortgageOverride': ['p72025']}, headers=editor_h).json()
+    assert j['mortgage'] == ['p72025'] and j['mortgageOverride'] == ['p72025']
     j = api.put(f"/units/{u['id']}", json={'mortgageOverride': None, 'price': 10}, headers=editor_h).json()
-    assert j['mortgageOverride'] is None and 'gov' in j['mortgage']  # цена 10 <= 12 -> господдержка по правилам
+    assert j['mortgageOverride'] is None and 'nauryz' in j['mortgage']  # цена 10 <= 36 -> «Наурыз» по правилам
 
 def test_unit_validation_and_missing(api, cx, editor_h):
     uid = units(api, cx['id'])[0]['id']

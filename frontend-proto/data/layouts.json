@@ -17,7 +17,7 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.22,
+   "pricePerM2": 0.52,
    "perFloor": 8,
    "mix": {
     "1": 2,
@@ -159,7 +159,7 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.23,
+   "pricePerM2": 0.54,
    "perFloor": 4,
    "mix": {
     "2": 3,
@@ -243,7 +243,7 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.21,
+   "pricePerM2": 0.5,
    "perFloor": 11,
    "mix": {
     "1": 5,
@@ -420,7 +420,7 @@
    "groundFloorHeight": 3.6,
    "ceiling": 3.3,
    "groundCommercial": false,
-   "pricePerM2": 0.32,
+   "pricePerM2": 1.0,
    "perFloor": 2,
    "mix": {
     "4": 2

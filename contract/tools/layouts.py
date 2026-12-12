@@ -18,6 +18,8 @@
   фасад front — плоскость z = +depth/2, back — z = −depth/2, торцы start — x = −length/2, end — x = +length/2.
   Пролёт фасада {side, from, to}: для front/back — координаты x, для start/end — координаты z.
   План квартиры — многоугольник [[x, z], ...] против часовой стрелки.
+Цена квартиры — в первой отделке корпуса (Building.finishes[0], по умолчанию черновая): цена по формуле _price
+плюс доплата этой отделки × площадь (finishes.py). Цены — млн ₸.
 Этаж 1 высотой groundFloorHeight, остальные — floorHeight: низ этажа n (n ≥ 2) = groundFloorHeight + (n − 2)·floorHeight.
 
     python3 contract/tools/layouts.py --write   # пересобрать contract/layouts.json из описаний ниже
@@ -27,6 +29,9 @@ from __future__ import annotations
 import json
 import pathlib
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import finishes as FIN  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 LAYOUTS_PATH = HERE.parent / 'layouts.json'
@@ -38,7 +43,7 @@ SPECS = [
     {
         'id': 'comfort-8', 'title': 'Комфорт: 8 квартир на этаже', 'class': 'comfort',
         'sectionLength': 30.0, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
-        'groundCommercial': True, 'pricePerM2': 0.22,
+        'groundCommercial': True, 'pricePerM2': 0.52,
         'front': [(0.0, 6.6, 1, 's'), (6.6, 15.0, 2, ''), (15.0, 19.2, 0, ''), (19.2, 30.0, 3, 'e')],
         'back': [(0.0, 8.4, 2, 's'), (14.4, 18.6, 0, ''), (18.6, 23.4, 1, ''), (23.4, 30.0, 2, 'e')],
         'core': (8.4, 14.4),
@@ -47,7 +52,7 @@ SPECS = [
     {
         'id': 'comfort-4', 'title': 'Комфорт: 4 квартиры на этаже, большие планировки', 'class': 'comfort',
         'sectionLength': 21.6, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
-        'groundCommercial': True, 'pricePerM2': 0.23,
+        'groundCommercial': True, 'pricePerM2': 0.54,
         'front': [(0.0, 9.0, 2, 's'), (9.0, 21.6, 3, 'e')],
         'back': [(0.0, 7.8, 2, 's'), (13.8, 21.6, 2, 'e')],
         'core': (7.8, 13.8),
@@ -56,7 +61,7 @@ SPECS = [
     {
         'id': 'compact-11', 'title': 'Комфорт: 11 квартир на этаже, студии и евро-однушки', 'class': 'comfort',
         'sectionLength': 33.6, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
-        'groundCommercial': True, 'pricePerM2': 0.21,
+        'groundCommercial': True, 'pricePerM2': 0.50,
         'front': [(0.0, 6.0, 1, 's'), (6.0, 10.2, 0, ''), (10.2, 16.2, 1, ''), (16.2, 24.6, 2, ''), (24.6, 28.8, 0, ''), (28.8, 33.6, 1, 'e')],
         'back': [(0.0, 8.4, 2, 's'), (8.4, 12.6, 0, ''), (18.6, 22.8, 0, ''), (22.8, 27.6, 1, ''), (27.6, 33.6, 1, 'e')],
         'core': (12.6, 18.6),
@@ -65,7 +70,7 @@ SPECS = [
     {
         'id': 'premium-2', 'title': 'Премиум: 2 сквозные квартиры на этаже, малоэтажный дом', 'class': 'premium',
         'sectionLength': 26.4, 'depth': 15.0, 'corridor': 0.0, 'floorHeight': 3.6, 'groundFloorHeight': 3.6, 'ceiling': 3.3,
-        'groundCommercial': False, 'pricePerM2': 0.32,
+        'groundCommercial': False, 'pricePerM2': 1.0,
         'through': [(0.0, 10.8, 4, 's'), (15.6, 26.4, 4, 'e')],
         'core': (10.8, 15.6),
         'ground': [],
@@ -161,7 +166,7 @@ def _view(side: str, corner: str | None) -> str:
 
 
 def _price(lay: dict, area: float, rooms: int, floor: int, side: str, corner: str | None) -> float:
-    """Цена по умолчанию, млн ₽: цена м² класса, надбавки за этаж, двор, угол; студии дороже за метр."""
+    """Цена по умолчанию, млн ₸ (в первой отделке корпуса, обычно черновой): цена м² класса, надбавки за этаж, двор, угол; студии дороже за метр."""
     k = 1 + 0.004 * max(0, floor - 2)
     k *= 1.02 if side in ('back', 'through') else 1.0
     k *= 1.03 if corner else 1.0
@@ -224,7 +229,7 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'rooms': sl['rooms'], 'area': sl['area'], 'section': si + 1, 'side': sl['side'], 'corner': bool(corner),
                     'facade': spans, 'plan': [[_r(x0), sl['z0']], [_r(x1), sl['z0']], [_r(x1), sl['z1']], [_r(x0), sl['z1']]],
                     'depth': sl['depth'], 'view': _view(sl['side'], corner), 'purpose': None,
-                    'price': _price(lay, sl['area'], sl['rooms'], floor, sl['side'], corner),
+                    'price': FIN.first_price(b, _price(lay, sl['area'], sl['rooms'], floor, sl['side'], corner), sl['area']),
                 })
     return out
 

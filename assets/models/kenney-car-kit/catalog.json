@@ -1,0 +1,302 @@
+{
+ "v": 1,
+ "set": "kenney-car-kit",
+ "title": "Kenney Car Kit 3.1",
+ "license": "CC0 1.0 (LICENSE-Kenney-CC0.txt)",
+ "units": "raw — размер модели как в файле; real — реальные габариты, м (w ширина по X, h высота по Y, l длина по Z); scale — множители по осям X, Y, Z (неравномерные: модели Kenney шире реальных пропорций)",
+ "orientation": "передом в +Z (three.js); колёса на minY",
+ "texture": "Textures/colormap.png (общий атлас)",
+ "use": {
+  "parked": [
+   "sedan",
+   "hatchback-sports",
+   "suv",
+   "suv-luxury",
+   "sedan-sports",
+   "van"
+  ],
+  "street": [
+   "sedan",
+   "suv",
+   "taxi",
+   "van",
+   "hatchback-sports"
+  ],
+  "clinic": [
+   "ambulance"
+  ],
+  "hospital": [
+   "ambulance",
+   "police"
+  ],
+  "shop": [
+   "delivery",
+   "truck"
+  ],
+  "school": [
+   "van"
+  ]
+ },
+ "models": {
+  "sedan": {
+   "file": "sedan.glb",
+   "kind": "car",
+   "raw": {
+    "w": 1.5,
+    "h": 1.3,
+    "l": 2.55
+   },
+   "real": {
+    "w": 1.8,
+    "h": 1.45,
+    "l": 4.6
+   },
+   "scale": [
+    1.2,
+    1.1154,
+    1.8039
+   ],
+   "minY": -0.0
+  },
+  "sedan-sports": {
+   "file": "sedan-sports.glb",
+   "kind": "car",
+   "raw": {
+    "w": 1.3,
+    "h": 1.1,
+    "l": 2.55
+   },
+   "real": {
+    "w": 1.8,
+    "h": 1.3,
+    "l": 4.5
+   },
+   "scale": [
+    1.3846,
+    1.1818,
+    1.7647
+   ],
+   "minY": -0.0
+  },
+  "hatchback-sports": {
+   "file": "hatchback-sports.glb",
+   "kind": "car",
+   "raw": {
+    "w": 1.3,
+    "h": 1.1,
+    "l": 2.85
+   },
+   "real": {
+    "w": 1.78,
+    "h": 1.42,
+    "l": 4.2
+   },
+   "scale": [
+    1.3692,
+    1.2909,
+    1.4737
+   ],
+   "minY": -0.0
+  },
+  "suv": {
+   "file": "suv.glb",
+   "kind": "car",
+   "raw": {
+    "w": 1.5,
+    "h": 1.3,
+    "l": 2.7
+   },
+   "real": {
+    "w": 1.9,
+    "h": 1.72,
+    "l": 4.7
+   },
+   "scale": [
+    1.2667,
+    1.3231,
+    1.7407
+   ],
+   "minY": -0.0
+  },
+  "suv-luxury": {
+   "file": "suv-luxury.glb",
+   "kind": "car",
+   "raw": {
+    "w": 1.5,
+    "h": 1.3,
+    "l": 2.85
+   },
+   "real": {
+    "w": 1.95,
+    "h": 1.75,
+    "l": 4.9
+   },
+   "scale": [
+    1.3,
+    1.3462,
+    1.7193
+   ],
+   "minY": -0.0
+  },
+  "taxi": {
+   "file": "taxi.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.5,
+    "h": 1.5,
+    "l": 2.75
+   },
+   "real": {
+    "w": 1.8,
+    "h": 1.5,
+    "l": 4.6
+   },
+   "scale": [
+    1.2,
+    1.0,
+    1.6727
+   ],
+   "minY": -0.0
+  },
+  "van": {
+   "file": "van.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.5,
+    "h": 1.35,
+    "l": 2.75
+   },
+   "real": {
+    "w": 1.95,
+    "h": 1.95,
+    "l": 5.0
+   },
+   "scale": [
+    1.3,
+    1.4444,
+    1.8182
+   ],
+   "minY": -0.0
+  },
+  "ambulance": {
+   "file": "ambulance.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.5,
+    "h": 1.8,
+    "l": 3.25
+   },
+   "real": {
+    "w": 2.1,
+    "h": 2.6,
+    "l": 5.9
+   },
+   "scale": [
+    1.4,
+    1.4444,
+    1.8154
+   ],
+   "minY": -0.0
+  },
+  "police": {
+   "file": "police.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.5,
+    "h": 1.3,
+    "l": 3.1
+   },
+   "real": {
+    "w": 1.85,
+    "h": 1.55,
+    "l": 4.8
+   },
+   "scale": [
+    1.2333,
+    1.1923,
+    1.5484
+   ],
+   "minY": -0.0
+  },
+  "delivery": {
+   "file": "delivery.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.5,
+    "h": 1.65,
+    "l": 3.25
+   },
+   "real": {
+    "w": 2.1,
+    "h": 2.7,
+    "l": 6.0
+   },
+   "scale": [
+    1.4,
+    1.6364,
+    1.8462
+   ],
+   "minY": -0.0
+  },
+  "truck": {
+   "file": "truck.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.5,
+    "h": 1.3,
+    "l": 2.95
+   },
+   "real": {
+    "w": 1.9,
+    "h": 1.8,
+    "l": 5.3
+   },
+   "scale": [
+    1.2667,
+    1.3846,
+    1.7966
+   ],
+   "minY": -0.0
+  },
+  "garbage-truck": {
+   "file": "garbage-truck.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.6,
+    "h": 1.6,
+    "l": 3.45
+   },
+   "real": {
+    "w": 2.5,
+    "h": 3.3,
+    "l": 8.0
+   },
+   "scale": [
+    1.5625,
+    2.0625,
+    2.3188
+   ],
+   "minY": -0.0
+  },
+  "firetruck": {
+   "file": "firetruck.glb",
+   "kind": "service",
+   "raw": {
+    "w": 1.5,
+    "h": 1.7,
+    "l": 3.4
+   },
+   "real": {
+    "w": 2.5,
+    "h": 3.2,
+    "l": 8.5
+   },
+   "scale": [
+    1.6667,
+    1.8824,
+    2.5
+   ],
+   "minY": -0.0
+  }
+ }
+}
