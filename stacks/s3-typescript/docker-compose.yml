@@ -1,0 +1,16 @@
+# Не запускался в песочнице. Запуск: docker compose up --build (из этого каталога)
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: zhk, POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: zhk_s3}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U zhk -d zhk_s3"], interval: 3s, retries: 20}
+  app:
+    build: {context: ../.., dockerfile: stacks/s3-typescript/Dockerfile}
+    environment:
+      DATABASE_URL: postgres://zhk@db:5432/zhk_s3
+      JWT_SECRET: change-me-in-production-0123456789abcdef
+    ports: ["8003:8003"]
+    volumes: [assets:/data/assets]
+    depends_on: {db: {condition: service_healthy}}
+volumes: {pgdata: {}, assets: {}}
