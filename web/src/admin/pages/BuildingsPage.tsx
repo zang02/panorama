@@ -37,7 +37,7 @@ export function validate(f: Form): Partial<Record<keyof Form, string>> {
   else if (f.code.trim().length > 3) e.code = 'Не длиннее 3 символов';
   const int = (v: number | null) => v !== null && Number.isInteger(v) && v >= 1 && v <= 60;
   if (f.layout && f.kind === 'residential') {
-    if (f.sections === null || !Number.isInteger(f.sections) || f.sections < 1 || f.sections > 8) e.sections = 'Целое число от 1 до 8';
+    if (f.sections === null || !Number.isInteger(f.sections) || f.sections < 1 || f.sections > 12) e.sections = 'Целое число от 1 до 12';
     if (f.sectionFloors.some((v) => !int(v))) e.sectionFloors = 'Этажность каждой секции — целое от 1 до 60';
   } else {
     if (!int(f.floors)) e.floors = 'Целое число от 1 до 60';
@@ -191,7 +191,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
   const setLayout = (id: string) => setF((o) => ({ ...o, layout: id, sections: id ? (o.layout ? o.sections : 1) : 1, sectionFloors: id && !o.layout ? [o.floors ?? 9] : o.sectionFloors }));
   const setSections = (n: number | null) =>
     setF((o) => {
-      const k = n !== null && Number.isInteger(n) && n >= 1 && n <= 8 ? n : o.sectionFloors.length;
+      const k = n !== null && Number.isInteger(n) && n >= 1 && n <= 12 ? n : o.sectionFloors.length;
       const last = o.sectionFloors[o.sectionFloors.length - 1] ?? 9;
       return { ...o, sections: n, sectionFloors: Array.from({ length: k }, (_, i) => o.sectionFloors[i] ?? last) };
     });
@@ -262,7 +262,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
           )}
           {lay ? (
             <>
-              <Field label="Секций (1–8)" error={errors.sections}><NumberInput value={f.sections} onChange={setSections} /></Field>
+              <Field label="Секций (1–12)" error={errors.sections}><NumberInput value={f.sections} onChange={setSections} /></Field>
               <Field label="Квартир на этаже" hint="вычисляется: секции × квартиры шаблона"><Input readOnly value={count ? String(count.perFloor) : ''} data-testid="per-floor-computed" /></Field>
               <fieldset className="sm:col-span-2">
                 <legend className="mb-1.5 text-xs font-semibold tracking-wide text-slate-400">Этажность секций (ступенчатый корпус — разная)</legend>
@@ -277,7 +277,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
                 {errors.sectionFloors && <p role="alert" className="mt-1 text-xs text-rose-400">{errors.sectionFloors}</p>}
               </fieldset>
               <div className="sm:col-span-2">
-                <SectionPlan layout={lay} sections={Math.min(f.sections ?? 1, 8)} selectedFloors={sf} />
+                <SectionPlan layout={lay} sections={Math.min(f.sections ?? 1, 12)} selectedFloors={sf} />
                 {count && (
                   <p className="mt-1.5 text-xs text-slate-400" data-testid="unit-count">
                     Будет создано: {count.apartments} квартир и {count.commercial} помещений первого этажа, всего {count.total}. Высота: {lay.groundFloorHeight} м первый этаж, далее {lay.floorHeight} м.
