@@ -38,6 +38,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://zhk@127.0.0.1:5432/zhk_s3',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-secret-change-me-please-0123456789',
   rulesPath: process.env.MORTGAGE_RULES_PATH ?? path.resolve(root, '../../contract/mortgage-rules.json'),
+  layoutsPath: process.env.LAYOUTS_PATH ?? path.resolve(root, '../../contract/layouts.json'),
   seedPath: process.env.SEED_PATH ?? path.resolve(root, '../../contract/seed/demo-project.json'),
   assetsDir: path.resolve(process.env.ASSETS_DIR ?? path.join(root, 'data/assets')),
   migrationsDir: path.resolve(root, 'drizzle'),
@@ -103,7 +104,7 @@ export function defaults(s: GenSlot) {
 
 // ---- хэш геометрии ----
 export function geometryHash(buildings: Record<string, any>[], envs: Record<string, any>[]): string {
-  const b = buildings.map((x) => [x.id, x.code, x.kind, x.frame, x.material, x.color, x.floors, x.perFloor, x.x, x.z, x.rot, x.ptype, x.model]);
+  const b = buildings.map((x) => [x.id, x.code, x.kind, x.frame, x.material, x.color, x.floors, x.perFloor, x.x, x.z, x.rot, x.ptype, x.model, x.layout ?? null, x.sections ?? 1, x.sectionFloors ?? null]);
   const e = envs.map((x) => [x.id, x.type, x.name, x.x, x.z, x.rot, x.css, x.customCss, x.model ?? null]);
   return createHash('sha256').update(JSON.stringify([b, e])).digest('hex').slice(0, 16);
 }

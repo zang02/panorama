@@ -1,5 +1,6 @@
 import { db, newId, computeMortgage, isEnvModel, HttpError } from './lib.ts';
 import { complexes, buildings, units, env } from './db/schema.ts';
+import { normalizeBuilding, layoutUnitRows, type Keep } from './layouts.ts';
 
 const BKINDS = ['residential', 'parking'], FRAMES = ['tower', 'slab', 'terraced', 'lshape'], MATS = ['glass', 'clinker', 'stone', 'brick', 'concrete'];
 const STATUS = ['free', 'reserved', 'sold'], CATS = ['apartment', 'commercial', 'parking'];
@@ -16,7 +17,8 @@ export async function importExport(data: any): Promise<string[]> {
     if (!Array.isArray(c.buildings) || !Array.isArray(c.units) || !Array.isArray(c.env)) bad('buildings/units/env');
     for (const b of c.buildings) {
       if (typeof b.name !== 'string' || typeof b.code !== 'string' || !BKINDS.includes(b.kind)) bad('building');
-      if (!Number.isInteger(b.floors) || !Number.isInteger(b.perFloor) || b.floors < 1 || b.perFloor < 1) bad('building floors/perFloor');
+      if (!Number.isInteger(b.floors) || b.floors < 1 || b.floors > 60) bad('building floors');
+      normalizeBuilding(b);
       if (b.frame !== undefined && !FRAMES.includes(b.frame)) bad('frame');
       if (b.material !== undefined && !MATS.includes(b.material)) bad('material');
     }
@@ -36,15 +38,24 @@ export async function importExport(data: any): Promise<string[]> {
       const cid = newId('c');
       await tx.insert(complexes).values({ id: cid, name: c.name });
       const bmap = new Map<string, string>();
+      const layoutRows: any[] = [];
+      const layoutIds = new Set(c.buildings.filter((b: any) => b.layout).map((b: any) => b.id));
+      /** Правки квартир корпуса с шаблоном из файла по номеру: status, price, purpose, mortgageOverride. */
+      const fileKeep = (bid: string) => new Map<string, Keep>(c.units.filter((u: any) => u.buildingId === bid).map((u: any) => [u.number, {
+        status: u.status, price: typeof u.price === 'number' ? u.price : undefined, purpose: u.purpose ?? null,
+        mortgageOverride: Array.isArray(u.mortgageOverride) ? u.mortgageOverride : null,
+      }]));
       for (const b of c.buildings) {
         const id = newId('b'); bmap.set(b.id, id);
-        await tx.insert(buildings).values({
+        const nb = normalizeBuilding(b);
+        const [brow] = await tx.insert(buildings).values({
           id, complexId: cid, name: b.name, code: b.code, kind: b.kind, frame: b.frame ?? 'slab', material: b.material ?? 'glass',
-          color: b.color ?? null, floors: b.floors, perFloor: b.perFloor, x: num(b.x, 0), z: num(b.z, 0), rot: num(b.rot, 0),
+          color: b.color ?? null, ...nb, x: num(b.x, 0), z: num(b.z, 0), rot: num(b.rot, 0),
           ptype: b.ptype ?? null, model: null,
-        });
+        }).returning();
+        if (nb.layout) layoutRows.push(...layoutUnitRows(brow, fileKeep(b.id), (p) => newId(p), computeMortgage));
       }
-      const rows = c.units.map((u: any) => {
+      const rows = c.units.filter((u: any) => !layoutIds.has(u.buildingId)).map((u: any) => {
         const row = {
           id: newId('u'), complexId: cid, buildingId: bmap.get(u.buildingId)!, category: u.category, number: u.number,
           floor: num(u.floor), idx: num(u.idx, 0), rooms: num(u.rooms, 0), area: num(u.area), price: num(u.price), status: u.status ?? 'free',
@@ -53,6 +64,7 @@ export async function importExport(data: any): Promise<string[]> {
         };
         return { ...row, mortgage: row.mortgageOverride ?? computeMortgage(row) };
       });
+      rows.push(...layoutRows);
       for (let i = 0; i < rows.length; i += 500) await tx.insert(units).values(rows.slice(i, i + 500));
       if (c.env.length) await tx.insert(env).values(c.env.map((e: any) => ({
         id: newId('e'), complexId: cid, type: e.type, name: e.name, x: num(e.x, 0), z: num(e.z, 0), rot: num(e.rot, 0),

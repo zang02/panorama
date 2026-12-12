@@ -1,4 +1,4 @@
-import { pgTable, text, integer, doublePrecision, timestamp, jsonb, bigserial, index } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, doublePrecision, timestamp, jsonb, boolean, bigserial, index } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -30,6 +30,9 @@ export const buildings = pgTable('buildings', {
   rot: doublePrecision('rot').notNull().default(0),
   ptype: text('ptype'),
   model: text('model'),
+  layout: text('layout'),
+  sections: integer('sections').notNull().default(1),
+  sectionFloors: jsonb('section_floors').$type<number[] | null>(),
 }, (t) => [index('buildings_complex_idx').on(t.complexId)]);
 
 export const units = pgTable('units', {
@@ -49,6 +52,12 @@ export const units = pgTable('units', {
   purpose: text('purpose'),
   mortgageOverride: jsonb('mortgage_override').$type<string[] | null>(),
   mortgage: jsonb('mortgage').$type<string[]>().notNull().default([]),
+  section: integer('section'),
+  side: text('side'),
+  corner: boolean('corner').notNull().default(false),
+  facade: jsonb('facade').$type<{ side: string; from: number; to: number }[] | null>(),
+  plan: jsonb('plan').$type<number[][] | null>(),
+  depth: doublePrecision('depth'),
 }, (t) => [index('units_complex_idx').on(t.complexId, t.buildingId, t.floor, t.idx)]);
 
 export const env = pgTable('env', {

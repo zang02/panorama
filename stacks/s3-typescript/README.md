@@ -1,6 +1,6 @@
 # S3: TypeScript (Fastify 5 + Drizzle + postgres.js)
 
-Бэкенд ЖК-платформы по `contract/openapi.yaml` 1.1. Порт `$PORT` (по умолчанию 8003), база `zhk_s3`.
+Бэкенд ЖК-платформы по `contract/openapi.yaml` 1.2. Порт `$PORT` (по умолчанию 8003), база `zhk_s3`.
 
 ## Запуск
 ```
@@ -27,6 +27,11 @@ npm run build && npm start   # tsc -> dist/, затем node dist/index.js (ка
 | `LEADS_RATE_LIMIT` | 30 | заявок в минуту с одного IP |
 | `PROTO_DIR`, `WEB_DIST_DIR`, `MODELS_DIR` | каталоги репозитория | статика `/proto/`, `/app/`, `/static/models/`; нет каталога — не раздаётся |
 | `MORTGAGE_RULES_PATH`, `SEED_PATH` | `contract/...` | правила ипотеки, демо-данные |
+
+## Секционные шаблоны (1.2)
+Корпус с `layout` (comfort-8, comfort-4, compact-11, premium-2) строится из секций; квартиры, фасады и план генерирует `src/layouts.ts`
+(порт `contract/tools/layouts.py`, площади и размеры — из `contract/layouts.json`, путь `LAYOUTS_PATH`). Изменение корпуса пересоздаёт
+квартиры, по номеру сохраняются id, status, price, purpose, mortgageOverride. Без `layout` — сетка прототипа (`perFloor` обязателен). `GET /layouts` — каталог.
 
 ## Серверный рендер
 Задача (`POST /complexes/{id}/render-jobs`) пишется в таблицу `render_jobs` (`queued`, geometryHash, снимок экспорта ЖК)

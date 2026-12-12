@@ -1,0 +1,151 @@
+// Секционные шаблоны корпусов (контракт 1.2). Порт эталона contract/tools/layouts.py:
+// размеры и площади берутся из contract/layouts.json, здесь только сборка геометрии и квартир.
+import { readFileSync } from 'node:fs';
+import { config, HttpError } from './lib.ts';
+
+export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number };
+export type Ground = { side: 'front'; x0: number; x1: number; z0: number; z1: number; area: number };
+export type Layout = {
+  id: string; title: string; class: string; sectionLength: number; depth: number; corridor: number; floorHeight: number;
+  groundFloorHeight: number; ceiling: number; groundCommercial: boolean; pricePerM2: number; perFloor: number;
+  core: { x0: number; x1: number; z0: number; z1: number }; slots: Slot[]; ground: Ground[];
+};
+export type Span = { side: string; from: number; to: number };
+export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number };
+export type GenUnit = {
+  category: 'apartment' | 'commercial'; number: string; floor: number; idx: number; rooms: number; area: number; section: number;
+  side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number;
+};
+
+const catalog = JSON.parse(readFileSync(config.layoutsPath, 'utf8')) as { layouts: Layout[] } & Record<string, unknown>;
+export const layoutsCatalog = catalog;
+export const LAYOUTS = new Map<string, Layout>(catalog.layouts.map((l) => [l.id, l]));
+
+const r2 = (v: number) => Math.round((v + 1e-9) * 100) / 100;
+const r1 = (v: number) => Math.round((v + 1e-9) * 10) / 10;
+
+export function sectionFloors(b: LayoutBuilding): number[] {
+  const n = Number(b.sections || 1);
+  return b.sectionFloors?.length ? b.sectionFloors.map(Number) : Array(n).fill(Number(b.floors));
+}
+
+export function buildingGeometry(b: LayoutBuilding) {
+  const lay = b.layout ? LAYOUTS.get(b.layout) : undefined;
+  if (b.kind !== 'residential' || !lay) return null;
+  const floors = sectionFloors(b);
+  const L = lay.sectionLength * floors.length;
+  const h = lay.floorHeight, g = lay.groundFloorHeight;
+  const sections: any[] = [], cores: any[] = [], entrances: any[] = [];
+  floors.forEach((f, i) => {
+    const x0 = -L / 2 + i * lay.sectionLength;
+    sections.push({ index: i + 1, x0: r2(x0), x1: r2(x0 + lay.sectionLength), floors: f, height: r2(g + (f - 1) * h) });
+    const c = lay.core;
+    cores.push({ section: i + 1, x0: r2(x0 + c.x0), x1: r2(x0 + c.x1), z0: c.z0, z1: c.z1 });
+    entrances.push({ section: i + 1, side: 'back', from: r2(x0 + c.x0), to: r2(x0 + c.x1) });
+  });
+  return {
+    layout: lay.id, length: r2(L), depth: lay.depth, floorHeight: h, groundFloorHeight: g, ceiling: lay.ceiling,
+    groundCommercial: lay.groundCommercial, corridor: lay.corridor, sections, cores, entrances,
+  };
+}
+
+const view = (side: string, corner: boolean) => {
+  const base = ({ front: 'на город', back: 'во двор', through: 'на две стороны' } as Record<string, string>)[side];
+  return corner ? `угловая, ${base}` : base;
+};
+
+function price(lay: Layout, area: number, rooms: number, floor: number, side: string, corner: boolean) {
+  let k = 1 + 0.004 * Math.max(0, floor - 2);
+  if (side === 'back' || side === 'through') k *= 1.02;
+  if (corner) k *= 1.03;
+  if (rooms === 0) k *= 1.08;
+  return r1(area * lay.pricePerM2 * k);
+}
+
+/** Квартиры и помещения корпуса с шаблоном в порядке номеров (эталон: generate_units). */
+export function generateUnits(b: LayoutBuilding): GenUnit[] {
+  const lay = LAYOUTS.get(b.layout!)!;
+  const geo = buildingGeometry(b)!;
+  const floors = sectionFloors(b);
+  const first = 0, last = floors.length - 1;
+  const out: GenUnit[] = [];
+  const shift = (i: number) => geo.sections[i].x0;
+  if (lay.groundCommercial) {
+    let n = 0;
+    for (let si = 0; si < floors.length; si++) for (const g of lay.ground) {
+      n++;
+      const x0 = shift(si) + g.x0, x1 = shift(si) + g.x1;
+      out.push({
+        category: 'commercial', number: `${b.code}-К${n}`, floor: 1, idx: n - 1, rooms: 0, area: g.area, section: si + 1, side: 'front', corner: false,
+        facade: [{ side: 'front', from: r2(x0), to: r2(x1) }],
+        plan: [[r2(x0), g.z0], [r2(x1), g.z0], [r2(x1), g.z1], [r2(x0), g.z1]],
+        depth: r2(g.z1 - g.z0), view: 'на город', purpose: null, price: r1(g.area * lay.pricePerM2 * 0.9),
+      });
+    }
+  }
+  const sideOrd = { front: 0, through: 0, back: 1 } as const;
+  const order = [...lay.slots].sort((a, c) => sideOrd[a.side] - sideOrd[c.side] || a.x0 - c.x0);
+  const top = Math.max(...floors);
+  for (let floor = lay.groundCommercial ? 2 : 1; floor <= top; floor++) {
+    let n = 0;
+    floors.forEach((f, si) => {
+      if (floor > f) return;
+      for (const sl of order) {
+        n++;
+        const x0 = shift(si) + sl.x0, x1 = shift(si) + sl.x1;
+        const corner = (sl.corner === 'start' && si === first) || (sl.corner === 'end' && si === last) ? sl.corner : null;
+        const spans: Span[] = [];
+        if (sl.side === 'front' || sl.side === 'through') spans.push({ side: 'front', from: r2(x0), to: r2(x1) });
+        if (sl.side === 'back' || sl.side === 'through') spans.push({ side: 'back', from: r2(x0), to: r2(x1) });
+        if (corner) spans.push({ side: corner, from: sl.z0, to: sl.z1 });
+        out.push({
+          category: 'apartment', number: `${b.code}-${floor}${String(n).padStart(2, '0')}`, floor, idx: n - 1, rooms: sl.rooms, area: sl.area,
+          section: si + 1, side: sl.side, corner: !!corner, facade: spans,
+          plan: [[r2(x0), sl.z0], [r2(x1), sl.z0], [r2(x1), sl.z1], [r2(x0), sl.z1]],
+          depth: sl.depth, view: view(sl.side, !!corner), purpose: null, price: price(lay, sl.area, sl.rooms, floor, sl.side, !!corner),
+        });
+      }
+    });
+  }
+  return out;
+}
+
+const bad = (m: string): never => { throw new HttpError(422, 'validation', m); };
+
+/** Проверка и нормализация полей корпуса (создание, изменение, импорт). */
+export function normalizeBuilding(b: any) {
+  const layout: string | null = b.layout ?? null;
+  if (!layout) {
+    if (!Number.isInteger(b.perFloor) || b.perFloor < 1 || b.perFloor > 60) bad('perFloor обязателен для корпуса без layout (1..60)');
+    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: b.perFloor as number };
+  }
+  const lay = LAYOUTS.get(layout);
+  if (!lay) bad(`Неизвестный layout: ${layout}`);
+  if (b.kind !== 'residential') bad('layout допустим только для жилого корпуса');
+  const sections = b.sections ?? 1;
+  if (!Number.isInteger(sections) || sections < 1 || sections > 12) bad('sections: 1..12');
+  let sf: number[] | null = null, floors = b.floors as number;
+  if (b.sectionFloors != null) {
+    sf = b.sectionFloors;
+    if (!Array.isArray(sf) || sf.length !== sections) bad('Длина sectionFloors должна совпадать с sections');
+    if (sf!.some((x) => !Number.isInteger(x) || x < 1 || x > 60)) bad('Этажность секции: 1..60');
+    floors = Math.max(...sf!);
+  }
+  return { layout, sections, sectionFloors: sf, floors, perFloor: sections * lay!.perFloor };
+}
+
+export type Keep = { id?: string; status?: string; price?: number; purpose?: string | null; mortgageOverride?: string[] | null };
+
+/** Строки units корпуса с шаблоном. keep — правки по номеру: сохраняются id, status, price, purpose, mortgageOverride. */
+export function layoutUnitRows(b: LayoutBuilding & { id: string; complexId: string }, keep: Map<string, Keep>, newId: (p: string) => string, computeMortgage: (u: any) => string[]) {
+  return generateUnits(b).map((g) => {
+    const k = keep.get(g.number);
+    const row = {
+      id: k?.id ?? newId('u'), complexId: b.complexId, buildingId: b.id, category: g.category, number: g.number, floor: g.floor, idx: g.idx,
+      rooms: g.rooms, area: g.area, price: typeof k?.price === 'number' ? k.price : g.price, status: k?.status ?? 'free', view: g.view,
+      purpose: k?.purpose ?? g.purpose, mortgageOverride: k?.mortgageOverride ?? null,
+      section: g.section, side: g.side, corner: g.corner, facade: g.facade, plan: g.plan, depth: g.depth,
+    };
+    return { ...row, mortgage: row.mortgageOverride ?? computeMortgage(row) };
+  });
+}

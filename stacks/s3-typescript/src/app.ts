@@ -12,6 +12,7 @@ import { createRenderJob, onComplexDeleted, startRenderPoller, stopRenderPoller 
 import { db, sql, config, newId, filesUrl, ASSET_EXT, programs, computeMortgage, slots, defaults, geometryHash, HttpError, ENV_MODEL_PATTERN, ENV_MODEL_MAX } from './lib.ts';
 import { users, complexes, buildings, units, env, leads, assets, audit, renderJobs } from './db/schema.ts';
 import { importExport } from './importer.ts';
+import { layoutsCatalog, buildingGeometry, normalizeBuilding, layoutUnitRows } from './layouts.ts';
 import type { components } from './types/api.d.ts';
 
 type S = components['schemas'];
@@ -22,12 +23,14 @@ declare module '@fastify/jwt' {
 // ---------- JSON-схемы (по openapi) ----------
 const nul = (t: string, extra: object = {}) => ({ type: [t, 'null'], ...extra });
 const BUILDING_BODY = {
-  type: 'object', required: ['name', 'code', 'kind', 'floors', 'perFloor'],
+  type: 'object', required: ['name', 'code', 'kind', 'floors'],
   properties: {
     name: { type: 'string', minLength: 1 }, code: { type: 'string', minLength: 1, maxLength: 3 },
     kind: { enum: ['residential', 'parking'] }, frame: { enum: ['tower', 'slab', 'terraced', 'lshape'], default: 'slab' },
     material: { enum: ['glass', 'clinker', 'stone', 'brick', 'concrete'], default: 'glass' }, color: nul('integer'),
     floors: { type: 'integer', minimum: 1, maximum: 60 }, perFloor: { type: 'integer', minimum: 1, maximum: 60 },
+    layout: nul('string', { maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$' }), sections: { type: 'integer', minimum: 1, maximum: 12, default: 1 },
+    sectionFloors: { type: ['array', 'null'], maxItems: 12, items: { type: 'integer', minimum: 1, maximum: 60 } },
     x: { type: 'number', default: 0 }, z: { type: 'number', default: 0 }, rot: { type: 'number', default: 0 },
     ptype: { type: ['string', 'null'], enum: ['above', 'underground', 'guest', null] }, model: nul('string'),
   },
@@ -73,6 +76,7 @@ const iso = (d: Date) => d.toISOString();
 const bOut = (b: typeof buildings.$inferSelect): S['Building'] => ({
   id: b.id, complexId: b.complexId, name: b.name, code: b.code, kind: b.kind as any, frame: b.frame as any, material: b.material as any,
   color: b.color, floors: b.floors, perFloor: b.perFloor, x: b.x, z: b.z, rot: b.rot, ptype: b.ptype as any, model: b.model,
+  layout: b.layout, sections: b.sections, sectionFloors: b.sectionFloors ?? null, geometry: buildingGeometry(b) as any,
 });
 const eOut = (e: typeof env.$inferSelect): S['EnvObject'] => ({
   id: e.id, complexId: e.complexId, type: e.type as any, name: e.name, x: e.x, z: e.z, rot: e.rot, css: e.css, customCss: e.customCss, model: e.model,
@@ -81,6 +85,7 @@ const uOut = (u: typeof units.$inferSelect): S['Unit'] => ({
   id: u.id, complexId: u.complexId, buildingId: u.buildingId, category: u.category as any, number: u.number, floor: u.floor, idx: u.idx,
   rooms: u.rooms, area: u.area, price: u.price, status: u.status as any, view: u.view, purpose: u.purpose,
   mortgageOverride: u.mortgageOverride ?? null, mortgage: u.mortgage,
+  section: u.section, side: u.side as any, corner: u.corner, facade: u.facade as any, plan: u.plan, depth: u.depth,
 });
 
 export async function buildApp() {
@@ -154,7 +159,7 @@ export async function buildApp() {
 
   await app.register(async (r) => {
     // ---- служебное, вход ----
-    r.get('/health', async () => ({ status: 'ok', version: '1.1.0' }));
+    r.get('/health', async () => ({ status: 'ok', version: '1.2.0' }));
     r.post('/auth/login', { schema: { body: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } }, async (req) => {
       const { email, password } = req.body as any;
       const [u] = await db.select().from(users).where(eq(users.email, email));
@@ -165,6 +170,7 @@ export async function buildApp() {
     });
     r.get('/auth/me', { onRequest: async (req) => { try { await req.jwtVerify(); } catch { throw new HttpError(401, 'unauthorized', 'Требуется вход'); } } }, async (req) =>
       ({ id: req.user.sub, email: req.user.email, role: req.user.role }));
+    r.get('/layouts', async () => layoutsCatalog);
     r.get('/mortgage/programs', async () => programs);
 
     // ---- ЖК ----
@@ -210,10 +216,20 @@ export async function buildApp() {
     // ---- корпуса ----
     const bvals = (b: any) => ({
       name: b.name, code: b.code, kind: b.kind, frame: b.frame ?? 'slab', material: b.material ?? 'glass', color: b.color ?? null,
-      floors: b.floors, perFloor: b.perFloor, x: b.x ?? 0, z: b.z ?? 0, rot: b.rot ?? 0, ptype: b.kind === 'parking' ? (b.ptype ?? null) : null, model: b.model ?? null,
+      ...normalizeBuilding(b), x: b.x ?? 0, z: b.z ?? 0, rot: b.rot ?? 0, ptype: b.kind === 'parking' ? (b.ptype ?? null) : null, model: b.model ?? null,
     });
     /** Правило 2: перегенерация объектов, совпавшие по number сохраняют правки. */
     const regenerate = async (tx: typeof db, b: typeof buildings.$inferSelect) => {
+      if (b.layout) {
+        // корпус с шаблоном: квартиры заново по шаблону, по номеру сохраняются id, status, price, purpose, mortgageOverride
+        const have = await tx.select().from(units).where(eq(units.buildingId, b.id));
+        const keep = new Map(have.map((u) => [u.number, u]));
+        await tx.delete(units).where(eq(units.buildingId, b.id));
+        const rows = layoutUnitRows(b, keep, (p) => newId(p), computeMortgage);
+        for (let i = 0; i < rows.length; i += 500) await tx.insert(units).values(rows.slice(i, i + 500));
+        return;
+      }
+      await tx.update(units).set({ section: null, side: null, corner: false, facade: null, plan: null, depth: null }).where(and(eq(units.buildingId, b.id), dsql`${units.section} is not null`));
       const want = new Map(slots(b).map((s) => [s.number, s]));
       const have = await tx.select().from(units).where(eq(units.buildingId, b.id));
       const kill = have.filter((u) => !want.has(u.number)).map((u) => u.id);
