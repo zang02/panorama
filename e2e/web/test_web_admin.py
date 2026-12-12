@@ -267,7 +267,7 @@ def test_building_with_layout_two_sections(page, api, admin_h, complex_):
     page.get_by_role('radio', name='Без шаблона (сетка)').click()
     page.locator('[data-layout="comfort-8"]').click()
     expect(page.get_by_label('Квартир на этаже (1–60)')).to_have_count(0)  # perFloor скрыт
-    page.get_by_label('Секций (1–8)').fill('2')
+    page.get_by_label('Секций (1–12)').fill('2')
     page.get_by_label('Этажей в секции 1').fill('5')
     page.get_by_label('Этажей в секции 2').fill('9')
     expect(page.get_by_test_id('per-floor-computed')).to_have_value('16')
