@@ -1,0 +1,429 @@
+{
+ "v": 1,
+ "set": "kenney-city-commercial",
+ "title": "Kenney City Kit Commercial 2.1",
+ "license": "CC0 1.0 (LICENSE-Kenney-CC0.txt)",
+ "scale": 9.0,
+ "units": "метры после масштабирования scale; w — по X, d — по Z, h — высота (three.js, Y вверх)",
+ "orientation": "фасад со входом смотрит в +Z (three.js) / −Y (Blender после импорта glTF)",
+ "texture": "Textures/colormap.png (общий атлас)",
+ "envDefaults": {
+  "shop": [
+   "building-c",
+   "building-e",
+   "building-a"
+  ],
+  "house": [
+   "building-f",
+   "building-g",
+   "building-l"
+  ],
+  "school": [
+   "building-k"
+  ],
+  "hospital": [
+   "building-n"
+  ]
+ },
+ "context": {
+  "near": [
+   "building-a",
+   "building-b",
+   "building-c",
+   "building-d",
+   "building-f",
+   "building-g",
+   "building-h",
+   "building-i",
+   "building-l",
+   "building-m"
+  ],
+  "towers": [
+   "building-skyscraper-a",
+   "building-skyscraper-b",
+   "building-skyscraper-c",
+   "building-skyscraper-e"
+  ],
+  "far": [
+   "low-detail-building-a",
+   "low-detail-building-b",
+   "low-detail-building-c",
+   "low-detail-building-d",
+   "low-detail-building-e",
+   "low-detail-building-f",
+   "low-detail-building-g",
+   "low-detail-building-h",
+   "low-detail-building-i",
+   "low-detail-building-j",
+   "low-detail-building-k",
+   "low-detail-building-l",
+   "low-detail-building-m",
+   "low-detail-building-n",
+   "low-detail-building-wide-a",
+   "low-detail-building-wide-b"
+  ]
+ },
+ "details": {
+  "awning": [
+   "detail-awning",
+   "detail-awning-wide"
+  ],
+  "overhang": [
+   "detail-overhang",
+   "detail-overhang-wide"
+  ],
+  "parasol": [
+   "detail-parasol-a",
+   "detail-parasol-b"
+  ]
+ },
+ "models": {
+  "building-a": {
+   "file": "building-a.glb",
+   "kind": "block",
+   "w": 7.96,
+   "d": 8.46,
+   "h": 11.64,
+   "tris": 1252,
+   "floors": 3
+  },
+  "building-b": {
+   "file": "building-b.glb",
+   "kind": "block",
+   "w": 8.73,
+   "d": 8.46,
+   "h": 11.64,
+   "tris": 1276,
+   "floors": 3
+  },
+  "building-c": {
+   "file": "building-c.glb",
+   "kind": "block",
+   "w": 7.96,
+   "d": 9.81,
+   "h": 8.04,
+   "tris": 1195,
+   "floors": 2
+  },
+  "building-d": {
+   "file": "building-d.glb",
+   "kind": "block",
+   "w": 7.56,
+   "d": 8.1,
+   "h": 11.64,
+   "tris": 1100,
+   "floors": 3
+  },
+  "building-e": {
+   "file": "building-e.glb",
+   "kind": "block",
+   "w": 14.76,
+   "d": 9.07,
+   "h": 8.04,
+   "tris": 1509,
+   "floors": 2
+  },
+  "building-f": {
+   "file": "building-f.glb",
+   "kind": "block",
+   "w": 7.56,
+   "d": 9.27,
+   "h": 15.24,
+   "tris": 1794,
+   "floors": 4
+  },
+  "building-g": {
+   "file": "building-g.glb",
+   "kind": "block",
+   "w": 8.73,
+   "d": 8.3,
+   "h": 15.24,
+   "tris": 2006,
+   "floors": 4
+  },
+  "building-h": {
+   "file": "building-h.glb",
+   "kind": "block",
+   "w": 7.96,
+   "d": 9.07,
+   "h": 11.64,
+   "tris": 1512,
+   "floors": 3
+  },
+  "building-i": {
+   "file": "building-i.glb",
+   "kind": "block",
+   "w": 11.16,
+   "d": 11.72,
+   "h": 15.12,
+   "tris": 2544,
+   "floors": 4
+  },
+  "building-j": {
+   "file": "building-j.glb",
+   "kind": "block",
+   "w": 18.76,
+   "d": 12.06,
+   "h": 15.24,
+   "tris": 5246,
+   "floors": 4
+  },
+  "building-k": {
+   "file": "building-k.glb",
+   "kind": "block",
+   "w": 18.76,
+   "d": 8.48,
+   "h": 13.23,
+   "tris": 2960,
+   "floors": 3
+  },
+  "building-l": {
+   "file": "building-l.glb",
+   "kind": "block",
+   "w": 12.33,
+   "d": 12.62,
+   "h": 20.43,
+   "tris": 3512,
+   "floors": 5
+  },
+  "building-m": {
+   "file": "building-m.glb",
+   "kind": "block",
+   "w": 11.16,
+   "d": 11.18,
+   "h": 28.35,
+   "tris": 3740,
+   "floors": 8
+  },
+  "building-n": {
+   "file": "building-n.glb",
+   "kind": "block",
+   "w": 20.88,
+   "d": 16.38,
+   "h": 22.32,
+   "tris": 4350,
+   "floors": 6
+  },
+  "building-skyscraper-a": {
+   "file": "building-skyscraper-a.glb",
+   "kind": "tower",
+   "w": 12.24,
+   "d": 12.24,
+   "h": 25.92,
+   "tris": 1292,
+   "floors": 7
+  },
+  "building-skyscraper-b": {
+   "file": "building-skyscraper-b.glb",
+   "kind": "tower",
+   "w": 12.24,
+   "d": 12.24,
+   "h": 40.32,
+   "tris": 1592,
+   "floors": 11
+  },
+  "building-skyscraper-c": {
+   "file": "building-skyscraper-c.glb",
+   "kind": "tower",
+   "w": 11.52,
+   "d": 12.49,
+   "h": 36.72,
+   "tris": 1704,
+   "floors": 10
+  },
+  "building-skyscraper-d": {
+   "file": "building-skyscraper-d.glb",
+   "kind": "tower",
+   "w": 11.52,
+   "d": 12.49,
+   "h": 49.23,
+   "tris": 1892,
+   "floors": 13
+  },
+  "building-skyscraper-e": {
+   "file": "building-skyscraper-e.glb",
+   "kind": "tower",
+   "w": 11.65,
+   "d": 11.18,
+   "h": 36.72,
+   "tris": 1156,
+   "floors": 10
+  },
+  "detail-awning-wide": {
+   "file": "detail-awning-wide.glb",
+   "kind": "detail",
+   "w": 7.2,
+   "d": 1.33,
+   "h": 3.6,
+   "tris": 40
+  },
+  "detail-awning": {
+   "file": "detail-awning.glb",
+   "kind": "detail",
+   "w": 3.6,
+   "d": 1.33,
+   "h": 3.6,
+   "tris": 40
+  },
+  "detail-overhang-wide": {
+   "file": "detail-overhang-wide.glb",
+   "kind": "detail",
+   "w": 9.0,
+   "d": 1.8,
+   "h": 3.6,
+   "tris": 64
+  },
+  "detail-overhang": {
+   "file": "detail-overhang.glb",
+   "kind": "detail",
+   "w": 4.5,
+   "d": 1.8,
+   "h": 3.6,
+   "tris": 64
+  },
+  "detail-parasol-a": {
+   "file": "detail-parasol-a.glb",
+   "kind": "detail",
+   "w": 3.11,
+   "d": 3.6,
+   "h": 4.05,
+   "tris": 96
+  },
+  "detail-parasol-b": {
+   "file": "detail-parasol-b.glb",
+   "kind": "detail",
+   "w": 3.11,
+   "d": 3.6,
+   "h": 4.05,
+   "tris": 120
+  },
+  "low-detail-building-a": {
+   "file": "low-detail-building-a.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 18.0,
+   "tris": 188
+  },
+  "low-detail-building-b": {
+   "file": "low-detail-building-b.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 20.03,
+   "tris": 200
+  },
+  "low-detail-building-c": {
+   "file": "low-detail-building-c.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 20.25,
+   "tris": 142
+  },
+  "low-detail-building-d": {
+   "file": "low-detail-building-d.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 15.75,
+   "tris": 106
+  },
+  "low-detail-building-e": {
+   "file": "low-detail-building-e.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 16.2,
+   "tris": 96
+  },
+  "low-detail-building-f": {
+   "file": "low-detail-building-f.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 18.0,
+   "tris": 88
+  },
+  "low-detail-building-g": {
+   "file": "low-detail-building-g.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 18.0,
+   "tris": 200
+  },
+  "low-detail-building-h": {
+   "file": "low-detail-building-h.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 18.9,
+   "tris": 378
+  },
+  "low-detail-building-i": {
+   "file": "low-detail-building-i.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 15.97,
+   "tris": 152
+  },
+  "low-detail-building-j": {
+   "file": "low-detail-building-j.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 15.75,
+   "tris": 188
+  },
+  "low-detail-building-k": {
+   "file": "low-detail-building-k.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 13.95,
+   "tris": 86
+  },
+  "low-detail-building-l": {
+   "file": "low-detail-building-l.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 16.65,
+   "tris": 150
+  },
+  "low-detail-building-m": {
+   "file": "low-detail-building-m.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 17.78,
+   "tris": 188
+  },
+  "low-detail-building-n": {
+   "file": "low-detail-building-n.glb",
+   "kind": "far",
+   "w": 4.5,
+   "d": 4.5,
+   "h": 6.3,
+   "tris": 62
+  },
+  "low-detail-building-wide-a": {
+   "file": "low-detail-building-wide-a.glb",
+   "kind": "far",
+   "w": 9.0,
+   "d": 4.5,
+   "h": 9.9,
+   "tris": 156
+  },
+  "low-detail-building-wide-b": {
+   "file": "low-detail-building-wide-b.glb",
+   "kind": "far",
+   "w": 9.0,
+   "d": 4.5,
+   "h": 10.35,
+   "tris": 246
+  }
+ }
+}

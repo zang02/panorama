@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 **/data/assets/
 **/data/*.db
+web/dist/
+web/node_modules/.vite*/
+services/renderer/work/

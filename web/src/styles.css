@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Дизайн-токены общие с прототипом (frontend-proto): тёмная тема ink + indigo */
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink-950: #060a15;
+  --color-ink-900: #0a0f1e;
+  --color-ink-850: #111933;
+  --color-ink-800: #18213f;
+  --color-ink-700: #24305a;
+  --color-status-free: #10b981;
+  --color-status-reserved: #f59e0b;
+  --color-status-sold: #64748b;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+}
+
+@layer components {
+  .glass { background: rgb(17 25 51 / 0.9); backdrop-filter: blur(12px); border: 1px solid rgb(99 114 160 / 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -5,7 +5,7 @@ import multipart from '@fastify/multipart';
 import fstatic from '@fastify/static';
 import argon2 from 'argon2';
 import path from 'node:path';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { mkdir, writeFile, rm, unlink } from 'node:fs/promises';
 import { and, asc, desc, eq, gte, lte, inArray, sql as dsql, type SQL } from 'drizzle-orm';
 import { db, sql, config, newId, programs, computeMortgage, slots, defaults, geometryHash, HttpError } from './lib.ts';
@@ -94,7 +94,23 @@ export async function buildApp() {
     app.log.error(err);
     return reply.status(500).send(errBody('internal', 'Внутренняя ошибка'));
   });
-  app.setNotFoundHandler((_req, reply) => reply.status(404).send(errBody('not_found', 'Не найдено')));
+  // ---------- статика: прототип (/proto), новый фронт (/app), 3D-модели (/static/models) ----------
+  const webIndex = path.join(config.webDistDir, 'index.html');
+  await app.register(fstatic, { root: existsSync(config.modelsDir) ? config.modelsDir : config.repoRoot, prefix: '/static/models/', serve: existsSync(config.modelsDir) });
+  if (existsSync(config.protoDir)) await app.register(fstatic, { root: config.protoDir, prefix: '/proto/', decorateReply: false });
+  if (existsSync(config.webDistDir)) await app.register(fstatic, {
+    root: config.webDistDir, prefix: '/app/', decorateReply: false, wildcard: true,
+    setHeaders: (res, p) => res.setHeader('Cache-Control', p.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache'),
+  });
+  app.get('/', (_req, reply) => reply.redirect(existsSync(webIndex) ? '/app/' : '/proto/'));
+  app.get('/app', (_req, reply) => reply.redirect('/app/'));
+  app.get('/proto', (_req, reply) => reply.redirect('/proto/'));
+
+  app.setNotFoundHandler((req, reply) => {
+    // SPA: клиентские маршруты нового фронта отдаются index.html
+    if (req.method === 'GET' && req.url.startsWith('/app/') && existsSync(webIndex)) return reply.header('Cache-Control', 'no-cache').sendFile('index.html', config.webDistDir);
+    return reply.status(404).send(errBody('not_found', 'Не найдено'));
+  });
 
   const auth = (role: 'editor' | 'admin') => async (req: FastifyRequest) => {
     try { await req.jwtVerify(); } catch { throw new HttpError(401, 'unauthorized', 'Требуется вход'); }
@@ -355,7 +371,7 @@ export async function buildApp() {
       await log(req, 'delete', 'asset', a.id, a.complexId);
       return reply.status(204).send();
     });
-    await r.register(fstatic, { root: config.assetsDir, prefix: '/files/' });
+    await r.register(fstatic, { root: config.assetsDir, prefix: '/files/', decorateReply: false });
 
     // ---- рендер: не реализован (501 допустим контрактом) ----
     r.post('/complexes/:cid/render-jobs', { ...editor, schema: { body: { type: 'object', required: ['kind'], properties: { kind: { enum: ['frames', 'panos'] } } } } }, async (req) => {

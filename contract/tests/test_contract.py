@@ -1,5 +1,5 @@
-import os, time, pytest
-from conftest import schema_ok, units, RULES, DEMO
+import os, time, pytest, httpx
+from conftest import schema_ok, units, RULES, DEMO, BASE
 
 # ---------- служебное и вход ----------
 def test_health(api):
@@ -140,10 +140,25 @@ def test_env_installation_with_custom_css(api, cx, editor_h):
     assert api.delete(f"/env/{e['id']}", headers=editor_h).status_code == 204
     assert not any(x['id'] == e['id'] for x in api.get(f"/complexes/{cx['id']}").json()['env'])
 
-@pytest.mark.parametrize('bad', [{'type': 'zzz'}, {'customCss': 'x' * 8001}, {'name': ''}])
+@pytest.mark.parametrize('bad', [{'type': 'zzz'}, {'customCss': 'x' * 8001}, {'name': ''}, {'model': 'Bad Model'}, {'model': 'kenney-city-commercial/'}, {'model': 'a/' + 'b' * 120}])
 def test_env_validation(api, cx, editor_h, bad):
     body = {'type': 'installation', 'name': 'a', 'x': 0, 'z': 0, **bad}
     assert api.post(f"/complexes/{cx['id']}/env", json=body, headers=editor_h).status_code == 422
+
+def test_env_model_v11(api, cx, editor_h):
+    """v1.1: объект района может ссылаться на готовую 3D-модель из каталога; поле входит в geometryHash."""
+    h0 = cx['geometryHash']
+    r = api.post(f"/complexes/{cx['id']}/env", json={'type': 'shop', 'name': 'Магазин', 'x': 40, 'z': -12, 'rot': 1.57, 'model': 'kenney-city-commercial/building-c'}, headers=editor_h)
+    assert r.status_code == 201, r.text; e = r.json(); schema_ok('EnvObject', e)
+    assert e['model'] == 'kenney-city-commercial/building-c'
+    h1 = api.get(f"/complexes/{cx['id']}").json()['geometryHash']; assert h1 != h0
+    j = api.put(f"/env/{e['id']}", json={'type': 'shop', 'name': 'Магазин', 'x': 40, 'z': -12, 'model': None}, headers=editor_h).json()
+    assert j['model'] is None
+    assert api.get(f"/complexes/{cx['id']}").json()['geometryHash'] != h1
+    got = [x for x in api.get(f"/complexes/{cx['id']}").json()['env'] if x['id'] == e['id']][0]
+    assert got.get('model') is None
+    ex = api.get(f"/complexes/{cx['id']}/export", headers=editor_h).json()
+    assert any(x.get('name') == 'Магазин' for x in ex['complexes'][0]['env'])
 
 # ---------- заявки ----------
 def test_leads(api, cx, editor_h):
@@ -169,18 +184,50 @@ def test_assets_upload_list_delete(api, cx, editor_h):
     assert api.delete(f"/assets/{a['id']}", headers=editor_h).status_code == 204
 
 # ---------- рендер ----------
+def _abs(url):
+    """manifestUrl и url ассетов — абсолютные; на всякий случай поддерживаем и путь от корня сайта."""
+    if url.startswith('http'): return url
+    from urllib.parse import urlsplit
+    b = urlsplit(BASE); return f"{b.scheme}://{b.netloc}{url}"
+
+def test_render_jobs_list_public_v11(api, cx):
+    r = api.get(f"/complexes/{cx['id']}/render-jobs")
+    assert r.status_code == 200 and isinstance(r.json(), list)
+    assert api.get('/complexes/nope/render-jobs').status_code == 404
+
+@pytest.mark.parametrize('bad', [{'kind': 'zzz'}, {'kind': 'frames', 'quality': 'ultra'}, {}])
+def test_render_input_validation_v11(api, cx, editor_h, bad):
+    assert api.post(f"/complexes/{cx['id']}/render-jobs", json=bad, headers=editor_h).status_code == 422
+
 @pytest.mark.skipif(os.environ.get('ZHK_SKIP_RENDER') == '1', reason='ZHK_SKIP_RENDER=1')
 def test_render_job_lifecycle(api, cx, editor_h):
-    r = api.post(f"/complexes/{cx['id']}/render-jobs", json={'kind': 'frames'}, headers=editor_h)
+    r = api.post(f"/complexes/{cx['id']}/render-jobs", json={'kind': 'frames', 'quality': 'preview'}, headers=editor_h)
     if r.status_code == 501: pytest.skip('стек не реализует серверный рендер (допустимо, но отмечается в сравнении)')
-    assert r.status_code == 202; j = r.json(); schema_ok('RenderJob', j)
+    assert r.status_code == 202, r.text; j = r.json(); schema_ok('RenderJob', j)
+    assert j['state'] in ('queued', 'running') and j.get('quality', 'preview') == 'preview'
     assert api.post(f"/complexes/{cx['id']}/render-jobs", json={'kind': 'frames'}).status_code == 401
     for _ in range(120):
         s = api.get(f"/render-jobs/{j['id']}", headers=editor_h).json()
         if s['state'] in ('done', 'failed'): break
         time.sleep(2)
     assert s['state'] == 'done', s; assert s['geometryHash'] == api.get(f"/complexes/{cx['id']}").json()['geometryHash']
+    schema_ok('RenderJob', s); assert s.get('progress', 1) == 1
     assert any(a['kind'] == 'render' for a in api.get(f"/complexes/{cx['id']}/assets").json())
+    # v1.1: задача видна в публичном списке, манифест и кадры доступны
+    jobs = api.get(f"/complexes/{cx['id']}/render-jobs").json()
+    assert any(x['id'] == j['id'] and x['state'] == 'done' for x in jobs)
+    for x in jobs: schema_ok('RenderJob', x)
+    assert s['manifestUrl'], 'v1.1: у готовой задачи должен быть manifestUrl'
+    m = httpx.get(_abs(s['manifestUrl']), timeout=30); assert m.status_code == 200, m.text
+    man = m.json(); assert man['w'] > 0 and man['h'] > 0 and man['list'] and man['frames'] >= 1
+    assert man['hash'] == s['geometryHash']
+    fr = man['list'][0]; assert {'e', 'i', 'az', 'el', 'img', 'units'} <= set(fr)
+    img = httpx.get(_abs(fr['img']), timeout=30); assert img.status_code == 200 and img.headers['content-type'].startswith('image/')
+    ids = {u['id'] for u in units(api, cx['id'])}
+    seen = {uid for f in man['list'] for uid in f['units']}
+    assert seen and seen <= ids, 'полигоны должны ссылаться на квартиры этого ЖК'
+    poly = next(iter(man['list'][0]['units'].values()), None) or next(p for f in man['list'] for p in f['units'].values())
+    assert len(poly) >= 3 and all(0 <= x <= man['w'] and 0 <= y <= man['h'] for x, y in poly)
 
 # ---------- экспорт, журнал, удаление ----------
 def test_export_roundtrip(api, cx, editor_h):

@@ -686,8 +686,38 @@ def startup():
                 do_import(db, "system", ImportIn.model_validate(json.loads(seed.read_text(encoding="utf8"))))
 
 
-# фронт-прототип статикой на / (опционально)
-_front = pathlib.Path(os.environ.get("FRONTEND_DIR", HERE.parent.parent / "frontend-proto"))
-if _front.is_dir():
-    from fastapi.staticfiles import StaticFiles
-    app.mount("/", StaticFiles(directory=_front, html=True), name="front")
+# ---------- статика: прототип (/proto), новый фронт (/app), 3D-модели (/static/models) ----------
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
+
+REPO = pathlib.Path(os.environ.get("ZHK_REPO_ROOT", HERE.parent.parent)).resolve()
+PROTO_DIR = pathlib.Path(os.environ.get("PROTO_DIR", os.environ.get("FRONTEND_DIR", REPO / "frontend-proto"))).resolve()
+WEB_DIST = pathlib.Path(os.environ.get("WEB_DIST_DIR", REPO / "web" / "dist")).resolve()
+MODELS_DIR = pathlib.Path(os.environ.get("MODELS_DIR", REPO / "assets" / "models")).resolve()
+
+if MODELS_DIR.is_dir():
+    app.mount("/static/models", StaticFiles(directory=MODELS_DIR), name="models")
+if PROTO_DIR.is_dir():
+    app.mount("/proto", StaticFiles(directory=PROTO_DIR, html=True), name="proto")
+
+
+@app.get("/app", include_in_schema=False)
+def web_app_root():
+    return RedirectResponse("/app/")
+
+
+@app.get("/app/{path:path}", include_in_schema=False)
+def web_app(path: str = ""):
+    index = WEB_DIST / "index.html"
+    if not index.is_file():
+        raise HTTPException(404, "Фронтенд не собран (web/dist)")
+    f = (WEB_DIST / path).resolve()
+    if path and f.is_file() and WEB_DIST in f.parents:
+        headers = {"Cache-Control": "public, max-age=31536000, immutable"} if "/assets/" in f"/{path}" else None
+        return FileResponse(f, headers=headers)
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})  # SPA: маршруты клиента
+
+
+@app.get("/", include_in_schema=False)
+def site_root():
+    return RedirectResponse("/app/" if (WEB_DIST / "index.html").is_file() else "/proto/")

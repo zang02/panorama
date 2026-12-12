@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₽, area — м², x/z — метры в сцене, rot — градусы.
@@ -285,13 +285,21 @@ paths:
       tags: [editor]
       security: [{bearer: []}]
       summary: Запустить серверный рендер кадров облёта или панорам (асинхронно)
-      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [kind], properties: {kind: {type: string, enum: [frames, panos]}}}}}}
+      description: 'v1.1: quality=preview — быстрый черновик (секунды–минуты), final — кадры для витрины (долго). Готовый результат — ассеты и manifestUrl в задаче.'
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RenderJobInput'}}}}
       responses:
         '202': {description: accepted, content: {application/json: {schema: {$ref: '#/components/schemas/RenderJob'}}}}
         '401': {$ref: '#/components/responses/Err'}
         '403': {$ref: '#/components/responses/Err'}
         '404': {$ref: '#/components/responses/Err'}
+        '422': {$ref: '#/components/responses/Err'}
         '501': {$ref: '#/components/responses/Err'}
+    get:
+      tags: [public]
+      summary: 'v1.1. Задачи рендера ЖК, новые сверху (публично: витрина находит готовый набор кадров). Стек без рендера отдаёт пустой список.'
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/RenderJob'}}}}}
+        '404': {$ref: '#/components/responses/Err'}
   /render-jobs/{jobId}:
     parameters: [{name: jobId, in: path, required: true, schema: {type: string}}]
     get:
@@ -447,6 +455,7 @@ components:
         rot: {type: number, default: 0}
         css: {type: [string, 'null'], description: 'Только для installation: путь к CSS-пресету'}
         customCss: {type: [string, 'null'], description: 'Только для installation: свой CSS объекта (максимум 8000 символов)', maxLength: 8000}
+        model: {type: [string, 'null'], maxLength: 120, pattern: '^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$', description: 'v1.1. Готовая 3D-модель объекта района, ключ «набор/модель» из assets/models/<набор>/catalog.json (например kenney-city-commercial/building-n). null — процедурная модель по типу. Входит в geometryHash.'}
     EnvObject:
       allOf:
         - {$ref: '#/components/schemas/EnvInput'}
@@ -506,6 +515,18 @@ components:
         state: {type: string, enum: [queued, running, done, failed]}
         geometryHash: {type: string, description: 'Хэш геометрии, для которой выполнен рендер'}
         error: {type: [string, 'null']}
+        quality: {type: string, enum: [preview, final], description: v1.1}
+        progress: {type: number, minimum: 0, maximum: 1, description: 'v1.1. Доля выполнения 0..1'}
+        createdAt: {type: string, format: date-time, description: v1.1}
+        finishedAt: {type: [string, 'null'], format: date-time, description: v1.1}
+        manifestUrl: {type: [string, 'null'], description: 'v1.1. Абсолютный URL JSON-манифеста результата (для frames — формат кадров облёта варианта B, см. contract/renderer-api.md). null, пока задача не done.'}
+    RenderJobInput:
+      type: object
+      required: [kind]
+      description: v1.1
+      properties:
+        kind: {type: string, enum: [frames, panos]}
+        quality: {type: string, enum: [preview, final], default: preview}
     AuditEntry:
       type: object
       required: [id, at, user, action, entity]
