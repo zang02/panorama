@@ -7,6 +7,8 @@ import { groundTexture } from '../../lib/textures';
 import { useShowcase } from '../store';
 import { Tree } from './Env';
 import { Courtyard } from './Courtyard';
+import { findParking, trenchPolygon } from '../../lib/parking';
+import { parkToWorld } from './ParkingXray';
 
 const dummy = new THREE.Object3D();
 
@@ -43,6 +45,25 @@ function GroundImpl() {
   const { roads, lawn, bounds } = st;
   const sectional = buildings.some((b) => !!b.geometry);
   const R = 420;
+  const xray = useShowcase((s) => s.mode === 'parking');
+  const site = useMemo(() => findParking(buildings), [buildings]);
+  const discGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.absarc(bounds.cx, -bounds.cz, R, 0, Math.PI * 2, false);
+    if (xray && site) {
+      const pts = trenchPolygon(site.geo, true).map(([x, z]) => {
+        const [wx, wz] = parkToWorld(site.building, x, z);
+        return new THREE.Vector2(wx, -wz);
+      });
+      shape.holes.push(new THREE.Path(pts));
+    }
+    const g = new THREE.ShapeGeometry(shape, 64);
+    const pos = g.getAttribute('position');
+    const uv = g.getAttribute('uv');
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - bounds.cx) / (2 * R) + 0.5, (pos.getY(i) + bounds.cz) / (2 * R) + 0.5);
+    return g;
+  }, [xray, site, bounds.cx, bounds.cz]);
+  useEffect(() => () => discGeo.dispose(), [discGeo]);
   const trees: [number, number, number][] = sectional ? [] : [
     [bounds.minX + 4, 0.2, bounds.maxZ - 12],
     [bounds.maxX - 6, 0.2, bounds.maxZ - 14],
@@ -51,14 +72,13 @@ function GroundImpl() {
   ];
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow position={[bounds.cx, 0, bounds.cz]}>
-        <circleGeometry args={[R, 64]} />
+      <mesh rotation-x={-Math.PI / 2} receiveShadow geometry={discGeo}>
         <meshStandardMaterial map={tex} roughness={1} />
       </mesh>
-      <mesh position={[lawn.cx, 0.1, lawn.cz]} receiveShadow>
+      {!xray && <mesh position={[lawn.cx, 0.1, lawn.cz]} receiveShadow>
         <boxGeometry args={[lawn.w, 0.2, lawn.d]} />
         <meshStandardMaterial color="#6b9a5a" roughness={0.95} />
-      </mesh>
+      </mesh>}
       {/* улицы с тротуарами и разметкой */}
       {roads.zs.map((z) => (
         <group key={`z${z}`}>
@@ -90,7 +110,7 @@ function GroundImpl() {
           <Dashes axis="z" fixed={x} from={bounds.cz - 140} to={bounds.cz + 140} />
         </group>
       ))}
-      {sectional && <Courtyard />}
+      {sectional && !xray && <Courtyard />}
       {trees.map((p, i) => <Tree key={i} position={p} scale={1.15} seed={i + 10} />)}
     </group>
   );

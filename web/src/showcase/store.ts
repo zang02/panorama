@@ -1,11 +1,11 @@
 /* Общее состояние витрины. Сцена R3F живёт в отдельном рендерере и не видит React-контекст,
    поэтому данные ЖК, результаты фильтров и выбор объекта лежат в zustand. */
 import { create } from 'zustand';
-import type { Building, Complex, EnvObject, Unit } from '../api/client';
+import type { Building, Complex, EnvCatalog, EnvObject, Unit } from '../api/client';
 import { DEFAULT_FILTERS, type Filters } from '../lib/filters';
 import { detectRotUnits, type Vec3 } from '../lib/layout';
 
-export type Mode = 'scene' | 'photo' | 'floor';
+export type Mode = 'scene' | 'photo' | 'floor' | 'parking';
 export type ColorMode = 'status' | 'plain';
 export type CityStyle = 'matte' | 'kenney';
 
@@ -40,6 +40,10 @@ interface State {
   /** Объекты, подходящие под фильтры; в 3D остальные приглушаются. */
   matchIds: Set<string>;
   catalogs: Record<string, ModelCatalog>;
+  /** GET /env-catalog: габариты и признак infra объектов района. */
+  envCatalog: EnvCatalog | null;
+  /** Объект района, к которому перелетела камера (подпись над ним выделена). */
+  focusEnvId: string | null;
 
   filters: Filters;
   hoverId: string | null;
@@ -56,11 +60,19 @@ interface State {
   floorBuildingId: string | null;
   floorN: number;
 
+  /** Режим «Паркинг»: показываемый уровень и раздвижка уровней. */
+  parkingLevel: 'all' | number;
+  parkingExplode: boolean;
+  /** Окно плана паркинга: уровень и выбранное место. */
+  parkingPlan: { level: number; spotId: string | null } | null;
+
   camera: CameraCommand | null;
   viewAz: number;
   /** Занятые панелями поля экрана (px): сцена центрируется в свободной области. */
   insets: { left: number; right: number };
 
+  setEnvCatalog: (c: EnvCatalog | null) => void;
+  focusEnv: (id: string | null) => void;
   setComplexId: (id: string) => void;
   setData: (d: { complex: Complex | null; units: Unit[]; catalogs: Record<string, ModelCatalog> }) => void;
   setMatchIds: (ids: Set<string>) => void;
@@ -68,9 +80,11 @@ interface State {
   resetFilters: () => void;
   setHover: (id: string | null, pos?: { x: number; y: number } | null) => void;
   select: (id: string | null) => void;
-  set: (patch: Partial<Pick<State, 'mode' | 'colorMode' | 'cityStyle' | 'autoRotate' | 'envModels' | 'floorBuildingId' | 'floorN' | 'viewAz'>>) => void;
+  set: (patch: Partial<Pick<State, 'mode' | 'colorMode' | 'cityStyle' | 'autoRotate' | 'envModels' | 'floorBuildingId' | 'floorN' | 'viewAz' | 'parkingLevel' | 'parkingExplode'>>) => void;
   flyTo: (pos: Vec3, target: Vec3) => void;
   setInsets: (left: number, right: number) => void;
+  openParkingPlan: (level: number, spotId?: string | null) => void;
+  closeParkingPlan: () => void;
 }
 
 let camId = 0;
@@ -84,6 +98,8 @@ export const useShowcase = create<State>((set) => ({
   unitById: new Map(),
   matchIds: new Set(),
   catalogs: {},
+  envCatalog: null,
+  focusEnvId: null,
   filters: DEFAULT_FILTERS,
   hoverId: null,
   hoverPos: null,
@@ -95,11 +111,14 @@ export const useShowcase = create<State>((set) => ({
   envModels: true,
   floorBuildingId: null,
   floorN: 2,
+  parkingLevel: 'all',
+  parkingExplode: false,
+  parkingPlan: null,
   camera: null,
   viewAz: 35,
   insets: { left: 0, right: 0 },
 
-  setComplexId: (id) => set({ complexId: id, selectedId: null, hoverId: null, floorBuildingId: null, camera: null, viewAz: 35 }),
+  setComplexId: (id) => set({ complexId: id, selectedId: null, hoverId: null, floorBuildingId: null, parkingPlan: null, parkingLevel: 'all', camera: null, viewAz: 35 }),
   setData: ({ complex, units, catalogs }) => {
     detectRotUnits(complex?.buildings ?? []);
     set({
@@ -111,6 +130,8 @@ export const useShowcase = create<State>((set) => ({
       catalogs,
     });
   },
+  setEnvCatalog: (envCatalog) => set({ envCatalog }),
+  focusEnv: (focusEnvId) => set({ focusEnvId }),
   setMatchIds: (matchIds) => set({ matchIds }),
   setFilters: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })),
   resetFilters: () => set({ filters: DEFAULT_FILTERS }),
@@ -119,6 +140,8 @@ export const useShowcase = create<State>((set) => ({
   select: (selectedId) => set({ selectedId }),
   set: (patch) => set(patch),
   flyTo: (pos, target) => set({ camera: { id: ++camId, pos, target } }),
+  openParkingPlan: (level, spotId = null) => set({ parkingPlan: { level, spotId } }),
+  closeParkingPlan: () => set({ parkingPlan: null }),
   setInsets: (left, right) => set((s) => (s.insets.left === left && s.insets.right === right ? s : { insets: { left, right } })),
 }));
 

@@ -160,6 +160,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finishes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** v1.3. Каталог отделок (содержимое contract/finishes.json) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinishCatalog"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/env-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** v1.3. Каталог объектов района с габаритами по умолчанию (содержимое contract/env-catalog.json) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnvCatalog"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mortgage/programs": {
         parameters: {
             query?: never;
@@ -1182,6 +1254,8 @@ export interface components {
             id: string;
             name: string;
             short: string;
+            /** @description v1.3. Условия программы для покупателя (ставка, взнос, срок) */
+            note?: string;
             all: {
                 field: string;
                 /** @enum {string} */
@@ -1190,7 +1264,44 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        EnvType: "hospital" | "school" | "shop" | "house" | "stop" | "park" | "courtyard" | "guard" | "playground" | "installation";
+        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "playground" | "installation";
+        /** @enum {string} */
+        FinishId: "rough" | "whitebox" | "turnkey";
+        FinishCatalog: {
+            v: number;
+            currency: string;
+            note?: string;
+            finishes: {
+                id: components["schemas"]["FinishId"];
+                title: string;
+                short: string;
+                /** @description Доплата относительно черновой, млн ₸ за м² */
+                surcharge: number;
+                includes: string[];
+            }[];
+        };
+        EnvCatalog: {
+            v: number;
+            note?: string;
+            walk: {
+                /** @description м/мин */
+                speed: number;
+                /** @description путь = прямая × factor */
+                factor: number;
+            };
+            types: {
+                [key: string]: {
+                    title: string;
+                    w: number | null;
+                    d: number | null;
+                    floors: number | null;
+                    floorHeight: number | null;
+                    h: number | null;
+                    infra: boolean;
+                    detail?: string;
+                };
+            };
+        };
         /** @enum {string} */
         AssetKind: "render" | "model" | "pano" | "css";
         ComplexInput: {
@@ -1232,7 +1343,7 @@ export interface components {
             /** @description RGB как число 0xRRGGBB; null — цвет материала */
             color?: number | null;
             floors: number;
-            /** @description Квартир на типовом этаже. Обязателен без layout; с layout игнорируется на входе и вычисляется сервером (секции × квартиры шаблона) */
+            /** @description Квартир на типовом этаже. Обязателен без layout (на входе 1–60, больше — 422); с layout игнорируется на входе и вычисляется сервером (секции × квартиры шаблона). v1.3: у подземного паркинга с w и d — мест на уровне −1, вычисляется сервером */
             perFloor?: number;
             /** @description v1.2. id секционного шаблона из GET /layouts (contract/layouts.json); только для kind=residential. null — сетка прототипа */
             layout?: string | null;
@@ -1254,13 +1365,30 @@ export interface components {
              * @enum {string|null}
              */
             ptype?: "above" | "underground" | "guest" | null;
+            /** @description v1.3. Только kind=parking, ptype=underground: габарит в плане вдоль x, м. С w и d паркинг генерируется по нормам (contract/tools/parking.py): floors — число уровней (1–3), perFloor вычисляется (мест на уровне −1). null — сетка прототипа */
+            w?: number | null;
+            /** @description v1.3. Габарит паркинга вдоль z, м (см. w) */
+            d?: number | null;
+            /**
+             * @description v1.3. Торец паркинга с въездной рампой
+             * @default end
+             * @enum {string|null}
+             */
+            rampSide: "start" | "end" | null;
+            /**
+             * @description v1.3. Положение рампы вдоль торца (координата z в системе паркинга), м
+             * @default 0
+             */
+            rampAt: number | null;
+            /** @description v1.3. Отделки, в которых продаются квартиры корпуса, по порядку; Unit.price — в первой. null на входе — по умолчанию: жилой корпус [rough, whitebox, turnkey], паркинг [] */
+            finishes?: components["schemas"]["FinishId"][] | null;
             /** @description id загруженного файла kind=model; null — корпус строится из кода */
             model?: string | null;
         };
         Building: components["schemas"]["BuildingInput"] & {
             id: string;
             complexId: string;
-            geometry?: components["schemas"]["BuildingGeometry"];
+            geometry?: components["schemas"]["BuildingGeometry"] | components["schemas"]["ParkingGeometry"];
         };
         /** @description v1.2. Геометрия корпуса с шаблоном (null — сетка прототипа). Метры, система корпуса: x вдоль от −length/2 до +length/2, z поперёк от −depth/2 до +depth/2, фасад front при z = +depth/2, торцы start/end при x = ∓length/2. Этаж 1 высотой groundFloorHeight, остальные — floorHeight. Эталон расчёта — contract/tools/layouts.py */
         BuildingGeometry: {
@@ -1290,6 +1418,55 @@ export interface components {
             /** @description Входы в подъезды (со двора, фасад back) */
             entrances?: components["schemas"]["FacadeSpan"][];
         } | null;
+        /** @description v1.3. Геометрия подземного паркинга с генерацией. Метры, система паркинга: x от −width/2 до +width/2, z от −depth/2 до +depth/2 (как у корпусов, центр — x, z корпуса, поворот rot). Прямоугольник — {x0, x1, z0, z1}. Уровень n — пол на floorY (отрицательный, от земли). Лифты — узлы секций жилых корпусов над паркингом на момент генерации. Эталон — contract/tools/parking.py */
+        ParkingGeometry: {
+            /** @constant */
+            type: "underground";
+            width: number;
+            depth: number;
+            wall: number;
+            /** @description Грунт и плита над паркингом, м */
+            cover: number;
+            levelHeight: number;
+            /** @description Высота в чистоте, м */
+            clear: number;
+            columnSize: number;
+            levels: {
+                level: number;
+                floorY: number;
+                spots: number;
+            }[];
+            aisles: components["schemas"]["Rect"][];
+            columns: number[][];
+            stairs: components["schemas"]["Rect"][];
+            lifts: (components["schemas"]["Rect"] & {
+                code: string;
+                section: number;
+                label: string;
+            })[];
+            tech: components["schemas"]["Rect"][];
+            ramp: components["schemas"]["Rect"] & {
+                /** @enum {string} */
+                side: "start" | "end";
+                width: number;
+                length: number;
+                slope: number;
+                /** @description Перепад от земли до пола уровня −1, м */
+                depth: number;
+                portal: components["schemas"]["Rect"];
+            };
+            innerRamps: (components["schemas"]["Rect"] & {
+                from: number;
+                to: number;
+                length: number;
+            })[];
+        };
+        Rect: {
+            x0: number;
+            x1: number;
+            z0: number;
+            z1: number;
+        };
         /** @description Участок фасада: для front/back — координаты x, для start/end — координаты z (метры, система корпуса) */
         FacadeSpan: {
             /** @enum {string} */
@@ -1377,7 +1554,7 @@ export interface components {
             /** @description v1.2. Номер секции (с 1); null — корпус без шаблона */
             readonly section?: number | null;
             /**
-             * @description v1.2. Основной фасад квартиры; through — сквозная (только premium)
+             * @description v1.2. Основной фасад квартиры; through — сквозная (только premium). v1.3: у машино-места — куда оно открыто к проезду (front = +z, back = −z)
              * @enum {string|null}
              */
             readonly side?: "front" | "back" | "through" | null;
@@ -1389,6 +1566,25 @@ export interface components {
             readonly plan?: number[][] | null;
             /** @description v1.2. Глубина квартиры от фасада, м */
             readonly depth?: number | null;
+            /**
+             * @description v1.3. Тип машино-места: стандартное 2,5 × 5,3, широкое 3,0 × 5,3, для МГН 3,6 × 5,3; null — не место сгенерированного паркинга
+             * @enum {string|null}
+             */
+            readonly spotType?: "standard" | "wide" | "accessible" | null;
+            /** @description v1.3. Ближайший лифт в жилой корпус (код корпуса, секция) и расстояние до него по прямой, м */
+            readonly nearLift?: {
+                code: string;
+                section: number;
+                distance: number;
+            } | null;
+            /** @description v1.3. Цена квартиры в каждой отделке корпуса, млн ₸ (contract/tools/finishes.py); null — не квартира или корпус без отделок */
+            readonly finishPrices?: {
+                [key: string]: number;
+            } | null;
+            /** @description v1.3. Программы ипотеки по цене в каждой отделке */
+            readonly mortgageByFinish?: {
+                [key: string]: string[];
+            } | null;
         };
         UnitPage: {
             items: components["schemas"]["Unit"][];
@@ -1403,6 +1599,12 @@ export interface components {
             z: number;
             /** @default 0 */
             rot: number;
+            /** @description v1.3. Габарит вдоль локальной x, м; null — по каталогу GET /env-catalog. Входит в geometryHash */
+            w?: number | null;
+            /** @description v1.3. Габарит вдоль локальной z, м; null — по каталогу */
+            d?: number | null;
+            /** @description v1.3. Этажность здания; null — по каталогу */
+            floors?: number | null;
             /** @description Только для installation: путь к CSS-пресету */
             css?: string | null;
             /** @description Только для installation: свой CSS объекта (максимум 8000 символов) */
@@ -1432,6 +1634,8 @@ export interface components {
             name: string;
             phone: string;
             comment?: string | null;
+            /** @description v1.3. Выбранная покупателем отделка */
+            finish?: components["schemas"]["FinishId"] | null;
         };
         Lead: components["schemas"]["LeadInput"] & {
             id: string;

@@ -1,16 +1,20 @@
 /* Витрина выбора квартиры: 3D-сцена, фильтры и список, карточка объекта, вид этажа, фото-режим. */
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Box, Building2, Camera, Layers, SlidersHorizontal } from 'lucide-react';
+import { Box, Building2, Camera, Layers, ParkingSquare, SlidersHorizontal } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../api/client';
 import { matchUnit } from '../lib/filters';
-import { fetchCatalog, useAllUnits, useComplex, useComplexes } from './data';
+import { fetchCatalog, useAllUnits, useComplex, useComplexes, useEnvCatalog } from './data';
+import { InfraPanel } from './ui/Infra';
 import { focusOn } from './scene/views';
 import { useShowcase, type Mode, type ModelCatalog } from './store';
 import { Filters } from './ui/Filters';
 import { FloorView } from './ui/FloorView';
+import { ParkingControls } from './ui/ParkingOverlay';
+import { ParkingPlanWindow } from './ui/ParkingPlan';
+import { findParking } from '../lib/parking';
 import { CameraNav, HoverCard, Legend, SettingsMenu } from './ui/Overlays';
 import { PhotoView, usePhotoSource } from './ui/PhotoView';
 import { Results, useResults } from './ui/Results';
@@ -43,14 +47,16 @@ const MODES: { id: Mode; label: string; icon: typeof Box }[] = [
   { id: 'scene', label: '3D', icon: Box },
   { id: 'photo', label: 'Фото', icon: Camera },
   { id: 'floor', label: 'Этаж', icon: Layers },
+  { id: 'parking', label: 'Паркинг', icon: ParkingSquare },
 ];
 
 function ModeSwitch({ compact }: { compact?: boolean }) {
   const mode = useShowcase((s) => s.mode);
   const set = useShowcase((s) => s.set);
+  const hasParking = useShowcase((s) => !!findParking(s.buildings));
   return (
     <div className="glass flex gap-0.5 rounded-2xl p-1 shadow-xl" role="tablist" aria-label="Режим просмотра" data-testid="mode-switch">
-      {MODES.map((m) => (
+      {MODES.filter((m) => m.id !== 'parking' || hasParking).map((m) => (
         <button
           key={m.id}
           role="tab"
@@ -162,6 +168,11 @@ export default function ShowcasePage() {
     },
   });
 
+  const envCat = useEnvCatalog();
+  useEffect(() => {
+    useShowcase.getState().setEnvCatalog(envCat.data ?? null);
+  }, [envCat.data]);
+
   const ready = !!complexQ.data && !!unitsQ.data && complexQ.data.id === complexId;
   useEffect(() => {
     if (ready) useShowcase.getState().setData({ complex: complexQ.data!, units: unitsQ.data!, catalogs: catalogsQ.data ?? {} });
@@ -173,6 +184,25 @@ export default function ShowcasePage() {
     useShowcase.getState().setMatchIds(new Set(units.filter((u) => matchUnit(u, filters)).map((u) => u.id)));
   }, [units, filters]);
 
+  // режим «Паркинг»: фильтры переключаются на места, камера уходит в наклонный вид на контур
+  const savedFilters = useRef<typeof filters | null>(null);
+  useEffect(() => {
+    const st = useShowcase.getState();
+    if (mode === 'parking') {
+      const site = findParking(st.buildings);
+      if (!site) return;
+      savedFilters.current = st.filters;
+      st.setFilters({ category: 'parking', status: 'all' });
+      const b = site.building;
+      const R = Math.max(site.geo.width, site.geo.depth);
+      st.flyTo([b.x + R * 0.45, R * 1.3, b.z + R * 1.2], [b.x + 10, -4, b.z]);
+    } else if (savedFilters.current) {
+      st.setFilters(savedFilters.current);
+      savedFilters.current = null;
+      st.closeParkingPlan();
+    }
+  }, [mode, ready]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && select(null);
     window.addEventListener('keydown', onKey);
@@ -183,7 +213,10 @@ export default function ShowcasePage() {
     const st = useShowcase.getState();
     const b = st.buildings.find((x) => x.id === u.buildingId);
     if (!b) return;
-    if (st.mode === 'scene') {
+    if (u.category === 'parking' && findParking(st.buildings)) {
+      if (st.mode !== 'parking') set({ mode: 'parking' });
+      st.openParkingPlan(u.floor, u.id);
+    } else if (st.mode === 'scene') {
       const v = focusOn(b, u);
       flyTo(v.pos, v.target);
     } else if (st.mode === 'floor') set({ floorBuildingId: b.id, floorN: u.floor });
@@ -237,7 +270,7 @@ export default function ShowcasePage() {
       </SceneBoundary>
 
       {/* Фото и этаж закрывают сцену */}
-      {mode !== 'scene' && (
+      {(mode === 'photo' || mode === 'floor') && (
         <div className={clsx('absolute inset-0 bg-ink-950', mode === 'floor' && 'bg-gradient-to-br from-ink-900 to-ink-950')} />
       )}
       {mode === 'photo' && (
@@ -280,6 +313,10 @@ export default function ShowcasePage() {
         </aside>
       )}
 
+      {!isMobile && mode === 'scene' && <InfraPanel className={clsx('absolute top-[72px] z-10', rightInset)} />}
+      {!isMobile && mode === 'parking' && <div className={clsx('absolute bottom-4 left-[396px] z-10', rightInset.replace('right-', 'right-'))}><ParkingControls /></div>}
+      {isMobile && mode === 'parking' && <div className="absolute inset-x-2 z-10" style={{ bottom: sheetH + 10 }}><ParkingControls /></div>}
+
       {!isMobile && mode === 'scene' && (
         <div className={clsx('pointer-events-none absolute bottom-4 left-[396px] z-10 flex items-end justify-between gap-3', rightInset)}>
           {card ? <div /> : <Legend className="pointer-events-auto" />}
@@ -301,6 +338,7 @@ export default function ShowcasePage() {
       )}
 
       {!isMobile && <HoverCard />}
+      <ParkingPlanWindow />
 
       {loading && (
         <div className="absolute inset-0 z-40 grid place-items-center bg-ink-950/80 backdrop-blur-sm" role="status" data-testid="loading">

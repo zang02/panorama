@@ -2,6 +2,8 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import type { Unit } from '../../api/client';
+import { levelLabel } from '../../lib/parking';
+import { priceIn } from '../../lib/filters';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
 import { useShowcase } from '../store';
 import { StatusDot } from './common';
@@ -28,6 +30,7 @@ export function Results({ onPick, hideCount }: { onPick: (u: Unit) => void; hide
   const selectedId = useShowcase((s) => s.selectedId);
   const setHover = useShowcase((s) => s.setHover);
   const buildings = useShowcase((s) => s.buildings);
+  const finish = useShowcase((s) => s.filters.finish);
   const [sort, setSort] = useState<Sort>('price');
   const [shown, setShown] = useState(PAGE);
   const names = useMemo(() => new Map(buildings.map((b) => [b.id, b.code])), [buildings]);
@@ -35,10 +38,10 @@ export function Results({ onPick, hideCount }: { onPick: (u: Unit) => void; hide
   const sorted = useMemo(() => {
     const l = [...results];
     l.sort((a, b) =>
-      sort === 'price' ? a.price - b.price : sort === 'priceDesc' ? b.price - a.price : sort === 'area' ? b.area - a.area : b.floor - a.floor || a.number.localeCompare(b.number),
+      sort === 'price' ? priceIn(a, finish) - priceIn(b, finish) : sort === 'priceDesc' ? priceIn(b, finish) - priceIn(a, finish) : sort === 'area' ? b.area - a.area : b.floor - a.floor || a.number.localeCompare(b.number),
     );
     return l;
-  }, [results, sort]);
+  }, [results, sort, finish]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -77,10 +80,10 @@ export function Results({ onPick, hideCount }: { onPick: (u: Unit) => void; hide
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-white">{unitKind(u)}</span>
                 <span className="block truncate text-xs text-slate-400">
-                  №{u.number} · {formatArea(u.area)} · {u.floor} этаж · {names.get(u.buildingId) ?? ''}
+                  №{u.number} · {formatArea(u.area)} · {u.category === 'parking' ? `уровень ${levelLabel(u.floor)}` : `${u.floor} этаж`} · {names.get(u.buildingId) ?? ''}
                 </span>
               </span>
-              <span className="shrink-0 text-sm font-bold tabular-nums text-slate-100">{formatPriceShort(u.price)}</span>
+              <span className="shrink-0 text-sm font-bold tabular-nums text-slate-100">{formatPriceShort(priceIn(u, finish))}</span>
             </button>
           </li>
         ))}

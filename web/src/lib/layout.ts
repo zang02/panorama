@@ -15,10 +15,16 @@ export type MaterialKey = Building['material'];
 export type ParkingType = NonNullable<Building['ptype']>;
 export type EnvType = EnvObject['type'];
 export type Vec3 = [number, number, number];
-export type BuildingGeometry = NonNullable<Building['geometry']>;
+export type BuildingGeometry = Exclude<NonNullable<Building['geometry']>, { type: 'underground' }>;
+export type ParkingGeo = Extract<NonNullable<Building['geometry']>, { type: 'underground' }>;
+/** Геометрия подземного паркинга (контракт 1.3) или null. */
+export const parkingGeoOf = (b: Pick<Building, 'kind' | 'geometry'>): ParkingGeo | null => {
+  const g = b.geometry;
+  return b.kind === 'parking' && g && (g as { type?: string }).type === 'underground' ? (g as ParkingGeo) : null;
+};
 
 /** Геометрия корпуса с секциями (контракт 1.2) или null — корпус на сетке прототипа. */
-export const geoOf = (b: Pick<Building, 'kind' | 'geometry'>): BuildingGeometry | null => (b.kind === 'residential' && b.geometry) || null;
+export const geoOf = (b: Pick<Building, 'kind' | 'geometry'>): BuildingGeometry | null => (b.kind === 'residential' && b.geometry && (b.geometry as { type?: string }).type !== 'underground' ? (b.geometry as BuildingGeometry) : null);
 
 /* Поворот rot по контракту — в градусах (вокруг Y; фасад front смотрит в (sin rot, 0, cos rot)). */
 /** Совместимость: раньше единицы угадывались по данным; теперь всегда градусы, функция ничего не делает. */
@@ -51,6 +57,10 @@ export const PARKING_TYPES: Record<ParkingType, { name: string }> = {
 /** Объекты района: подписи и габариты процедурных моделей (как ENV_TYPES прототипа). */
 export const ENV_TYPES: Record<EnvType, { name: string; color: number; h: number; w: number; d: number }> = {
   hospital: { name: 'Больница', color: 0xef4444, h: 8, w: 6, d: 5 },
+  clinic: { name: 'Поликлиника', color: 0x14b8a6, h: 9, w: 40, d: 24 },
+  kindergarten: { name: 'Детский сад', color: 0xf97316, h: 6, w: 40, d: 24 },
+  alley: { name: 'Аллея', color: 0x22c55e, h: 8, w: 80, d: 10 },
+  sports: { name: 'Спортплощадка', color: 0x10b981, h: 3, w: 40, d: 20 },
   school: { name: 'Школа', color: 0x3b82f6, h: 5, w: 7, d: 5 },
   shop: { name: 'Магазин', color: 0x8b5cf6, h: 4, w: 7, d: 6 },
   house: { name: 'Жилой дом', color: 0x94a3b8, h: 11, w: 4, d: 4 },
@@ -132,6 +142,7 @@ export function residentialCell(b: Building, u: Pick<Unit, 'category' | 'floor' 
 export function parkingDims(b: Building): { w: number; d: number; type: ParkingType } {
   const n = (b.perFloor ?? 1);
   const type = b.ptype ?? 'above';
+  if (type === 'underground' && b.w && b.d) return { w: b.w, d: b.d, type };
   if (type === 'underground') return { w: n * 2.6 + 3, d: 8, type };
   if (type === 'guest') return { w: n * 2.8 + 3, d: 8, type };
   return { w: n * 2.6 + 2, d: 7, type };

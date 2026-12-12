@@ -1,6 +1,6 @@
 /* Загрузка данных витрины (TanStack Query): ЖК, объекты, ипотечные программы, рендер-задачи, каталоги моделей. */
 import { useQuery } from '@tanstack/react-query';
-import { api, unwrap, type ComplexSummary, type MortgageProgram, type RenderJob, type Unit } from '../api/client';
+import { api, unwrap, type ComplexSummary, type EnvCatalog, type FinishCatalog, type MortgageProgram, type RenderJob, type Unit } from '../api/client';
 import type { ModelCatalog } from './store';
 
 export const useComplexes = () =>
@@ -59,3 +59,9 @@ export async function fetchCatalog(set: string): Promise<ModelCatalog | null> {
 
 /** Ключ модели «набор/модель» → адрес GLB. */
 export const modelUrl = (key: string) => `/static/models/${key}.glb`;
+
+export const useEnvCatalog = () =>
+  useQuery({ queryKey: ['env-catalog'], staleTime: 600_000, queryFn: async (): Promise<EnvCatalog> => unwrap(await api.GET('/env-catalog')) });
+
+export const useFinishCatalog = () =>
+  useQuery({ queryKey: ['finishes'], staleTime: 600_000, queryFn: async (): Promise<FinishCatalog> => unwrap(await api.GET('/finishes')) });

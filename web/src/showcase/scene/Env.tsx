@@ -1,14 +1,14 @@
 /* Объекты района: 10 типов процедурных моделей (как js/env/*.js прототипа), готовые модели Kenney и «инсталляция» по CSS. */
-import { Suspense, memo, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import type { EnvObject } from '../../api/client';
 import { ENV_TYPES, rotAngle, type Vec3 } from '../../lib/layout';
 import { useInstallationStyle } from '../../lib/installation';
 import { hash01 } from './appearance';
-import { PILL_SMALL, useLabel } from './labels';
+import { PILL, PILL_SMALL, useLabel } from './labels';
+import { ZHK3D } from '../../lib/zhk3d';
 import { stop } from './Residential';
-import { modelUrl } from '../data';
 import { useShowcase } from '../store';
 
 const std = (color: number, roughness = 0.8, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -76,29 +76,6 @@ function Building({ e }: { e: EnvObject }) {
   );
 }
 
-function Stop({ cfg }: { cfg: (typeof ENV_TYPES)[keyof typeof ENV_TYPES] }) {
-  const roof = useMemo(() => std(cfg.color, 0.5), [cfg.color]);
-  return (
-    <group>
-      <mesh position={[0, 1.2, 0]} material={M.steel} castShadow><cylinderGeometry args={[0.08, 0.08, 2.4, 8]} /></mesh>
-      <Box size={[3, 0.12, 1.3]} pos={[1, 2.3, 0]} material={roof} />
-      <Box size={[2.4, 0.1, 0.4]} pos={[1, 0.5, 0]} material={M.wood} />
-    </group>
-  );
-}
-
-function Park() {
-  return (
-    <group>
-      <mesh position={[0, 0.12, 0]} material={M.lawn} receiveShadow><cylinderGeometry args={[4, 4, 0.2, 24]} /></mesh>
-      {Array.from({ length: 5 }, (_, i) => {
-        const a = (i / 5) * Math.PI * 2;
-        return <Tree key={i} position={[Math.cos(a) * 2.6, 0.2, Math.sin(a) * 2.6]} seed={i} />;
-      })}
-    </group>
-  );
-}
-
 function Courtyard() {
   const w = 12;
   const d = 10;
@@ -116,31 +93,6 @@ function Courtyard() {
       <Tree position={[3, 0.2, 2]} scale={1.1} seed={2} />
       <Tree position={[3, 0.2, -3]} scale={0.9} seed={3} />
       <Box size={[2, 0.1, 0.5]} pos={[0, 0.5, 0]} material={M.wood} />
-    </group>
-  );
-}
-
-function Playground({ color }: { color: number }) {
-  const base = useMemo(() => std(color, 0.9), [color]);
-  return (
-    <group>
-      <mesh position={[0, 0.12, 0]} material={base} receiveShadow><cylinderGeometry args={[3.4, 3.4, 0.2, 24]} /></mesh>
-      <Box size={[0.8, 0.1, 2.4]} pos={[0, 0.9, 0]} rot={[-0.5, 0, 0]} material={std(0xfbbf24)} />
-      <Box size={[1, 1.6, 1]} pos={[0, 0.8, 1]} material={M.red} />
-      <Box size={[2.4, 0.1, 0.1]} pos={[-1.5, 1.6, -1]} material={M.blue} />
-      <mesh position={[-2.4, 0.8, -1]} material={M.blue} castShadow><cylinderGeometry args={[0.05, 0.05, 1.6, 6]} /></mesh>
-      <mesh position={[-0.6, 0.8, -1]} material={M.blue} castShadow><cylinderGeometry args={[0.05, 0.05, 1.6, 6]} /></mesh>
-    </group>
-  );
-}
-
-function Guard({ color }: { color: number }) {
-  const booth = useMemo(() => std(color, 0.5), [color]);
-  return (
-    <group>
-      <Box size={[2.2, 2.6, 2.2]} pos={[0, 1.3, 0]} material={booth} />
-      <Box size={[2.4, 0.9, 2.4]} pos={[0, 1.7, 0]} material={M.glass} cast={false} />
-      <Box size={[5, 0.15, 0.15]} pos={[3, 1.2, 0]} material={M.red} />
     </group>
   );
 }
@@ -193,53 +145,41 @@ export function KenneyModel({ url, scale, matte, cast = true }: { url: string; s
   );
 }
 
-function ModelOrProcedural({ e, modelKey }: { e: EnvObject; modelKey: string }) {
-  const catalogs = useShowcase((s) => s.catalogs);
-  const [set] = modelKey.split('/');
-  const scale = catalogs[set]?.scale ?? 9;
-  return (
-    <group onPointerMove={stop} onClick={stop}>
-      <KenneyModel url={modelUrl(modelKey)} scale={scale} />
-      <Label e={e} y={(catalogs[set]?.models[modelKey.split('/')[1]]?.h ?? 8) + 1.5} />
-    </group>
-  );
-}
-
 function Label({ e, y }: { e: EnvObject; y: number }) {
   useLabel(`env-${e.id}`, { pos: [e.x, y, e.z], text: e.name, className: PILL_SMALL, maxDist: 150 });
   return null;
 }
 
-/** Какую модель Kenney показывать для объекта: своя или умолчание типа (если включено). */
-export function resolveModel(e: EnvObject, catalogs: Record<string, { envDefaults: Record<string, string[]> }>, useDefaults: boolean): string | null {
-  if (e.model) return e.model;
-  if (!useDefaults) return null;
-  const set = 'kenney-city-commercial';
-  const list = catalogs[set]?.envDefaults[e.type];
-  return list?.length ? `${set}/${list[Math.floor(hash01(e.id) * list.length) % list.length]}` : null;
+/** Объект района из общего модуля ZHK3D: реальные габариты по каталогу, вывеска, деревья, ограда. */
+function ModuleEnv({ e }: { e: EnvObject }) {
+  const catalog = useShowcase((s) => s.envCatalog);
+  const obj = useMemo(() => {
+    const g = ZHK3D.buildEnv(THREE, e, catalog);
+    g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        m.raycast = () => null;
+      }
+    });
+    return g;
+  }, [e, catalog]);
+  const r = useMemo(() => ZHK3D.resolve(e, catalog), [e, catalog]);
+  const focus = useShowcase((s) => s.focusEnvId === e.id);
+  const h = (r.floors ? r.floors * r.floorHeight : r.h ?? 4) + 2;
+  useLabel(`env-${e.id}`, { pos: [e.x, h + (focus ? 4 : 0), e.z], text: e.name, className: focus ? PILL : PILL_SMALL, maxDist: focus ? 600 : 170 });
+  return <primitive object={obj} />;
 }
 
-function EnvItem({ e, modelKey }: { e: EnvObject; modelKey: string | null }) {
+function EnvItem({ e }: { e: EnvObject }) {
   const cfg = ENV_TYPES[e.type] ?? ENV_TYPES.house;
   let inner: React.ReactNode;
-  if (modelKey) {
-    inner = (
-      <Suspense fallback={<Building e={e} />}>
-        <ModelOrProcedural e={e} modelKey={modelKey} />
-      </Suspense>
-    );
-  } else {
-    switch (e.type) {
-      case 'stop': inner = <Stop cfg={cfg} />; break;
-      case 'park': inner = <Park />; break;
-      case 'courtyard': inner = <Courtyard />; break;
-      case 'playground': inner = <Playground color={cfg.color} />; break;
-      case 'guard': inner = <Guard color={cfg.color} />; break;
-      case 'installation': inner = <Installation e={e} />; break;
-      default: inner = <Building e={e} />;
-    }
-  }
-  const showLabel = !modelKey && e.type !== 'installation' && e.type !== 'courtyard';
+  if (ZHK3D.handles(e.type)) inner = <ModuleEnv e={e} />;
+  else if (e.type === 'courtyard') inner = <Courtyard />;
+  else if (e.type === 'installation') inner = <Installation e={e} />;
+  else inner = <Building e={e} />;
+  const showLabel = !ZHK3D.handles(e.type) && e.type !== 'installation' && e.type !== 'courtyard';
   return (
     <group position={[e.x, 0, e.z]} rotation-y={rotAngle(e.rot)}>
       {inner}
@@ -248,12 +188,11 @@ function EnvItem({ e, modelKey }: { e: EnvObject; modelKey: string | null }) {
   );
 }
 
-function EnvImpl({ env, useDefaults }: { env: EnvObject[]; useDefaults: boolean }) {
-  const catalogs = useShowcase((s) => s.catalogs);
+function EnvImpl({ env }: { env: EnvObject[]; useDefaults?: boolean }) {
   return (
     <group>
       {env.map((e) => (
-        <EnvItem key={e.id} e={e} modelKey={resolveModel(e, catalogs, useDefaults)} />
+        <EnvItem key={e.id} e={e} />
       ))}
     </group>
   );

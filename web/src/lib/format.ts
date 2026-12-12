@@ -1,25 +1,25 @@
-/* Форматирование чисел и подписей для витрины и админки. Цены в контракте — млн ₽, площадь — м². */
+/* Форматирование чисел и подписей для витрины и админки. Цены в контракте — млн ₸, площадь — м². */
 import type { Unit } from '../api/client';
 
 const nf0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 
-/** Короткая цена: «14,2 млн ₽», меньше миллиона — «850 тыс. ₽». */
+/** Короткая цена: «14,2 млн ₸», меньше миллиона — «850 тыс. ₸». */
 export function formatPriceShort(mln: number): string {
-  if (mln < 1) return `${nf0.format(Math.round(mln * 1000))} тыс. ₽`;
-  return `${nf2.format(Math.round(mln * 100) / 100)} млн ₽`;
+  if (mln < 1) return `${nf0.format(Math.round(mln * 1000))} тыс. ₸`;
+  return `${nf2.format(Math.round(mln * 100) / 100)} млн ₸`;
 }
 
-/** Полная цена в рублях: «14 200 000 ₽». */
+/** Полная цена в тенге: «14 200 000 ₸». */
 export function formatRub(mln: number): string {
-  return `${nf0.format(Math.round(mln * 1e6))} ₽`;
+  return `${nf0.format(Math.round(mln * 1e6))} ₸`;
 }
 
-/** Цена за м² в рублях: «221 000 ₽/м²». */
+/** Цена за м² в тыс. ₸: «520 тыс. ₸/м²». */
 export function formatPerSqm(mln: number, area: number): string {
   if (!area) return '—';
-  return `${nf0.format(Math.round((mln * 1e6) / area / 100) * 100)} ₽/м²`;
+  return `${nf0.format(Math.round((mln * 1000) / area))} тыс. ₸/м²`;
 }
 
 export function formatArea(area: number): string {

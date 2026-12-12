@@ -1,6 +1,6 @@
 /* Фильтры витрины. Семантика совпадает с query-параметрами GET /complexes/{id}/units:
    границы цены и площади включительные, rooms — точное совпадение из списка, mortgage — id программы из unit.mortgage. */
-import type { Unit } from '../api/client';
+import type { FinishId, Unit } from '../api/client';
 import type { UnitCategory, UnitStatus } from './status';
 
 export interface Filters {
@@ -15,6 +15,8 @@ export interface Filters {
   mortgage: string | 'all';
   /** v1.2: вид из окон — по полям side и corner квартиры (во двор = фасад back, на город = front, сквозная подходит под оба). */
   view: ViewFilter;
+  /** v1.3: отделка. С выбранной цена — в ней, квартиры корпусов без этой отделки скрываются. */
+  finish: FinishId | 'any';
 }
 
 export type ViewFilter = 'all' | 'courtyard' | 'city' | 'corner';
@@ -29,6 +31,7 @@ export const DEFAULT_FILTERS: Filters = {
   areaMax: '',
   mortgage: 'all',
   view: 'all',
+  finish: 'any',
 };
 
 export const EMPTY_FILTERS: Filters = { ...DEFAULT_FILTERS, category: 'all', status: 'all' };
@@ -41,7 +44,14 @@ export function parseBound(s: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Цена объекта в отделке (млн ₸): без выбранной отделки или для не квартир — базовая. */
+export function priceIn(u: Pick<Unit, 'price' | 'finishPrices'>, finish: FinishId | 'any' | null | undefined): number {
+  if (!finish || finish === 'any') return u.price;
+  return u.finishPrices?.[finish] ?? u.price;
+}
+
 export function matchUnit(u: Unit, f: Filters): boolean {
+  if (f.finish !== 'any' && u.category === 'apartment' && u.finishPrices?.[f.finish] == null) return false;
   if (f.category !== 'all' && u.category !== f.category) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;
   if (f.rooms.length && !f.rooms.includes(u.rooms)) return false;
@@ -53,8 +63,9 @@ export function matchUnit(u: Unit, f: Filters): boolean {
   const pMax = parseBound(f.priceMax);
   const aMin = parseBound(f.areaMin);
   const aMax = parseBound(f.areaMax);
-  if (pMin !== null && u.price < pMin) return false;
-  if (pMax !== null && u.price > pMax) return false;
+  const price = priceIn(u, f.finish);
+  if (pMin !== null && price < pMin) return false;
+  if (pMax !== null && price > pMax) return false;
   if (aMin !== null && u.area < aMin) return false;
   if (aMax !== null && u.area > aMax) return false;
   return true;

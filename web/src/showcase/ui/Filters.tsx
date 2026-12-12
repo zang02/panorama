@@ -1,4 +1,5 @@
 /* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), ипотечная программа. */
+import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { RotateCcw } from 'lucide-react';
 import { filtersChanged } from '../../lib/filters';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
@@ -97,7 +98,17 @@ export function Filters() {
           ]}
         />
       </div>
-      <Range id="filter-price" label="Цена" unit="млн ₽" min={f.priceMin} max={f.priceMax} onMin={(v) => setFilters({ priceMin: v })} onMax={(v) => setFilters({ priceMax: v })} />
+      <div className="grid gap-1">
+        <span className="text-xs font-semibold text-slate-400">Отделка</span>
+        <Segmented
+          label="Отделка"
+          testId="filter-finish"
+          value={f.finish}
+          onChange={(v) => setFilters({ finish: v })}
+          options={[{ value: 'any' as const, label: 'Любая' }, ...FINISH_ORDER.map((id) => ({ value: id, label: FINISH_LABEL[id] }))]}
+        />
+      </div>
+      <Range id="filter-price" label="Цена" unit="млн ₸" min={f.priceMin} max={f.priceMax} onMin={(v) => setFilters({ priceMin: v })} onMax={(v) => setFilters({ priceMax: v })} />
       <Range id="filter-area" label="Площадь" unit="м²" min={f.areaMin} max={f.areaMax} onMin={(v) => setFilters({ areaMin: v })} onMax={(v) => setFilters({ areaMax: v })} />
       <label className="grid grid-cols-[68px_1fr] items-center gap-2">
         <span className="text-xs font-semibold text-slate-400">Ипотека</span>

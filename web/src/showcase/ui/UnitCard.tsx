@@ -1,12 +1,16 @@
 /* Карточка объекта: планировка, параметры, ипотечные программы по названиям, форма заявки (POST /leads). */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Crosshair, X } from 'lucide-react';
-import { ApiError, api, unwrap, type Unit } from '../../api/client';
+import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
 import { formatArea, formatNumber, formatPerSqm, formatPriceShort, formatRub, unitKind } from '../../lib/format';
 import { LocatorSVG, PlanSVG } from '../../lib/plan';
+import clsx from 'clsx';
 import { CATEGORY } from '../../lib/status';
-import { useMortgagePrograms } from '../data';
+import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
+import { priceIn } from '../../lib/filters';
+import { levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
+import { useFinishCatalog, useMortgagePrograms } from '../data';
 import { useShowcase } from '../store';
 import { IconButton, StatusBadge } from './common';
 
@@ -15,6 +19,18 @@ function Fact({ label, value, testId }: { label: string; value: React.ReactNode;
     <div className="rounded-xl bg-ink-950/50 px-3 py-2.5 ring-1 ring-white/5">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
       <div className="mt-0.5 text-[15px] font-bold text-white" data-testid={testId}>{value}</div>
+    </div>
+  );
+}
+
+function SpotFacts({ unit }: { unit: Unit }) {
+  const openPlan = useShowcase((s) => s.openParkingPlan);
+  const lift = nearLiftText(unit);
+  return (
+    <div className="rounded-xl bg-ink-950/50 p-3 text-sm text-slate-300 ring-1 ring-white/5" data-testid="spot-facts">
+      <div className="font-semibold text-white">{spotKindText(unit)}</div>
+      {lift && <div className="mt-0.5">{lift}</div>}
+      <button type="button" onClick={() => openPlan(unit.floor, unit.id)} data-testid="card-on-plan" className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-white/15">На плане</button>
     </div>
   );
 }
@@ -29,13 +45,13 @@ function leadError(e: unknown): string {
   return 'Не удалось отправить заявку. Проверьте соединение.';
 }
 
-function LeadForm({ unit }: { unit: Unit }) {
+export function LeadForm({ unit, finish }: { unit: Unit; finish?: string | null }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [comment, setComment] = useState('');
   const send = useMutation({
     mutationFn: async () =>
-      unwrap(await api.POST('/leads', { body: { unitId: unit.id, name: name.trim(), phone: phone.trim(), comment: comment.trim() || null } })),
+      unwrap(await api.POST('/leads', { body: { unitId: unit.id, name: name.trim(), phone: phone.trim(), comment: comment.trim() || null, ...(finish ? { finish: finish as FinishId } : {}) } })),
   });
   const input = 'w-full rounded-lg bg-ink-950/70 px-3 py-2.5 text-sm text-white ring-1 ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400';
 
@@ -84,7 +100,20 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit.buildingId));
   const units = useShowcase((s) => s.units);
   const programs = useMortgagePrograms();
-  const names = (unit.mortgage ?? []).map((id) => programs.data?.find((p) => p.id === id)?.name ?? id);
+  const finCat = useFinishCatalog();
+  const filterFinish = useShowcase((s) => s.filters.finish);
+  const openPlan = useShowcase((s) => s.openParkingPlan);
+  const offered = FINISH_ORDER.filter((f) => unit.category === 'apartment' && unit.finishPrices?.[f] != null);
+  const [finish, setFinish] = useState<FinishId | null>(null);
+  useEffect(() => {
+    setFinish(filterFinish !== 'any' && offered.includes(filterFinish) ? filterFinish : (offered[0] ?? null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unit.id, filterFinish]);
+  const price = priceIn(unit, finish);
+  const progIds = (finish && unit.mortgageByFinish?.[finish]) || unit.mortgage || [];
+  const progs = progIds.map((id) => programs.data?.find((p) => p.id === id) ?? { id, name: id, note: undefined });
+  const finInfo = finish ? finCat.data?.finishes.find((f) => f.id === finish) : undefined;
+  const isSpot = unit.category === 'parking';
   const sold = unit.status === 'sold';
 
   return (
@@ -95,21 +124,21 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
           <h2 className="text-xl font-extrabold leading-tight text-white" data-testid="card-title">{unitKind(unit)}</h2>
           <div className="mt-1.5"><StatusBadge status={unit.status} /></div>
         </div>
-        <IconButton label="Показать в 3D" onClick={onLocate} testId="card-locate"><Crosshair className="size-5" /></IconButton>
+        <IconButton label={isSpot ? 'Показать на плане' : 'Показать в 3D'} onClick={isSpot ? () => openPlan(unit.floor, unit.id) : onLocate} testId="card-locate"><Crosshair className="size-5" /></IconButton>
         <IconButton label="Закрыть карточку" onClick={onClose} testId="card-close"><X className="size-5" /></IconButton>
       </header>
 
-      <PlanSVG unit={unit} />
+      {isSpot ? <SpotFacts unit={unit} /> : <PlanSVG unit={unit} finish={finish} />}
 
       <div className="grid grid-cols-2 gap-2">
-        <Fact label="Цена" value={formatPriceShort(unit.price)} testId="card-price" />
-        <Fact label="За м²" value={formatPerSqm(unit.price, unit.area)} />
+        <Fact label="Цена" value={formatPriceShort(price)} testId="card-price" />
+        {!isSpot && <Fact label="За м²" value={formatPerSqm(price, unit.area)} />}
         <Fact label="Площадь" value={formatArea(unit.area)} testId="card-area" />
-        <Fact label="Этаж" value={building ? `${unit.floor} из ${building.floors}` : unit.floor} />
+        <Fact label={isSpot ? 'Уровень' : 'Этаж'} value={isSpot ? levelLabel(unit.floor) : building ? `${unit.floor} из ${building.floors}` : unit.floor} />
         {unit.section != null && <Fact label="Секция" value={unit.section} testId="card-section" />}
         {unit.depth != null && <Fact label="Глубина" value={`${formatNumber(unit.depth, 1)} м`} testId="card-depth" />}
       </div>
-      <div className="-mt-2 text-xs text-slate-500">{formatRub(unit.price)}{unit.category === 'apartment' ? ` · ${formatNumber(unit.area / Math.max(1, unit.rooms || 1), 1)} м² на комнату` : ''}</div>
+      <div className="-mt-2 text-xs text-slate-500">{formatRub(price)}{unit.category === 'apartment' ? ` · ${formatNumber(unit.area / Math.max(1, unit.rooms || 1), 1)} м² на комнату` : ''}</div>
 
       {(unit.view || unit.purpose) && (
         <div className="text-sm text-slate-300">
@@ -118,15 +147,38 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         </div>
       )}
 
+      {finish && offered.length > 0 && (
+        <section data-testid="card-finish">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Отделка</h3>
+          <div role="radiogroup" aria-label="Отделка" className="grid gap-1 rounded-xl bg-ink-950/60 p-1 ring-1 ring-white/5" style={{ gridTemplateColumns: `repeat(${offered.length}, 1fr)` }}>
+            {offered.map((f) => (
+              <button key={f} type="button" role="radio" aria-checked={finish === f} data-testid={`finish-${f}`} onClick={() => setFinish(f)}
+                className={clsx('rounded-lg px-2 py-2 text-center transition-colors', finish === f ? 'bg-indigo-500 text-white shadow' : 'text-slate-300 hover:bg-white/5')}>
+                <span className="block text-[13px] font-bold">{FINISH_LABEL[f]}</span>
+                <span className="block text-[11px] tabular-nums opacity-80" data-testid={`finish-price-${f}`}>{formatPriceShort(unit.finishPrices![f]!)}</span>
+              </button>
+            ))}
+          </div>
+          {finInfo && (
+            <ul className="mt-2 space-y-0.5 text-[13px] text-slate-300" data-testid="finish-includes">
+              {finInfo.includes.map((t) => <li key={t} className="flex gap-2"><span className="text-emerald-400">✓</span>{t}</li>)}
+            </ul>
+          )}
+        </section>
+      )}
+
       {building && building.kind !== 'parking' && <LocatorSVG building={building} units={units} unit={unit} />}
 
       <section>
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Ипотечные программы</h3>
-        <ul className="flex flex-wrap gap-1.5" data-testid="card-mortgage">
-          {names.map((n) => (
-            <li key={n} className="rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/25">{n}</li>
+        <ul className="space-y-1.5" data-testid="card-mortgage">
+          {progs.map((p) => (
+            <li key={p.id} className="rounded-xl bg-indigo-500/10 px-3 py-2 ring-1 ring-indigo-400/20" data-testid="mortgage-item">
+              <div className="text-[13px] font-semibold text-indigo-100" data-testid="mortgage-name">{p.name}</div>
+              {p.note && <div className="mt-0.5 text-xs leading-snug text-slate-400">{p.note}</div>}
+            </li>
           ))}
-          {!names.length && <li className="text-sm text-slate-500">Нет доступных программ</li>}
+          {!progs.length && <li className="text-sm text-slate-500">Нет доступных программ</li>}
         </ul>
       </section>
 
@@ -136,7 +188,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         ) : (
           <>
             <h3 className="mb-2.5 text-sm font-bold text-white">{unit.status === 'reserved' ? 'Объект в брони — встать в очередь' : 'Записаться на просмотр'}</h3>
-            <LeadForm key={unit.id} unit={unit} />
+            <LeadForm key={unit.id} unit={unit} finish={finish} />
           </>
         )}
       </section>

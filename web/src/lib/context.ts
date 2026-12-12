@@ -1,6 +1,7 @@
 /* Детерминированное городское окружение ЖК: кольцо кварталов вокруг площадки в стиле «макет».
    Расстановка зависит только от id ЖК и границ застройки, поэтому не «прыгает» при перезагрузке. */
-import { geoOf, siteBounds, type Footprint } from './layout';
+import { geoOf, rotY, siteBounds, type Footprint } from './layout';
+import { ZHK3D } from './zhk3d';
 import type { Building, EnvObject } from '../api/client';
 
 export type ContextTier = 'near' | 'tower' | 'far';
@@ -66,7 +67,16 @@ function seedOf(s: string): number {
 
 const PITCH = 26;
 
-export function contextRing(complexId: string, buildings: Building[], env: EnvObject[], cat: ContextCatalog): ContextItem[] {
+/** Попадает ли здание контекста (круг радиусом r) в габарит объекта района с запасом margin. */
+function hitsEnv(x: number, z: number, r: number, margin: number, env: EnvObject[], catalog: unknown): boolean {
+  return env.some((e) => {
+    const fp = ZHK3D ? ZHK3D.footprint(e, catalog) : { w: e.w ?? 20, d: e.d ?? 20 };
+    const [lx, lz] = rotY(x - e.x, z - e.z, -(e.rot ?? 0));
+    return Math.abs(lx) < fp.w / 2 + margin + r && Math.abs(lz) < fp.d / 2 + margin + r;
+  });
+}
+
+export function contextRing(complexId: string, buildings: Building[], env: EnvObject[], cat: ContextCatalog, envCatalog: unknown = null): ContextItem[] {
   if (!cat.near.length) return [];
   const rand = mulberry(seedOf(complexId));
   const { bounds, roadX, roadZ, roads, quarter } = siteStreets(buildings, env);
@@ -88,12 +98,13 @@ export function contextRing(complexId: string, buildings: Building[], env: EnvOb
         const m = STREET_GAP + 14;
         if (x > quarter.minX - m && x < quarter.maxX + m && z > quarter.minZ - m && z < quarter.maxZ + m) continue;
         if (roads.xs.some((r) => Math.abs(x - r) < 16) || roads.zs.some((r) => Math.abs(z - r) < 16)) continue;
-        if (env.some((e) => Math.hypot(e.x - x, e.z - z) < 20)) continue;
         if (dist > r0 + 170) continue;
       } else {
         if (dist < r0 || dist > r0 + 170) continue;
         if (x > bounds.minX - 14 && x < bounds.maxX + 14 && z > bounds.minZ - 14 && z < bounds.maxZ + 14) continue;
       }
+      // объекты района (+6 м запас) свободны от контекста; при нехватке места контекста просто меньше
+      if (hitsEnv(x, z, 9, 6, env, envCatalog)) continue;
       let tier: ContextTier = dist < r0 + 44 ? 'near' : dist < r0 + 76 ? (roll < 0.45 ? 'tower' : 'near') : 'far';
       if (tier === 'near' && roll > 0.82) continue;
       if (tier === 'far' && roll > 0.9) continue;

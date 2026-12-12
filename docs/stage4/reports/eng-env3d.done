@@ -1,0 +1,27 @@
+ENV3D ГОТОВ — frontend-proto/js/shared/env3d.js (обычный скрипт, без import/export, регистрирует globalThis.ZHK3D).
+Для React: side-effect import через alias Vite, затем window.ZHK3D / globalThis.ZHK3D. THREE передаётся параметром.
+
+API
+  ZHK3D.buildEnv(THREE, env, catalog, opts?) -> THREE.Group
+      env = объект района {id,type,name,x,z,rot,w,d,floors}; catalog = ответ GET /env-catalog (или contract/env-catalog.json,
+      можно null — встроены те же значения). Габариты: env.w/d/floors, если null — catalog.types[type]. Центр в (0,0),
+      земля y=0, фасад/вход в +z, rot НЕ применяется (вызывающий ставит group.position.set(env.x,0,env.z) и
+      group.rotation.y = env.rot*Math.PI/180). Объект целиком в пределах w×d. group.userData.footprint={w,d}.
+      Типы: alley, park, clinic, hospital, school, kindergarten, shop, stop, sports, playground, guard, house.
+      Для остальных (courtyard, installation) вернётся пустая группа — их рисует вызывающий (ZHK3D.handles(type) -> bool).
+      Вывески — canvas-текстура с env.name (материал "sign"). Треугольников: поликлиника ~3,4 тыс., больница ~6,4 тыс.,
+      магазин <1 тыс., остановка <0,5 тыс., аллея ~4,7 тыс., школа ~19 тыс. (участок 3 га с оградой и деревьями).
+  ZHK3D.footprint(env, catalog) -> {w,d}          ZHK3D.resolve(env, catalog) -> {w,d,floors,floorHeight,h}
+  ZHK3D.envCars(env, catalog, carCatalog) -> [{model, x, z, rot}]
+      carCatalog = assets/models/kenney-car-kit/catalog.json. Мировые координаты (учтены x,z,rot объекта); rot — градусы вокруг Y,
+      нос модели смотрит в +Z при rot=0. model — ключ в carCatalog.models. Скорая у входа поликлиники/больницы, фургон
+      доставки и машины на парковке магазина, фургон у школы, 2 машины у детсада.
+  ZHK3D.streetCars(streets, seed, carCatalog, opts?) -> [{model, x, z, rot}]
+      streets = [{x0,x1,z0,z1,dir:'x'|'z'}] — проезжая часть улиц (как APP.Site.roads в прототипе). Детерминированно от seed.
+      Машины у бордюров по ходу правостороннего движения; не на перекрёстках (±14 м) и не рядом с opts.avoid=[{x,z,r}]
+      (передайте позиции остановок). opts: {max=70, density=0.4}.
+  Имена материалов (для Blender): glass, window, wall-plaster, wall-accent, wall-trim, wall-panel, roof, paving, asphalt, grass,
+  leaf, wood, metal, sign, rubber, track, line, lamp.
+Размещение машин: загрузите GLB из assets/models/kenney-car-kit/<file>, масштаб по catalog.models[model].scale (неравномерный),
+колёса на земле (минимум Y модели = 0), поворот group.rotation.y = rot*Math.PI/180. В прототипе это делает js/scene/cars.js.
+Предпросмотр: frontend-proto/tools/env-preview.html?type=clinic (раздаётся с корня репозитория).

@@ -7,6 +7,8 @@ import { scaleBoxUV } from '../../lib/textures';
 import { Cells, type CellPlacement } from './Cells';
 import { glassMaterial, trimMaterial, wallMaterial } from './materials';
 import { PILL_SMALL, useLabel } from './labels';
+import { RampMouth } from './ParkingXray';
+import { parkingGeoOf } from '../../lib/layout';
 import { stop } from './Residential';
 
 type V3 = [number, number, number];
@@ -20,6 +22,12 @@ function Box({ size, pos, material, cast = true, rot, interactive = false }: { s
 }
 
 function ParkingImpl({ building: b, units }: { building: Building; units: Unit[] }) {
+  const geo = parkingGeoOf(b);
+  if (geo) return <RampMouth site={{ building: b, geo }} />;
+  return <ParkingLegacy building={b} units={units} />;
+}
+
+function ParkingLegacy({ building: b, units }: { building: Building; units: Unit[] }) {
   const { w, d, type } = parkingDims(b);
   const wall = useMemo(() => wallMaterial('concrete', b.color ?? 0x9a9a92), [b.color]);
   const trim = useMemo(() => trimMaterial('concrete'), []);

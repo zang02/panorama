@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, Settings2 } from 'lucide-react';
 import clsx from 'clsx';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
+import { priceIn } from '../../lib/filters';
 import { PlanSVG } from '../../lib/plan';
 import { STATUS, STATUS_ORDER } from '../../lib/status';
 import { useShowcase } from '../store';
+import { SpotHover } from './ParkingOverlay';
 import { PRESETS, VIEW_STEP, viewAt } from '../scene/views';
 import { IconButton, Segmented, StatusBadge } from './common';
 
@@ -15,7 +17,9 @@ export function HoverCard() {
   const pos = useShowcase((s) => s.hoverPos);
   const unit = useShowcase((s) => (hoverId ? s.unitById.get(hoverId) : undefined));
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit?.buildingId));
+  const finish = useShowcase((s) => s.filters.finish);
   if (!unit || !pos) return null;
+  if (unit.category === 'parking') return <SpotHover unit={unit} pos={pos} />;
   const W = 232;
   const left = pos.x + 18 + W > window.innerWidth ? pos.x - W - 18 : pos.x + 18;
   const top = Math.min(pos.y + 14, window.innerHeight - 250);
@@ -32,9 +36,9 @@ export function HoverCard() {
           <div className="truncate text-xs text-slate-400">№{unit.number} · {building?.name} · {unit.floor} этаж</div>
         </div>
       </div>
-      <PlanSVG unit={unit} />
+      <PlanSVG unit={unit} finish={finish === 'any' ? null : finish} />
       <div className="mt-2 flex items-center justify-between">
-        <div className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(unit.price)}</div>
+        <div className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(priceIn(unit, finish))}</div>
         <div className="text-xs font-semibold text-slate-300">{formatArea(unit.area)}</div>
       </div>
       <div className="mt-1.5"><StatusBadge status={unit.status} /></div>
@@ -113,7 +117,6 @@ export function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const colorMode = useShowcase((s) => s.colorMode);
   const cityStyle = useShowcase((s) => s.cityStyle);
-  const envModels = useShowcase((s) => s.envModels);
   const set = useShowcase((s) => s.set);
   return (
     <div className="relative">
@@ -129,10 +132,6 @@ export function SettingsMenu() {
           <div>
             <div className="mb-1.5 text-xs font-semibold text-slate-400">Город вокруг</div>
             <Segmented label="Стиль города" testId="set-city" value={cityStyle} onChange={(v) => set({ cityStyle: v })} options={[{ value: 'matte', label: 'Макет' }, { value: 'kenney', label: 'Текстуры' }]} />
-          </div>
-          <div>
-            <div className="mb-1.5 text-xs font-semibold text-slate-400">Здания района</div>
-            <Segmented label="Модели района" testId="set-env" value={envModels ? 'models' : 'simple'} onChange={(v) => set({ envModels: v === 'models' })} options={[{ value: 'models', label: '3D-модели' }, { value: 'simple', label: 'Простые' }]} />
           </div>
         </div>
       )}

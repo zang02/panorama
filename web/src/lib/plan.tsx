@@ -1,5 +1,5 @@
 /* Схемы квартир: планировка (как planSVG прототипа) и локатор «этаж × секция» на фасаде корпуса. */
-import type { Building, Unit } from '../api/client';
+import type { Building, FinishId, Unit } from '../api/client';
 import { STATUS } from './status';
 import { loggiaIndex, planBox, roomLayout, windowLayout } from './sections';
 import { formatNumber } from './format';
@@ -15,10 +15,35 @@ const LAYOUTS: Record<number, PlanRoom[]> = {
 const STUDIO: PlanRoom[] = [[0, 0, 84, 62, 'Студия'], [84, 0, 36, 40, 'С/у'], [84, 40, 36, 50, 'Кухня'], [0, 62, 84, 28, 'Прихожая']];
 
 const WALL = '#6366f1';
+
+/** Оформление плана по отделке: черновая — бетон, White Box — белые стены и серая стяжка, чистовая — паркет и плитка в санузле. */
+const WET = /с\/у|санузел|ванн/i;
+function finishLook(finish: FinishId | null | undefined, name: string) {
+  if (!finish) return { fill: '#0a0f1e', wall: WALL, text: TXT, outer: '#c7d2fe' };
+  if (finish === 'rough') return { fill: '#8d8f8c', wall: '#52544f', text: '#1f2937', outer: '#3f413c' };
+  if (finish === 'whitebox') return { fill: '#c9ccd1', wall: '#ffffff', text: '#334155', outer: '#ffffff' };
+  return { fill: WET.test(name) ? 'url(#fin-tile)' : 'url(#fin-parquet)', wall: '#f8fafc', text: '#1e293b', outer: '#f8fafc' };
+}
+function FinishDefs() {
+  return (
+    <defs>
+      <pattern id="fin-parquet" width="1.2" height="1.2" patternUnits="userSpaceOnUse">
+        <rect width="1.2" height="1.2" fill="#b98a56" />
+        <rect width="0.6" height="1.2" fill="#a97a47" />
+        <line x1="0.6" y1="0" x2="0.6" y2="1.2" stroke="#8a5f33" strokeWidth="0.05" />
+        <line x1="0" y1="0.6" x2="0.6" y2="0.6" stroke="#8a5f33" strokeWidth="0.05" />
+      </pattern>
+      <pattern id="fin-tile" width="0.8" height="0.8" patternUnits="userSpaceOnUse">
+        <rect width="0.8" height="0.8" fill="#bcd6de" />
+        <path d="M0 0H0.8V0.8" fill="none" stroke="#e6f1f4" strokeWidth="0.06" />
+      </pattern>
+    </defs>
+  );
+}
 const TXT = '#94a3b8';
 
 /** Планировка по реальному контуру квартиры (поле plan): комнаты, окна на фасадах, лоджия, вход со стороны коридора. */
-function RealPlanSVG({ unit, className }: { unit: Pick<Unit, 'category' | 'rooms' | 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'>; className: string }) {
+function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' | 'rooms' | 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'>; className: string; finish?: FinishId | null }) {
   const box = planBox(unit)!;
   const { w, d } = box;
   const through = unit.side === 'through';
@@ -53,20 +78,22 @@ function RealPlanSVG({ unit, className }: { unit: Pick<Unit, 'category' | 'rooms
   }
   const ldir = facadeBottom ? 1 : -1;
   return (
-    <svg viewBox={`${-pad} ${-pad} ${w + pad * 2} ${d + pad * 2 + 1.6}`} className={className} style={{ maxHeight: 300 }} role="img" aria-label="Планировка по контуру квартиры" data-testid="plan-real">
+    <svg viewBox={`${-pad} ${-pad} ${w + pad * 2} ${d + pad * 2 + 1.6}`} className={className} style={{ maxHeight: 300 }} role="img" aria-label="Планировка по контуру квартиры" data-testid="plan-real" data-finish={finish ?? ''}>
+      {finish && <FinishDefs />}
       {rooms.map((r) => {
+        const look = finishLook(finish, r.name);
         const x = r.u0 * w, rw = (r.u1 - r.u0) * w;
         const y0 = Y(r.v0), y1 = Y(r.v1);
         const y = Math.min(y0, y1), rh = Math.abs(y1 - y0);
         const fs = Math.max(0.36, Math.min(0.85, rw / (r.name.length * 0.62), rh * 0.3));
         return (
           <g key={r.name + r.u0 + r.v0}>
-            <rect x={x} y={y} width={rw} height={rh} fill="#0a0f1e" stroke={WALL} strokeWidth={0.14} />
-            <text x={x + rw / 2} y={y + rh / 2 + fs * 0.35} textAnchor="middle" fontSize={fs} fill={TXT}>{r.name}</text>
+            <rect x={x} y={y} width={rw} height={rh} fill={look.fill} stroke={look.wall} strokeWidth={finish ? 0.22 : 0.14} />
+            <text x={x + rw / 2} y={y + rh / 2 + fs * 0.35} textAnchor="middle" fontSize={fs} fill={look.text} fontWeight={finish ? 700 : 400}>{r.name}</text>
           </g>
         );
       })}
-      <rect x={0} y={0} width={w} height={d} fill="none" stroke="#c7d2fe" strokeWidth={0.34} />
+      <rect x={0} y={0} width={w} height={d} fill="none" stroke={finishLook(finish, '').outer} strokeWidth={0.34} />
       {winRects}
       {logI !== null && span && (
         <rect x={lay.centers[logI] - lay.w / 2 - 0.45} y={facadeBottom ? d : -1.3} width={lay.w + 0.9} height={1.3} fill="none" stroke="#a5b4fc" strokeWidth={0.14} strokeDasharray="0.4 0.3" />
@@ -77,9 +104,9 @@ function RealPlanSVG({ unit, className }: { unit: Pick<Unit, 'category' | 'rooms
   );
 }
 
-export function PlanSVG({ unit, className = '' }: { unit: Pick<Unit, 'category' | 'rooms'> & Partial<Pick<Unit, 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'>>; className?: string }) {
+export function PlanSVG({ unit, className = '', finish }: { unit: Pick<Unit, 'category' | 'rooms'> & Partial<Pick<Unit, 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'>>; className?: string; finish?: FinishId | null }) {
   const cls = `w-full rounded-lg bg-black/30 ${className}`;
-  if (unit.category !== 'parking' && planBox(unit)) return <RealPlanSVG unit={unit as never} className={cls} />;
+  if (unit.category !== 'parking' && planBox(unit)) return <RealPlanSVG unit={unit as never} className={cls} finish={unit.category === 'apartment' ? finish : null} />;
   if (unit.category === 'parking') {
     return (
       <svg viewBox="-2 -2 124 74" className={cls} role="img" aria-label="Схема машино-места">

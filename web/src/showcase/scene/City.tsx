@@ -24,9 +24,10 @@ function CityImpl() {
   const env = useShowcase((s) => s.env);
   const catalog = useShowcase((s) => s.catalogs[SET]);
   const style = useShowcase((s) => s.cityStyle);
+  const envCatalog = useShowcase((s) => s.envCatalog);
   const items = useMemo(
-    () => (catalog && complexId ? contextRing(complexId, buildings, env, catalog.context) : []),
-    [catalog, complexId, buildings, env],
+    () => (catalog && complexId ? contextRing(complexId, buildings, env, catalog.context, envCatalog) : []),
+    [catalog, complexId, buildings, env, envCatalog],
   );
   const matte = useMemo(
     () => (style === 'matte' ? new THREE.MeshStandardMaterial({ color: 0xd8d4cb, roughness: 1, metalness: 0 }) : undefined),

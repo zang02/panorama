@@ -78,8 +78,8 @@ def test_filters_match_api(page, api, complex_id):
     page.fill('[data-testid=filter-area-max]', '90')
     assert count(page) == api_total(api, complex_id, category='apartment', rooms='2,3', priceMin=12, priceMax=30, areaMin=50, areaMax=90)
 
-    page.select_option('[data-testid=filter-mortgage]', 'family')
-    assert count(page) == api_total(api, complex_id, category='apartment', rooms='2,3', priceMin=12, priceMax=30, areaMin=50, areaMax=90, mortgage='family')
+    page.select_option('[data-testid=filter-mortgage]', 'nauryz')
+    assert count(page) == api_total(api, complex_id, category='apartment', rooms='2,3', priceMin=12, priceMax=30, areaMin=50, areaMax=90, mortgage='nauryz')
 
     page.click('[data-testid=filter-reset]')
     assert count(page) == api_total(api, complex_id, category='apartment', status='free')
@@ -98,8 +98,11 @@ def test_unit_card_and_lead(page, api, complex_id, units):
     card.wait_for(timeout=15_000)
     unit = next(u for u in units if u['id'] == card.get_attribute('data-unit-id'))
     assert card.locator('svg').count() >= 1  # планировка
-    shown = [t.strip() for t in page.locator('[data-testid=card-mortgage] li').all_inner_texts()]
-    assert sorted(shown) == sorted(programs[i] for i in unit['mortgage'])  # названия, а не id
+    shown = [t.strip() for t in page.locator('[data-testid=mortgage-name]').all_inner_texts()]
+    fp = unit.get('finishPrices') or {}
+    first = next((f for f in ('rough', 'whitebox', 'turnkey') if f in fp), None)
+    ids = (unit.get('mortgageByFinish') or {}).get(first) or unit['mortgage']
+    assert sorted(shown) == sorted(programs[i] for i in ids)  # названия, а не id; по отделке
 
     # 422: пустая форма
     page.click('[data-testid=lead-submit]')
@@ -310,3 +313,99 @@ def test_mobile_bottom_sheet(browser):
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
     ctx.close()
     assert errors == [] or all('favicon' in e or '404' in e for e in errors)
+
+
+# ---------- этап 4: паркинг, окно плана, отделки, инфраструктура, ₸ ----------
+
+def test_money_in_tenge(page):
+    open_showcase(page)
+    txt = page.locator('[data-testid=result-row]').first.inner_text()
+    assert '₸' in txt and '₽' not in txt and 'млн' in txt
+
+
+def test_parking_mode_and_spot_hover_card(page):
+    open_showcase(page)
+    page.click('[data-testid=mode-parking]')
+    expect(page.locator('[data-testid=showcase]')).to_have_attribute('data-mode', 'parking')
+    expect(page.locator('[data-testid=parking-controls]')).to_be_visible()
+    page.wait_for_function("window.__showcase && window.__showcase.getState().matchIds.size > 200", timeout=30_000)
+    # наведение: из 3D карточку места даёт луч по плашке; проверяем и путь через стор (SwiftShader медленный)
+    page.evaluate("""() => { const s = window.__showcase.getState();
+        const u = s.units.find(x => x.category === 'parking' && x.nearLift && x.status === 'free');
+        s.setHover(u.id, {x: 700, y: 400}); }""")
+    card = page.locator('[data-testid=hover-card]')
+    expect(card).to_be_visible()
+    t = card.inner_text()
+    assert 'Место P' in t and 'до лифта' in t and '₸' in t
+    # переключатель уровней
+    page.get_by_role('radio', name='−2').click()
+    assert page.evaluate("window.__showcase.getState().parkingLevel") == 2
+    page.locator('[data-testid=parking-explode]').click()
+    assert page.evaluate("window.__showcase.getState().parkingExplode") is True
+
+
+def test_parking_plan_window(page, units):
+    open_showcase(page)
+    page.click('[data-testid=mode-parking]')
+    page.click('[data-testid=parking-open-plan]')
+    win = page.locator('[data-testid=parking-plan]')
+    expect(win).to_be_visible()
+    assert page.locator('[data-testid=plan-spot]').count() >= 200  # места уровня −1
+    expect(page.locator('[data-testid=plan-level-1]')).to_be_visible()
+    page.click('[data-testid=plan-level-2]')
+    expect(page.locator('[data-testid=parking-plan-svg]')).to_have_attribute('data-level', '2')
+    page.click('[data-testid=plan-level-1]')
+    # масштаб колесом
+    page.locator('[data-testid=parking-plan-svg]').hover()
+    page.mouse.wheel(0, -600)
+    page.wait_for_timeout(300)
+    assert float(page.locator('[data-testid=parking-plan-svg]').get_attribute('data-zoom')) > 1.2
+    # клик по месту — карточка с заявкой
+    page.locator('[data-testid=plan-spot][data-status=free]').first.dispatch_event('click')
+    expect(page.locator('[data-testid=spot-card]')).to_be_visible()
+    expect(page.locator('[data-testid=spot-lead]')).to_be_visible()
+    # список
+    page.get_by_role('radio', name='Список').click()
+    assert page.locator('[data-testid=table-spot]').count() >= 200
+    page.click('[data-testid=sort-price]')
+    prices = page.locator('[data-testid=table-spot] td:nth-child(5)').all_inner_texts()
+    assert prices and all('₸' in p for p in prices[:5])
+    page.keyboard.press('Escape')
+    expect(win).to_have_count(0)
+
+
+def test_finish_filter_changes_price(page, units):
+    open_showcase(page)
+    base = page.locator('[data-testid=result-row]').first.inner_text()
+    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Чистовая').click()
+    page.wait_for_timeout(500)
+    st = page.evaluate("""() => { const s = window.__showcase.getState();
+        return {n: s.matchIds.size, bad: [...s.matchIds].filter(id => { const u = s.unitById.get(id); return u.category === 'apartment' && (!u.finishPrices || u.finishPrices.turnkey == null); }).length}; }""")
+    assert st['n'] > 0 and st['bad'] == 0
+    row = page.locator('[data-testid=result-row]').first
+    uid = row.get_attribute('data-unit-id')
+    u = next(x for x in units if x['id'] == uid)
+    assert f"{u['finishPrices']['turnkey']:g}".replace('.', ',') in row.inner_text()
+    three = next(x for x in units if x['category'] == 'apartment' and x.get('finishPrices') and len(x['finishPrices']) == 3 and x['status'] == 'free')
+    page.evaluate("id => window.__showcase.getState().select(id)", three['id'])
+    expect(page.locator('[data-testid=card-finish]')).to_be_visible()
+    expect(page.locator('[data-testid=finish-includes] li').first).to_be_visible()
+    assert page.locator('[data-testid=mortgage-item]').count() > 0
+    assert page.locator('[data-testid=plan-real]').first.get_attribute('data-finish') == 'turnkey'
+    page.locator('[data-testid=finish-rough]').click()
+    assert page.locator('[data-testid=plan-real]').first.get_attribute('data-finish') == 'rough'
+    p_rough = page.locator('[data-testid=card-price]').inner_text()
+    page.locator('[data-testid=finish-turnkey]').click()
+    assert page.locator('[data-testid=card-price]').inner_text() != p_rough
+    assert base
+
+
+def test_infra_panel(page):
+    open_showcase(page)
+    rows = page.locator('[data-testid=infra-row]')
+    expect(rows.first).to_be_visible()
+    assert rows.count() >= 6
+    txt = rows.all_inner_texts()
+    assert all('мин' in t and ' м' in t for t in txt)
+    rows.nth(5).click()
+    assert page.evaluate("window.__showcase.getState().focusEnvId") is not None

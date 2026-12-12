@@ -10,9 +10,12 @@ import { CameraRig } from './CameraRig';
 import { City } from './City';
 import { EnvObjects } from './Env';
 import { Ground } from './Ground';
+import { Fleet } from './Fleet';
 import { LabelLayer, LabelProjector, PILL, useLabel } from './labels';
 import { Markers } from './Markers';
 import { Parking } from './Parking';
+import { GhostQuarter, ParkingXray } from './ParkingXray';
+import { findParking } from '../../lib/parking';
 import { Residential } from './Residential';
 
 const FOG = '#d4e2ef';
@@ -87,9 +90,11 @@ export default function Scene3D() {
   const hovering = useShowcase((s) => s.hoverId !== null);
   const setHover = useShowcase((s) => s.setHover);
   const select = useShowcase((s) => s.select);
-  const envModels = useShowcase((s) => s.envModels);
   const env = useShowcase((s) => s.env);
   const sectional = useShowcase((s) => s.buildings.some((b) => !!b.geometry));
+  const xray = useShowcase((s) => s.mode === 'parking');
+  const buildingsAll = useShowcase((s) => s.buildings);
+  const site = useMemo(() => findParking(buildingsAll), [buildingsAll]);
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
     <div
@@ -122,13 +127,23 @@ export default function Scene3D() {
         </Environment>
         <Lights />
         <Ground />
-        <Buildings />
-        <EnvObjects env={sectional ? env.filter((e) => e.type !== 'courtyard') : env} useDefaults={envModels} />
-        <Suspense fallback={null}>
-          <City />
-        </Suspense>
-        <BuildingLabels />
-        <Markers />
+        {xray && site ? (
+          <>
+            <GhostQuarter />
+            <ParkingXray site={site} />
+          </>
+        ) : (
+          <>
+            <Buildings />
+            <EnvObjects env={sectional ? env.filter((e) => e.type !== 'courtyard') : env} />
+            <Fleet />
+            <Suspense fallback={null}>
+              <City />
+            </Suspense>
+            <BuildingLabels />
+            <Markers />
+          </>
+        )}
         <LabelProjector />
         <CameraRig />
       </Canvas>
