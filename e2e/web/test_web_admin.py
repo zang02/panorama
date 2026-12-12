@@ -102,7 +102,7 @@ def test_edit_unit_price(page, api, admin_h):
     row.get_by_role('button', name=f'Изменить {unit["number"]}').click()
     edit = page.get_by_role('row', name=f'Правка {unit["number"]}')
     new = round(old + 0.5, 2)
-    edit.get_by_label('Цена, млн ₽').fill(str(new).replace('.', ','))
+    edit.get_by_label('Цена, млн ₸').fill(str(new).replace('.', ','))
     edit.get_by_role('button', name='Сохранить').click()
     expect(page.get_by_text('Сохранено')).to_be_visible()
     try:
@@ -342,3 +342,106 @@ def test_demo_units_show_section_and_side(page, api):
     section(page, 'Корпуса')
     expect(page.get_by_test_id('layout-cell').first).not_to_have_text('сетка')
     page.screenshot(path=str(SHOTS / 'buildings-demo.png'))
+
+
+# ---------- Этап 4: подземный паркинг, отделки, габариты объектов района, тенге ----------
+S4 = pathlib.Path('/home/claude/shots/s4')
+
+
+def test_underground_parking_generation(page, api, admin_h, complex_):
+    """Подземный паркинг w × d: места и превью плана, пересборка, сводка с МГН."""
+    S4.mkdir(parents=True, exist_ok=True)
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Корпуса')
+    page.get_by_role('button', name='Добавить корпус').click()
+    page.get_by_label('Название').fill('Подземный')
+    page.get_by_label('Код (до 3 символов)').fill('P')
+    page.get_by_label('Тип', exact=True).select_option('parking')
+    page.get_by_label('Вид паркинга').select_option('underground')
+    expect(page.get_by_test_id('parking-gen')).to_be_visible()
+    page.get_by_label('Ширина паркинга w').fill('70')
+    page.get_by_label('Глубина паркинга d').fill('60')
+    page.get_by_label('Уровней (1–3)').fill('2')
+    page.get_by_role('button', name='Сохранить').click()
+    expect(page.get_by_role('cell', name='Подземный', exact=True)).to_be_visible()
+    b = api.get(f"/complexes/{complex_['id']}").json()['buildings'][0]
+    assert b['w'] == 70 and b['d'] == 60 and b['floors'] == 2 and b['geometry']['type'] == 'underground'
+    total = api.get(f"/complexes/{complex_['id']}/units", params={'limit': 1}).json()['total']
+    assert total > 50
+    # контур на генплане
+    expect(page.get_by_test_id(f"parking-{b['id']}")).to_be_visible()
+    # превью в диалоге: сводка и места
+    page.get_by_role('button', name='Изменить Подземный').click()
+    dlg = page.get_by_role('dialog')
+    expect(dlg.get_by_test_id('parking-summary')).to_contain_text(f'всего {total}')
+    expect(dlg.get_by_test_id('parking-summary')).to_contain_text('МГН')
+    assert dlg.get_by_test_id('parking-plan').locator('[data-spot]').count() == b['perFloor']
+    page.get_by_role('dialog').screenshot(path=str(S4 / 'adm-parking-dialog.png'))
+    # пересборка не меняет число мест
+    page.get_by_role('button', name='Пересобрать паркинг').click()
+    page.wait_for_timeout(800)
+    assert api.get(f"/complexes/{complex_['id']}/units", params={'limit': 1}).json()['total'] == total
+    page.keyboard.press('Escape')
+    page.screenshot(path=str(S4 / 'adm-buildings-parking.png'))
+    # квартиры и места: тип места, уровень
+    section(page, 'Квартиры')
+    page.get_by_label('Уровень паркинга').select_option('2')
+    expect(page.locator('[data-testid="facade"]').first).to_contain_text(re.compile('стандартное|широкое|для МГН'))
+    page.screenshot(path=str(S4 / 'adm-units-parking.png'))
+
+
+def test_finishes_change_prices(page, api, admin_h, complex_):
+    """Отделки корпуса: порядок и состав меняют цены квартир в таблице."""
+    r = api.post(f"/complexes/{complex_['id']}/buildings", headers=admin_h,
+                 json={'name': 'Жилой', 'code': 'A', 'kind': 'residential', 'floors': 3, 'layout': 'comfort-8', 'sections': 1})
+    r.raise_for_status()
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Корпуса')
+    page.get_by_role('button', name='Изменить Жилой').click()
+    expect(page.get_by_test_id('finishes')).to_contain_text('+35 тыс. ₸/м²')
+    page.get_by_test_id('finishes').get_by_role('checkbox', name='Черновая').uncheck()
+    expect(page.get_by_test_id('finishes').get_by_role('checkbox', name='Черновая')).not_to_be_checked()
+    page.get_by_role('button', name='Сохранить').click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    b = api.get(f"/complexes/{complex_['id']}").json()['buildings'][0]
+    assert b['finishes'] == ['whitebox', 'turnkey']
+    section(page, 'Квартиры')
+    page.get_by_label('Категория').select_option('apartment')
+    cell = page.get_by_test_id('finish-prices').first
+    expect(cell).to_contain_text('White Box')
+    expect(cell).to_contain_text('Чистовая')
+    expect(cell).not_to_contain_text('Черновая')
+    expect(cell).to_contain_text('млн ₸')
+    page.screenshot(path=str(S4 / 'adm-units-finishes.png'))
+
+
+def test_env_object_real_size_on_map(page, api, admin_h, complex_):
+    """Объект района с w/d рисуется на генплане в реальном размере; без — по каталогу."""
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Район')
+    page.get_by_role('button', name='Добавить объект').click()
+    page.get_by_label('Тип', exact=True).select_option('clinic')
+    page.get_by_label('Название').fill('Поликлиника №3')
+    page.get_by_label('Ширина w').fill('60')
+    page.get_by_label('Глубина d').fill('20')
+    page.get_by_role('button', name='Сохранить').click()
+    expect(page.get_by_role('cell', name='Поликлиника №3', exact=True)).to_be_visible()
+    e = api.get(f"/complexes/{complex_['id']}").json()['env'][0]
+    assert e['type'] == 'clinic' and e['w'] == 60 and e['d'] == 20
+    box = page.get_by_test_id(f"map-env-{e['id']}").locator('rect').first.bounding_box()
+    assert abs(box['width'] / box['height'] - 3.0) < 0.1
+    expect(page.get_by_test_id('env-size').first).to_contain_text('60 × 20')
+    # «по каталогу»: w/d сбрасываются в null, габарит каталога 66 × 18
+    page.get_by_role('button', name='Изменить Поликлиника №3').click()
+    expect(page.get_by_label('Ширина w')).to_have_attribute('placeholder', '66')
+    page.get_by_role('button', name='По каталогу').click()
+    page.get_by_role('button', name='Сохранить').click()
+    page.wait_for_timeout(800)
+    e = api.get(f"/complexes/{complex_['id']}").json()['env'][0]
+    assert e['w'] is None and e['d'] is None
+    box = page.get_by_test_id(f"map-env-{e['id']}").locator('rect').first.bounding_box()
+    assert abs(box['width'] / box['height'] - 66 / 18) < 0.1
+    page.screenshot(path=str(S4 / 'adm-env-clinic.png'))

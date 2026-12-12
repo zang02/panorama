@@ -1,10 +1,11 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { api, type Building, type BuildingInput } from '../../api/client';
+import { api, type Building, type BuildingInput, type FinishId } from '../../api/client';
 import { Badge, Button, ConfirmDialog, EmptyState, Field, Input, Modal, NumberInput, Select, Table, TBody, Td, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader, WithComplex } from '../PageHeader';
 import { SiteMap, toItems, type MapRef } from '../SiteMap';
-import { errorText, ok, useInvalidateComplex } from '../api';
+import { errorText, FINISH_SHORT, ok, perSqm, useFinishes, useInvalidateComplex } from '../api';
+import { isUnderground, ParkingPreview } from '../parking';
 import { countUnits, SectionPlan, useLayouts, roomLabel, type LayoutT } from '../layouts';
 
 const KIND = [{ value: 'residential', label: 'Жилой корпус' }, { value: 'parking', label: 'Паркинг' }];
@@ -20,6 +21,7 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 type Form = {
   name: string; code: string; kind: 'residential' | 'parking'; frame: NonNullable<BuildingInput['frame']>; material: NonNullable<BuildingInput['material']>;
   color: number | null; floors: number | null; perFloor: number | null; layout: string; sections: number | null; sectionFloors: (number | null)[]; x: number | null; z: number | null; rot: number | null; ptype: 'above' | 'underground' | 'guest';
+  w: number | null; d: number | null; rampSide: 'start' | 'end'; rampAt: number | null; finishes: FinishId[];
 };
 
 const fromBuilding = (b?: Building): Form => ({
@@ -27,7 +29,11 @@ const fromBuilding = (b?: Building): Form => ({
   color: b?.color ?? null, floors: b?.floors ?? 9, perFloor: b?.perFloor ?? 4, layout: b?.layout ?? '', sections: b?.layout ? b.sections : 1,
   sectionFloors: b?.layout ? (b.sectionFloors ?? Array(b.sections).fill(b.floors)) : [b?.floors ?? 9], x: b?.x ?? 0, z: b?.z ?? 0, rot: b?.rot ?? 0,
   ptype: (b?.ptype as Form['ptype'] | null | undefined) ?? 'above',
+  w: b?.w ?? null, d: b?.d ?? null, rampSide: b?.rampSide ?? 'end', rampAt: b?.rampAt ?? 0,
+  finishes: b ? (b.finishes ?? []) : ['rough', 'whitebox', 'turnkey'],
 });
+
+const gen = (f: Pick<Form, 'kind' | 'ptype'>) => f.kind === 'parking' && f.ptype === 'underground';
 
 /** Проверка по правилам контракта; возвращает ошибки по полям. */
 export function validate(f: Form): Partial<Record<keyof Form, string>> {
@@ -36,7 +42,12 @@ export function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (!f.code.trim()) e.code = 'Введите код';
   else if (f.code.trim().length > 3) e.code = 'Не длиннее 3 символов';
   const int = (v: number | null) => v !== null && Number.isInteger(v) && v >= 1 && v <= 60;
-  if (f.layout && f.kind === 'residential') {
+  if (gen(f) && (f.w !== null || f.d !== null)) {
+    if (f.w === null || f.w < 20 || f.w > 300) e.w = 'От 20 до 300 м';
+    if (f.d === null || f.d < 20 || f.d > 300) e.d = 'От 20 до 300 м';
+    if (f.floors === null || !Number.isInteger(f.floors) || f.floors < 1 || f.floors > 3) e.floors = 'Уровней от 1 до 3';
+    if (f.rampAt === null) e.rampAt = 'Введите число';
+  } else if (f.layout && f.kind === 'residential') {
     if (f.sections === null || !Number.isInteger(f.sections) || f.sections < 1 || f.sections > 12) e.sections = 'Целое число от 1 до 12';
     if (f.sectionFloors.some((v) => !int(v))) e.sectionFloors = 'Этажность каждой секции — целое от 1 до 60';
   } else {
@@ -52,7 +63,10 @@ export function validate(f: Form): Partial<Record<keyof Form, string>> {
 const useLayout = (f: Form) => f.kind === 'residential' && !!f.layout;
 
 const toInput = (f: Form): BuildingInput => {
-  const base = { name: f.name.trim(), code: f.code.trim(), kind: f.kind, frame: f.frame, material: f.material, color: f.color, x: f.x!, z: f.z!, rot: f.rot!, ptype: f.kind === 'parking' ? f.ptype : null };
+  const base = { name: f.name.trim(), code: f.code.trim(), kind: f.kind, frame: f.frame, material: f.material, color: f.color, x: f.x!, z: f.z!, rot: f.rot!, ptype: f.kind === 'parking' ? f.ptype : null,
+    w: gen(f) ? f.w : null, d: gen(f) ? f.d : null, rampSide: gen(f) && f.w !== null ? f.rampSide : null, rampAt: gen(f) && f.w !== null ? f.rampAt : null,
+    finishes: f.kind === 'residential' ? f.finishes : [] };
+  if (gen(f) && f.w !== null) return { ...base, layout: null, sections: 1, sectionFloors: null, floors: f.floors!, perFloor: 1 };
   if (useLayout(f)) {
     const sf = f.sectionFloors as number[];
     return { ...base, layout: f.layout, sections: f.sections!, sectionFloors: sf, floors: Math.max(...sf) };
@@ -87,6 +101,17 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
     }
   }
 
+  async function rebuild(b: Building) {
+    try {
+      const { id: _id, complexId: _c, ...rest } = b;
+      ok(await api.PUT('/buildings/{buildingId}', { params: { path: { buildingId: b.id } }, body: rest }));
+      toast.show(`Паркинг «${b.code}» пересобран по текущим корпусам`);
+      await invalidate(complexId);
+    } catch (e) {
+      toast.error(new Error(errorText(e)));
+    }
+  }
+
   async function remove(b: Building) {
     try {
       const r = await api.DELETE('/buildings/{buildingId}', { params: { path: { buildingId: b.id } } });
@@ -106,7 +131,7 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
           <Plus className="size-4" aria-hidden="true" /> Добавить корпус
         </Button>
       </PageHeader>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div>
           {buildings.length === 0 ? (
             <EmptyState title="Корпусов нет" text="Добавьте корпус: квартиры создадутся автоматически по числу этажей и квартир на этаже." />
@@ -125,10 +150,11 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
                     <Td><Badge tone={b.kind === 'parking' ? 'neutral' : 'info'}>{b.kind === 'parking' ? 'паркинг' : 'жилой'}</Badge></Td>
                     <Td data-testid="layout-cell">{b.layout ? `${b.layout} × ${b.sections}` : 'сетка'}</Td>
                     <Td className="text-right tabular-nums">{b.sectionFloors?.length && b.layout ? b.sectionFloors.join(' / ') : b.floors}</Td>
-                    <Td className="text-right tabular-nums">{b.perFloor}</Td>
+                    <Td className="text-right tabular-nums">{isUnderground(b) && b.w ? `${b.perFloor} (${b.w}×${b.d} м)` : b.perFloor}</Td>
                     <Td className="text-right tabular-nums">{b.x} / {b.z}</Td>
                     <Td>
                       <div className="flex justify-end gap-1.5">
+                        {isUnderground(b) && b.w ? <Button size="sm" aria-label={`Пересобрать ${b.name}`} title="Пересобрать паркинг" onClick={() => void rebuild(b)}><RefreshCw className="size-4" /></Button> : null}
                         <Button size="sm" aria-label={`Изменить ${b.name}`} onClick={() => setEditing(b)}><Pencil className="size-4" /></Button>
                         <Button size="sm" variant="danger" aria-label={`Удалить ${b.name}`} onClick={() => setRemoving(b)}><Trash2 className="size-4" /></Button>
                       </div>
@@ -139,7 +165,10 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
             </Table>
           )}
         </div>
-        <SiteMap items={items} selected={selected} onSelect={setSelected} onChange={dragged} />
+        <div className="space-y-4">
+          <SiteMap items={items} selected={selected} onSelect={setSelected} onChange={dragged} />
+          {(() => { const pb = buildings.find((b) => b.id === selected?.id && isUnderground(b) && b.w); return pb ? <section aria-label="План паркинга" className="rounded-2xl border border-white/10 bg-ink-850 p-3"><h3 className="mb-2 text-sm font-bold">План паркинга «{pb.code}»</h3><ParkingPreview b={pb} /></section> : null; })()}
+        </div>
       </div>
 
       {editing && <BuildingDialog complexId={complexId} target={editing} onClose={() => setEditing(null)} />}
@@ -172,6 +201,38 @@ function LayoutPicker({ layouts, value, onChange }: { layouts: LayoutT[]; value:
   );
 }
 
+function FinishPicker({ value, onChange }: { value: FinishId[]; onChange: (v: FinishId[]) => void }) {
+  const cat = useFinishes().data;
+  const list = cat?.finishes ?? [];
+  const toggle = (id: FinishId, on: boolean) => onChange(on ? [...value, id] : value.filter((x) => x !== id));
+  const move = (i: number, d: number) => { const n = [...value]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); };
+  return (
+    <fieldset className="rounded-xl border border-white/10 p-3 sm:col-span-2" data-testid="finishes">
+      <legend className="px-1 text-xs font-semibold tracking-wide text-slate-400">Отделки</legend>
+      <div className="flex flex-wrap gap-4">
+        {list.map((fi) => (
+          <label key={fi.id} className="flex items-start gap-2 text-sm" title={fi.includes.join('; ')}>
+            <input type="checkbox" className="mt-1" checked={value.includes(fi.id)} onChange={(e) => toggle(fi.id, e.target.checked)} />
+            <span><b>{fi.short}</b><span className="block text-xs text-slate-400">{fi.surcharge ? `${perSqm(fi.surcharge)} к черновой` : 'базовая цена'}</span></span>
+          </label>
+        ))}
+      </div>
+      {value.length > 0 && (
+        <ol className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-300" aria-label="Порядок отделок">
+          {value.map((id, i) => (
+            <li key={id} className="flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1">
+              {i + 1}. {FINISH_SHORT[id] ?? id}{i === 0 && <Badge tone="info">базовая</Badge>}
+              <button type="button" aria-label={`Выше: ${FINISH_SHORT[id]}`} disabled={i === 0} onClick={() => move(i, -1)} className="px-1 disabled:opacity-30">←</button>
+              <button type="button" aria-label={`Ниже: ${FINISH_SHORT[id]}`} disabled={i === value.length - 1} onClick={() => move(i, 1)} className="px-1 disabled:opacity-30">→</button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="mt-2 text-xs text-slate-400">Цена квартиры в таблице — в первой отделке; в остальных к ней добавляется разница доплат за м² (зависит от площади). Отмеченных нет — продаётся без выбора отделки.</p>
+    </fieldset>
+  );
+}
+
 function BuildingDialog({ complexId, target, onClose }: { complexId: string; target: Building | 'new'; onClose: () => void }) {
   const toast = useToast();
   const invalidate = useInvalidateComplex();
@@ -186,8 +247,9 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
   const lay = useLayout(f) ? layouts.find((l) => l.id === f.layout) : undefined;
   const sf = f.sectionFloors.map((v) => v ?? 0);
   const count = lay && f.sections ? countUnits(lay, sf.slice(0, f.sections)) : null;
+  const generated = gen(f) && f.w !== null;
   const total = count ? count.total : f.floors! * f.perFloor!;
-  const regen = !!existing && (existing.floors !== (lay ? Math.max(...sf) : f.floors) || (existing.perFloor !== (lay ? count!.perFloor : f.perFloor)) || (existing.layout ?? '') !== (lay ? f.layout : '') || (lay && (existing.sections !== f.sections || JSON.stringify(existing.sectionFloors ?? []) !== JSON.stringify(sf))));
+  const regen = !!existing && (existing.floors !== (lay ? Math.max(...sf) : f.floors) || (existing.perFloor !== (lay ? count!.perFloor : f.perFloor)) || (existing.layout ?? '') !== (lay ? f.layout : '') || (lay && (existing.sections !== f.sections || JSON.stringify(existing.sectionFloors ?? Array(existing.sections).fill(existing.floors)) !== JSON.stringify(sf))));
   const setLayout = (id: string) => setF((o) => ({ ...o, layout: id, sections: id ? (o.layout ? o.sections : 1) : 1, sectionFloors: id && !o.layout ? [o.floors ?? 9] : o.sectionFloors }));
   const setSections = (n: number | null) =>
     setF((o) => {
@@ -257,6 +319,18 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
               ))}
             </div>
           </fieldset>
+          {gen(f) && (
+            <fieldset className="grid gap-4 rounded-xl border border-white/10 p-3 sm:col-span-2 sm:grid-cols-2" data-testid="parking-gen">
+              <legend className="px-1 text-xs font-semibold tracking-wide text-slate-400">Генерация по нормам</legend>
+              <Field label="Ширина w, м (20–300)" error={errors.w} hint="пусто — старая сетка"><NumberInput aria-label="Ширина паркинга w" value={f.w} onChange={(v) => set('w', v)} /></Field>
+              <Field label="Глубина d, м (20–300)" error={errors.d}><NumberInput aria-label="Глубина паркинга d" value={f.d} onChange={(v) => set('d', v)} /></Field>
+              <Field label="Торец рампы"><Select aria-label="Торец рампы" options={[{ value: 'end', label: 'Конец (x = +w/2)' }, { value: 'start', label: 'Начало (x = −w/2)' }]} value={f.rampSide} onChange={(e) => set('rampSide', e.target.value as 'start' | 'end')} /></Field>
+              <Field label="Положение рампы rampAt, м" error={errors.rampAt} hint="координата z вдоль торца"><NumberInput aria-label="Положение рампы" value={f.rampAt} onChange={(v) => set('rampAt', v)} /></Field>
+              <p className="text-xs text-slate-400 sm:col-span-2">Нормы: место 2,5 × 5,3 м, проезд 6 м, шаг колонн 8,1 м, рампа 18 %. Места, лифты к корпусам, МГН и широкие места строятся автоматически; «уровней» — в поле ниже. После переноса жилых корпусов нажмите «Пересобрать паркинг» (лифты берутся из положения корпусов на момент сохранения).</p>
+              {existing && f.w !== null && existing.w ? <div className="sm:col-span-2"><Button type="button" onClick={() => void save()} loading={busy}><RefreshCw className="size-4" aria-hidden="true" /> Пересобрать паркинг</Button></div> : null}
+            </fieldset>
+          )}
+          {f.kind === 'residential' && <FinishPicker value={f.finishes} onChange={(v) => set('finishes', v)} />}
           {f.kind === 'residential' && (
             <LayoutPicker layouts={layouts} value={f.layout} onChange={setLayout} />
           )}
@@ -286,15 +360,20 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
               </div>
             </>
           ) : (
+            generated ? (
+              <Field label="Уровней (1–3)" error={errors.floors}><NumberInput value={f.floors} onChange={(v) => set('floors', v)} /></Field>
+            ) : (
             <>
               <Field label="Этажей (1–60)" error={errors.floors}><NumberInput value={f.floors} onChange={(v) => set('floors', v)} /></Field>
               <Field label="Квартир на этаже (1–60)" error={errors.perFloor}><NumberInput value={f.perFloor} onChange={(v) => set('perFloor', v)} /></Field>
             </>
+            )
           )}
           <Field label="x, м" error={errors.x}><NumberInput value={f.x} onChange={(v) => set('x', v)} /></Field>
           <Field label="z, м" error={errors.z}><NumberInput value={f.z} onChange={(v) => set('z', v)} /></Field>
           <Field label="Поворот, °" error={errors.rot}><NumberInput value={f.rot} onChange={(v) => set('rot', v)} /></Field>
           {existing && <p className="text-xs text-amber-300 sm:col-span-2">При смене числа этажей или квартир на этаже объекты пересчитываются; правки статуса и цены сохранятся по номерам квартир.</p>}
+          {existing && isUnderground(existing) && existing.w ? <div className="sm:col-span-2"><ParkingPreview b={existing} /></div> : null}
           {server && <p role="alert" className="text-sm text-rose-400 sm:col-span-2">{server}</p>}
         </form>
       </Modal>

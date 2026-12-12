@@ -3,7 +3,7 @@ import { Download } from 'lucide-react';
 import { api } from '../../api/client';
 import { Button, EmptyState, Spinner, Table, TBody, Td, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader } from '../PageHeader';
-import { downloadFile, errorText, keys, ok, useComplexes } from '../api';
+import { downloadFile, errorText, FINISH_SHORT, keys, ok, useComplexes } from '../api';
 
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
@@ -16,8 +16,8 @@ export function LeadsPage() {
 
   function exportCsv() {
     const rows = leads.data ?? [];
-    const head = ['Дата', 'ЖК', 'Объект', 'Имя', 'Телефон', 'Комментарий'];
-    const body = rows.map((l) => [fmt(l.createdAt), nameOf(l.complexId), l.unitId, l.name, l.phone, l.comment ?? ''].map(csvCell).join(';'));
+    const head = ['Дата', 'ЖК', 'Объект', 'Отделка', 'Имя', 'Телефон', 'Комментарий'];
+    const body = rows.map((l) => [fmt(l.createdAt), nameOf(l.complexId), l.unitId, l.finish ? FINISH_SHORT[l.finish] : '', l.name, l.phone, l.comment ?? ''].map(csvCell).join(';'));
     // BOM, чтобы Excel открыл кириллицу в UTF-8
     downloadFile('zayavki.csv', '﻿' + [head.map(csvCell).join(';'), ...body].join('\r\n'), 'text/csv;charset=utf-8');
     toast.show(`Выгружено заявок: ${rows.length}`);
@@ -43,6 +43,7 @@ export function LeadsPage() {
               <Th>Дата</Th>
               <Th>ЖК</Th>
               <Th>Объект</Th>
+              <Th>Отделка</Th>
               <Th>Имя</Th>
               <Th>Телефон</Th>
               <Th>Комментарий</Th>
@@ -54,6 +55,7 @@ export function LeadsPage() {
                 <Td className="whitespace-nowrap">{fmt(l.createdAt)}</Td>
                 <Td>{nameOf(l.complexId)}</Td>
                 <Td className="font-mono text-xs text-slate-400">{l.unitId}</Td>
+                <Td data-testid="lead-finish">{l.finish ? FINISH_SHORT[l.finish] ?? l.finish : '—'}</Td>
                 <Td>{l.name}</Td>
                 <Td className="whitespace-nowrap">{l.phone}</Td>
                 <Td className="max-w-xs truncate">{l.comment}</Td>

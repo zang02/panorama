@@ -98,3 +98,15 @@ export function downloadFile(name: string, content: BlobPart, type: string) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+export const useFinishes = () =>
+  useQuery({ queryKey: ['finishes'], staleTime: Infinity, queryFn: async () => ok(await api.GET('/finishes')) });
+
+export const useEnvCatalog = () =>
+  useQuery({ queryKey: ['env-catalog'], staleTime: Infinity, queryFn: async () => ok(await api.GET('/env-catalog')) });
+
+export { formatPriceShort as mln } from '../lib/format';
+/** Доплата за м² в млн ₸ → «+35 тыс. ₸/м²». */
+export const perSqm = (v: number) => `${v > 0 ? '+' : ''}${new Intl.NumberFormat('ru-RU').format(Math.round(v * 1000))} тыс. ₸/м²`;
+
+export const FINISH_SHORT: Record<string, string> = { rough: 'Черновая', whitebox: 'White Box', turnkey: 'Чистовая' };

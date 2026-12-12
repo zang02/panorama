@@ -5,10 +5,10 @@ import { api, type Building, type EnvInput, type EnvObject, type EnvType } from 
 import { Badge, Button, ConfirmDialog, EmptyState, Field, Input, Modal, NumberInput, Select, Table, TBody, Td, Textarea, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader, WithComplex } from '../PageHeader';
 import { SiteMap, toItems, type MapRef } from '../SiteMap';
-import { errorText, ok, useInvalidateComplex } from '../api';
+import { errorText, ok, useEnvCatalog, useInvalidateComplex } from '../api';
 
 const TYPES: { value: EnvType; label: string }[] = [
-  { value: 'shop', label: 'Магазин' }, { value: 'house', label: 'Жилой дом' }, { value: 'school', label: 'Школа' }, { value: 'hospital', label: 'Больница' },
+  { value: 'shop', label: 'Магазин' }, { value: 'house', label: 'Жилой дом' }, { value: 'school', label: 'Школа' }, { value: 'hospital', label: 'Больница' }, { value: 'clinic', label: 'Поликлиника' }, { value: 'kindergarten', label: 'Детский сад' }, { value: 'alley', label: 'Аллея' }, { value: 'sports', label: 'Спортплощадка' },
   { value: 'stop', label: 'Остановка' }, { value: 'park', label: 'Парк' }, { value: 'courtyard', label: 'Двор' }, { value: 'guard', label: 'КПП' },
   { value: 'playground', label: 'Площадка' }, { value: 'installation', label: 'Инсталляция (CSS)' },
 ];
@@ -65,7 +65,8 @@ function Content({ complexId, env, buildings }: { complexId: string; env: EnvObj
   const [editing, setEditing] = useState<EnvObject | 'new' | null>(null);
   const [removing, setRemoving] = useState<EnvObject | null>(null);
   const [selected, setSelected] = useState<MapRef | null>(null);
-  const items = useMemo(() => toItems(buildings, env), [buildings, env]);
+  const envCat = useEnvCatalog().data;
+  const items = useMemo(() => toItems(buildings, env, envCat), [buildings, env, envCat]);
 
   async function dragged(r: MapRef, v: { x: number; z: number; rot: number }) {
     const e = env.find((x) => x.id === r.id);
@@ -97,16 +98,17 @@ function Content({ complexId, env, buildings }: { complexId: string; env: EnvObj
       <PageHeader title="Район">
         <Button variant="primary" onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden="true" /> Добавить объект</Button>
       </PageHeader>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         {env.length === 0 ? <EmptyState title="Объектов района нет" text="Добавьте школу, магазин, остановку или инсталляцию." /> : (
           <Table caption="Объекты района">
-            <THead><tr><Th>Название</Th><Th>Тип</Th><Th>Модель</Th><Th className="text-right">x / z, м</Th><Th className="text-right">Действия</Th></tr></THead>
+            <THead><tr><Th>Название</Th><Th>Тип</Th><Th>Модель</Th><Th className="text-right">Габарит, м</Th><Th className="text-right">x / z, м</Th><Th className="text-right">Действия</Th></tr></THead>
             <TBody>
               {env.map((e) => (
                 <Tr key={e.id} aria-selected={selected?.id === e.id} onClick={() => setSelected({ kind: 'env', id: e.id })}>
                   <Td className="font-semibold">{e.name}</Td>
                   <Td>{TYPE_LABEL[e.type] ?? e.type}</Td>
                   <Td>{e.model ? <Badge tone="info">{e.model.split('/')[1]}</Badge> : <span className="text-slate-500">процедурная</span>}</Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums" data-testid="env-size">{dims(e, envCat)}</Td>
                   <Td className="text-right tabular-nums">{e.x} / {e.z}</Td>
                   <Td>
                     <div className="flex justify-end gap-1.5">
@@ -129,6 +131,15 @@ function Content({ complexId, env, buildings }: { complexId: string; env: EnvObj
   );
 }
 
+/** Габарит объекта для таблицы: свой или «по каталогу». */
+function dims(e: EnvObject, cat?: import('../../api/client').EnvCatalog) {
+  const c = cat?.types[e.type];
+  const w = e.w ?? c?.w, d = e.d ?? c?.d;
+  if (!w || !d) return '—';
+  const own = e.w != null || e.d != null;
+  return <>{w} × {d}{e.floors ?? c?.floors ? ` · ${e.floors ?? c?.floors} эт.` : ''}{!own && <span className="ml-1 text-xs text-slate-500">каталог</span>}</>;
+}
+
 function EnvDialog({ complexId, target, onClose }: { complexId: string; target: EnvObject | 'new'; onClose: () => void }) {
   const toast = useToast();
   const invalidate = useInvalidateComplex();
@@ -141,6 +152,11 @@ function EnvDialog({ complexId, target, onClose }: { complexId: string; target: 
   const [z, setZ] = useState<number | null>(e0?.z ?? 0);
   const [rot, setRot] = useState<number | null>(e0?.rot ?? 0);
   const [model, setModel] = useState<string | null>(e0?.model ?? null);
+  const envCat = useEnvCatalog().data;
+  const cat = envCat?.types[type];
+  const [w, setW] = useState<number | null>(e0?.w ?? null);
+  const [d, setD] = useState<number | null>(e0?.d ?? null);
+  const [floors, setFloors] = useState<number | null>(e0?.floors ?? null);
   const [css, setCss] = useState<string>(e0?.css ?? '');
   const [customCss, setCustomCss] = useState(e0?.customCss ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -157,11 +173,15 @@ function EnvDialog({ complexId, target, onClose }: { complexId: string; target: 
     if (x === null) er.x = 'Введите число';
     if (z === null) er.z = 'Введите число';
     if (rot === null) er.rot = 'Введите число';
+    if (w !== null && !(w > 0 && w <= 400)) er.w = 'Больше 0, не более 400 м';
+    if (d !== null && !(d > 0 && d <= 400)) er.d = 'Больше 0, не более 400 м';
+    if (floors !== null && !(Number.isInteger(floors) && floors >= 1 && floors <= 40)) er.floors = 'Целое от 1 до 40';
     if (customCss.length > MAX_CSS) er.customCss = `Не больше ${MAX_CSS} символов (сейчас ${customCss.length})`;
     setErrors(er);
     if (Object.keys(er).length) return;
     const body: EnvInput = {
       type, name: name.trim(), x: x!, z: z!, rot: rot!,
+      w, d, floors,
       model: canModel ? model : null,
       css: isInst && css ? css : null,
       customCss: isInst && customCss.trim() ? customCss : null,
@@ -190,6 +210,17 @@ function EnvDialog({ complexId, target, onClose }: { complexId: string; target: 
         <Field label="x, м" error={errors.x}><NumberInput value={x} onChange={setX} /></Field>
         <Field label="z, м" error={errors.z}><NumberInput value={z} onChange={setZ} /></Field>
         <Field label="Поворот, °" error={errors.rot}><NumberInput value={rot} onChange={setRot} /></Field>
+
+        <fieldset className="grid gap-4 rounded-xl border border-white/10 p-3 sm:col-span-2 sm:grid-cols-3" data-testid="env-dims">
+          <legend className="px-1 text-xs font-semibold tracking-wide text-slate-400">Габариты (пусто — по каталогу)</legend>
+          <Field label="Ширина w, м" error={errors.w}><NumberInput aria-label="Ширина w" placeholder={cat?.w != null ? String(cat.w) : 'по каталогу'} value={w} onChange={setW} /></Field>
+          <Field label="Глубина d, м" error={errors.d}><NumberInput aria-label="Глубина d" placeholder={cat?.d != null ? String(cat.d) : 'по каталогу'} value={d} onChange={setD} /></Field>
+          <Field label="Этажей" error={errors.floors}><NumberInput aria-label="Этажность" placeholder={cat?.floors != null ? String(cat.floors) : 'по каталогу'} value={floors} onChange={setFloors} /></Field>
+          <div className="flex items-center gap-3 sm:col-span-3">
+            <Button type="button" size="sm" onClick={() => { setW(null); setD(null); setFloors(null); }}>По каталогу</Button>
+            <span className="text-xs text-slate-400">{cat ? `${cat.title}: ${cat.w ?? '—'} × ${cat.d ?? '—'} м${cat.floors ? `, ${cat.floors} эт.` : ''}. ${cat.detail ?? ''}` : ''}</span>
+          </div>
+        </fieldset>
 
         {canModel && (
           <fieldset className="sm:col-span-2">

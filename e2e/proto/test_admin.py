@@ -80,12 +80,12 @@ def test_unit_status_and_mortgage_override(page, api, all_units, admin_h):
         admin_login(page)
         page.evaluate('id => editUnit(id)', u['id'])
         page.click('#e-status button[data-s=reserved]')
-        page.uncheck('.mort-ch[value=base]')
+        page.uncheck('.mort-ch[value=bank]')
         page.click('#e-save')
         page.wait_for_function("document.getElementById('toast-m').textContent.includes('сохранена')")
         got = api.get(f"/units/{u['id']}").json()
         assert got['status'] == 'reserved'
-        assert 'base' not in got['mortgage'] and got['mortgageOverride'] is not None
+        assert 'bank' not in got['mortgage'] and got['mortgageOverride'] is not None
         page.click('#editor button:text-is("Авто")')  # возврат к автоматическому расчёту
         page.wait_for_function("document.getElementById('toast-m').textContent.includes('пересчитаны')")
         assert api.get(f"/units/{u['id']}").json()['mortgageOverride'] is None
@@ -223,6 +223,57 @@ def test_building_with_layout_in_admin(page, api, admin_h):
         assert api.get(f'/complexes/{created}').json()['buildings'][0]['geometry'] is None
         errs = real_errors(page.errors)
         assert errs == [], (errs, bad)
+    finally:
+        if created:
+            api.delete(f'/complexes/{created}', headers=admin_h)
+
+
+def test_underground_finishes_env_dims_in_admin(page, api, admin_h):
+    """Этап 4 (admin.html): подземный паркинг w × d, отделки корпуса, габариты объекта района."""
+    created = None
+    page.on('dialog', lambda d: d.accept())
+    try:
+        admin_login(page)
+        page.click('button:has-text("ЖК"):has(i.fa-plus)')
+        page.wait_for_function("document.getElementById('toast-m').textContent.includes('ЖК создан')")
+        created = [c for c in api.get('/complexes').json() if c['name'].startswith('ЖК «Новый»')][-1]['id']
+        page.select_option('#new-layout', 'comfort-4')
+        page.click('button:has-text("Жилой")')
+        page.wait_for_function("document.getElementById('toast-m').textContent.includes('Корпус добавлен')")
+        page.click('button:has-text("Паркинг")')
+        page.wait_for_function("document.querySelectorAll('[data-bld]').length === 2")
+        pk = [b for b in api.get(f'/complexes/{created}').json()['buildings'] if b['kind'] == 'parking'][0]
+        card = page.locator(f'[data-bld="{pk["id"]}"]')
+        card.locator('select').last.select_option('underground')
+        page.wait_for_function(f"document.querySelector('#pg-w-{pk['id']}') !== null")
+        page.fill(f'#pg-w-{pk["id"]}', '60')
+        page.keyboard.press('Tab')
+        page.fill(f'#pg-d-{pk["id"]}', '50')
+        page.keyboard.press('Tab')
+        page.wait_for_function(f"fetch('/api/v1/complexes/{created}').then(r => r.json()).then(c => c.buildings.find(b => b.kind === 'parking').w === 60)")
+        pk = [b for b in api.get(f'/complexes/{created}').json()['buildings'] if b['kind'] == 'parking'][0]
+        assert pk['geometry']['type'] == 'underground' and pk['perFloor'] > 20
+        page.wait_for_selector('[data-testid=parking-summary]')
+        assert 'МГН' in page.inner_text('[data-testid=parking-summary]')
+        # отделки: снять «Черновая» — первая становится White Box
+        res = [b for b in api.get(f'/complexes/{created}').json()['buildings'] if b['kind'] == 'residential'][0]
+        rc = page.locator(f'[data-bld="{res["id"]}"] [data-testid=finishes] input').first
+        rc.uncheck()
+        page.wait_for_function(f"fetch('/api/v1/complexes/{created}').then(r => r.json()).then(c => c.buildings.find(b => b.kind === 'residential').finishes.length === 2)")
+        # район: габариты и «по каталогу»
+        page.click('#t-env')
+        page.select_option('#env-type', 'clinic')
+        page.click('button[onclick="addEnv()"]')
+        page.wait_for_selector('[data-env][data-type=clinic]')
+        e = api.get(f'/complexes/{created}').json()['env'][0]
+        box = page.locator(f'[data-env="{e["id"]}"]')
+        box.locator('[data-dim=w]').fill('70')
+        page.keyboard.press('Tab')
+        page.wait_for_function(f"fetch('/api/v1/complexes/{created}').then(r => r.json()).then(c => c.env[0].w === 70)")
+        page.locator(f'[data-env="{e["id"]}"] button:has-text("по каталогу")').click()
+        page.wait_for_function(f"fetch('/api/v1/complexes/{created}').then(r => r.json()).then(c => c.env[0].w === null)")
+        errs = real_errors(page.errors)
+        assert errs == [], errs
     finally:
         if created:
             api.delete(f'/complexes/{created}', headers=admin_h)

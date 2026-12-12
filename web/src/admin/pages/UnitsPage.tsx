@@ -6,7 +6,8 @@ import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER, type UnitStatus } from 
 import { formatArea } from '../../lib/format';
 import { Badge, Button, EmptyState, Input, NumberInput, Select, Spinner, StatusBadge, Table, TBody, Td, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader, WithComplex } from '../PageHeader';
-import { errorText, keys, ok, useInvalidateComplex, useMortgagePrograms } from '../api';
+import { errorText, FINISH_SHORT, keys, mln, ok, useInvalidateComplex, useMortgagePrograms } from '../api';
+import { SPOT_LABEL } from '../parking';
 
 type Filters = { buildingId: string; category: string; status: string; rooms: number[]; floorMin: number | null; floorMax: number | null; priceMin: number | null; priceMax: number | null; areaMin: number | null; areaMax: number | null; mortgage: string };
 const EMPTY: Filters = { buildingId: '', category: '', status: '', rooms: [], floorMin: null, floorMax: null, priceMin: null, priceMax: null, areaMin: null, areaMax: null, mortgage: '' };
@@ -36,6 +37,30 @@ function facadeLabel(u: Unit) {
       <span>{SIDE[u.side]}</span>
       {u.corner && <Badge tone="warn">угловая</Badge>}
     </span>
+  );
+}
+
+/** Паркинг: уровень −n (floor хранится положительным), иначе номер этажа. */
+const levelLabel = (u: Unit) => (u.category === 'parking' ? `−${Math.abs(u.floor)}` : u.floor);
+
+/** Тип машино-места и ближайший лифт. */
+function spotCell(u: Unit) {
+  if (!u.spotType) return <span className="text-slate-500">—</span>;
+  return (
+    <span className="flex flex-wrap items-center gap-1">
+      <Badge tone={u.spotType === 'accessible' ? 'warn' : 'neutral'}>{SPOT_LABEL[u.spotType]}</Badge>
+      {u.nearLift && <span className="text-xs text-slate-400" data-testid="near-lift">лифт {u.nearLift.code}·{u.nearLift.section}, {u.nearLift.distance} м</span>}
+    </span>
+  );
+}
+
+/** Цены квартиры по отделкам корпуса. */
+function finishCell(u: Unit) {
+  if (!u.finishPrices) return <span className="text-slate-500">—</span>;
+  return (
+    <ul className="space-y-0.5">
+      {Object.entries(u.finishPrices).map(([k, v]) => <li key={k} className="whitespace-nowrap">{FINISH_SHORT[k] ?? k}: <b className="tabular-nums">{mln(v)}</b></li>)}
+    </ul>
   );
 }
 
@@ -114,8 +139,11 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
             </button>
           ))}
         </fieldset>
-        <Range label="Этаж" a={f.floorMin} b={f.floorMax} onA={(v) => setFilter('floorMin', v)} onB={(v) => setFilter('floorMax', v)} />
-        <Range label="Цена, млн ₽" a={f.priceMin} b={f.priceMax} onA={(v) => setFilter('priceMin', v)} onB={(v) => setFilter('priceMax', v)} />
+        <Select aria-label="Уровень паркинга" placeholder="Уровень паркинга: любой" value={f.floorMin !== null && f.floorMin === f.floorMax && f.category === 'parking' ? String(f.floorMin) : ''}
+          onChange={(e) => setF((o) => ({ ...o, category: e.target.value ? 'parking' : o.category, floorMin: e.target.value ? +e.target.value : null, floorMax: e.target.value ? +e.target.value : null }))}
+          options={[1, 2, 3].map((n) => ({ value: String(n), label: `Уровень −${n}` }))} />
+        <Range label="Этаж / уровень" a={f.floorMin} b={f.floorMax} onA={(v) => setFilter('floorMin', v)} onB={(v) => setFilter('floorMax', v)} />
+        <Range label="Цена, млн ₸" a={f.priceMin} b={f.priceMax} onA={(v) => setFilter('priceMin', v)} onB={(v) => setFilter('priceMax', v)} />
         <Range label="Площадь, м²" a={f.areaMin} b={f.areaMax} onA={(v) => setFilter('areaMin', v)} onB={(v) => setFilter('areaMax', v)} />
         <div className="lg:col-span-4"><Button size="sm" variant="ghost" onClick={() => setF(EMPTY)}>Сбросить фильтры</Button></div>
       </section>
@@ -129,7 +157,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
           <THead>
             <tr>
               <Th><input type="checkbox" aria-label="Выбрать все на странице" checked={allPicked} onChange={(e) => setPicked(e.target.checked ? new Set(items.map((u) => u.id)) : new Set())} /></Th>
-              <Th>№</Th><Th>Корпус</Th><Th>Тип</Th><Th className="text-right">Этаж</Th><Th className="text-right">Секция</Th><Th>Фасад</Th><Th className="text-right">Комн.</Th><Th className="text-right">Площадь</Th><Th className="text-right">Цена, млн ₽</Th><Th>Статус</Th><Th>Ипотека</Th><Th className="text-right">Действия</Th>
+              <Th>№</Th><Th>Корпус</Th><Th>Тип</Th><Th className="text-right">Этаж</Th><Th className="text-right">Секция</Th><Th>Фасад / место</Th><Th className="text-right">Комн.</Th><Th className="text-right">Площадь</Th><Th className="text-right">Цена</Th><Th>Цены по отделкам</Th><Th>Статус</Th><Th>Ипотека</Th><Th className="text-right">Действия</Th>
             </tr>
           </THead>
           <TBody>
@@ -142,12 +170,13 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
                   <Td className="font-bold">{u.number}</Td>
                   <Td>{bName(u.buildingId)}</Td>
                   <Td>{CATEGORY[u.category].label}</Td>
-                  <Td className="text-right tabular-nums">{u.floor}</Td>
+                  <Td className="text-right tabular-nums">{levelLabel(u)}</Td>
                   <Td className="text-right tabular-nums" data-testid="section">{u.section ?? '—'}</Td>
-                  <Td data-testid="facade">{facadeLabel(u)}</Td>
+                  <Td data-testid="facade">{u.category === 'parking' ? spotCell(u) : facadeLabel(u)}</Td>
                   <Td className="text-right tabular-nums">{u.category === 'apartment' ? u.rooms : '—'}</Td>
                   <Td className="text-right tabular-nums">{formatArea(u.area)}</Td>
-                  <Td className="text-right tabular-nums" data-testid="price">{u.price}</Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums" data-testid="price">{mln(u.price)}</Td>
+                  <Td data-testid="finish-prices" className="text-xs">{finishCell(u)}</Td>
                   <Td><StatusBadge status={u.status} /></Td>
                   <Td>
                     <div className="flex flex-wrap gap-1">
@@ -230,12 +259,13 @@ function EditRow({ unit, programs, onSave, onCancel, bName }: { unit: Unit; prog
       <Td className="font-bold">{unit.number}</Td>
       <Td>{bName(unit.buildingId)}</Td>
       <Td>{CATEGORY[unit.category].label}</Td>
-      <Td className="text-right tabular-nums">{unit.floor}</Td>
+      <Td className="text-right tabular-nums">{levelLabel(unit)}</Td>
       <Td className="text-right tabular-nums">{unit.section ?? '—'}</Td>
-      <Td>{facadeLabel(unit)}</Td>
+      <Td>{unit.category === 'parking' ? spotCell(unit) : facadeLabel(unit)}</Td>
       <Td><NumberInput aria-label="Комнаты" className="w-16" value={rooms} onChange={setRooms} /></Td>
       <Td><NumberInput aria-label="Площадь" className="w-24" value={area} onChange={setArea} /></Td>
-      <Td><NumberInput aria-label="Цена, млн ₽" className="w-24" value={price} onChange={setPrice} /></Td>
+      <Td><NumberInput aria-label="Цена, млн ₸" className="w-24" value={price} onChange={setPrice} /></Td>
+      <Td className="text-xs">{finishCell(unit)}</Td>
       <Td>
         <Select aria-label="Статус" value={status} onChange={(e) => setStatus(e.target.value as UnitStatus)} options={STATUS_ORDER.map((s) => ({ value: s, label: STATUS[s].label }))} />
         <Input aria-label="Назначение" placeholder="Назначение" className="mt-1.5" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
