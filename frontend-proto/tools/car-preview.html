@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}</style>
+<script src="../vendor/three/three.min.js"></script><script src="../vendor/three/GLTFLoader.js"></script>
+<script>
+(async()=>{
+const T=THREE,B='../../assets/models/kenney-car-kit/',cat=await (await fetch(B+'catalog.json')).json();
+const sc=new T.Scene();sc.background=new T.Color(0xbfd6e8);
+const r=new T.WebGLRenderer({antialias:true});r.setSize(1200,700);document.body.appendChild(r.domElement);
+sc.add(new T.HemisphereLight(0xffffff,0x667788,1.1));const s=new T.DirectionalLight(0xffffff,1);s.position.set(5,20,10);sc.add(s);
+const g=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x777777}));g.rotation.x=-Math.PI/2;sc.add(g);
+const names=Object.keys(cat.models);let i=0;
+for(const n of names){const m=cat.models[n];
+  await new Promise(res=>new T.GLTFLoader().load(B+m.file,gl=>{const o=gl.scene;o.scale.set(...m.scale);
+    const bb=new T.Box3().setFromObject(o);o.position.y=-bb.min.y;
+    const wr=new T.Group();wr.add(o);wr.position.set((i%7)*10-30,0,Math.floor(i/7)*12-4);
+    // маркер +Z: красный куб на земле перед носом (если нос в +Z)
+    const mk=new T.Mesh(new T.BoxGeometry(0.6,0.6,0.6),new T.MeshBasicMaterial({color:0xff0000}));mk.position.set(0,0.3,m.real.l/2+1.2);wr.add(mk);
+    const sz=new T.Box3().setFromObject(o).getSize(new T.Vector3());window['sz'+n]=sz;
+    sc.add(wr);i++;res();}));}
+const cam=new T.PerspectiveCamera(40,1200/700,0.5,500);cam.position.set(0,45,22);cam.lookAt(0,0,2);
+r.render(sc,cam);window.__done=1;
+window.__sizes=names.map(n=>n+':'+['x','y','z'].map(a=>window['sz'+n][a].toFixed(2)).join('x')).join(' ');
+})();
+</script>

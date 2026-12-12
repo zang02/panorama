@@ -51,9 +51,11 @@
       <h2 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-filter text-indigo-400"></i>Подбор</h2>
       <span class="text-xs bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full font-semibold">Найдено: <span id="f-count">0</span></span>
     </div>
-    <div><label class="block text-[11px] text-slate-400 mb-1.5">Тип объекта</label><div class="grid grid-cols-2 gap-1.5" id="f-cat"></div></div>
+    <div><label class="block text-[11px] text-slate-400 mb-1.5">Тип объекта</label><div class="grid grid-cols-2 gap-1.5" id="f-cat"></div>
+      <button id="b-pp-filter" onclick="openParkPlan()" class="hidden mt-1.5 w-full py-1.5 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold items-center justify-center gap-2 hover:bg-ink-800/60"><i class="fa-solid fa-map text-sky-400"></i>План паркинга</button></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Ипотечная программа</label>
       <select id="f-mort" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
+    <div id="f-fin-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5">Отделка</label><div class="grid grid-cols-2 gap-1.5" id="f-fin"></div></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Статус</label><div class="grid grid-cols-2 gap-1.5" id="f-status"></div></div>
     <div id="f-view-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Вид</label><div class="grid grid-cols-4 gap-1" id="f-view"></div></div>
     <div id="f-rooms-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Комнатность</label><div class="grid grid-cols-6 gap-1" id="f-rooms"></div></div>
@@ -62,7 +64,7 @@
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">От</span><input id="f-fmin" type="number" min="1" value="1" oninput="readFilters()" class="w-12 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">До</span><input id="f-fmax" type="number" min="1" value="12" oninput="readFilters()" class="w-12 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
       </div></div>
-    <div><label class="block text-[11px] text-slate-400 mb-1.5">Цена, млн ₽</label>
+    <div><label class="block text-[11px] text-slate-400 mb-1.5">Цена, млн ₸</label>
       <div class="grid grid-cols-2 gap-2">
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">от</span><input id="f-pmin" type="number" step="0.1" min="0" placeholder="0" oninput="readFilters()" class="w-16 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">до</span><input id="f-pmax" type="number" step="0.1" min="0" placeholder="∞" oninput="readFilters()" class="w-16 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
@@ -76,6 +78,12 @@
   </div>
 </aside>
 
+<div id="park-bar" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden items-center gap-1.5 glass rounded-2xl p-1.5 shadow-2xl text-xs font-semibold">
+  <span class="px-2.5 text-sky-300 flex items-center gap-1.5"><i class="fa-solid fa-square-parking"></i>Режим «Паркинг»</span>
+  <div id="park-levels" class="flex gap-1"></div>
+  <button onclick="openParkPlan()" id="b-parkplan" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 flex items-center gap-1.5"><i class="fa-solid fa-map"></i>План паркинга</button>
+  <button onclick="togglePark()" class="px-3 py-2 rounded-xl bg-ink-800 hover:bg-ink-800/60 flex items-center gap-1.5"><i class="fa-solid fa-xmark"></i>Выйти</button>
+</div>
 <aside id="card" class="fixed top-20 right-3 sm:right-4 bottom-16 z-20 w-[calc(100vw-24px)] sm:w-[390px] pointer-events-none hidden flex-col">
   <div class="pointer-events-auto glass rounded-2xl shadow-2xl flex-1 overflow-y-auto p-5 space-y-4"></div>
 </aside>
@@ -85,6 +93,8 @@
 <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[96vw]">
   <div class="glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto shadow-2xl">
     <button onclick="APP.Scene.cam('overview')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-cube text-indigo-400"></i>Обзор</button>
+    <button onclick="APP.Scene.cam('district')" id="b-district" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-city text-fuchsia-400"></i><span>Район</span></button>
+    <button onclick="togglePark()" id="b-park" class="hidden px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap items-center gap-1.5"><i class="fa-solid fa-square-parking text-sky-400"></i><span>Паркинг</span></button>
     <button onclick="APP.Scene.cam('front')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-building text-sky-400"></i>Фасад</button>
     <button onclick="APP.Scene.cam('aerial')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-helicopter text-emerald-400"></i>Облёт</button>
     <button onclick="APP.Scene.cam('top')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-compass text-cyan-400"></i>Сверху</button>
@@ -103,9 +113,12 @@
 <script src="js/core/api.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/ui/plans.js"></script>
+<script src="js/ui/parkplan.js"></script>
 <script src="js/scene/engine.js"></script>
 <script src="vendor/three/GLTFLoader.js"></script>
 <script src="js/scene/models.js"></script>
+<script src="js/scene/cars.js"></script>
+<script src="js/shared/env3d.js"></script>
 <script src="js/scene/context.js"></script>
 <script src="js/buildings/residential.js"></script>
 <script src="js/buildings/layouts-data.js"></script>
@@ -113,21 +126,21 @@
 <script src="js/buildings/sectional.js"></script>
 <script src="js/parking/core.js"></script>
 <script src="js/parking/guest.js"></script>
+<script src="js/parking/underground3d.js"></script>
 <script src="js/parking/underground.js"></script>
 <script src="js/parking/above.js"></script>
-<script src="js/env/stop.js"></script>
-<script src="js/env/park.js"></script>
 <script src="js/env/courtyard.js"></script>
-<script src="js/env/playground.js"></script>
-<script src="js/env/guard.js"></script>
-<script src="js/env/building.js"></script>
 <script src="js/env/installation.js"></script>
 <script>
 const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
 let state=null, active=null, selectedId=null;
-let filters={cat:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+let filters={cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
-const fmtPrice=u=>u.price<3?(Math.round(u.price*1000)).toLocaleString('ru-RU')+' тыс ₽':u.price.toFixed(1)+' млн ₽';
+const fmtMln=v=>v<1?Math.round(v*1000).toLocaleString('ru-RU')+' тыс. ₸':(Math.round(v*10)/10).toFixed(1).replace('.',',')+' млн ₸';
+const fmtSqm=(v,area)=>Math.round(v*1000/area).toLocaleString('ru-RU')+' тыс. ₸/м²';
+const fmtKzt=v=>Math.round(v*1e6).toLocaleString('ru-RU')+' ₸';
+const fmtPrice=u=>fmtMln(u.price);
+Object.assign(APP,{fmtMln,fmtSqm,fmtKzt});
 
 /** Фильтр «Вид» по полям side/corner (контракт 1.2): front — на улицу, back — во двор, through — на обе стороны; corner — угловая. */
 function viewMatch(u,v){
@@ -143,7 +156,9 @@ function matches(u){
   if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
   if(u.category==='apartment'&&filters.rooms.length&&!filters.rooms.includes(u.rooms))return false;
   if(u.floor<filters.fmin||u.floor>filters.fmax)return false;
-  if(u.price<filters.priceMin||u.price>filters.priceMax)return false;
+  if(filters.finish!=='all'&&!(u.category==='apartment'&&u.finishPrices&&u.finishPrices[filters.finish]!=null))return false;
+  const pr=(filters.finish!=='all'&&u.finishPrices&&u.finishPrices[filters.finish]!=null)?u.finishPrices[filters.finish]:u.price;
+  if(pr<filters.priceMin||pr>filters.priceMax)return false;
   if(u.area<filters.areaMin||u.area>filters.areaMax)return false;
   return true;
 }
@@ -163,7 +178,22 @@ Scene.onHover=(id,x,y)=>{const tip=$('tip');if(!id){tip.classList.add('hidden');
   let l=x+16,t=y+16;if(l+250>innerWidth)l=x-266;if(t+250>innerHeight)t=innerHeight-258;tip.style.left=l+'px';tip.style.top=t+'px';tip.classList.remove('hidden');};
 Scene.onSelect=id=>selectUnit(id);
 
+const SPOT_T={standard:'Стандартное',wide:'Широкое',accessible:'Для МГН'};
+const liftTxt=u=>u.nearLift?`${u.nearLift.code}·${u.nearLift.section} — ${Math.round(u.nearLift.distance)} м`:'';
+/** Карточка места подземного паркинга: номер, уровень, тип, площадь, цена, расстояние до лифта. */
+function parkTipHTML(u){const c=STATUS[u.status];
+  return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm">${u.number}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
+  <div class="text-xs text-slate-400 space-y-1">
+    <div class="flex justify-between"><span>Уровень</span><span class="text-slate-200 font-medium">−${u.floor}</span></div>
+    <div class="flex justify-between"><span>Тип</span><span class="text-slate-200 font-medium">${SPOT_T[u.spotType]||'Машино-место'}</span></div>
+    <div class="flex justify-between"><span>Площадь</span><span class="text-slate-200 font-medium">${String(u.area).replace('.',',')} м²</span></div>
+    ${u.nearLift?`<div class="flex justify-between"><span>До лифта</span><span class="text-slate-200 font-medium">${liftTxt(u)}</span></div>`:''}
+    <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена</span><b class="text-emerald-400">${fmtMln(u.price)}</b></div>
+  </div>`;}
+APP.parkTipHTML=parkTipHTML;
 function tipHTML(u){const c=STATUS[u.status];const progs=(u.mortgage||[]).length;
+  if(u.category==='parking'&&u.spotType)return parkTipHTML(u);
+  const fp=u.finishPrices?Object.keys(u.finishPrices).length>1:false;
   return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm">${u.number}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
   <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''}</div>
   ${planSVG(u)}
@@ -171,20 +201,41 @@ function tipHTML(u){const c=STATUS[u.status];const progs=(u.mortgage||[]).length
     <div class="flex justify-between"><span>Этаж ${u.floor}</span><span class="text-slate-200 font-medium">${u.category==='apartment'?(u.rooms?u.rooms+'-комн.':'студия'):CATS[u.category]}</span></div>
     <div class="flex justify-between"><span>Площадь</span><span class="text-slate-200 font-medium">${u.area} м²</span></div>
     ${u.category!=='parking'?`<div class="flex justify-between"><span>Ипотека</span><span class="text-slate-200 font-medium">${progs} прогр.</span></div>`:''}
-    <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена</span><b class="text-emerald-400">${fmtPrice(u)}</b></div>
+    <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена${fp?' от':''}</span><b class="text-emerald-400">${fmtPrice(u)}</b></div>
   </div>`;
 }
-function selectUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();Scene.focusUnit(id);
-  const el=$('card');el.classList.remove('hidden');el.classList.add('flex');renderCard(u);}
-function deselect(){selectedId=null;Scene.refresh();const el=$('card');el.classList.add('hidden');el.classList.remove('flex');}
+function selectUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();if(!(APP.ParkPlan.isOpen()&&u.category==='parking'))Scene.focusUnit(id);cardFinish=null;
+  const el=$('card');el.classList.remove('hidden');el.classList.add('flex');renderCard(u);APP.ParkPlan.select(u.category==='parking'?id:null);APP.ParkPlan.layout();}
+APP.onParkSpot=selectUnit;
+function deselect(){selectedId=null;Scene.refresh();const el=$('card');el.classList.add('hidden');el.classList.remove('flex');if(APP.ParkPlan){APP.ParkPlan.select(null);APP.ParkPlan.layout();}}
 window.deselect=deselect;
 
+let cardFinish=null;
+const CALC={p72025:{rate:7,down:20,years:25},nauryz:{rate:9,down:20,years:19}};
+/** Ежемесячный платёж по аннуитету, ₸ (ориентир): price — млн ₸. */
+function monthly(price,c){const P=price*1e6*(1-c.down/100),r=c.rate/1200,n=c.years*12;return Math.round(P*r/(1-Math.pow(1+r,-n)));}
+function finishOf(u){const keys=u.finishPrices?Object.keys(u.finishPrices):[];if(!keys.length)return null;
+  const list=(APP.finishList||[]).map(f=>f.id).filter(k=>keys.includes(k));const ordered=list.length?list.concat(keys.filter(k=>!list.includes(k))):keys;
+  if(!cardFinish||!keys.includes(cardFinish))cardFinish=(filters.finish!=='all'&&keys.includes(filters.finish))?filters.finish:ordered[0];
+  return{keys:ordered,cur:cardFinish};}
+/** Блок цены: выбор отделки, что входит, цена, программы ипотеки для выбранной отделки. */
+function priceBlock(u){
+  const F=finishOf(u),price=F?u.finishPrices[F.cur]:u.price;
+  const mort=(F&&u.mortgageByFinish&&u.mortgageByFinish[F.cur])||u.mortgage||[];
+  const fin=F?`<div class="space-y-2"><div class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-paint-roller text-indigo-400"></i>Отделка</div>
+    <div class="grid grid-cols-${Math.min(3,F.keys.length)} gap-1.5">${F.keys.map(k=>{const f=(APP.finishes||{})[k]||{title:k,short:k};
+      return `<button type="button" onclick="setFinish('${u.id}','${k}')" data-fin="${k}" class="py-2 px-1.5 rounded-xl text-center border ${k===F.cur?'bg-indigo-600 border-indigo-400 text-white':'bg-ink-800 border-white/10 text-slate-300'}"><div class="text-[11px] font-semibold leading-tight">${f.short||f.title}</div><div class="text-[11px] ${k===F.cur?'text-indigo-100':'text-slate-400'} mt-0.5">${fmtMln(u.finishPrices[k])}</div></button>`;}).join('')}</div>
+    <ul class="text-[11px] text-slate-300 space-y-0.5 list-disc pl-4" data-includes>${(((APP.finishes||{})[F.cur]||{}).includes||[]).map(t=>`<li>${t}</li>`).join('')}</ul></div>`:'';
+  const prog=u.category==='parking'?'':`<div class="space-y-2"><div class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-indigo-400"></i>Проходит по ипотеке и рассрочке</div>
+    ${mort.length?mort.map(id=>{const p=MORTGAGE.find(m=>m.id===id),c=CALC[id];
+      return `<div class="rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-2.5 py-1.5"><div class="text-xs font-semibold text-indigo-200">${p?p.name:id}</div>${p&&p.note?`<div class="text-[11px] text-slate-400 leading-snug">${p.note}</div>`:''}${c?`<div class="text-[11px] text-emerald-300 mt-0.5">≈ ${monthly(price,c).toLocaleString('ru-RU')} ₸/мес (взнос ${c.down} %, ${c.rate} %, ${c.years} лет)</div>`:''}</div>`;}).join(''):'<div class="text-xs text-slate-400">Нет подходящих программ</div>'}</div>`;
+  return `<div id="price-block" class="space-y-3">${fin}${prog}<div class="flex items-baseline justify-between"><span class="text-xs text-slate-400">Стоимость${F?' · '+(((APP.finishes||{})[F.cur]||{}).short||''):''}</span><span class="text-xl font-bold text-emerald-400">${fmtKzt(price)}</span></div>
+    <div class="flex items-baseline justify-between text-[11px] text-slate-400"><span>за м²</span><span>${fmtSqm(price,u.area)}</span></div></div>`;
+}
+function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);}}
+window.setFinish=setFinish;
 function renderCard(u){
-  const c=STATUS[u.status];const rub=Math.round(u.price*1e6),sqm=Math.round(rub/u.area);
-  const progsHTML=u.category==='parking'?'':`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3">
-    <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-indigo-400"></i>Проходит по ипотеке</div>
-    ${(u.mortgage||[]).length?`<div class="flex flex-wrap gap-1.5">${(u.mortgage||[]).map(id=>{const p=MORTGAGE.find(m=>m.id===id);return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${p?p.short:id}</span>`}).join('')}</div>`:'<div class="text-xs text-slate-500">Нет подходящих программ (по правилам банка).</div>'}
-  </div>`;
+  const c=STATUS[u.status];const isSpot=u.category==='parking'&&u.spotType;
   const fld='w-full bg-ink-900/80 border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-400';
   const book=u.status==='free'
     ?`<form id="lead-form" onsubmit="return sendLead(event,'${u.id}')" novalidate class="space-y-2">
@@ -198,24 +249,25 @@ function renderCard(u){
     :u.status==='reserved'
     ?`<button disabled class="w-full py-3 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-clock"></i>Забронирована</button>`
     :`<button disabled class="w-full py-3 rounded-xl bg-ink-800 border border-white/10 text-slate-400 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-lock"></i>Продана</button>`;
+  const sub=isSpot?`Машино-место · уровень −${u.floor} · ${SPOT_T[u.spotType]||''}`:`${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''} · этаж ${u.floor}${u.section?' · секция '+u.section:''}${u.corner?' · угловая':''}${u.view?' · вид '+u.view:''}`;
+  const tile=(k,v)=>`<div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">${k}</div><div class="text-sm font-bold">${v}</div></div>`;
+  const area=String(u.area).replace('.',',');
+  const top=isSpot
+    ?`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение на уровне −${u.floor}</div>${APP.ParkPlan.miniSvg(active,u)}
+        <button onclick="openParkPlan('${u.id}')" class="mt-2 w-full py-2 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold hover:bg-ink-800/60 flex items-center justify-center gap-2"><i class="fa-solid fa-map text-sky-400"></i>Открыть план паркинга</button></div>
+      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',SPOT_T[u.spotType]||'')}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>`
+    :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
+      <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
+      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}</div>`;
   $('card').firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-3">
       <div><div class="flex items-center gap-2"><span class="text-lg font-bold">${u.number}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
-      <p class="text-xs text-slate-400 mt-1">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''} · этаж ${u.floor}${u.section?' · секция '+u.section:''}${u.corner?' · угловая':''} · вид ${u.view}</p></div>
+      <p class="text-xs text-slate-400 mt-1">${sub}</p></div>
       <button onclick="deselect()" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
-    <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
-    <div class="grid grid-cols-2 gap-2">
-      <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">Площадь</div><div class="text-sm font-bold">${u.area} м²</div></div>
-      <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">${u.category==='apartment'?'Комнат':'Тип'}</div><div class="text-sm font-bold">${u.category==='apartment'?(u.rooms||'студия'):CATS[u.category]}</div></div>
-      <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">Этаж</div><div class="text-sm font-bold">${u.floor}</div></div>
-      <div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">Цена за м²</div><div class="text-sm font-bold">${sqm.toLocaleString('ru-RU')} ₽</div></div>
-    </div>
-    ${progsHTML}
-    <div class="bg-gradient-to-r from-ink-800 to-ink-850 border border-white/10 rounded-2xl p-3.5 space-y-3">
-      <div class="flex items-baseline justify-between"><span class="text-xs text-slate-400">Стоимость</span><span class="text-xl font-bold text-emerald-400">${rub.toLocaleString('ru-RU')} ₽</span></div>${book}
-    </div>`;
+    <div class="bg-gradient-to-r from-ink-800 to-ink-850 border border-white/10 rounded-2xl p-3.5">${priceBlock(u)}</div>
+    ${top}
+    <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3.5">${book}</div>`;
 }
 /* Заявка: в API-режиме — POST /leads (422 подсвечивает поля, 429 — просит подождать); в демо-режиме — бронь в localStorage */
 const LEAD_FIELDS=['name','phone','comment'];
@@ -227,6 +279,7 @@ async function sendLead(ev,id){
   ev.preventDefault();
   const form=ev.target,u=active.units.find(z=>z.id===id);if(!u)return false;
   const data={unitId:id,name:form.name.value.trim(),phone:form.phone.value.trim(),comment:form.comment.value.trim()||null};
+  const F=finishOf(u);if(F)data.finish=F.cur;
   leadError(form,'');
   if(APP.mode==='demo'){
     const bad=['name','phone'].filter(n=>data[n].length<(n==='phone'?5:1));
@@ -251,10 +304,41 @@ async function sendLead(ev,id){
 }
 window.sendLead=sendLead;
 
+
+/* ---------- режим «Паркинг» ---------- */
+function parkingOf(){return (Scene.parkings||[])[0]||null;}
+function updateParkUI(){
+  const P=parkingOf(),on=!!Scene.parkingMode;
+  $('b-park').classList.toggle('hidden',!P);$('b-park').classList.toggle('flex',!!P);
+  $('b-park').className=$('b-park').className.replace(/\bbg-indigo-600\b/g,'')+(on?' bg-indigo-600':'');
+  const hasPP=active.buildings.some(b=>b.kind==='parking'&&b.geometry&&b.geometry.type==='underground');$('b-pp-filter').classList.toggle('hidden',!hasPP);$('b-pp-filter').classList.toggle('flex',hasPP);
+  $('park-bar').classList.toggle('hidden',!on);$('park-bar').classList.toggle('flex',on);
+  if(P){const cur=Scene.parkLevel||0,mk=(v,t)=>`<button onclick="parkLevel(${v})" data-pl="${v}" class="px-3 py-2 rounded-xl ${v===cur?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`;
+    $('park-levels').innerHTML=mk(0,'Все уровни')+P.g.levels.map(l=>mk(l.level,'Уровень −'+l.level)).join('');}
+}
+Scene.onParkingMode=()=>updateParkUI();
+function togglePark(){
+  const P=parkingOf();if(!P)return;
+  if(Scene.parkingMode){APP.Parking3D.setMode(Scene,false);closeParkPlan();updateParkUI();Scene.cam('overview');return;}
+  deselect();APP.Parking3D.setMode(Scene,true,1);parkView();updateParkUI();
+}
+function parkView(){
+  const P=parkingOf();if(!P)return;const T=Scene.three,b=P.b,Wd=Math.max(P.W,P.D);
+  Scene.flyTo(new T.Vector3(b.x-Wd*0.1,Wd*1.15,b.z+Wd*0.78),new T.Vector3(b.x-Wd*0.22,-3,b.z+Wd*0.02));
+}
+function parkLevel(v){APP.Parking3D.setLevel(Scene,v);updateParkUI();Scene.refresh();}
+function openParkPlan(id){const P=parkingOf()||{b:active.buildings.find(b=>b.kind==='parking'&&b.geometry)};if(!P.b)return;
+  const u=id?active.units.find(z=>z.id===id):(selectedId&&active.units.find(z=>z.id===selectedId&&z.category==='parking'));
+  APP.ParkPlan.open(active,P.b,u&&u.id);}
+function closeParkPlan(){APP.ParkPlan.close();}
+window.openParkPlan=openParkPlan;window.closeParkPlan=closeParkPlan;window.togglePark=togglePark;window.parkLevel=parkLevel;window.parkView=parkView;
+
 /* фильтры UI */
 function buildUI(){
   $('f-cat').innerHTML=[['all','Все'],['apartment','Квартиры'],['commercial','Коммерция'],['parking','Паркинг']]
     .map(([v,t])=>`<button onclick="setCat('${v}')" data-c="${v}" class="cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
+  const fl=APP.finishList||[];
+  $('f-fin').innerHTML=[['all','Любая']].concat(fl.map(f=>[f.id,f.short||f.title])).map(([v,t])=>`<button onclick="setFinishFilter('${v}')" data-f="${v}" class="fn-b py-1.5 px-2 rounded-xl text-xs font-medium ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-status').innerHTML=[['all','Все'],['free','Свободные'],['reserved','Бронь'],['sold','Проданы']]
     .map(([v,t])=>`<button onclick="setStatus('${v}')" data-s="${v}" class="st-b py-1.5 px-2 rounded-xl text-xs font-medium ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-rooms').innerHTML=[['all','Все'],[0,'Ст'],[1,'1К'],[2,'2К'],[3,'3К'],[4,'4К']]
@@ -264,6 +348,8 @@ function buildUI(){
   $('f-mort').innerHTML=`<option value="all">Любая</option>`+MORTGAGE.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
 }
 function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';Scene.refresh();}
+function setFinishFilter(v){filters.finish=v;document.querySelectorAll('.fn-b').forEach(b=>b.className=`fn-b py-1.5 px-2 rounded-xl text-xs font-medium ${b.dataset.f===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
+window.setFinishFilter=setFinishFilter;
 function setView(v){filters.view=v;document.querySelectorAll('.vw-b').forEach(b=>b.className=`vw-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${b.dataset.v===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 function setStatus(v){filters.status=v;document.querySelectorAll('.st-b').forEach(b=>b.className=`st-b py-1.5 px-2 rounded-xl text-xs font-medium ${b.dataset.s===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 function toggleRoom(v){if(v==='all')filters.rooms=[];else{const r=+v,i=filters.rooms.indexOf(r);if(i>=0)filters.rooms.splice(i,1);else filters.rooms.push(r);}
@@ -281,10 +367,11 @@ function readFilters(){
 window.readFilters=readFilters;window.setView=setView;
 function resetFilters(){
   const fl=Math.max(...active.buildings.map(b=>b.floors));
-  filters={cat:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+  filters={cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
   ['f-pmin','f-pmax','f-amin','f-amax'].forEach(id=>$(id).value='');
   $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-mort').value='all';
-  setCat('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
+  $('f-fin-wrap').classList.toggle('hidden',!active.units.some(u=>u.finishPrices));
+  setCat('all');setFinishFilter('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
 }
 window.resetFilters=resetFilters;
 function resetView(){deselect();Scene.viewAngle=0;Scene.cam('overview');}
@@ -293,7 +380,7 @@ function refreshCxSelect(){$('cx').innerHTML=state.complexes.map(c=>`<option val
 async function switchCx(id){
   try{active=await APP.activate(state,id);}catch(e){toast(e.message,'warn');refreshCxSelect();return;}
   if(!active)return;
-  deselect();Scene.rebuild(active);resetFilters();refreshCxSelect();Scene.cam('overview');}
+  deselect();Scene.rebuild(active);resetFilters();refreshCxSelect();updateParkUI();Scene.cam('overview');}
 window.switchCx=switchCx;
 let toastT=null;function toast(m,type){const b=$('toast');$('toast-m').textContent=m;$('toast-i').className=type==='warn'?'fa-solid fa-triangle-exclamation text-amber-400':'fa-solid fa-circle-check text-indigo-300';b.classList.remove('opacity-0','-translate-y-2');if(toastT)clearTimeout(toastT);toastT=setTimeout(()=>b.classList.add('opacity-0','-translate-y-2'),2400);}
 function showEmpty(t,m){$('empty-t').textContent=t||'';$('empty-m').innerHTML=m||'';$('empty').classList.toggle('hidden',!t);$('empty').classList.toggle('flex',!!t);}
@@ -319,7 +406,7 @@ async function refreshData(announce){
       if(active){Scene.rebuild(active);resetFilters();}refreshCxSelect();toast('Данные обновлены');return;
     }
     refreshCxSelect();
-    if(r.geometry){if(selectedId&&!active.units.some(u=>u.id===selectedId))deselect();Scene.rebuild(active);}else Scene.refresh();
+    if(r.geometry){if(selectedId&&!active.units.some(u=>u.id===selectedId))deselect();Scene.rebuild(active);updateParkUI();}else Scene.refresh();
     const changed=r.geometry||before!==unitsSnap();
     if(selectedId){const u=active.units.find(z=>z.id===selectedId);if(u&&changed&&!(document.activeElement&&document.activeElement.form))renderCard(u);}
     if(changed&&announce)toast('Данные обновлены');
@@ -339,10 +426,10 @@ window.onload=async function(){
   await APP.detectMode();setBadge();
   try{state=await APP.loadAsync();}
   catch(e){showEmpty('Не удалось загрузить данные',e.message);return;}
-  buildUI();active=state.active;
+  await APP.loadRefs();buildUI();active=state.active;
   if(!active){showEmpty('Нет жилых комплексов','Добавьте ЖК в <a class="underline text-indigo-300" href="admin.html">админ-панели</a>.');return;}
   Scene.opts.context=true; // городской контекст Kenney вокруг ЖК — как на серверных рендерах
-  Scene.rebuild(active);resetFilters();refreshCxSelect();
+  Scene.rebuild(active);resetFilters();refreshCxSelect();updateParkUI();
   document.body.dataset.ready='1';
 };
 </script>

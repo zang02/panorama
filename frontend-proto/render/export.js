@@ -22,6 +22,7 @@ function normalize(c){
 /** Строит сцену ЖК; ждёт загрузки моделей. */
 async function setup(complex,opts){
   opts=opts||{};W=opts.w||W;H=opts.h||H;active=normalize(complex);
+  if(!APP.envCatalog){try{const r=await fetch('../data/env-catalog.json');if(r.ok)APP.envCatalog=await r.json();}catch(e){}}
   if(!S.renderer){S.init(document.getElementById('c'));S.controls.enabled=false;}
   S.opts.context=opts.context!==false;S.opts.envDefaultModels=!!opts.envDefaultModels;
   S.scene.fog=null;S.renderer.setSize(W,H);

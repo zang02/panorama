@@ -10,9 +10,15 @@ function rng(seed){let a=seed||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imu
 
 /** Круги-препятствия {x,z,r}: объекты района (корпуса квартала и его площадка исключаются прямоугольником отдельно). */
 function obstacles(active){
-  const out=[];
-  (active.env||[]).forEach(e=>{const c=APP.ENV_TYPES[e.type]||{};out.push({x:e.x,z:e.z,r:Math.hypot(c.w||6,c.d||6)/2+2.5});});
-  return out;
+  const Z=globalThis.ZHK3D,cat=APP.envCatalog;
+  return(active.env||[]).map(e=>{
+    const f=Z?Z.footprint(e,cat):{w:(APP.ENV_TYPES[e.type]||{}).w||6,d:(APP.ENV_TYPES[e.type]||{}).d||6},a=(e.rot||0)*Math.PI/180;
+    return{x:e.x,z:e.z,c:Math.cos(a),s:Math.sin(a),hw:(f.w||6)/2,hd:(f.d||6)/2,r:Math.hypot(f.w||6,f.d||6)/2};});
+}
+/** Круг (x,z,r) пересекает повёрнутый прямоугольник объекта района, расширенный на pad м. */
+function hitsObstacle(o,x,z,r,pad){
+  const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,qx=Math.max(Math.abs(lx)-o.hw-pad,0),qz=Math.max(Math.abs(lz)-o.hd-pad,0);
+  return qx*qx+qz*qz<r*r;
 }
 
 /** Расстановка: список {model,x,z,rot,r}. Кольцо начинается за улицами вокруг квартала и обходит сами улицы.
@@ -36,7 +42,7 @@ function plan(active,dims,catalog){
     const model=list[Math.floor(rnd()*list.length)];
     const info=cat.models&&cat.models[model];const r=info?Math.hypot(info.w,info.d)/2*0.9:6;
     if(x>site.x0-r&&x<site.x1+r&&z>site.z0-r&&z<site.z1+r)continue;
-    if(hitRoad(x,z,r*0.8)||obs.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r))continue;
+    if(hitRoad(x,z,r*0.8)||obs.some(o=>hitsObstacle(o,x,z,r,6)))continue;
     if(placed.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r+1.2))continue;
     // фасадом к ближайшей улице: поворот кратен 90°
     placed.push({model:SET+'/'+model,x:Math.round(x*10)/10,z:Math.round(z*10)/10,rot:Math.round((Math.atan2(cx-x,cz-z)*180/Math.PI+(rnd()<0.12?90:0))/90)*90,r});
@@ -44,6 +50,6 @@ function plan(active,dims,catalog){
   return placed;
 }
 function clamp01(v){return Math.max(0,Math.min(1,v));}
-APP.contextPlan=plan;
+APP.contextPlan=plan;APP.envObstacles=obstacles;
 APP.contextSet=SET;
 })();

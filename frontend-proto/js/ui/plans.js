@@ -112,6 +112,7 @@ function locatorGrid(active,unit){
   return `<svg viewBox="0 0 ${W} ${H}" class="w-full rounded-lg bg-black/30 border border-white/10"><text x="${W/2}" y="${H-4}" text-anchor="middle" font-size="7" fill="#64748b">${b.name}: этаж ${unit.floor}, секция ${unit.idx+1}</text>${cells}</svg>`;
 }
 function locatorSVG(active,unit){
+  if(unit.category==='parking'&&unit.spotType&&APP.ParkPlan)return APP.ParkPlan.miniSvg(active,unit);
   const b=active.buildings.find(x=>x.id===unit.buildingId);
   if(b&&unit.plan&&(APP.geometryOf&&APP.geometryOf(b))){const r=floorPlanSVG(active,unit);if(r)return r;}
   return locatorGrid(active,unit);

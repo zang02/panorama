@@ -5,6 +5,7 @@ const APP=window.APP=window.APP||{};
 const {put,STATUS}=APP;
 APP.parkingBuilders=APP.parkingBuilders||{};
 APP.parkingBuilders.underground=function({T,mat,col,n,units,b,pivot,active}){
+      if(b.geometry&&b.geometry.type==='underground'&&APP.Parking3D&&units.some(u=>u.plan)){APP.Parking3D.build(this,{T,b,units,pivot,active});return;}
       const w=n*2.6+3, d=8, levelH=2.2;
       pivot.add(put(new T.Mesh(new T.BoxGeometry(w+2,0.3,d+2),new T.MeshStandardMaterial({name:'lawn',color:0x3e6b39,roughness:0.95})),{position:new T.Vector3(0,0.15,0),receiveShadow:true}));
       pivot.add(put(new T.Mesh(new T.BoxGeometry(4,2.6,3),new T.MeshPhysicalMaterial({color:mat.glass,transparent:true,opacity:0.5,roughness:0.1,metalness:0.3})),{position:new T.Vector3(w/2-2,1.3,d/2-1.5),castShadow:true}));

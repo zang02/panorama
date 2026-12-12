@@ -269,6 +269,36 @@ def kenney(mat_src, mode='clay'):
     return mat
 
 
+def lamp(color):
+    """Фонарь: тёплое свечение плафона."""
+    mat = bpy.data.materials.new('lamp')
+    nt, bsdf = _principled(mat)
+    _set(bsdf, Base_Color=_rgba(color), Roughness=0.4, Emission_Color=(1.0, 0.9, 0.6, 1), Emission_Strength=3.0)
+    return mat
+
+
+def sign(mat_src):
+    """Вывеска: текстура с названием объекта из GLB (canvas) + лёгкое свечение, чтобы читалась и в тени."""
+    mat = bpy.data.materials.new('sign')
+    nt, bsdf = _principled(mat)
+    img = None
+    if mat_src and mat_src.node_tree:
+        for n in mat_src.node_tree.nodes:
+            if n.type == 'TEX_IMAGE' and n.image:
+                img = n.image
+    if img is None:
+        _set(bsdf, Base_Color=(0.8, 0.8, 0.8, 1), Roughness=0.5)
+        return mat
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    uv = nt.nodes.new('ShaderNodeUVMap')
+    nt.links.new(uv.outputs['UV'], tex.inputs['Vector'])
+    nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    nt.links.new(tex.outputs['Color'], bsdf.inputs['Emission Color'])
+    _set(bsdf, Roughness=0.5, Emission_Strength=0.35)
+    return mat
+
+
 def _lin(c: float) -> float:
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
@@ -305,6 +335,28 @@ def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
             if key not in cache:
                 if name == 'wall_env':
                     cache[key] = wall('concrete', tuple(0.55 * c + 0.45 * 0.6 for c in col), tex_dir)
+                elif name.startswith('wall-'):  # объекты района (общий модуль env3d.js): штукатурка, панели, акцент
+                    cache[key] = wall('concrete', col, tex_dir)
+                elif name == 'asphalt':
+                    cache[key] = asphalt()
+                elif name == 'grass':
+                    cache[key] = grass('lawn', col)
+                elif name == 'paving':
+                    cache[key] = paving(col, tex_dir)
+                elif name == 'wood':
+                    cache[key] = solid('wood', col, 0.7)
+                elif name == 'metal':
+                    cache[key] = solid('metal', col, 0.35, 0.8)
+                elif name in ('rubber', 'track'):
+                    cache[key] = solid(name, col, 0.95)
+                elif name == 'line':
+                    cache[key] = solid('roadmark', (0.75, 0.75, 0.72), 0.7)
+                elif name == 'lamp':
+                    cache[key] = lamp(col)
+                elif name == 'sign':
+                    cache[key] = sign(src)
+                elif name == 'kenney-car':  # машины Kenney Car Kit — с цветами атласа
+                    cache[key] = kenney(src, 'texture')
                 elif name.startswith('wall_'):
                     cache[key] = wall(name[5:], col, tex_dir)
                 elif name == 'window':

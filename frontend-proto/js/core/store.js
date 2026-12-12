@@ -64,7 +64,7 @@ async function detectMode(){
 /** Ипотечные программы сервера подменяют справочник прототипа (массив меняется на месте — ссылки на него остаются верными). */
 async function loadPrograms(){
   const progs=await APP.API.get('/mortgage/programs');
-  MORTGAGE.splice(0,MORTGAGE.length,...progs.map(p=>({id:p.id,name:p.name,short:p.short})));
+  APP.applyPrograms(progs.map(p=>({id:p.id,name:p.name,short:p.short,note:p.note,all:[]})));
 }
 async function loadUnits(id){
   const items=[];
@@ -128,11 +128,30 @@ async function reloadList(st){
   if(!st.complexes.includes(st.active)){st.active=st.complexes.find(c=>c.loaded)||null;st.activeId=st.active?st.active.id:null;}
 }
 
+/* ---------- справочники: каталог объектов района, отделки, правила ипотеки ---------- */
+/** Справочник: API-режим — GET path, демо-режим — копия data/<file> (по http(s)); иначе null. */
+async function loadRef(path,file){
+  try{
+    if(APP.mode==='api')return await APP.API.get(path);
+    if(/^https?:$/.test(location.protocol)){const r=await fetch('data/'+file,{cache:'no-store'});if(r.ok)return await r.json();}
+  }catch(e){}
+  return null;
+}
+/** Каталог объектов района (APP.envCatalog), отделки (APP.finishes: {id:{title,short,includes}}), правила ипотеки. */
+async function loadRefs(){
+  const [env,fin,mr]=await Promise.all([loadRef('/env-catalog','env-catalog.json'),loadRef('/finishes','finishes.json'),
+    APP.mode==='api'?Promise.resolve(null):loadRef('','mortgage-rules.json')]);
+  if(env&&env.types)APP.envCatalog=env;
+  const list=fin&&(fin.finishes||fin.items||fin);
+  if(Array.isArray(list)){APP.finishList=list;APP.finishes={};list.forEach(f=>{APP.finishes[f.id]=f;});}
+  if(mr&&mr.programs&&APP.applyPrograms)APP.applyPrograms(mr.programs);
+}
+
 /* ---------- сигнал между вкладками ---------- */
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('zhk'):null;
 /** Админка сообщает витрине, что данные изменились. */
 function notify(what){if(channel)channel.postMessage({t:what||'changed',at:Date.now()});}
 function onChange(fn){if(channel)channel.addEventListener('message',e=>fn(e.data));}
 
-Object.assign(APP,{STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
+Object.assign(APP,{loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
 })();

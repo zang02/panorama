@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>env preview</title>
+<style>html,body{margin:0;overflow:hidden}</style>
+<script src="../vendor/three/three.min.js"></script><script src="../vendor/three/OrbitControls.js"></script>
+<script src="../js/shared/env3d.js"></script>
+<script>
+(async()=>{
+const q=new URLSearchParams(location.search),type=q.get('type')||'clinic',cat=await (await fetch('../data/env-catalog.json')).json();
+const T=THREE,sc=new T.Scene();sc.background=new T.Color(0xbfd6e8);
+const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+sc.add(new T.HemisphereLight(0xdcecff,0x55606e,0.95));const sun=new T.DirectionalLight(0xfff3df,1.4);sun.position.set(60,90,70);sun.castShadow=true;
+sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;sun.shadow.camera.far=400;sun.shadow.mapSize.set(2048,2048);sc.add(sun);
+const g=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshStandardMaterial({color:0x586b4e}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;sc.add(g);
+const env={id:'e1',type,name:q.get('name')||({clinic:'Поликлиника № 12',hospital:'Городская больница',school:'Школа-лицей № 7',kindergarten:'Детский сад «Балапан»',shop:'Супермаркет',stop:'Остановка'}[type]||type)};
+const o=ZHK3D.buildEnv(T,env,cat);sc.add(o);
+const f=ZHK3D.footprint(env,cat),R=Math.max(f.w,f.d);
+const cam=new T.PerspectiveCamera(45,innerWidth/innerHeight,0.3,2000);
+const v=(q.get('cam')||'0.6,0.7,1.0').split(',').map(Number);cam.position.set(v[0]*R*(+q.get('k')||0.9),v[1]*R*(+q.get('k')||0.9),v[2]*R*(+q.get('k')||0.9));
+const tg=(q.get('t')||'0,0,0').split(',').map(Number);cam.lookAt(tg[0],tg[1],tg[2]);
+r.render(sc,cam);
+let n=0;o.traverse(m=>{if(m.isMesh)n+=m.geometry.attributes.position.count/3;});
+document.title='tris='+Math.round(n);window.__done=1;window.__tris=Math.round(n);
+})();
+</script>

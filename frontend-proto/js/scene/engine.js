@@ -27,8 +27,8 @@ const Scene=APP.Scene={
     sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.near=8;sun.shadow.camera.far=200;
     const s=70;sun.shadow.camera.left=-s;sun.shadow.camera.right=s;sun.shadow.camera.top=s;sun.shadow.camera.bottom=-s;sun.shadow.bias=-0.0004;sc.add(sun);
     const rim=new T.DirectionalLight(0x9ec5ff,0.3);rim.position.set(-34,26,-30);sc.add(rim);
-    this.buildingGroup=new T.Group();this.envGroup=new T.Group();this.labelGroup=new T.Group();this.contextGroup=new T.Group();
-    sc.add(this.buildingGroup,this.envGroup,this.labelGroup,this.contextGroup);
+    this.buildingGroup=new T.Group();this.envGroup=new T.Group();this.labelGroup=new T.Group();this.contextGroup=new T.Group();this.carGroup=new T.Group();
+    sc.add(this.buildingGroup,this.envGroup,this.labelGroup,this.contextGroup,this.carGroup);
     this._terrain();addEventListener('resize',()=>this._resize());this._pointer();this._loop();
   },
   _sky(){const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d');
@@ -38,7 +38,7 @@ const Scene=APP.Scene={
   _labelK(){const R=this.site&&this.site.info?this.site.info.R:30;return Math.max(1,R/42);},
   _label(text,o){o=o||{};const c=document.createElement('canvas');c.width=256;c.height=72;const g=c.getContext('2d');
     g.fillStyle=o.bg||'rgba(10,15,30,0.78)';const rr=10;g.beginPath();g.moveTo(rr,2);g.arcTo(254,2,254,70,rr);g.arcTo(254,70,2,70,rr);g.arcTo(2,70,2,2,rr);g.arcTo(2,2,254,2,rr);g.closePath();g.fill();
-    g.fillStyle=o.fg||'#fff';g.font='bold '+(o.fs||38)+'px Manrope,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,38);
+    g.fillStyle=o.fg||'#fff';let fs=o.fs||38;g.font='bold '+fs+'px Manrope,Arial,sans-serif';while(fs>14&&((g.measureText&&g.measureText(text))||{width:0}).width>236){fs-=2;g.font='bold '+fs+'px Manrope,Arial,sans-serif';}g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,38);
     const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
     sp.scale.set(o.sx||5,o.sy||1.4,1);return sp;},
   _terrain(){
@@ -52,22 +52,30 @@ const Scene=APP.Scene={
     while(this.siteGroup.children.length)this.siteGroup.remove(this.siteGroup.children[0]);
     const site=this.site=APP.Site.build(this,active);this.siteGroup.add(site.group);
     const inf=site.info,R=inf.R;
-    if(this.scene.fog){this.scene.fog.near=Math.max(80,R*1.6);this.scene.fog.far=Math.max(240,R*5);}
-    if(this.controls){this.controls.maxDistance=Math.max(160,R*3.6);this.controls.minDistance=Math.max(8,Math.min(14,R*0.15));}
-    if(this.camera)this.camera.far=Math.max(600,R*12);
-    if(this.sun){const s=Math.max(70,R*1.25),c=this.sun.shadow.camera;c.left=-s;c.right=s;c.top=s;c.bottom=-s;c.far=Math.max(200,R*4);
+    this.district=this._districtOf(active,inf);const R2=Math.max(R,this.district.R);
+    if(this.scene.fog){this.scene.fog.near=Math.max(80,R*1.6,R2*1.2);this.scene.fog.far=Math.max(240,R*5,R2*4.2);}
+    if(this.controls){this.controls.maxDistance=Math.max(160,R*3.6,R2*3.4);this.controls.minDistance=Math.max(8,Math.min(14,R*0.15));}
+    if(this.camera)this.camera.far=Math.max(600,R2*12);
+    if(this.sun){const s=Math.max(70,R*1.25,R2*0.8),c=this.sun.shadow.camera;c.left=-s;c.right=s;c.top=s;c.bottom=-s;c.far=Math.max(200,R*4);
       this.sun.target.position.set(inf.cx,0,inf.cz);this.sun.position.set(inf.cx+0.55*R*1.4,R*1.5,inf.cz+0.4*R*1.4);
       this.sun.shadow.mapSize.set(2048,2048);
       if(this.sun.shadow.map){this.sun.shadow.map.dispose();this.sun.shadow.map=null;}
       c.updateProjectionMatrix();}
     return site;
   },
+  /** Габариты района: квартал + объекты района (по каталожным размерам) — центр и радиус обзора. */
+  _districtOf(active,inf){
+    const Z=globalThis.ZHK3D;let x0=inf.minX,x1=inf.maxX,z0=inf.minZ,z1=inf.maxZ;
+    (active.env||[]).forEach(e=>{const f=Z&&Z.handles(e.type)?Z.footprint(e,APP.envCatalog):{w:6,d:6},a=APP.rotRad(e.rot),c=Math.cos(a),s=Math.sin(a);
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(k=>{const lx=k[0]*f.w/2,lz=k[1]*f.d/2,X=e.x+lx*c+lz*s,Zz=e.z-lx*s+lz*c;x0=Math.min(x0,X);x1=Math.max(x1,X);z0=Math.min(z0,Zz);z1=Math.max(z1,Zz);});});
+    return{cx:(x0+x1)/2,cz:(z0+z1)/2,hw:(x1-x0)/2,hd:(z1-z0)/2,R:Math.hypot(x1-x0,z1-z0)/2};},
   _dims(b){const f=FRAMES[b.frame]||FRAMES.slab;const slot=5.2;const base=b.perFloor*slot+1.4;return{slot,bw:base*f.w,bd:8*f.d};},
 
   rebuild(active){
     const T=this.three;
     [this.buildingGroup,this.labelGroup].forEach(grp=>{while(grp.children.length)grp.remove(grp.children[0]);});
-    this.unitMeshes.clear();this.hitboxes=[];this.occluders=[];this._site(active);
+    if(this.parkingMode&&APP.Parking3D)APP.Parking3D.setMode(this,false);
+    this.unitMeshes.clear();this.hitboxes=[];this.occluders=[];this.parkings=[];this._site(active);
     active.buildings.forEach(b=>{
       const pivot=new T.Group();pivot.position.set(b.x,0.2,b.z);pivot.rotation.y=APP.rotRad(b.rot);
       const bf=APP.buildingBuilders[b.kind==='parking'?'parking':'residential'];bf.call(this,b,pivot,active);
@@ -75,23 +83,38 @@ const Scene=APP.Scene={
       const top=APP.Site.buildingHeight(b)+3;
       const k=this._labelK(),lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6)*k,sy:1.4*k,fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
     });
-    this._env(active);this._context(active);this.refresh();
+    this._env(active);this._cars(active);this._context(active);this.refresh();
     if(this.camera&&this._frameKey!==active.id){this._frameKey=active.id;this.cam('overview',true);} // новый ЖК — сразу общий вид по габаритам квартала
   },
   /** Promise: все модели GLB, запрошенные при последней перестройке, загружены (или заменены процедурными). */
   ready(){return APP.Models?APP.Models.idle():Promise.resolve();},
   _env(active){
-    const T=this.three;while(this.envGroup.children.length)this.envGroup.remove(this.envGroup.children[0]);
+    const T=this.three,Z=globalThis.ZHK3D;while(this.envGroup.children.length)this.envGroup.remove(this.envGroup.children[0]);
     if(this._htmlLabels)this._htmlLabels.forEach(h=>h.el.remove());this._htmlLabels=[];
     (active.env||[]).forEach(e=>{
-      const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0,e.z);grp.rotation.y=APP.rotRad(e.rot);
-      const fn=APP.envBuilders[e.type]||APP.envBuilders.house;fn.call(this,e,cfg,grp);
+      const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0.2,e.z);grp.rotation.y=APP.rotRad(e.rot);
+      let top=cfg.h||2;
+      if(Z&&Z.handles(e.type)){ // общий модуль: реальные габариты по каталогу
+        const m=Z.buildEnv(T,e,APP.envCatalog);grp.add(m);top=new T.Box3().setFromObject(m).max.y;
+      }else{const fn=APP.envBuilders[e.type]||APP.envBuilders.house;if(fn)fn.call(this,e,cfg,grp);}
       let lab=null;
       if(!cfg.noLabel){const k=this._labelK();lab=this._label((cfg.icon?cfg.icon+' ':'')+e.name,{sx:Math.max(4,e.name.length*0.42)*k,sy:1.4*k,fg:'#e2e8f0'});
-      lab.position.set(e.x,(cfg.h||2)+1.6,e.z);this.labelGroup.add(lab);}
+      lab.position.set(e.x,top+1.6,e.z);this.labelGroup.add(lab);}
       this._envModel(e,grp,lab);
       this.envGroup.add(grp);
     });
+  },
+  /** Машины Kenney: у объектов района и вдоль улиц (детерминированно от id ЖК). */
+  _cars(active){
+    const Z=globalThis.ZHK3D;if(!this.carGroup){this.carGroup=new this.three.Group();this.scene.add(this.carGroup);}
+    while(this.carGroup.children.length)this.carGroup.remove(this.carGroup.children[0]);
+    if(!Z||!APP.Cars||!APP.Models)return;const g=this.carGroup;
+    APP.Models.track(APP.Cars.catalog().then(cc=>{
+      if(!cc||g!==this.carGroup)return;
+      const list=[];(active.env||[]).forEach(e=>{if(Z.handles(e.type))list.push(...Z.envCars(e,APP.envCatalog,cc).map(c=>Object.assign(c,{y:0.2})));});
+      const avoid=[];(APP.envObstacles?APP.envObstacles(active):[]).forEach(o=>{const m=Math.min(o.hw,o.hd),L=Math.max(o.hw,o.hd),n=Math.max(1,Math.ceil(L/Math.max(m,2)));for(let i=0;i<n;i++){const t=n===1?0:-(L-m)+2*(L-m)*i/(n-1),lx=o.hw>=o.hd?t:0,lz=o.hw>=o.hd?0:t;avoid.push({x:o.x+lx*o.c+lz*o.s,z:o.z-lx*o.s+lz*o.c,r:m+3});}});
+      Z.streetCars(this.site.roads,active.id||'c',cc,{avoid,max:(APP.maxStreetCars!=null?APP.maxStreetCars:60)}).forEach(c=>{c.y=0.16;list.push(c);});
+      return APP.Cars.place(g,list);}));
   },
   /** Ключ модели объекта: e.model, а при включённой опции envDefaultModels — модель из envDefaults каталога для зданий района. */
   _envModelKey(e,cat){
@@ -152,6 +175,7 @@ const Scene=APP.Scene={
   flyTo(pos,look){this.tween={sp:this.camera.position.clone(),ep:pos.clone(),st:this.controls.target.clone(),et:look.clone(),t:0};},
   /** Ближайшее пересечение луча с хитбоксами квартир; объёмы корпусов (occluders) закрывают квартиры за ними. */
   _pick(ray){
+    if(this.parkingMode){const h=ray.intersectObjects(this.hitboxes,false);return h.length?[h[0]]:[];}
     const hit=ray.intersectObjects(this.hitboxes.concat(this.occluders),false);
     return hit.length&&hit[0].object.userData.id?[hit[0]]:[];
   },
@@ -164,6 +188,9 @@ const Scene=APP.Scene={
   /** Параметры обзора по габаритам квартала: центр, радиус обзора D, высота цели. */
   _view(){const i=this.site&&this.site.info||{cx:0,cz:0,R:30,maxH:12};const D=i.R*1.7+i.maxH*0.6;return{c:i,D,ty:Math.max(7,i.maxH*0.3)};},
   cam(p,instant){const T=this.three,v=this._view(),c=v.c,D=v.D,V=(x,y,z)=>new T.Vector3(x,y,z);
+    if(p==='district'&&this.district){const d=this.district,D2=Math.max(D,d.R*1.55);v.c=c;
+      const pos=V(d.cx+D2*0.35,D2*0.62,d.cz+D2*0.95),tg=V(d.cx,2,d.cz);
+      if(instant){this.camera.position.copy(pos);this.controls.target.copy(tg);this.tween=null;this.controls.update();}else this.flyTo(pos,tg);return;}
     const M={overview:[V(c.cx+D*0.55,D*0.52,c.cz+D*0.85),V(c.cx,v.ty,c.cz)],front:[V(c.cx,D*0.3+8,c.cz+D*1.05),V(c.cx,v.ty*1.1,c.cz)],
       top:[V(c.cx,D*1.75,c.cz+D*0.12),V(c.cx,1,c.cz)],aerial:[V(c.cx+D*1.0,D*0.68,c.cz),V(c.cx,v.ty*0.7,c.cz)]}[p];
     if(!M)return;if(instant){this.camera.position.copy(M[0]);this.controls.target.copy(M[1]);this.tween=null;this.controls.update();}else this.flyTo(M[0],M[1]);},

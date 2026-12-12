@@ -28,12 +28,12 @@ def _expected(units, **f):
 
 def test_manual_price_and_area_filters(page, all_units):
     open_page(page, 'index.html')
-    page.fill('#f-pmin', '12')
-    page.fill('#f-pmax', '20')
-    assert int(page.inner_text('#f-count')) == _expected(all_units, pmin=12, pmax=20)
+    page.fill('#f-pmin', '30')
+    page.fill('#f-pmax', '45')
+    assert int(page.inner_text('#f-count')) == _expected(all_units, pmin=30, pmax=45)
     page.fill('#f-amin', '50')
     page.fill('#f-amax', '90')
-    assert int(page.inner_text('#f-count')) == _expected(all_units, pmin=12, pmax=20, amin=50, amax=90)
+    assert int(page.inner_text('#f-count')) == _expected(all_units, pmin=30, pmax=45, amin=50, amax=90)
     assert 0 < int(page.inner_text('#f-count')) < len(all_units)
     page.click('text=Сбросить')
     assert int(page.inner_text('#f-count')) == len(all_units)
@@ -50,7 +50,7 @@ def test_unit_card_with_mortgage_programs(page, all_units, programs):
     assert u['number'] in text
     assert 'Проходит по ипотеке' in text
     for pid in u['mortgage']:
-        assert programs[pid]['short'] in text
+        assert programs[pid]['name'] in text
     assert f"{u['area']} м²" in text.replace('\xa0', ' ')
     assert card.locator('svg').count() >= 2  # планировка и локатор
 
