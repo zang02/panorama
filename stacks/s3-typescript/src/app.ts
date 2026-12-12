@@ -8,8 +8,9 @@ import path from 'node:path';
 import { mkdirSync, existsSync } from 'node:fs';
 import { mkdir, writeFile, rm, unlink } from 'node:fs/promises';
 import { and, asc, desc, eq, gte, lte, inArray, sql as dsql, type SQL } from 'drizzle-orm';
-import { db, sql, config, newId, programs, computeMortgage, slots, defaults, geometryHash, HttpError } from './lib.ts';
-import { users, complexes, buildings, units, env, leads, assets, audit } from './db/schema.ts';
+import { createRenderJob, onComplexDeleted, startRenderPoller, stopRenderPoller } from './render.ts';
+import { db, sql, config, newId, filesUrl, ASSET_EXT, programs, computeMortgage, slots, defaults, geometryHash, HttpError, ENV_MODEL_PATTERN, ENV_MODEL_MAX } from './lib.ts';
+import { users, complexes, buildings, units, env, leads, assets, audit, renderJobs } from './db/schema.ts';
 import { importExport } from './importer.ts';
 import type { components } from './types/api.d.ts';
 
@@ -45,7 +46,12 @@ const ENV_BODY = {
     type: { enum: ['hospital', 'school', 'shop', 'house', 'stop', 'park', 'courtyard', 'guard', 'playground', 'installation'] },
     name: { type: 'string', minLength: 1 }, x: { type: 'number' }, z: { type: 'number' }, rot: { type: 'number', default: 0 },
     css: nul('string'), customCss: nul('string', { maxLength: 8000 }),
+    model: nul('string', { maxLength: ENV_MODEL_MAX, pattern: ENV_MODEL_PATTERN }),
   },
+};
+const RENDER_JOB_BODY = {
+  type: 'object', required: ['kind'],
+  properties: { kind: { enum: ['frames', 'panos'] }, quality: { enum: ['preview', 'final'], default: 'preview' } },
 };
 const COMPLEX_BODY = { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1, maxLength: 120 } } };
 const LEAD_BODY = {
@@ -69,7 +75,7 @@ const bOut = (b: typeof buildings.$inferSelect): S['Building'] => ({
   color: b.color, floors: b.floors, perFloor: b.perFloor, x: b.x, z: b.z, rot: b.rot, ptype: b.ptype as any, model: b.model,
 });
 const eOut = (e: typeof env.$inferSelect): S['EnvObject'] => ({
-  id: e.id, complexId: e.complexId, type: e.type as any, name: e.name, x: e.x, z: e.z, rot: e.rot, css: e.css, customCss: e.customCss,
+  id: e.id, complexId: e.complexId, type: e.type as any, name: e.name, x: e.x, z: e.z, rot: e.rot, css: e.css, customCss: e.customCss, model: e.model,
 });
 const uOut = (u: typeof units.$inferSelect): S['Unit'] => ({
   id: u.id, complexId: u.complexId, buildingId: u.buildingId, category: u.category as any, number: u.number, floor: u.floor, idx: u.idx,
@@ -79,7 +85,7 @@ const uOut = (u: typeof units.$inferSelect): S['Unit'] => ({
 
 export async function buildApp() {
   mkdirSync(config.assetsDir, { recursive: true });
-  const app = Fastify({ logger: process.env.LOG ? { level: 'info' } : false, bodyLimit: 50 * 1024 * 1024 });
+  const app = Fastify({ logger: process.env.LOG ? { level: 'info' } : false, bodyLimit: 50 * 1024 * 1024, trustProxy: config.trustProxy });
   await app.register(jwt, { secret: config.jwtSecret, sign: { expiresIn: '12h' } });
   await app.register(rateLimit, { global: false });
   await app.register(multipart, { limits: { fileSize: 50 * 1024 * 1024, files: 1 } });
@@ -100,7 +106,7 @@ export async function buildApp() {
   if (existsSync(config.protoDir)) await app.register(fstatic, { root: config.protoDir, prefix: '/proto/', decorateReply: false });
   if (existsSync(config.webDistDir)) await app.register(fstatic, {
     root: config.webDistDir, prefix: '/app/', decorateReply: false, wildcard: true,
-    setHeaders: (res, p) => res.setHeader('Cache-Control', p.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache'),
+    setHeaders: (reply, p) => reply.header('Cache-Control', p.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache'),
   });
   app.get('/', (_req, reply) => reply.redirect(existsSync(webIndex) ? '/app/' : '/proto/'));
   app.get('/app', (_req, reply) => reply.redirect('/app/'));
@@ -136,11 +142,19 @@ export async function buildApp() {
     ]);
     return { id: c.id, name: c.name, buildings: bs.map(bOut), env: es.map(eOut), geometryHash: geometryHash(bs, es), updatedAt: iso(c.updatedAt) };
   };
-  const urlOf = (req: FastifyRequest, p: string) => `${req.protocol}://${req.headers.host}/api/v1/files/${p}`;
+  /** Элемент ComplexExport.complexes: экспорт и снимок для сервиса рендера. */
+  const exportComplex = async (id: string) => {
+    const c = await fullComplex(id);
+    const us = await db.select().from(units).where(eq(units.complexId, id)).orderBy(asc(units.seq));
+    return { complex: c, item: { id, name: c.name, buildings: c.buildings, units: us.map(uOut), env: c.env } };
+  };
+  /** Внешний адрес сайта: PUBLIC_URL, иначе схема и хост запроса (X-Forwarded-*, если прокси доверенный). */
+  const publicBase = (req: FastifyRequest) => config.publicUrl ?? `${req.protocol}://${req.host}`;
+  const urlOf = (req: FastifyRequest, p: string) => filesUrl(publicBase(req), p);
 
   await app.register(async (r) => {
     // ---- служебное, вход ----
-    r.get('/health', async () => ({ status: 'ok', version: '1.0.0' }));
+    r.get('/health', async () => ({ status: 'ok', version: '1.1.0' }));
     r.post('/auth/login', { schema: { body: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } }, async (req) => {
       const { email, password } = req.body as any;
       const [u] = await db.select().from(users).where(eq(users.email, email));
@@ -183,17 +197,14 @@ export async function buildApp() {
     r.delete('/complexes/:cid', admin, async (req, reply) => {
       const { cid } = req.params as any; await needComplex(cid);
       await db.delete(complexes).where(eq(complexes.id, cid));
+      await onComplexDeleted(cid);
       await rm(path.join(config.assetsDir, cid), { recursive: true, force: true });
       await log(req, 'delete', 'complex', cid, cid);
       return reply.status(204).send();
     });
     r.get('/complexes/:cid/export', editor, async (req) => {
-      const { cid } = req.params as any; const c = await fullComplex(cid);
-      const us = await db.select().from(units).where(eq(units.complexId, cid)).orderBy(asc(units.seq));
-      return {
-        v: 3, activeId: cid,
-        complexes: [{ id: cid, name: c.name, buildings: c.buildings, units: us.map(uOut), env: c.env }],
-      };
+      const { cid } = req.params as any;
+      return { v: 3, activeId: cid, complexes: [(await exportComplex(cid)).item] };
     });
 
     // ---- корпуса ----
@@ -301,7 +312,7 @@ export async function buildApp() {
     });
 
     // ---- район ----
-    const evals = (b: any) => ({ type: b.type, name: b.name, x: b.x, z: b.z, rot: b.rot ?? 0, css: b.css ?? null, customCss: b.customCss ?? null });
+    const evals = (b: any) => ({ type: b.type, name: b.name, x: b.x, z: b.z, rot: b.rot ?? 0, css: b.css ?? null, customCss: b.customCss ?? null, model: b.model ?? null });
     r.post('/complexes/:cid/env', { ...editor, schema: { body: ENV_BODY } }, async (req, reply) => {
       const { cid } = req.params as any; await needComplex(cid);
       const [e] = await db.insert(env).values({ id: newId('e'), complexId: cid, ...evals(req.body) }).returning();
@@ -337,7 +348,6 @@ export async function buildApp() {
     });
 
     // ---- файлы ----
-    const EXT: Record<string, string[]> = { render: ['.png', '.jpg', '.jpeg', '.webp'], pano: ['.png', '.jpg', '.jpeg', '.webp'], model: ['.glb', '.gltf'], css: ['.css'] };
     const aOut = (req: FastifyRequest, a: typeof assets.$inferSelect): S['Asset'] =>
       ({ id: a.id, complexId: a.complexId, kind: a.kind as any, filename: a.filename, url: urlOf(req, a.path), size: a.size });
     r.get('/complexes/:cid/assets', { schema: { querystring: { type: 'object', properties: { kind: { enum: ['render', 'model', 'pano', 'css'] } } } } }, async (req) => {
@@ -352,10 +362,10 @@ export async function buildApp() {
         if (part.type === 'file') file = { name: part.filename, buf: await part.toBuffer() };
         else if (part.fieldname === 'kind') kind = String(part.value);
       }
-      if (!EXT[kind]) throw new HttpError(422, 'validation', 'kind: render | model | pano | css');
+      if (!ASSET_EXT[kind]) throw new HttpError(422, 'validation', 'kind: render | model | pano | css');
       if (!file) throw new HttpError(422, 'validation', 'Нужен файл');
       const ext = path.extname(file.name).toLowerCase();
-      if (!EXT[kind].includes(ext)) throw new HttpError(415, 'unsupported', `Тип файла не допускается для ${kind}`);
+      if (!ASSET_EXT[kind].includes(ext)) throw new HttpError(415, 'unsupported', `Тип файла не допускается для ${kind}`);
       if (ext === '.glb' && file.buf.subarray(0, 4).toString('latin1') !== 'glTF') throw new HttpError(415, 'unsupported', 'Не похоже на GLB');
       const id = newId('f'), rel = `${cid}/${id}${ext}`;
       await mkdir(path.join(config.assetsDir, cid), { recursive: true });
@@ -371,14 +381,34 @@ export async function buildApp() {
       await log(req, 'delete', 'asset', a.id, a.complexId);
       return reply.status(204).send();
     });
-    await r.register(fstatic, { root: config.assetsDir, prefix: '/files/', decorateReply: false });
+    // Файлы публичны; CORS — чтобы кадры и манифесты грузились текстурами и fetch с другого origin (dev-серверы фронтов)
+    await r.register(fstatic, { root: config.assetsDir, prefix: '/files/', decorateReply: false, setHeaders: (reply) => reply.header('Access-Control-Allow-Origin', '*') });
 
-    // ---- рендер: не реализован (501 допустим контрактом) ----
-    r.post('/complexes/:cid/render-jobs', { ...editor, schema: { body: { type: 'object', required: ['kind'], properties: { kind: { enum: ['frames', 'panos'] } } } } }, async (req) => {
-      await needComplex((req.params as any).cid);
-      throw new HttpError(501, 'unsupported', 'Серверный рендер в стеке S3 не реализован');
+    // ---- серверный рендер (contract/renderer-api.md) ----
+    const jOut = (req: FastifyRequest, j: typeof renderJobs.$inferSelect): S['RenderJob'] => ({
+      id: j.id, complexId: j.complexId, kind: j.kind as any, state: j.state as any, quality: j.quality as any, progress: j.progress,
+      geometryHash: j.geometryHash, error: j.error, createdAt: iso(j.createdAt), finishedAt: j.finishedAt ? iso(j.finishedAt) : null,
+      manifestUrl: j.state === 'done' && j.manifestPath ? urlOf(req, j.manifestPath) : null,
     });
-    r.get('/render-jobs/:id', editor, async () => { throw new HttpError(404, 'not_found', 'Задача не найдена'); });
+    r.post('/complexes/:cid/render-jobs', { ...editor, schema: { body: RENDER_JOB_BODY } }, async (req, reply) => {
+      const { cid } = req.params as any; await needComplex(cid);
+      if (!config.rendererUrl) throw new HttpError(501, 'unsupported', 'Серверный рендер не настроен: задайте RENDERER_URL');
+      const { kind, quality = 'preview' } = req.body as { kind: 'frames' | 'panos'; quality?: 'preview' | 'final' };
+      const { complex, item } = await exportComplex(cid);
+      const j = await createRenderJob({ complexId: cid, kind, quality, geometryHash: complex.geometryHash, baseUrl: publicBase(req), snapshot: item });
+      await log(req, 'create', 'render-job', j.id, cid);
+      return reply.status(202).send(jOut(req, j));
+    });
+    r.get('/complexes/:cid/render-jobs', async (req) => {
+      const { cid } = req.params as any; await needComplex(cid);
+      const rows = await db.select().from(renderJobs).where(eq(renderJobs.complexId, cid)).orderBy(desc(renderJobs.createdAt), desc(renderJobs.seq)).limit(100);
+      return rows.map((j) => jOut(req, j));
+    });
+    r.get('/render-jobs/:id', editor, async (req) => {
+      const [j] = await db.select().from(renderJobs).where(eq(renderJobs.id, (req.params as any).id));
+      if (!j) throw new HttpError(404, 'not_found', 'Задача не найдена');
+      return jOut(req, j);
+    });
 
     // ---- журнал ----
     r.get('/audit', { ...admin, schema: { querystring: { type: 'object', properties: { complexId: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 } } } } }, async (req) => {
@@ -388,5 +418,7 @@ export async function buildApp() {
     });
   }, { prefix: '/api/v1' });
 
+  app.addHook('onClose', async () => stopRenderPoller());
+  startRenderPoller();
   return app;
 }

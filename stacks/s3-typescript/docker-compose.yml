@@ -1,4 +1,6 @@
-# Не запускался в песочнице. Запуск: docker compose up --build (из этого каталога)
+# Только API S3 с базой. Полная платформа (фронтенды, nginx, рендер) — docker-compose.yml в корне репозитория.
+# Запуск из этого каталога: docker compose up --build
+# Образ в песочнице не собирался (Docker Hub недоступен).
 services:
   db:
     image: postgres:16
@@ -10,7 +12,13 @@ services:
     environment:
       DATABASE_URL: postgres://zhk@db:5432/zhk_s3
       JWT_SECRET: change-me-in-production-0123456789abcdef
+      # Серверный рендер включается, когда есть сервис (раскомментируйте renderer ниже и эту строку).
+      # RENDERER_URL: http://renderer:8490
     ports: ["8003:8003"]
     volumes: [assets:/data/assets]
     depends_on: {db: {condition: service_healthy}}
+  # Сервис рендера делает отдельный агент; пока services/renderer/Dockerfile нет, сервис закомментирован.
+  # renderer:
+  #   build: {context: ../.., dockerfile: services/renderer/Dockerfile}
+  #   environment: {PORT: "8490"}
 volumes: {pgdata: {}, assets: {}}

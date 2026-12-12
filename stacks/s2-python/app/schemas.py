@@ -54,6 +54,8 @@ class EnvIn(BaseModel):
     rot: float = 0
     css: str | None = None
     customCss: str | None = Field(None, max_length=8000)
+    # v1.1: ключ «набор/модель» из assets/models/<набор>/catalog.json; null — процедурная модель по типу
+    model: str | None = Field(None, max_length=120, pattern=r"^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$")
 
 
 class ImportUnit(BaseModel):
@@ -95,3 +97,4 @@ class LeadIn(BaseModel):
 
 class RenderIn(BaseModel):
     kind: Literal["frames", "panos"]
+    quality: Literal["preview", "final"] = "preview"

@@ -62,6 +62,8 @@ export const env = pgTable('env', {
   rot: doublePrecision('rot').notNull().default(0),
   css: text('css'),
   customCss: text('custom_css'),
+  /** v1.1: ключ готовой модели «набор/модель» из assets/models/<набор>/catalog.json; null — процедурная модель. */
+  model: text('model'),
 });
 
 export const leads = pgTable('leads', {
@@ -81,7 +83,35 @@ export const assets = pgTable('assets', {
   filename: text('filename').notNull(),
   path: text('path').notNull(),
   size: integer('size').notNull(),
-});
+  /** Задача рендера, создавшая файл (кадр, панорама, манифест); null — загружен вручную. */
+  jobId: text('job_id'),
+}, (t) => [index('assets_job_idx').on(t.jobId)]);
+
+/**
+ * Задачи серверного рендера. complex_id без внешнего ключа: задача переживает удаление ЖК
+ * и остаётся в состоянии failed с понятной ошибкой.
+ */
+export const renderJobs = pgTable('render_jobs', {
+  id: text('id').primaryKey(),
+  seq: bigserial('seq', { mode: 'number' }).notNull(),
+  complexId: text('complex_id').notNull(),
+  kind: text('kind').notNull(),
+  quality: text('quality').notNull().default('preview'),
+  state: text('state').notNull().default('queued'),
+  progress: doublePrecision('progress').notNull().default(0),
+  geometryHash: text('geometry_hash').notNull(),
+  error: text('error'),
+  /** id задачи в сервисе рендера; null — ещё не отправлена. */
+  remoteId: text('remote_id'),
+  /** Снимок экспорта ЖК для сервиса рендера; очищается, когда задача завершена. */
+  snapshot: jsonb('snapshot'),
+  /** База абсолютных URL файлов результата (PUBLIC_URL или адрес запроса, создавшего задачу). */
+  baseUrl: text('base_url').notNull(),
+  /** Путь манифеста результата внутри каталога ассетов. */
+  manifestPath: text('manifest_path'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+}, (t) => [index('render_jobs_complex_idx').on(t.complexId, t.createdAt), index('render_jobs_state_idx').on(t.state)]);
 
 export const audit = pgTable('audit', {
   id: text('id').primaryKey(),

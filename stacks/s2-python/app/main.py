@@ -15,6 +15,8 @@ from sqlalchemy import create_engine, delete, func, or_, select, and_
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .render import Orchestrator
+from .urls import FORWARDED_ALLOW_IPS, TrustedProxyMiddleware, public_base
 from .models import Asset, Audit, Building, Complex, EnvObject, Lead, RenderJob, Unit, User, now
 from .schemas import *
 
@@ -25,7 +27,8 @@ ASSETS_DIR = pathlib.Path(os.environ.get("ASSETS_DIR", HERE / "data" / "assets")
 CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "contract"))
 LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
 LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
-VERSION = "1.0.0"
+RENDERER_URL = os.environ.get("RENDERER_URL", "").rstrip("/")
+VERSION = "1.1.0"
 
 RULES = json.loads((CONTRACT / "mortgage-rules.json").read_text(encoding="utf8"))
 PROGRAMS = RULES["programs"]
@@ -164,7 +167,7 @@ def ser_building(b: Building):
 
 def ser_env(e: EnvObject):
     return {"id": e.id, "complexId": e.complex_id, "type": e.type, "name": e.name, "x": e.x, "z": e.z, "rot": e.rot,
-            "css": e.css, "customCss": e.custom_css}
+            "css": e.css, "customCss": e.custom_css, "model": e.model}
 
 
 def ser_lead(l: Lead):
@@ -177,12 +180,15 @@ def ser_asset(a: Asset):
 
 
 def ser_job(j: RenderJob):
-    return {"id": j.id, "complexId": j.complex_id, "kind": j.kind, "state": j.state, "geometryHash": j.geometry_hash, "error": j.error}
+    return {"id": j.id, "complexId": j.complex_id, "kind": j.kind, "quality": j.quality, "state": j.state,
+            "progress": j.progress, "geometryHash": j.geometry_hash, "error": j.error,
+            "createdAt": j.created_at.isoformat(), "finishedAt": j.finished_at.isoformat() if j.finished_at else None,
+            "manifestUrl": j.manifest_url}
 
 
 def geometry_hash(buildings, env):
     keys = ("name", "code", "kind", "frame", "material", "color", "floors", "perFloor", "x", "z", "rot", "ptype", "model")
-    ekeys = ("type", "name", "x", "z", "rot", "css", "customCss")
+    ekeys = ("type", "name", "x", "z", "rot", "css", "customCss", "model")
     data = [[[b[k] for k in keys] for b in buildings], [[e[k] for k in ekeys] for e in env]]
     return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -341,7 +347,7 @@ def do_import(db, user, data: ImportIn):
             except ValidationError as e:
                 raise validation("Некорректный объект района в импорте", json.loads(e.json()))
             db.add(EnvObject(id=uid("e"), complex_id=c.id, type=ei.type, name=ei.name, x=ei.x, z=ei.z, rot=ei.rot,
-                             css=ei.css, custom_css=ei.customCss))
+                             css=ei.css, custom_css=ei.customCss, model=ei.model))
         units = []
         for raw in ic.units:
             try:
@@ -393,14 +399,17 @@ def delete_complex(cid: str, u=Depends(admin_user), db: Session = Depends(get_db
     shutil.rmtree(ASSETS_DIR / cid, ignore_errors=True)
 
 
+def export_of(db, c: Complex):
+    bs = buildings_of(db, c.id)
+    us = db.execute(select(Unit).join(Building, Building.id == Unit.building_id).where(Unit.complex_id == c.id)
+                    .order_by(Building.seq, Unit.floor, Unit.idx)).scalars().all()
+    return {"id": c.id, "name": c.name, "buildings": [ser_building(b) for b in bs], "units": [ser_unit(x) for x in us],
+            "env": [ser_env(e) for e in env_of(db, c.id)]}
+
+
 @api.get("/complexes/{cid}/export")
 def export_complex(cid: str, u=Depends(editor_user), db: Session = Depends(get_db)):
-    c = load_complex(db, cid)
-    bs = buildings_of(db, cid)
-    us = db.execute(select(Unit).join(Building, Building.id == Unit.building_id).where(Unit.complex_id == cid)
-                    .order_by(Building.seq, Unit.floor, Unit.idx)).scalars().all()
-    return {"v": 3, "activeId": cid, "complexes": [{"id": cid, "name": c.name, "buildings": [ser_building(b) for b in bs],
-                                                   "units": [ser_unit(x) for x in us], "env": [ser_env(e) for e in env_of(db, cid)]}]}
+    return {"v": 3, "activeId": cid, "complexes": [export_of(db, load_complex(db, cid))]}
 
 
 # ----- корпуса -----
@@ -511,7 +520,7 @@ def put_unit(unit_id: str, body: UnitPatch, u=Depends(editor_user), db: Session 
 def create_env(cid: str, body: EnvIn, u=Depends(editor_user), db: Session = Depends(get_db)):
     load_complex(db, cid)
     e = EnvObject(id=uid("e"), complex_id=cid, type=body.type, name=body.name, x=body.x, z=body.z, rot=body.rot,
-                  css=body.css, custom_css=body.customCss)
+                  css=body.css, custom_css=body.customCss, model=body.model)
     db.add(e)
     touch(db, cid)
     audit(db, u, "create", "env", e.id, cid)
@@ -524,7 +533,8 @@ def update_env(eid: str, body: EnvIn, u=Depends(editor_user), db: Session = Depe
     e = db.get(EnvObject, eid)
     if not e:
         raise not_found("Объект района")
-    e.type, e.name, e.x, e.z, e.rot, e.css, e.custom_css = body.type, body.name, body.x, body.z, body.rot, body.css, body.customCss
+    e.type, e.name, e.x, e.z, e.rot = body.type, body.name, body.x, body.z, body.rot
+    e.css, e.custom_css, e.model = body.css, body.customCss, body.model
     touch(db, e.complex_id)
     audit(db, u, "update", "env", eid, e.complex_id)
     db.commit()
@@ -578,7 +588,7 @@ def list_leads(complexId: str | None = None, u=Depends(editor_user), db: Session
 # ----- файлы -----
 ASSET_RULES = {"render": ({".png", ".jpg", ".jpeg", ".webp"}, 50), "pano": ({".png", ".jpg", ".jpeg", ".webp"}, 50),
                "model": ({".glb"}, 100), "css": ({".css"}, 1)}
-MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".css": "text/css"}
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".css": "text/css", ".json": "application/json"}
 
 
 @api.get("/complexes/{cid}/assets")
@@ -638,11 +648,27 @@ def delete_asset(asset_id: str, u=Depends(editor_user), db: Session = Depends(ge
     db.commit()
 
 
-# ----- рендер (не реализован) -----
-@api.post("/complexes/{cid}/render-jobs")
-def create_render_job(cid: str, body: RenderIn, u=Depends(editor_user), db: Session = Depends(get_db)):
+# ----- рендер -----
+@api.post("/complexes/{cid}/render-jobs", status_code=202)
+def create_render_job(cid: str, body: RenderIn, request: Request, u=Depends(editor_user), db: Session = Depends(get_db)):
+    c = load_complex(db, cid)
+    if not RENDERER_URL:
+        raise ApiError(501, "unsupported", "Серверный рендер не настроен: не задана переменная RENDERER_URL")
+    ser = ser_complex(db, c)
+    job = RenderJob(id=uid("rj"), complex_id=cid, kind=body.kind, quality=body.quality, state="queued", progress=0.0,
+                    geometry_hash=ser["geometryHash"], base_url=public_base(request), snapshot=export_of(db, c))
+    db.add(job)
+    audit(db, u, "create", "render-job", job.id, cid)
+    db.commit()
+    renderer.wake.set()
+    return ser_job(job)
+
+
+@api.get("/complexes/{cid}/render-jobs")
+def list_render_jobs(cid: str, db: Session = Depends(get_db)):
     load_complex(db, cid)
-    raise ApiError(501, "unsupported", "Серверный рендер не реализован в этом стеке")
+    q = select(RenderJob).where(RenderJob.complex_id == cid).order_by(RenderJob.created_at.desc(), RenderJob.id.desc())
+    return [ser_job(j) for j in db.scalars(q)]
 
 
 @api.get("/render-jobs/{job_id}")
@@ -664,6 +690,8 @@ def get_audit(complexId: str | None = None, limit: int = Query(100, ge=1, le=500
 
 
 app.include_router(api, prefix="/api/v1")
+app.add_middleware(TrustedProxyMiddleware, trusted=FORWARDED_ALLOW_IPS)
+renderer = Orchestrator(SessionLocal, ASSETS_DIR, RENDERER_URL)
 DUMMY_HASH = ph.hash("dummy")
 
 
@@ -684,6 +712,12 @@ def startup():
             seed = CONTRACT / "seed" / "demo-project.json"
             if seed.is_file():
                 do_import(db, "system", ImportIn.model_validate(json.loads(seed.read_text(encoding="utf8"))))
+    renderer.start()
+
+
+@app.on_event("shutdown")
+def shutdown():
+    renderer.shutdown()
 
 
 # ---------- статика: прототип (/proto), новый фронт (/app), 3D-модели (/static/models) ----------

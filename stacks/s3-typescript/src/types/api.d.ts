@@ -962,9 +962,35 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /** v1.1. Задачи рендера ЖК, новые сверху (публично: витрина находит готовый набор кадров). Стек без рендера отдаёт пустой список. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    complexId: components["parameters"]["complexId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RenderJob"][];
+                    };
+                };
+                404: components["responses"]["Err"];
+            };
+        };
         put?: never;
-        /** Запустить серверный рендер кадров облёта или панорам (асинхронно) */
+        /**
+         * Запустить серверный рендер кадров облёта или панорам (асинхронно)
+         * @description v1.1: quality=preview — быстрый черновик (секунды–минуты), final — кадры для витрины (долго). Готовый результат — ассеты и manifestUrl в задаче.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -976,10 +1002,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        kind: "frames" | "panos";
-                    };
+                    "application/json": components["schemas"]["RenderJobInput"];
                 };
             };
             responses: {
@@ -995,6 +1018,7 @@ export interface paths {
                 401: components["responses"]["Err"];
                 403: components["responses"]["Err"];
                 404: components["responses"]["Err"];
+                422: components["responses"]["Err"];
                 501: components["responses"]["Err"];
             };
         };
@@ -1232,6 +1256,8 @@ export interface components {
             css?: string | null;
             /** @description Только для installation: свой CSS объекта (максимум 8000 символов) */
             customCss?: string | null;
+            /** @description v1.1. Готовая 3D-модель объекта района, ключ «набор/модель» из assets/models/<набор>/catalog.json (например kenney-city-commercial/building-n). null — процедурная модель по типу. Входит в geometryHash. */
+            model?: string | null;
         };
         EnvObject: components["schemas"]["EnvInput"] & {
             id: string;
@@ -1280,6 +1306,35 @@ export interface components {
             /** @description Хэш геометрии, для которой выполнен рендер */
             geometryHash?: string;
             error?: string | null;
+            /**
+             * @description v1.1
+             * @enum {string}
+             */
+            quality?: "preview" | "final";
+            /** @description v1.1. Доля выполнения 0..1 */
+            progress?: number;
+            /**
+             * Format: date-time
+             * @description v1.1
+             */
+            createdAt?: string;
+            /**
+             * Format: date-time
+             * @description v1.1
+             */
+            finishedAt?: string | null;
+            /** @description v1.1. Абсолютный URL JSON-манифеста результата (для frames — формат кадров облёта варианта B, см. contract/renderer-api.md). null, пока задача не done. */
+            manifestUrl?: string | null;
+        };
+        /** @description v1.1 */
+        RenderJobInput: {
+            /** @enum {string} */
+            kind: "frames" | "panos";
+            /**
+             * @default preview
+             * @enum {string}
+             */
+            quality: "preview" | "final";
         };
         AuditEntry: {
             id: string;

@@ -1,0 +1,8 @@
+# Контекст сборки — корень репозитория; в образ нужны только contract/ и стек s2-python.
+*
+!contract
+!stacks/s2-python
+stacks/s2-python/data
+stacks/s2-python/.env*
+**/__pycache__
+**/.pytest_cache

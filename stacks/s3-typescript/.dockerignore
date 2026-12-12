@@ -1,0 +1,5 @@
+# Для сборки из каталога стека; сборка из корня репозитория использует Dockerfile.dockerignore.
+node_modules
+dist
+data
+.env

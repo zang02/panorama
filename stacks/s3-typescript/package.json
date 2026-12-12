@@ -7,10 +7,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "tsx src/index.ts",
+    "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "types": "openapi-typescript ../../contract/openapi.yaml -o src/types/api.d.ts"
+    "types": "openapi-typescript ../../contract/openapi.yaml -o src/types/api.d.ts",
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.9",

@@ -78,6 +78,7 @@ class EnvObject(Base):
     rot: Mapped[float] = mapped_column(Float, default=0)
     css: Mapped[str | None] = mapped_column(Text, nullable=True)
     custom_css: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
 
 class Lead(Base):
@@ -99,16 +100,26 @@ class Asset(Base):
     filename: Mapped[str] = mapped_column(String(255))
     path: Mapped[str] = mapped_column(String(500))
     size: Mapped[int] = mapped_column(Integer)
+    job_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)  # создан задачей рендера
 
 
 class RenderJob(Base):
     __tablename__ = "render_jobs"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    complex_id: Mapped[str] = mapped_column(ForeignKey("complexes.id", ondelete="CASCADE"), index=True)
+    # Без внешнего ключа: задача переживает удаление ЖК и остаётся failed с понятной ошибкой.
+    complex_id: Mapped[str] = mapped_column(String(32), index=True)
     kind: Mapped[str] = mapped_column(String(16))
-    state: Mapped[str] = mapped_column(String(16), default="queued")
+    quality: Mapped[str] = mapped_column(String(16), default="preview")
+    state: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    progress: Mapped[float] = mapped_column(Float, default=0.0)
     geometry_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    manifest_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    remote_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # id задачи в сервисе рендера
+    base_url: Mapped[str | None] = mapped_column(Text, nullable=True)  # публичный адрес сайта для абсолютных URL
+    snapshot: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)  # экспорт ЖК при запуске
 
 
 class Audit(Base):

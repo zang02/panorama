@@ -1,0 +1,14 @@
+# Контекст — корень репозитория; BuildKit берёт этот файл вместо корневого .dockerignore.
+# В образ попадают только contract/ и стек s3-typescript.
+*
+!contract
+!stacks/s3-typescript
+**/node_modules
+**/dist
+**/data
+**/.env
+**/__pycache__
+**/.pytest_cache
+stacks/s3-typescript/Dockerfile*
+stacks/s3-typescript/docker-compose.yml
+stacks/s3-typescript/README.md

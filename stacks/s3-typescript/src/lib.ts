@@ -9,9 +9,32 @@ import * as schema from './db/schema.ts';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
+/** URL без завершающего «/»; пустая строка — не задан. */
+const baseUrl = (v: string | undefined) => (v && v.trim() ? v.trim().replace(/\/+$/, '') : null);
+
+/**
+ * TRUST_PROXY: пусто/false — прокси не доверяем; true или * — доверяем любому;
+ * иначе список адресов/подсетей через запятую (например 127.0.0.1,172.16.0.0/12).
+ */
+function trustProxy(v: string | undefined): boolean | string {
+  const s = (v ?? '').trim();
+  if (!s || s === 'false' || s === '0') return false;
+  if (s === 'true' || s === '*') return true;
+  return s;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 8003),
   host: process.env.HOST ?? '0.0.0.0',
+  trustProxy: trustProxy(process.env.TRUST_PROXY),
+  /** Внешний адрес сайта для абсолютных URL файлов; без него — адрес из запроса. */
+  publicUrl: baseUrl(process.env.PUBLIC_URL),
+  /** Сервис рендера (contract/renderer-api.md); без него POST render-jobs отвечает 501. */
+  rendererUrl: baseUrl(process.env.RENDERER_URL),
+  /** Период опроса сервиса рендера, пока есть незавершённые задачи, мс. */
+  renderPollMs: Number(process.env.RENDER_POLL_MS ?? 1000),
+  /** Сколько секунд терпеть недоступность сервиса рендера, прежде чем задача станет failed. */
+  rendererTimeoutMs: Number(process.env.RENDERER_TIMEOUT ?? 60) * 1000,
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://zhk@127.0.0.1:5432/zhk_s3',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-secret-change-me-please-0123456789',
   rulesPath: process.env.MORTGAGE_RULES_PATH ?? path.resolve(root, '../../contract/mortgage-rules.json'),
@@ -31,6 +54,14 @@ export const sql = postgres(config.databaseUrl, { max: 10, onnotice: () => {} })
 export const db = drizzle(sql, { schema });
 
 export const newId = (prefix: string) => prefix + '_' + randomBytes(5).toString('hex');
+
+/** Допустимые расширения файлов по kind ассета. */
+export const ASSET_EXT: Record<string, string[]> = {
+  render: ['.png', '.jpg', '.jpeg', '.webp'], pano: ['.png', '.jpg', '.jpeg', '.webp'], model: ['.glb', '.gltf'], css: ['.css'],
+};
+
+/** Абсолютный URL файла из каталога ассетов (раздаётся на /api/v1/files/). */
+export const filesUrl = (base: string, rel: string) => `${base}/api/v1/files/${rel.split('/').map(encodeURIComponent).join('/')}`;
 
 // ---- ипотека: правила читаются из mortgage-rules.json ----
 type Cond = { field: string; op: 'eq' | 'lte' | 'gte'; value: unknown };
@@ -73,9 +104,14 @@ export function defaults(s: GenSlot) {
 // ---- хэш геометрии ----
 export function geometryHash(buildings: Record<string, any>[], envs: Record<string, any>[]): string {
   const b = buildings.map((x) => [x.id, x.code, x.kind, x.frame, x.material, x.color, x.floors, x.perFloor, x.x, x.z, x.rot, x.ptype, x.model]);
-  const e = envs.map((x) => [x.id, x.type, x.name, x.x, x.z, x.rot, x.css, x.customCss]);
+  const e = envs.map((x) => [x.id, x.type, x.name, x.x, x.z, x.rot, x.css, x.customCss, x.model ?? null]);
   return createHash('sha256').update(JSON.stringify([b, e])).digest('hex').slice(0, 16);
 }
+
+/** v1.1: ключ готовой модели объекта района «набор/модель» (EnvInput.model). */
+export const ENV_MODEL_PATTERN = '^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$';
+export const ENV_MODEL_MAX = 120;
+export const isEnvModel = (v: unknown) => typeof v === 'string' && v.length <= ENV_MODEL_MAX && new RegExp(ENV_MODEL_PATTERN).test(v);
 
 export class HttpError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); }

@@ -1,4 +1,4 @@
-import { db, newId, computeMortgage, HttpError } from './lib.ts';
+import { db, newId, computeMortgage, isEnvModel, HttpError } from './lib.ts';
 import { complexes, buildings, units, env } from './db/schema.ts';
 
 const BKINDS = ['residential', 'parking'], FRAMES = ['tower', 'slab', 'terraced', 'lshape'], MATS = ['glass', 'clinker', 'stone', 'brick', 'concrete'];
@@ -25,7 +25,10 @@ export async function importExport(data: any): Promise<string[]> {
       if (!ids.has(u.buildingId) || !CATS.includes(u.category) || !STATUS.includes(u.status ?? 'free')) bad('unit');
       if (typeof u.number !== 'string') bad('unit.number');
     }
-    for (const e of c.env) if (!ENVT.includes(e.type) || typeof e.name !== 'string') bad('env');
+    for (const e of c.env) {
+      if (!ENVT.includes(e.type) || typeof e.name !== 'string') bad('env');
+      if (e.model != null && !isEnvModel(e.model)) bad('env.model: ключ «набор/модель» из каталога');
+    }
   }
   const created: string[] = [];
   await db.transaction(async (tx) => {
@@ -53,7 +56,7 @@ export async function importExport(data: any): Promise<string[]> {
       for (let i = 0; i < rows.length; i += 500) await tx.insert(units).values(rows.slice(i, i + 500));
       if (c.env.length) await tx.insert(env).values(c.env.map((e: any) => ({
         id: newId('e'), complexId: cid, type: e.type, name: e.name, x: num(e.x, 0), z: num(e.z, 0), rot: num(e.rot, 0),
-        css: e.css ?? null, customCss: e.customCss ?? null,
+        css: e.css ?? null, customCss: e.customCss ?? null, model: e.model ?? null,
       })));
       created.push(cid);
     }
