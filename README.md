@@ -1,11 +1,62 @@
-# ЖК-платформа: панорамный просмотр свободных квартир
+# ЖК-платформа: панорамный выбор свободных квартир
 
-Прототип, переходящий в проект. Контракт API общий, бэкенды взаимозаменяемы.
+Сайт для продажи квартир в жилых комплексах. Покупатель облетает ЖК в 3D или по фото-рендерам, видит свободные
+квартиры подсвеченными, наводит — получает планировку, цену и ипотечные программы, оставляет заявку. Менеджер ведёт
+ЖК, корпуса, квартиры, район и рендеры в админке. Ориентир по продукту — панорамный выбор BI Group.
 
-- `contract/` — OpenAPI 3.1, ипотечные правила, демо-данные, 34 контрактных теста
-- `stacks/s2-python`, `stacks/s3-typescript` — реализации (ветки `stage1-s2-python`, `stage1-s3-typescript`)
-- `frontend-proto/` — рабочий прототип фронта (Three.js, варианты B и D)
-- `assets/models/kenney-city-commercial/` — модели Kenney City Kit Commercial, CC0
-- `docs/` — разведка и брифы
+Проект построен «от контракта»: API описан один раз (`contract/openapi.yaml`), а фронтенды и бэкенды
+взаимозаменяемы — любой фронтенд работает с любым бэкендом, это проверяют одни и те же тесты.
 
-Постгрес для проверки: Postgres 16. `docker-compose.yml` в стеках в песочнице не запускался.
+## Состав
+
+| Каталог | Что это |
+| --- | --- |
+| `contract/` | OpenAPI 3.1 (версия 1.1), ипотечные правила, демо-данные, 42 контрактных теста, API сервиса рендера и его заглушка |
+| `stacks/s2-python/` | Бэкенд на Python: FastAPI, SQLAlchemy, Alembic, Postgres |
+| `stacks/s3-typescript/` | Бэкенд на TypeScript: Fastify, Drizzle, Postgres |
+| `web/` | Новый фронтенд: React, React Three Fiber, Tailwind — витрина (`/app/`) и админка (`/app/admin`) |
+| `frontend-proto/` | Прототип на vanilla JS и three.js (`/proto/`): витрина, админка, варианты облёта и тура; работает с API и без него |
+| `services/renderer/` | Сервис рендера на Blender: кадры облёта и панорамы 360° с точными полигонами квартир |
+| `assets/models/` | 3D-модели Kenney City Kit Commercial (CC0) с каталогом размеров и превью |
+| `deploy/` | Шлюз nginx и образ фронтендов |
+| `e2e/` | Браузерные тесты (Playwright): прототип и новый фронтенд, на обоих бэкендах |
+| `docs/` | Разведка, брифы и отчёты этапов |
+
+## Запуск в Docker
+
+```bash
+cp .env.example .env          # задайте JWT_SECRET и пароли
+docker compose --profile s2 up --build -d     # бэкенд на Python
+# или
+docker compose --profile s3 up --build -d     # бэкенд на TypeScript
+```
+
+Сайт: http://localhost:8080/app/ — витрина, `/app/admin` — админка, `/proto/` — прототип. Внутри: Postgres 16,
+API, сервис рендера, nginx. Первая сборка образа рендера долгая: Blender (bpy) около 430 МБ и Chromium.
+
+## Запуск для разработки
+
+```bash
+# Postgres 16 локально, база zhk
+cd stacks/s3-typescript && npm ci && DATABASE_URL=postgres://zhk@127.0.0.1:5432/zhk npm run dev   # :8003
+# или: cd stacks/s2-python && pip install -r requirements.txt && DATABASE_URL=postgresql+psycopg://zhk@127.0.0.1:5432/zhk uvicorn app.main:app --port 8002
+cd web && npm ci && ZHK_API=http://127.0.0.1:8003 npm run dev                                       # :5173/app/
+cd services/renderer && pip install -r requirements.txt && playwright install chromium && python service.py   # :8490
+```
+
+Бэкенд с `RENDERER_URL=http://127.0.0.1:8490` запускает рендер; без него задачи рендера отвечают 501.
+Для проверки без Blender есть заглушка: `python3 contract/tools/fake_renderer.py --port 8490`.
+
+## Тесты
+
+```bash
+cd contract && ZHK_BASE_URL=http://127.0.0.1:8003/api/v1 python -m pytest -q      # 42 контрактных теста
+ZHK_SITE=http://127.0.0.1:8003 python -m pytest -q e2e                              # браузерные тесты
+```
+
+CI (`.github/workflows/ci.yml`) гоняет контракт на обоих бэкендах, сборку фронтенда, браузерные тесты и сборку всей
+платформы в Docker.
+
+## Учётные записи по умолчанию
+
+admin@example.com / admin12345 и editor@example.com / editor12345 — только для разработки, в `.env` задайте свои.
