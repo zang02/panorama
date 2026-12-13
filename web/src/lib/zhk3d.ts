@@ -11,6 +11,7 @@ export interface CarPlacement {
 }
 export interface Zhk3dApi {
   buildEnv(three: typeof import('three'), env: unknown, catalog: unknown, opts?: unknown): Group;
+  buildPorch?(three: typeof import('three'), porch: unknown, opts?: { rampDir?: -1 | 1; doorW?: number; canopyY?: number }): Group;
   footprint(env: unknown, catalog: unknown): { w: number; d: number };
   resolve(env: unknown, catalog: unknown): { w: number; d: number; floors?: number | null; floorHeight: number; h?: number | null };
   handles(type: string): boolean;

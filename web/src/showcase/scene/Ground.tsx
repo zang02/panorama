@@ -50,8 +50,8 @@ function GroundImpl() {
   const discGeo = useMemo(() => {
     const shape = new THREE.Shape();
     shape.absarc(bounds.cx, -bounds.cz, R, 0, Math.PI * 2, false);
-    if (xray && site) {
-      const pts = trenchPolygon(site.geo, true).map(([x, z]) => {
+    if (site) {
+      const pts = trenchPolygon(site.geo, xray).map(([x, z]) => {
         const [wx, wz] = parkToWorld(site.building, x, z);
         return new THREE.Vector2(wx, -wz);
       });
@@ -63,6 +63,20 @@ function GroundImpl() {
     for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - bounds.cx) / (2 * R) + 0.5, (pos.getY(i) + bounds.cz) / (2 * R) + 0.5);
     return g;
   }, [xray, site, bounds.cx, bounds.cz]);
+  const lawnGeo = useMemo(() => {
+    const x0 = lawn.cx - lawn.w / 2, z0 = lawn.cz - lawn.d / 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(x0, -z0); shape.lineTo(x0 + lawn.w, -z0); shape.lineTo(x0 + lawn.w, -(z0 + lawn.d)); shape.lineTo(x0, -(z0 + lawn.d)); shape.closePath();
+    if (site) {
+      const pts = trenchPolygon(site.geo, false).map(([x, z]) => {
+        const [wx, wz] = parkToWorld(site.building, x, z);
+        return new THREE.Vector2(wx, -wz);
+      });
+      if (pts.every((p) => p.x > x0 + 0.2 && p.x < x0 + lawn.w - 0.2 && -p.y > z0 + 0.2 && -p.y < z0 + lawn.d - 0.2)) shape.holes.push(new THREE.Path(pts));
+    }
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: false });
+  }, [lawn.cx, lawn.cz, lawn.w, lawn.d, site]);
+  useEffect(() => () => lawnGeo.dispose(), [lawnGeo]);
   useEffect(() => () => discGeo.dispose(), [discGeo]);
   const trees: [number, number, number][] = sectional ? [] : [
     [bounds.minX + 4, 0.2, bounds.maxZ - 12],
@@ -75,8 +89,7 @@ function GroundImpl() {
       <mesh rotation-x={-Math.PI / 2} receiveShadow geometry={discGeo}>
         <meshStandardMaterial map={tex} roughness={1} />
       </mesh>
-      {!xray && <mesh position={[lawn.cx, 0.1, lawn.cz]} receiveShadow>
-        <boxGeometry args={[lawn.w, 0.2, lawn.d]} />
+      {!xray && <mesh rotation-x={-Math.PI / 2} receiveShadow geometry={lawnGeo}>
         <meshStandardMaterial color="#6b9a5a" roughness={0.95} />
       </mesh>}
       {/* улицы с тротуарами и разметкой */}

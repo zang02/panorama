@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { create } from 'zustand';
+import { useShowcase } from '../store';
 import type { Vec3 } from '../../lib/layout';
 
 export interface LabelSpec {
@@ -12,6 +13,8 @@ export interface LabelSpec {
   className?: string;
   /** Подписи дальше этого расстояния от камеры скрываются. */
   maxDist?: number;
+  /** Клик по подписи включает режим «Паркинг». */
+  toParking?: boolean;
 }
 
 interface LabelState {
@@ -34,7 +37,7 @@ let layerEl: HTMLDivElement | null = null;
 
 /** Регистрирует подпись объекта сцены на время жизни компонента. */
 export function useLabel(id: string, spec: LabelSpec | null) {
-  const key = spec ? `${spec.pos.join(',')}|${spec.text}|${spec.className ?? ''}|${spec.maxDist ?? ''}` : '';
+  const key = spec ? `${spec.pos.join(',')}|${spec.text}|${spec.className ?? ''}|${spec.maxDist ?? ''}|${spec.toParking ?? ''}` : '';
   useEffect(() => {
     if (!spec) return;
     useLabels.getState().put(id, spec);
@@ -53,7 +56,9 @@ export function LabelLayer() {
     <div ref={(el) => { layerEl = el; }} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden data-testid="labels">
       {Object.entries(items).map(([id, l]) => (
         <div key={id} data-label={id} data-x={l.pos[0]} data-y={l.pos[1]} data-z={l.pos[2]} data-max={l.maxDist ?? ''} className="absolute left-0 top-0 hidden will-change-transform">
-          <div className={l.className ?? PILL}>{l.text}</div>
+          {l.toParking
+            ? <button type="button" data-testid="parking-entrance-label" onClick={() => useShowcase.getState().set({ mode: 'parking' })} className={(l.className ?? PILL) + ' pointer-events-auto cursor-pointer hover:bg-indigo-500/80'}>{l.text}</button>
+            : <div className={l.className ?? PILL}>{l.text}</div>}
         </div>
       ))}
     </div>

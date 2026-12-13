@@ -54,7 +54,7 @@ export function matchUnit(u: Unit, f: Filters): boolean {
   if (f.finish !== 'any' && u.category === 'apartment' && u.finishPrices?.[f.finish] == null) return false;
   if (f.category !== 'all' && u.category !== f.category) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;
-  if (f.rooms.length && !f.rooms.includes(u.rooms)) return false;
+  if (f.rooms.length && (u.category !== 'apartment' || !f.rooms.includes(u.rooms))) return false;
   if (f.mortgage !== 'all' && !u.mortgage.includes(f.mortgage)) return false;
   if (f.view !== 'all') {
     if (f.view === 'corner' ? !u.corner : f.view === 'courtyard' ? u.side !== 'back' && u.side !== 'through' : u.side !== 'front' && u.side !== 'through') return false;

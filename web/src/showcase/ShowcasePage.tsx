@@ -54,6 +54,7 @@ function ModeSwitch({ compact }: { compact?: boolean }) {
   const mode = useShowcase((s) => s.mode);
   const set = useShowcase((s) => s.set);
   const hasParking = useShowcase((s) => !!findParking(s.buildings));
+  const freeSpots = useShowcase((s) => s.units.reduce((n, u) => n + (u.category === 'parking' && u.status === 'free' ? 1 : 0), 0));
   return (
     <div className="glass flex gap-0.5 rounded-2xl p-1 shadow-xl" role="tablist" aria-label="Режим просмотра" data-testid="mode-switch">
       {MODES.filter((m) => m.id !== 'parking' || hasParking).map((m) => (
@@ -71,6 +72,7 @@ function ModeSwitch({ compact }: { compact?: boolean }) {
           <m.icon className="size-4" />
           {!compact && m.label}
           {compact && <span className="sr-only">{m.label}</span>}
+          {m.id === 'parking' && <span data-testid="parking-free-badge" className={clsx('rounded-full px-1.5 text-[11px] font-extrabold tabular-nums', mode === m.id ? 'bg-white/25' : 'bg-emerald-500/25 text-emerald-300')}>{freeSpots}</span>}
         </button>
       ))}
     </div>
@@ -202,6 +204,25 @@ export default function ShowcasePage() {
       st.closeParkingPlan();
     }
   }, [mode, ready]);
+
+  // выбор категории «Паркинг» сам включает режим; смена категории возвращает обычный вид, если режим включился автоматически
+  const autoParking = useRef(false);
+  const category = filters.category;
+  useEffect(() => {
+    const st = useShowcase.getState();
+    if (category === 'parking' && st.mode !== 'parking' && findParking(st.buildings)) {
+      autoParking.current = true;
+      st.set({ mode: 'parking' });
+    } else if (category !== 'parking' && st.mode === 'parking' && autoParking.current) {
+      autoParking.current = false;
+      savedFilters.current = null;
+      st.closeParkingPlan();
+      st.set({ mode: 'scene' });
+    }
+  }, [category, ready]);
+  useEffect(() => {
+    if (mode !== 'parking') autoParking.current = false;
+  }, [mode]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && select(null);

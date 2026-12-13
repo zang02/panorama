@@ -168,9 +168,11 @@ function ModuleEnv({ e }: { e: EnvObject }) {
   const r = useMemo(() => ZHK3D.resolve(e, catalog), [e, catalog]);
   const focus = useShowcase((s) => s.focusEnvId === e.id);
   const h = (r.floors ? r.floors * r.floorHeight : r.h ?? 4) + 2;
-  useLabel(`env-${e.id}`, { pos: [e.x, h + (focus ? 4 : 0), e.z], text: e.name, className: focus ? PILL : PILL_SMALL, maxDist: focus ? 600 : 170 });
+  useLabel(`env-${e.id}`, YARD_TYPES.has(e.type) && !focus ? null : { pos: [e.x, h + (focus ? 4 : 0), e.z], text: e.name, className: focus ? PILL : PILL_SMALL, maxDist: focus ? 600 : 170 });
   return <primitive object={obj} />;
 }
+
+const YARD_TYPES = new Set<string>(['fence', 'gate', 'driveway']);
 
 function EnvItem({ e }: { e: EnvObject }) {
   const cfg = ENV_TYPES[e.type] ?? ENV_TYPES.house;
@@ -178,6 +180,7 @@ function EnvItem({ e }: { e: EnvObject }) {
   if (ZHK3D.handles(e.type)) inner = <ModuleEnv e={e} />;
   else if (e.type === 'courtyard') inner = <Courtyard />;
   else if (e.type === 'installation') inner = <Installation e={e} />;
+  else if (YARD_TYPES.has(e.type)) return null; // ограждение/въезд/проезд рисует общий модуль ZHK3D (когда он их поддерживает)
   else inner = <Building e={e} />;
   const showLabel = !ZHK3D.handles(e.type) && e.type !== 'installation' && e.type !== 'courtyard';
   return (

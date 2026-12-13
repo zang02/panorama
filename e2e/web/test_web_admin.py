@@ -445,3 +445,17 @@ def test_env_object_real_size_on_map(page, api, admin_h, complex_):
     box = page.get_by_test_id(f"map-env-{e['id']}").locator('rect').first.bounding_box()
     assert abs(box['width'] / box['height'] - 66 / 18) < 0.1
     page.screenshot(path=str(S4 / 'adm-env-clinic.png'))
+
+
+def test_gate_object_created(page, api, complex_):
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Район')
+    page.get_by_role('button', name='Добавить объект').click()
+    page.get_by_label('Название').fill('Главный въезд')
+    page.get_by_label('Тип').select_option('gate')
+    page.get_by_role('button', name='Сохранить').click()
+    expect(page.get_by_role('cell', name='Главный въезд', exact=True)).to_be_visible()
+    env = api.get(f"/complexes/{complex_['id']}").json()['env']
+    assert [e['type'] for e in env] == ['gate']
+    page.screenshot(path='/home/claude/shots/s5/web-admin-gate.png')

@@ -46,7 +46,7 @@ export function Filters() {
         onChange={(v) => setFilters({ category: v })}
         options={[{ value: 'all' as const, label: 'Все' }, ...CATEGORY_ORDER.map((c) => ({ value: c, label: CATEGORY[c].plural }))]}
       />
-      <div>
+      {(f.category === 'all' || f.category === 'apartment') && <div>
         <div className="flex gap-1.5" role="group" aria-label="Количество комнат" data-testid="filter-rooms">
           {ROOMS.map((r) => (
             <button
@@ -62,7 +62,7 @@ export function Filters() {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       {hasView && (
         <Segmented
           label="Вид"

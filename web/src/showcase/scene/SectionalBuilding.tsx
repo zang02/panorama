@@ -6,8 +6,32 @@ import { MATERIALS, PIVOT_Y, rotAngle, type BuildingGeometry } from '../../lib/l
 import { Cells, type CellPlacement } from './Cells';
 import { glassMaterial, wallMaterial } from './materials';
 import { buildSectional } from './sectional';
+import { ZHK3D } from '../../lib/zhk3d';
+import { useShowcase } from '../store';
 
 const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+
+/** Входные группы с пандусами у каждого входа geometry.entrances (общий модуль ZHK3D.buildPorch). */
+function Porches({ geo }: { geo: BuildingGeometry }) {
+  const catalog = useShowcase((s) => s.envCatalog) as { porch?: unknown } | null;
+  const items = useMemo(() => {
+    if (!ZHK3D.buildPorch) return [];
+    return (geo.entrances ?? []).map((en) => {
+      const sec = geo.sections.find((x) => x.index === en.section);
+      const c = (en.from + en.to) / 2;
+      const mid = sec ? (sec.x0 + sec.x1) / 2 : 0;
+      const back = en.side !== 'front';
+      const worldDir: 1 | -1 = c < mid ? -1 : 1;
+      const obj = ZHK3D.buildPorch!(THREE, catalog?.porch, { rampDir: back ? ((-worldDir) as 1 | -1) : worldDir, doorW: en.to - en.from });
+      obj.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.raycast = () => null; }
+      });
+      return { key: `${en.section}-${en.side}-${en.from}`, obj, pos: [c, 0, back ? -geo.depth / 2 : geo.depth / 2] as [number, number, number], ry: back ? Math.PI : 0 };
+    });
+  }, [geo, catalog]);
+  return <>{items.map((i) => <primitive key={i.key} object={i.obj} position={i.pos} rotation-y={i.ry} />)}</>;
+}
 
 function SectionalImpl({ building: b, geo, units }: { building: Building; geo: BuildingGeometry; units: Unit[] }) {
   const model = useMemo(() => buildSectional(geo, units), [geo, units]);
@@ -42,6 +66,7 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
       <mesh geometry={model.dark} material={dark} raycast={() => null} />
       <mesh geometry={model.signs} material={signs} raycast={() => null} />
       <mesh geometry={model.glass} material={glass} raycast={() => null} />
+      <Porches geo={geo} />
       <Cells building={b} units={units} placements={placements} owners={owners} />
     </group>
   );

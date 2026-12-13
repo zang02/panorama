@@ -9,7 +9,7 @@ import { errorText, ok, useEnvCatalog, useInvalidateComplex } from '../api';
 
 const TYPES: { value: EnvType; label: string }[] = [
   { value: 'shop', label: 'Магазин' }, { value: 'house', label: 'Жилой дом' }, { value: 'school', label: 'Школа' }, { value: 'hospital', label: 'Больница' }, { value: 'clinic', label: 'Поликлиника' }, { value: 'kindergarten', label: 'Детский сад' }, { value: 'alley', label: 'Аллея' }, { value: 'sports', label: 'Спортплощадка' },
-  { value: 'stop', label: 'Остановка' }, { value: 'park', label: 'Парк' }, { value: 'courtyard', label: 'Двор' }, { value: 'guard', label: 'КПП' },
+  { value: 'stop', label: 'Остановка' }, { value: 'park', label: 'Парк' }, { value: 'courtyard', label: 'Двор' }, { value: 'guard', label: 'КПП' }, { value: 'fence', label: 'Ограждение' }, { value: 'gate', label: 'Въезд во двор' }, { value: 'driveway', label: 'Проезд во дворе' },
   { value: 'playground', label: 'Площадка' }, { value: 'installation', label: 'Инсталляция (CSS)' },
 ];
 const TYPE_LABEL = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));

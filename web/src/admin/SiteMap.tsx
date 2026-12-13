@@ -6,10 +6,10 @@ import type { Building, BuildingGeometry, EnvCatalog, EnvObject, ParkingGeometry
 import { Button } from '../ui';
 
 export type MapRef = { kind: 'building' | 'env'; id: string };
-export type MapItem = { kind: 'building' | 'env'; id: string; label: string; x: number; z: number; rot: number; w: number; d: number; fill: string; round?: boolean; geo?: { sections: { x0: number; x1: number; floors: number }[]; cores: { x0: number; x1: number; z0: number; z1: number }[] }; parking?: ParkingGeometry; sub?: string };
+export type MapItem = { kind: 'building' | 'env'; id: string; label: string; x: number; z: number; rot: number; w: number; d: number; fill: string; round?: boolean; geo?: { sections: { x0: number; x1: number; floors: number }[]; cores: { x0: number; x1: number; z0: number; z1: number }[] }; parking?: ParkingGeometry; sub?: string; yard?: 'fence' | 'gate' | 'driveway' };
 
 const FRAME_DIM: Record<string, { w: number; d: number }> = { tower: { w: 0.78, d: 0.85 }, slab: { w: 1.3, d: 0.78 }, terraced: { w: 1.08, d: 0.92 }, lshape: { w: 1.1, d: 1 } };
-const ENV_COLOR: Record<string, string> = { clinic: '#f87171', kindergarten: '#fb923c', alley: '#4ade80', sports: '#f472b6', hospital: '#ef4444', school: '#f59e0b', shop: '#a855f7', house: '#64748b', stop: '#0ea5e9', park: '#16a34a', courtyard: '#22c55e', guard: '#eab308', playground: '#ec4899', installation: '#06b6d4' };
+const ENV_COLOR: Record<string, string> = { clinic: '#f87171', kindergarten: '#fb923c', alley: '#4ade80', sports: '#f472b6', hospital: '#ef4444', school: '#f59e0b', shop: '#a855f7', house: '#64748b', stop: '#0ea5e9', park: '#16a34a', courtyard: '#22c55e', guard: '#eab308', playground: '#ec4899', installation: '#06b6d4', fence: '#cbd5e1', gate: '#f59e0b', driveway: '#b45309' };
 const HALF = 50; // минимальная видимая область: от −50 до 50 м; растёт, если объекты дальше (не больше 230 м)
 
 export function toItems(buildings: Building[], env: EnvObject[], catalog?: EnvCatalog): MapItem[] {
@@ -31,7 +31,10 @@ export function toItems(buildings: Building[], env: EnvObject[], catalog?: EnvCa
     const c = catalog?.types[x.type];
     const w = x.w ?? c?.w ?? null, d = x.d ?? c?.d ?? null;
     const real = w !== null && d !== null && w > 0 && d > 0;
-    return { kind: 'env', id: x.id, label: x.name, x: x.x, z: x.z, rot: x.rot ?? 0, w: real ? w! : 6, d: real ? d! : 6, fill: ENV_COLOR[x.type] ?? '#64748b', round: !real, sub: real ? `${w}×${d} м` : undefined };
+    const yard = x.type === 'fence' || x.type === 'gate' || x.type === 'driveway' ? x.type : undefined;
+    // ограждение и въезд — толстая линия (на плане 0,4–0,6 м не видно), проезд — полоса настоящей ширины
+    const dd = yard === 'fence' || yard === 'gate' ? Math.max(d ?? 0.5, 1.4) : real ? d! : 6;
+    return { kind: 'env', id: x.id, label: x.name, x: x.x, z: x.z, rot: x.rot ?? 0, w: real ? w! : 6, d: dd, fill: ENV_COLOR[x.type] ?? '#64748b', round: !real, sub: real ? `${w}×${d} м` : undefined, yard };
   });
   return [...b.filter((i) => i.parking), ...b.filter((i) => !i.parking), ...e];
 }
@@ -134,6 +137,14 @@ export function SiteMap({ items, selected, onSelect, onChange }: SiteMapProps) {
               ) : (
                 <rect x={-it.w / 2} y={-it.d / 2} width={it.w} height={it.d} rx={0.8} fill={it.fill} fillOpacity={it.parking ? 0.25 : it.kind === 'env' ? 0.7 : 0.9} stroke={sel ? '#fff' : '#c7d2fe'} strokeWidth={sel ? 0.6 : 0.2} className="cursor-move" onPointerDown={(e) => start(e, it, 'move')} />
               )}
+              {it.yard === 'gate' && (
+                <g pointerEvents="none" data-testid={`gate-${it.id}`}>
+                  <rect x={-2.25} y={-it.d / 2 - 0.3} width={4.5} height={it.d + 0.6} fill="#0f172a" fillOpacity={0.85} />
+                  <rect x={-2.25} y={-it.d / 2} width={4.5} height={it.d} fill="none" stroke="#fde68a" strokeWidth={0.25} strokeDasharray="0.8 0.5" />
+                  <rect x={-it.w / 2 + 0.3} y={-it.d / 2 - 0.4} width={1.2} height={it.d + 0.8} fill="#fff" fillOpacity={0.9} />
+                </g>
+              )}
+              {it.yard === 'driveway' && <line x1={-it.w / 2 + 1} x2={it.w / 2 - 1} y1={0} y2={0} stroke="#fde68a" strokeWidth={0.25} strokeDasharray="2 1.5" pointerEvents="none" />}
               {it.parking && (
                 <g pointerEvents="none" data-testid={`parking-${it.id}`}>
                   <rect x={-it.w / 2} y={-it.d / 2} width={it.w} height={it.d} fill="none" stroke="#e2e8f0" strokeWidth={0.4} strokeDasharray="2 1.2" />
@@ -153,9 +164,9 @@ export function SiteMap({ items, selected, onSelect, onChange }: SiteMapProps) {
                 </g>
               )}
               {/* фасад — светлая полоса со стороны +Z */}
-              {!it.round && !it.parking && <rect x={-it.w / 2} y={it.d / 2 - 0.8} width={it.w} height={0.8} fill="#e0e7ff" fillOpacity={0.8} pointerEvents="none" />}
+              {!it.round && !it.parking && !it.yard && <rect x={-it.w / 2} y={it.d / 2 - 0.8} width={it.w} height={0.8} fill="#e0e7ff" fillOpacity={0.8} pointerEvents="none" />}
               <g transform={`rotate(${cur.rot})`} pointerEvents="none">
-                <text fontSize={it.round ? 1.7 : it.kind === 'env' ? Math.min(3, Math.max(1.8, it.d / 3)) : 3} fontWeight={800} fill="#fff" textAnchor="middle" y={it.round ? it.w / 2 + 2.4 : 1} data-testid={`label-${it.kind}-${it.id}`}>
+                <text fontSize={it.round ? 1.7 : it.kind === 'env' ? Math.min(3, Math.max(1.8, it.d / 3)) : 3} fontWeight={800} fill="#fff" textAnchor="middle" y={it.round ? it.w / 2 + 2.4 : it.yard === 'fence' || it.yard === 'gate' ? -it.d / 2 - 1 : 1} data-testid={`label-${it.kind}-${it.id}`}>
                   {it.label.length > 16 ? it.label.slice(0, 15) + '…' : it.label}{it.parking ? ' (подземный)' : ''}
                 </text>
                 {it.sub && <text fontSize={1.6} fill="#e2e8f0" textAnchor="middle" y={it.kind === 'env' ? Math.min(3, Math.max(1.8, it.d / 3)) + 1.2 : 3}>{it.sub}</text>}

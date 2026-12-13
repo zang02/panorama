@@ -648,7 +648,7 @@ export interface paths {
                     category?: "apartment" | "commercial" | "parking";
                     status?: "free" | "reserved" | "sold";
                     buildingId?: string;
-                    /** @description Список через запятую, например 1,2 */
+                    /** @description Список через запятую, например 1,2 (0 — студия). v1.4: отбирает только квартиры (category=apartment) — коммерция и машино-места под фильтр по комнатам не попадают */
                     rooms?: string;
                     floorMin?: number;
                     floorMax?: number;
@@ -1264,7 +1264,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "playground" | "installation";
+        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation";
         /** @enum {string} */
         FinishId: "rough" | "whitebox" | "turnkey";
         FinishCatalog: {
@@ -1288,6 +1288,19 @@ export interface components {
                 speed: number;
                 /** @description путь = прямая × factor */
                 factor: number;
+            };
+            /** @description v1.4. Входная группа подъезда с пандусом — рисуется у каждого входа (BuildingGeometry.entrances) */
+            porch?: {
+                height: number;
+                steps: number;
+                platformDepth: number;
+                platformWidth: number;
+                rampWidth: number;
+                rampSlope: number;
+                landing: number;
+                handrails: number[];
+                canopy: boolean;
+                note?: string;
             };
             types: {
                 [key: string]: {

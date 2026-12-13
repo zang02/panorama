@@ -55,7 +55,7 @@ function GhostBuilding({ b }: { b: Building }) {
 
 function GhostEnv({ e }: { e: EnvObject }) {
   const cfg = ENV_TYPES[e.type];
-  if (!cfg || e.type === 'courtyard' || e.type === 'installation') return null;
+  if (!cfg || e.type === 'courtyard' || e.type === 'installation' || e.type === 'fence' || e.type === 'gate' || e.type === 'driveway') return null;
   const w = e.w ?? cfg.w;
   const d = e.d ?? cfg.d;
   const h = e.floors ? e.floors * 3.2 : cfg.h;
@@ -257,7 +257,7 @@ function InnerRamp({ geo, ramp, drop, gap }: { geo: ParkingGeometry; ramp: Parki
 
 /* ---------- наружная рампа и портал ---------- */
 
-function OuterRamp({ site }: { site: ParkingSite }) {
+export function OuterRamp({ site, label = true }: { site: ParkingSite; label?: boolean }) {
   const { geo } = site;
   const r = geo.ramp;
   const mat = useMat('#3a3f46');
@@ -278,7 +278,7 @@ function OuterRamp({ site }: { site: ParkingSite }) {
   const p = r.portal;
   const pw = p.z1 - p.z0;
   const px = end ? (p.x0 + p.x1) / 2 : (p.x0 + p.x1) / 2;
-  useLabel(`ramp-${site.building.id}`, (() => {
+  useLabel(`ramp-${site.building.id}`, !label ? null : (() => {
     const [wx, wz] = parkToWorld(site.building, (end ? r.x1 : r.x0) + (end ? 3 : -3), zc);
     return { pos: [wx, 3.4, wz], text: 'Въезд', className: PILL_SMALL, maxDist: 400 };
   })());
@@ -522,24 +522,17 @@ export { trenchPolygon };
 export function RampMouth({ site }: { site: ParkingSite }) {
   const { geo, building: b } = site;
   const r = geo.ramp;
-  const asphalt = useMat('#30343b');
-  const frame = useMat('#cfd3d9');
-  const dark = useMat('#0b1220');
-  const p = r.portal;
-  const pw = p.z1 - p.z0;
+  const units = useShowcase((s) => s.units);
+  const free = useMemo(() => units.filter((u) => u.buildingId === b.id && u.category === 'parking' && u.status === 'free').length, [units, b.id]);
+  const xray = useShowcase((s) => s.mode === 'parking');
   const end = r.side === 'end';
   const zc = (r.z0 + r.z1) / 2;
-  const [wx, wz] = parkToWorld(b, end ? r.x1 + 2 : r.x0 - 2, zc);
-  useLabel(`ramp-${b.id}`, { pos: [wx, 4.2, wz], text: 'Въезд в паркинг', className: PILL_SMALL, maxDist: 220 });
-  const px = end ? r.x1 - 1.2 : r.x0 + 1.2;
+  const [wx, wz] = parkToWorld(b, end ? r.x1 - 2 : r.x0 + 2, zc);
+  useLabel(`ramp-${b.id}`, xray ? null : { pos: [wx, 5.2, wz], text: xray ? '' : `Подземный паркинг · ${geo.levels.length} ${geo.levels.length < 5 ? 'уровня' : 'уровней'} · ${free} свободно`, className: PILL_SMALL, maxDist: 260, toParking: true });
+  if (xray) return null;
   return (
     <group position={[b.x, 0, b.z]} rotation-y={rotAngle(b.rot)}>
-      <mesh position={[(r.x0 + r.x1) / 2, 0.215, zc]} rotation-x={-Math.PI / 2} material={asphalt} receiveShadow raycast={noRay}><planeGeometry args={[r.x1 - r.x0, r.z1 - r.z0]} /></mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[px, 1.5, zc + (s * (pw - 0.4)) / 2]} material={frame} castShadow raycast={noRay}><boxGeometry args={[1.2, 3, 0.4]} /></mesh>
-      ))}
-      <mesh position={[px, 3.2, zc]} material={frame} castShadow raycast={noRay}><boxGeometry args={[1.2, 0.5, pw]} /></mesh>
-      <mesh position={[px + (end ? -0.7 : 0.7), 1.4, zc]} material={dark} raycast={noRay}><boxGeometry args={[0.1, 2.8, pw - 0.8]} /></mesh>
+      <OuterRamp site={site} label={false} />
     </group>
   );
 }

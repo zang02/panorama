@@ -70,6 +70,9 @@ export const ENV_TYPES: Record<EnvType, { name: string; color: number; h: number
   guard: { name: 'Охрана', color: 0x0ea5e9, h: 2.6, w: 2.4, d: 2.4 },
   playground: { name: 'Детская площадка', color: 0xf97316, h: 1.6, w: 6.8, d: 6.8 },
   installation: { name: 'Инсталляция', color: 0xa855f7, h: 4, w: 2, d: 2 },
+  gate: { name: 'Въезд во двор', color: 0x64748b, h: 2.2, w: 14, d: 0.6 },
+  fence: { name: 'Ограждение', color: 0x64748b, h: 1.8, w: 30, d: 0.4 },
+  driveway: { name: 'Проезд во дворе', color: 0xb45309, h: 0, w: 40, d: 4.2 },
 };
 
 /** Габариты корпуса как в прототипе (Scene._dims): ширина bw по X, глубина bd по Z. */

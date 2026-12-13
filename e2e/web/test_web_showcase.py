@@ -409,3 +409,41 @@ def test_infra_panel(page):
     assert all('мин' in t and ' м' in t for t in txt)
     rows.nth(5).click()
     assert page.evaluate("window.__showcase.getState().focusEnvId") is not None
+
+
+def test_rooms_filter_only_apartments(page, units):
+    """4 комнаты: в результатах только квартиры (коммерция и места не проходят); «Студия» — тоже."""
+    open_showcase(page)
+    page.locator('[data-testid=filter-category]').get_by_role('radio', name='Все').click()
+    page.locator('[data-testid=filter-status]').get_by_role('radio', name='Любой').click()
+    for label, n in (('4', 4), ('Студия', 0)):
+        page.locator('[data-testid=filter-rooms] button', has_text=label).click()
+        want = sum(1 for u in units if u['category'] == 'apartment' and u['rooms'] == n)
+        assert want > 0
+        assert count(page) == want
+        cats = page.evaluate("""() => { const s = window.__showcase.getState();
+            return [...new Set(s.units.filter(u => s.matchIds.has(u.id)).map(u => u.category))]; }""")
+        assert cats == ['apartment']
+        page.locator('[data-testid=filter-rooms] button', has_text=label).click()
+
+
+def test_parking_category_enters_parking_mode(page):
+    open_showcase(page)
+    sc = page.locator('[data-testid=showcase]')
+    page.locator('[data-testid=filter-category]').get_by_role('radio', name='Паркинг').click()
+    expect(sc).to_have_attribute('data-mode', 'parking')
+    expect(page.locator('[data-testid=filter-rooms]')).to_have_count(0)
+    page.locator('[data-testid=filter-category]').get_by_role('radio', name='Квартиры').click()
+    expect(sc).to_have_attribute('data-mode', 'scene')
+    expect(page.locator('[data-testid=filter-rooms]')).to_be_visible()
+
+
+def test_parking_entrance_label_opens_mode(page):
+    open_showcase(page)
+    page.wait_for_selector('[data-testid=scene] canvas', timeout=OPEN_TIMEOUT)
+    page.evaluate("window.__showcase.getState().flyTo([95, 20, -75], [55, 0, -40])")
+    lab = page.locator('[data-testid=parking-entrance-label]')
+    expect(lab).to_contain_text('Подземный паркинг', timeout=30_000)
+    assert 'свободно' in lab.inner_text()
+    lab.click()
+    expect(page.locator('[data-testid=showcase]')).to_have_attribute('data-mode', 'parking')
