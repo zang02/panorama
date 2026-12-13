@@ -63,7 +63,7 @@ def test_seed_parking_matches_reference(api, cx):
         close({k: g[k] for k in PK_KEYS if k != 'price'}, {k: w[k] for k in PK_KEYS if k != 'price'}, path=g['number'])
     seed = {u['number']: u for u in DEMO['complexes'][0]['units']}
     assert all(g['status'] == seed[g['number']]['status'] and g['price'] == seed[g['number']]['price'] for g in got), 'импорт берёт статусы и цены мест из файла'
-    assert {g['spotType'] for g in got} == {'standard', 'wide', 'accessible'}
+    assert {g['spotType'] for g in got if g['category'] == 'parking'} == {'standard', 'wide', 'accessible'}
     assert {(l['code'], l['section']) for l in p['geometry']['lifts']} >= {('A', 1), ('C', 3)}
 
 

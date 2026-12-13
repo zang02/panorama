@@ -6,7 +6,10 @@ import { useGLTF } from '@react-three/drei';
 import { mergeBufferGeometries as mergeGeometries } from 'three-stdlib';
 import type { Building, EnvObject, ParkingGeometry, Unit } from '../../api/client';
 import { ENV_TYPES, geoOf, rotAngle } from '../../lib/layout';
-import { CAR_TINTS, carFor, carYaw, floorYOf, innerRampUp, spotRect, trenchPolygon, type ParkingSite } from '../../lib/parking';
+import {
+  CAR_TINTS, LANE_OFFSET, carFor, carYaw, floorYOf, isParkingUnit, laneMarks, rampDownLabel, rampLanes, rampUpLabel, spotRect, storageDoor, trenchPolygon, type ParkingSite,
+} from '../../lib/parking';
+import { plural } from '../../lib/format';
 import { STATUS } from '../../lib/status';
 import { useShowcase } from '../store';
 import { PILL_SMALL, useLabel } from './labels';
@@ -89,81 +92,78 @@ const rectBox = (r: { x0: number; x1: number; z0: number; z1: number }) => ({
 });
 
 const dummy = new THREE.Object3D();
+const tmpCol = new THREE.Color();
 
-/** Стрелки и осевая разметка проездов: instanced плоские фигуры. */
-function Markings({ geo, y }: { geo: ParkingGeometry; y: number }) {
-  const arrowRef = useRef<THREE.InstancedMesh>(null);
-  const dashRef = useRef<THREE.InstancedMesh>(null);
-  const arrows = useMemo(() => {
-    const out: { x: number; z: number; yaw: number }[] = [];
-    const dashes: { x: number; z: number; alongZ: boolean }[] = [];
-    for (const a of geo.aisles) {
-      const w = a.x1 - a.x0;
-      const d = a.z1 - a.z0;
-      const alongZ = d > w;
-      const len = alongZ ? d : w;
-      const n = Math.max(1, Math.floor(len / 14));
-      for (let i = 0; i < n; i++) {
-        const t = -len / 2 + (i + 0.5) * (len / n);
-        const cx = (a.x0 + a.x1) / 2;
-        const cz = (a.z0 + a.z1) / 2;
-        // две полосы: одна вперёд, другая назад
-        if (alongZ) {
-          out.push({ x: cx - 1.5, z: cz + t, yaw: Math.PI }, { x: cx + 1.5, z: cz + t, yaw: 0 });
-        } else {
-          out.push({ x: cx + t, z: cz - 1.5, yaw: Math.PI / 2 }, { x: cx + t, z: cz + 1.5, yaw: -Math.PI / 2 });
-        }
-      }
-      const nd = Math.floor(len / 3);
-      for (let i = 0; i < nd; i++) {
-        const t = -len / 2 + (i + 0.5) * (len / nd);
-        dashes.push({ x: (a.x0 + a.x1) / 2 + (alongZ ? 0 : t), z: (a.z0 + a.z1) / 2 + (alongZ ? t : 0), alongZ });
-      }
-    }
-    return { arrows: out, dashes };
-  }, [geo.aisles]);
-  const arrowGeo = useMemo(() => {
-    const s = new THREE.Shape();
-    s.moveTo(0, 1.3); s.lineTo(0.9, 0.2); s.lineTo(0.3, 0.2); s.lineTo(0.3, -1.3); s.lineTo(-0.3, -1.3); s.lineTo(-0.3, 0.2); s.lineTo(-0.9, 0.2); s.closePath();
-    const g = new THREE.ShapeGeometry(s);
-    g.rotateX(-Math.PI / 2); // форма в XZ, острие — к +Z? ShapeGeometry: +y → -z после поворота
-    g.rotateY(Math.PI);
-    return g;
-  }, []);
+/** Стрелка полосы: острие к +Z (поворот вокруг Y: направление (dx, dz) → atan2(dx, dz)). */
+const arrowGeo = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0, 1.4); s.lineTo(0.95, 0.2); s.lineTo(0.34, 0.2); s.lineTo(0.34, -1.4); s.lineTo(-0.34, -1.4); s.lineTo(-0.34, 0.2); s.lineTo(-0.95, 0.2); s.closePath();
+  const g = new THREE.ShapeGeometry(s);
+  g.rotateX(-Math.PI / 2);
+  g.rotateY(Math.PI);
+  return g;
+})();
+const flatPlane = (() => {
+  const g = new THREE.PlaneGeometry(1, 1);
+  g.rotateX(-Math.PI / 2);
+  return g;
+})();
+
+const KIND_COLOR = { aisle: '#e8edf3', entry: '#86efac', link: '#38bdf8' } as const;
+
+interface Inst {
+  x: number;
+  y?: number;
+  z: number;
+  yaw?: number;
+  sx?: number;
+  sz?: number;
+  color?: string;
+}
+
+/** Плоские фигуры разметки одним вызовом отрисовки (instanced). */
+function Instances({ geometry, items, opacity = 0.9, order = 3, testId }: { geometry: THREE.BufferGeometry; items: Inst[]; opacity?: number; order?: number; testId?: string }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
-    const a = arrowRef.current;
-    if (a) {
-      arrows.arrows.forEach((p, i) => {
-        dummy.position.set(p.x, y + 0.02, p.z);
-        dummy.rotation.set(0, p.yaw, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        a.setMatrixAt(i, dummy.matrix);
-      });
-      a.instanceMatrix.needsUpdate = true;
-    }
-    const d = dashRef.current;
-    if (d) {
-      arrows.dashes.forEach((p, i) => {
-        dummy.position.set(p.x, y + 0.02, p.z);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(p.alongZ ? 0.14 : 1.4, 1, p.alongZ ? 1.4 : 0.14);
-        dummy.updateMatrix();
-        d.setMatrixAt(i, dummy.matrix);
-      });
-      d.instanceMatrix.needsUpdate = true;
-    }
+    const m = ref.current;
+    if (!m) return;
+    items.forEach((p, i) => {
+      dummy.position.set(p.x, p.y ?? 0.03, p.z);
+      dummy.rotation.set(0, p.yaw ?? 0, 0);
+      dummy.scale.set(p.sx ?? 1, 1, p.sz ?? 1);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      m.setColorAt(i, tmpCol.set(p.color ?? '#ffffff'));
+    });
+    m.count = items.length;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.computeBoundingSphere();
     invalidate();
-  }, [arrows, y, arrowGeo]);
+  }, [items]);
+  return (
+    <instancedMesh ref={ref} args={[geometry, undefined, Math.max(1, items.length)]} raycast={noRay} frustumCulled={false} renderOrder={order} name={testId}>
+      <meshBasicMaterial transparent opacity={opacity} side={THREE.DoubleSide} depthWrite={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+    </instancedMesh>
+  );
+}
+
+/** Разметка проездов уровня по geo.lanes: осевой пунктир, стрелки обеих полос, подсветка подхода к рампе. */
+function LaneMarkings({ geo, level }: { geo: ParkingGeometry; level: number }) {
+  const marks = useMemo(() => laneMarks(geo, level), [geo, level]);
+  const setLaneArrows = useShowcase((s) => s.setLaneArrows);
+  const arrows = useMemo<Inst[]>(() => marks.arrows.map((a) => ({ x: a.x, z: a.z, yaw: Math.atan2(a.dx, a.dz), sx: 1.1, sz: 1.1, color: KIND_COLOR[a.kind] })), [marks]);
+  const dashes = useMemo<Inst[]>(() => marks.dashes.map((d) => ({ x: d.x, y: 0.028, z: d.z, sx: d.alongZ ? 0.16 : 1.5, sz: d.alongZ ? 1.5 : 0.16, color: '#f5c542' })), [marks]);
+  const bands = useMemo<Inst[]>(() => marks.bands.map((b) => ({ x: b.cx, y: 0.02, z: b.cz, sx: b.w, sz: b.d, color: '#38bdf8' })), [marks]);
+  useEffect(() => {
+    setLaneArrows(level, arrows.length);
+    return () => setLaneArrows(level, 0);
+  }, [level, arrows.length, setLaneArrows]);
   return (
     <>
-      <instancedMesh ref={arrowRef} args={[arrowGeo, undefined, Math.max(1, arrows.arrows.length)]} raycast={noRay} frustumCulled={false}>
-        <meshBasicMaterial color="#e8edf3" transparent opacity={0.85} side={THREE.DoubleSide} />
-      </instancedMesh>
-      <instancedMesh ref={dashRef} args={[undefined, undefined, Math.max(1, arrows.dashes.length)]} raycast={noRay} frustumCulled={false}>
-        <planeGeometry args={[1, 1]} onUpdate={(g) => g.rotateX(-Math.PI / 2)} />
-        <meshBasicMaterial color="#f5c542" transparent opacity={0.8} />
-      </instancedMesh>
+      <Instances geometry={flatPlane} items={bands} opacity={0.22} order={2} />
+      <Instances geometry={flatPlane} items={dashes} opacity={0.85} />
+      <Instances geometry={arrowGeo} items={arrows} opacity={0.9} order={4} />
     </>
   );
 }
@@ -191,7 +191,184 @@ function Columns({ geo, y }: { geo: ParkingGeometry; y: number }) {
   );
 }
 
-function Level({ site, level, y }: { site: ParkingSite; level: number; y: number }) {
+/** Плита пола уровня; под спуском на следующий уровень в ней проём. */
+function FloorSlab({ geo, holes, material }: { geo: ParkingGeometry; holes: { x0: number; x1: number; z0: number; z1: number }[]; material: THREE.Material }) {
+  const w = geo.width + 2 * geo.wall;
+  const d = geo.depth + 2 * geo.wall;
+  const g = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2, -d / 2); s.lineTo(w / 2, -d / 2); s.lineTo(w / 2, d / 2); s.lineTo(-w / 2, d / 2); s.closePath();
+    for (const h of holes) {
+      const p = new THREE.Path();
+      p.moveTo(h.x0, h.z0); p.lineTo(h.x0, h.z1); p.lineTo(h.x1, h.z1); p.lineTo(h.x1, h.z0); p.closePath();
+      s.holes.push(p);
+    }
+    const e = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false });
+    e.rotateX(Math.PI / 2); // (x, y, z) → (x, −z, y): контур по z, толщина вниз от 0 до −0.3
+    return e;
+  }, [w, d, holes]);
+  useEffect(() => () => g.dispose(), [g]);
+  return <mesh geometry={g} material={material} raycast={noRay} renderOrder={1} />;
+}
+
+/* ---------- кладовые: ячейки со стенками и дверью ---------- */
+
+const WALL_T = 0.15;
+const DOOR_H = 2.05;
+const STORAGE_WALL = new THREE.Color('#d4d9e2');
+const tagTexture = (() => {
+  let t: THREE.CanvasTexture | null = null;
+  return () => {
+    if (t) return t;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#312e81';
+    g.beginPath();
+    g.roundRect(6, 6, 116, 116, 22);
+    g.fill();
+    g.strokeStyle = '#c7d2fe';
+    g.lineWidth = 6;
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    g.font = '800 88px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('К', 64, 70);
+    t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+})();
+
+interface Box3 { x: number; y: number; z: number; sx: number; sy: number; sz: number }
+
+/** Стенки, перемычка, дверь и бирка ячеек кладовых уровня. Цвет — по статусу, как у мест. */
+function StorageCells({ geo, storages }: { geo: ParkingGeometry; storages: Unit[] }) {
+  const matchIds = useShowcase((s) => s.matchIds);
+  const hoverId = useShowcase((s) => s.hoverId);
+  const selectedId = useShowcase((s) => s.selectedId);
+  const wallsRef = useRef<THREE.InstancedMesh>(null);
+  const doorsRef = useRef<THREE.InstancedMesh>(null);
+  const tagsRef = useRef<THREE.InstancedMesh>(null);
+  const H = geo.clear;
+  const parts = useMemo(() => {
+    const walls: { b: Box3; i: number }[] = [];
+    const doors: { b: Box3; i: number }[] = [];
+    const tags: { x: number; y: number; z: number; sign: number; i: number }[] = [];
+    storages.forEach((u, i) => {
+      const r = spotRect(u);
+      const door = storageDoor(u);
+      if (!r || !door) return;
+      const t = WALL_T;
+      const w = r.x1 - r.x0;
+      const d = r.z1 - r.z0;
+      const sign = door.sign;
+      const frontZ = sign === 1 ? r.z1 : r.z0;
+      const backZ = sign === 1 ? r.z0 : r.z1;
+      const wz = (z: number, inward: number) => z - sign * inward; // сдвиг внутрь ячейки
+      walls.push({ i, b: { x: r.cx, y: H / 2, z: wz(backZ, -t / 2), sx: w, sy: H, sz: t } });
+      walls.push({ i, b: { x: r.x0 + t / 2, y: H / 2, z: r.cz, sx: t, sy: H, sz: d } });
+      walls.push({ i, b: { x: r.x1 - t / 2, y: H / 2, z: r.cz, sx: t, sy: H, sz: d } });
+      const fz = wz(frontZ, t / 2);
+      const lw = door.cx - door.w / 2 - r.x0;
+      const rw = r.x1 - (door.cx + door.w / 2);
+      walls.push({ i, b: { x: r.x0 + lw / 2, y: H / 2, z: fz, sx: lw, sy: H, sz: t } });
+      walls.push({ i, b: { x: r.x1 - rw / 2, y: H / 2, z: fz, sx: rw, sy: H, sz: t } });
+      walls.push({ i, b: { x: door.cx, y: (H + DOOR_H) / 2, z: fz, sx: door.w, sy: H - DOOR_H, sz: t } });
+      doors.push({ i, b: { x: door.cx, y: DOOR_H / 2, z: fz, sx: door.w - 0.04, sy: DOOR_H, sz: 0.06 } });
+      tags.push({ i, x: r.x0 + lw / 2, y: 1.45, z: frontZ + sign * 0.02, sign });
+    });
+    return { walls, doors, tags };
+  }, [storages, H]);
+  const colorOf = (u: Unit, base: THREE.Color, out: THREE.Color, mix: number) => {
+    out.copy(SPOT_BASE[u.status]).lerp(base, mix);
+    if (!matchIds.has(u.id)) out.lerp(DIM, 0.7);
+    if (u.id === hoverId) out.lerp(WHITE, 0.4);
+    if (u.id === selectedId) out.lerp(SEL, 0.7);
+    return out;
+  };
+  useLayoutEffect(() => {
+    const w = wallsRef.current;
+    if (w) {
+      parts.walls.forEach(({ b }, k) => {
+        dummy.position.set(b.x, b.y, b.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(b.sx, b.sy, b.sz);
+        dummy.updateMatrix();
+        w.setMatrixAt(k, dummy.matrix);
+      });
+      w.count = parts.walls.length;
+      w.instanceMatrix.needsUpdate = true;
+      w.computeBoundingSphere();
+    }
+    const d = doorsRef.current;
+    if (d) {
+      parts.doors.forEach(({ b }, k) => {
+        dummy.position.set(b.x, b.y, b.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(b.sx, b.sy, b.sz);
+        dummy.updateMatrix();
+        d.setMatrixAt(k, dummy.matrix);
+      });
+      d.count = parts.doors.length;
+      d.instanceMatrix.needsUpdate = true;
+      d.computeBoundingSphere();
+    }
+    const tg = tagsRef.current;
+    if (tg) {
+      parts.tags.forEach((p, k) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, p.sign === 1 ? 0 : Math.PI, 0);
+        dummy.scale.set(0.58, 0.58, 1);
+        dummy.updateMatrix();
+        tg.setMatrixAt(k, dummy.matrix);
+      });
+      tg.count = parts.tags.length;
+      tg.instanceMatrix.needsUpdate = true;
+      tg.computeBoundingSphere();
+    }
+    invalidate();
+  }, [parts]);
+  useLayoutEffect(() => {
+    const w = wallsRef.current;
+    if (w) {
+      parts.walls.forEach(({ i }, k) => w.setColorAt(k, colorOf(storages[i], STORAGE_WALL, tmpC, 0.62)));
+      if (w.instanceColor) w.instanceColor.needsUpdate = true;
+    }
+    const d = doorsRef.current;
+    if (d) {
+      parts.doors.forEach(({ i }, k) => d.setColorAt(k, colorOf(storages[i], WHITE, tmpC, 0.0)));
+      if (d.instanceColor) d.instanceColor.needsUpdate = true;
+    }
+    const tg = tagsRef.current;
+    if (tg) {
+      parts.tags.forEach(({ i }, k) => tg.setColorAt(k, tmpC.set('#ffffff').lerp(DIM, matchIds.has(storages[i].id) ? 0 : 0.7)));
+      if (tg.instanceColor) tg.instanceColor.needsUpdate = true;
+    }
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parts, matchIds, hoverId, selectedId, storages]);
+  if (!storages.length) return null;
+  return (
+    <>
+      <instancedMesh ref={wallsRef} args={[undefined, undefined, Math.max(1, parts.walls.length)]} raycast={noRay} frustumCulled={false} castShadow={false} name="storage-walls">
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial roughness={0.85} metalness={0.02} />
+      </instancedMesh>
+      <instancedMesh ref={doorsRef} args={[undefined, undefined, Math.max(1, parts.doors.length)]} raycast={noRay} frustumCulled={false} name="storage-doors">
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial roughness={0.5} metalness={0.25} />
+      </instancedMesh>
+      <instancedMesh ref={tagsRef} args={[undefined, undefined, Math.max(1, parts.tags.length)]} raycast={noRay} frustumCulled={false} renderOrder={9} name="storage-tags">
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={tagTexture()} transparent toneMapped={false} side={THREE.DoubleSide} />
+      </instancedMesh>
+    </>
+  );
+}
+
+function Level({ site, level, y, storages }: { site: ParkingSite; level: number; y: number; storages: Unit[] }) {
   const { geo } = site;
   const w = geo.width;
   const d = geo.depth;
@@ -203,9 +380,10 @@ function Level({ site, level, y }: { site: ParkingSite; level: number; y: number
   const lift = useMat('#6366f1', { transparent: true, opacity: 0.88 });
   const h = geo.levelHeight;
   const t = geo.wall;
+  const holes = useMemo(() => geo.innerRamps.filter((r) => r.from === level).map((r) => ({ x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1 })), [geo, level]);
   return (
     <group position={[0, y, 0]}>
-      <mesh position={[0, -0.15, 0]} material={slab} raycast={noRay} renderOrder={1}><boxGeometry args={[w + 2 * t, 0.3, d + 2 * t]} /></mesh>
+      <FloorSlab geo={geo} holes={holes} material={slab} />
       {/* стены по контуру */}
       <mesh position={[0, h / 2, -d / 2 - t / 2]} material={wall} raycast={noRay} renderOrder={4}><boxGeometry args={[w + 2 * t, h, t]} /></mesh>
       <mesh position={[0, h / 2, d / 2 + t / 2]} material={wall} raycast={noRay} renderOrder={4}><boxGeometry args={[w + 2 * t, h, t]} /></mesh>
@@ -213,13 +391,15 @@ function Level({ site, level, y }: { site: ParkingSite; level: number; y: number
       <mesh position={[w / 2 + t / 2, h / 2, 0]} material={wall} raycast={noRay} renderOrder={4}><boxGeometry args={[t, h, d]} /></mesh>
       {geo.aisles.map((a, i) => {
         const r = rectBox(a);
+        const cut = holes.some((q) => a.x1 > q.x0 && a.x0 < q.x1 && a.z1 > q.z0 && a.z0 < q.z1);
+        if (cut) return <AisleCut key={i} a={a} holes={holes} mat={asphalt} />;
         return <mesh key={i} position={[r.cx, 0.012, r.cz]} rotation-x={-Math.PI / 2} material={asphalt} raycast={noRay} renderOrder={2}><planeGeometry args={r.size} /></mesh>;
       })}
       {geo.tech.map((a, i) => {
         const r = rectBox(a);
         return <mesh key={i} position={[r.cx, 0.02, r.cz]} rotation-x={-Math.PI / 2} material={tech} raycast={noRay}><planeGeometry args={r.size} /></mesh>;
       })}
-      <Markings geo={geo} y={0} />
+      <LaneMarkings geo={geo} level={level} />
       <Columns geo={geo} y={0} />
       {geo.stairs.map((a, i) => {
         const r = rectBox(a);
@@ -229,29 +409,86 @@ function Level({ site, level, y }: { site: ParkingSite; level: number; y: number
         const r = rectBox(a);
         return <mesh key={a.label} position={[r.cx, geo.clear / 2, r.cz]} material={lift} raycast={noRay}><boxGeometry args={[r.size[0], geo.clear, r.size[1]]} /></mesh>;
       })}
-      {/* внутренняя рампа вниз на следующий уровень */}
-      {geo.innerRamps.filter((r) => r.from === level).map((r, i) => {
-        const dy = floorYOf(geo, r.to) - floorYOf(geo, r.from);
-        return <InnerRamp key={i} geo={geo} ramp={r} drop={dy} gap={0} />;
-      })}
+      <StorageCells geo={geo} storages={storages} />
     </group>
   );
 }
 
-/** Наклонная плита между уровнями; drop — перепад (отрицательный) от верха рампы. */
-function InnerRamp({ geo, ramp, drop, gap }: { geo: ParkingGeometry; ramp: ParkingGeometry['innerRamps'][number]; drop: number; gap: number }) {
-  const mat = useMat('#3a3f46');
-  const up = innerRampUp(geo, ramp);
-  const len = ramp.z1 - ramp.z0;
-  const dy = drop - gap;
-  const ang = Math.atan2(Math.abs(dy), len);
-  const sign = up === 'z0' ? 1 : -1;
-  const r = rectBox(ramp);
-  const slopeLen = Math.hypot(len, dy);
+/** Проезд уровня без части, попавшей в проём рампы: остаются куски по сторонам от проёма вдоль проезда. */
+function AisleCut({ a, holes, mat }: { a: { x0: number; x1: number; z0: number; z1: number }; holes: { x0: number; x1: number; z0: number; z1: number }[]; mat: THREE.Material }) {
+  let pieces = [a];
+  for (const h of holes) {
+    pieces = pieces.flatMap((p) => {
+      if (!(p.x1 > h.x0 && p.x0 < h.x1 && p.z1 > h.z0 && p.z0 < h.z1)) return [p];
+      const out = [];
+      if (p.x0 < h.x0) out.push({ ...p, x1: h.x0 });
+      if (p.x1 > h.x1) out.push({ ...p, x0: h.x1 });
+      const x0 = Math.max(p.x0, h.x0);
+      const x1 = Math.min(p.x1, h.x1);
+      if (p.z0 < h.z0) out.push({ x0, x1, z0: p.z0, z1: h.z0 });
+      if (p.z1 > h.z1) out.push({ x0, x1, z0: h.z1, z1: p.z1 });
+      return out;
+    });
+  }
   return (
-    <mesh position={[r.cx, dy / 2 + 0.02, r.cz]} rotation-x={sign * ang} material={mat} raycast={noRay} renderOrder={3}>
-      <boxGeometry args={[r.size[0], 0.2, slopeLen]} />
-    </mesh>
+    <>
+      {pieces.map((p, i) => {
+        const r = rectBox(p);
+        return <mesh key={i} position={[r.cx, 0.012, r.cz]} rotation-x={-Math.PI / 2} material={mat} raycast={noRay} renderOrder={2}><planeGeometry args={r.size} /></mesh>;
+      })}
+    </>
+  );
+}
+
+/** Внутренняя рампа между уровнями: двухполосная плита с уклоном, боковыми стенками, разметкой и стрелками спуска и подъёма. */
+function InnerRamp({ site, ramp, levels, explode }: { site: ParkingSite; ramp: ParkingGeometry['innerRamps'][number]; levels: number[]; explode: boolean }) {
+  const { geo, building: b } = site;
+  const deck = useMat('#2b4a6b');
+  const curb = useMat('#aeb4bf', { roughness: 0.75 });
+  const hazard = useMat('#f5c542', { roughness: 0.6 });
+  const rl = rampLanes(geo, ramp);
+  const topY = floorYOf(geo, ramp.from) + levelOffset(ramp.from, explode);
+  const botY = floorYOf(geo, ramp.to) + levelOffset(ramp.to, explode);
+  const dy = botY - topY;
+  const len = rl.length;
+  const slopeLen = Math.hypot(len, dy);
+  const ang = Math.atan2(-dy, len);
+  const showFrom = levels.includes(ramp.from);
+  const showTo = levels.includes(ramp.to);
+  const LO = LANE_OFFSET * 1.1;
+  const items = useMemo(() => {
+    const dashes: Inst[] = [];
+    const nd = Math.floor(slopeLen / 3);
+    for (let i = 0; i < nd; i++) dashes.push({ x: 0, y: 0.03, z: ((i + 0.5) * slopeLen) / nd, sx: 0.16, sz: 1.5, color: '#f5c542' });
+    const arrows: Inst[] = [];
+    const na = Math.max(2, Math.floor(slopeLen / 7));
+    for (let i = 0; i < na; i++) {
+      const z = ((i + 0.5) * slopeLen) / na + 0.4;
+      arrows.push({ x: -LO, y: 0.04, z, yaw: 0, sx: 1.15, sz: 1.15, color: '#38bdf8' }); // спуск: по +z (вниз)
+      arrows.push({ x: LO, y: 0.04, z: z - 0.8, yaw: Math.PI, sx: 1.15, sz: 1.15, color: '#e8edf3' }); // подъём: к верху
+    }
+    return { dashes, arrows };
+  }, [slopeLen, LO]);
+  const [tx, tz] = parkToWorld(b, rl.cx, rl.topZ + rl.dir * 1.5);
+  const [bx, bz] = parkToWorld(b, rl.cx, rl.bottomZ - rl.dir * 1.5);
+  useLabel(`ramp-down-${ramp.from}`, showFrom ? { pos: [tx, topY + geo.clear + 0.9, tz], text: rampDownLabel(ramp.to), className: PILL_SMALL, maxDist: 220 } : null);
+  useLabel(`ramp-up-${ramp.to}`, showTo ? { pos: [bx, botY + geo.clear + 0.9, bz], text: rampUpLabel(ramp.from), className: PILL_SMALL, maxDist: 220 } : null);
+  if (!showFrom && !showTo) return null;
+  const wd = rl.width;
+  return (
+    <group position={[rl.cx, topY + 0.02, rl.topZ]} rotation-y={rl.dir === 1 ? 0 : Math.PI} name="inner-ramp" userData={{ from: ramp.from, to: ramp.to }}>
+      <group rotation-x={ang}>
+        <mesh position={[0, -0.12, slopeLen / 2]} material={deck} raycast={noRay} renderOrder={3}><boxGeometry args={[wd - 0.6, 0.24, slopeLen]} /></mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={s} position={[(s * (wd - 0.3)) / 2, 0.45, slopeLen / 2]} material={curb} raycast={noRay} renderOrder={3}><boxGeometry args={[0.3, 1.1, slopeLen]} /></mesh>
+        ))}
+        {/* полоса у верхней кромки: здесь начинается спуск */}
+        <mesh position={[0, 0.03, 0.35]} material={hazard} raycast={noRay} renderOrder={4}><boxGeometry args={[wd - 0.6, 0.04, 0.5]} /></mesh>
+        <mesh position={[0, 0.03, slopeLen - 0.25]} material={hazard} raycast={noRay} renderOrder={4}><boxGeometry args={[wd - 0.6, 0.04, 0.3]} /></mesh>
+        <Instances geometry={flatPlane} items={items.dashes} opacity={0.95} order={5} />
+        <Instances geometry={arrowGeo} items={items.arrows} opacity={0.95} order={6} />
+      </group>
+    </group>
   );
 }
 
@@ -273,6 +510,20 @@ export function OuterRamp({ site, label = true }: { site: ParkingSite; label?: b
     return s;
   }, [len, y1]);
   const ang = Math.atan2(-y1, len);
+  const slope = Math.hypot(len, -y1);
+  const outerMarks = useMemo(() => {
+    const dashes: Inst[] = [];
+    const nd = Math.floor(slope / 3);
+    for (let i = 0; i < nd; i++) dashes.push({ x: -slope / 2 + ((i + 0.5) * slope) / nd, y: 0, z: 0, sx: 1.5, sz: 0.16, color: '#f5c542' });
+    const arrows: Inst[] = [];
+    const na = Math.max(2, Math.floor(slope / 9));
+    for (let i = 0; i < na; i++) {
+      const x = -slope / 2 + ((i + 0.5) * slope) / na;
+      arrows.push({ x, y: 0.01, z: -LANE_OFFSET * 1.1, yaw: -Math.PI / 2, sx: 1.15, sz: 1.15, color: '#86efac' }); // к зданию, вниз
+      arrows.push({ x, y: 0.01, z: LANE_OFFSET * 1.1, yaw: Math.PI / 2, sx: 1.15, sz: 1.15, color: '#e8edf3' }); // на улицу
+    }
+    return { dashes, arrows };
+  }, [slope]);
   const zc = (r.z0 + r.z1) / 2;
   const edge = end ? geo.width / 2 : -geo.width / 2;
   const p = r.portal;
@@ -288,6 +539,11 @@ export function OuterRamp({ site, label = true }: { site: ParkingSite; label?: b
         <mesh position={[len / 2, y1 / 2 - 0.1, 0]} rotation-z={ang} material={mat} raycast={noRay} renderOrder={3}>
           <boxGeometry args={[Math.hypot(len, -y1), 0.25, r.width]} />
         </mesh>
+        {/* разметка полотна: осевой пунктир и стрелки въезда и выезда */}
+        <group position={[len / 2, y1 / 2 - 0.1 + 0.13, 0]} rotation-z={ang}>
+          <Instances geometry={flatPlane} items={outerMarks.dashes} opacity={0.9} order={5} />
+          <Instances geometry={arrowGeo} items={outerMarks.arrows} opacity={0.95} order={6} />
+        </group>
         {[-1, 1].map((s) => (
           <mesh key={s} position={[0, 0, s * (r.width / 2 + 0.15)]} material={wallMat} raycast={noRay}>
             <extrudeGeometry args={[wallShape, { depth: 0.3, bevelEnabled: false }]} />
@@ -494,19 +750,21 @@ export function ParkingXray({ site }: { site: ParkingSite }) {
   const explode = useShowcase((s) => s.parkingExplode);
   const b = site.building;
   const levels = site.geo.levels.map((l) => l.level).filter((l) => levelSel === 'all' || levelSel === l);
-  const spots = useMemo(
-    () => units.filter((u) => u.buildingId === b.id && u.category === 'parking' && (levelSel === 'all' || u.floor === levelSel)),
+  const items = useMemo(
+    () => units.filter((u) => u.buildingId === b.id && isParkingUnit(u) && (levelSel === 'all' || u.floor === levelSel)),
     [units, b.id, levelSel],
   );
+  const spots = useMemo(() => items.filter((u) => u.category === 'parking'), [items]);
   const topLevel = levels[0] ?? 1;
   return (
     <>
       <group position={[b.x, 0, b.z]} rotation-y={rotAngle(b.rot)}>
         {levels.map((l) => (
-          <Level key={l} site={site} level={l} y={floorYOf(site.geo, l) + levelOffset(l, explode)} />
+          <Level key={l} site={site} level={l} y={floorYOf(site.geo, l) + levelOffset(l, explode)} storages={items.filter((u) => u.category === 'storage' && u.floor === l)} />
         ))}
+        {site.geo.innerRamps.map((r) => <InnerRamp key={`${r.from}-${r.to}`} site={site} ramp={r} levels={levels} explode={explode} />)}
         <OuterRamp site={site} />
-        <Spots site={site} spots={spots} explode={explode} />
+        <Spots site={site} spots={items} explode={explode} />
         <Suspense fallback={null}>
           <Cars site={site} spots={spots} explode={explode} />
         </Suspense>
@@ -524,11 +782,12 @@ export function RampMouth({ site }: { site: ParkingSite }) {
   const r = geo.ramp;
   const units = useShowcase((s) => s.units);
   const free = useMemo(() => units.filter((u) => u.buildingId === b.id && u.category === 'parking' && u.status === 'free').length, [units, b.id]);
+  const freeStorages = useMemo(() => units.filter((u) => u.buildingId === b.id && u.category === 'storage' && u.status === 'free').length, [units, b.id]);
   const xray = useShowcase((s) => s.mode === 'parking');
   const end = r.side === 'end';
   const zc = (r.z0 + r.z1) / 2;
   const [wx, wz] = parkToWorld(b, end ? r.x1 - 2 : r.x0 + 2, zc);
-  useLabel(`ramp-${b.id}`, xray ? null : { pos: [wx, 5.2, wz], text: xray ? '' : `Подземный паркинг · ${geo.levels.length} ${geo.levels.length < 5 ? 'уровня' : 'уровней'} · ${free} свободно`, className: PILL_SMALL, maxDist: 260, toParking: true });
+  useLabel(`ramp-${b.id}`, xray ? null : { pos: [wx, 5.2, wz], text: xray ? '' : `Подземный паркинг · ${geo.levels.length} ${plural(geo.levels.length, ['уровень', 'уровня', 'уровней'])} · ${free} ${plural(free, ['место', 'места', 'мест'])} · ${freeStorages} ${plural(freeStorages, ['кладовая', 'кладовые', 'кладовых'])} свободно`, className: PILL_SMALL, maxDist: 260, toParking: true });
   if (xray) return null;
   return (
     <group position={[b.x, 0, b.z]} rotation-y={rotAngle(b.rot)}>

@@ -153,8 +153,10 @@ function Label({ e, y }: { e: EnvObject; y: number }) {
 /** Объект района из общего модуля ZHK3D: реальные габариты по каталогу, вывеска, деревья, ограда. */
 function ModuleEnv({ e }: { e: EnvObject }) {
   const catalog = useShowcase((s) => s.envCatalog);
+  const all = useShowcase((s) => s.env);
   const obj = useMemo(() => {
-    const g = ZHK3D.buildEnv(THREE, e, catalog);
+    // {all: env} — общий модуль считает стыки бордюров проездов по всему списку объектов района
+    const g = ZHK3D.buildEnv(THREE, e, catalog, { all });
     g.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
@@ -164,7 +166,7 @@ function ModuleEnv({ e }: { e: EnvObject }) {
       }
     });
     return g;
-  }, [e, catalog]);
+  }, [e, catalog, all]);
   const r = useMemo(() => ZHK3D.resolve(e, catalog), [e, catalog]);
   const focus = useShowcase((s) => s.focusEnvId === e.id);
   const h = (r.floors ? r.floors * r.floorHeight : r.h ?? 4) + 2;

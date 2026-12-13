@@ -1,4 +1,4 @@
-/* Карта участка: вид сверху в метрах. Перетаскивание меняет x/z (шаг 1 м), ручка у фасада — rot (шаг 5°).
+/* Карта участка: вид сверху в метрах. Перетаскивание меняет x/z (шаг 1 м), ручка у фасада — rot (шаг 5°; у ограждения, ворот и проездов — только 0/90/180/270, у остальных — с зажатым Shift).
    Габариты корпуса без шаблона — как в 3D-сцене прототипа (слот 5,2 м на секцию); с шаблоном — geometry.length × geometry.depth, секции и ядра. Ось X вправо, Z вниз, фасад смотрит в +Z. */
 import { Minus, Plus } from 'lucide-react';
 import { useRef, useState, type PointerEvent as RPE } from 'react';
@@ -74,7 +74,9 @@ export function SiteMap({ items, selected, onSelect, onChange }: SiteMapProps) {
     if (drag.mode === 'move') setLive({ x: Math.round(p.x + drag.dx), z: Math.round(p.z + drag.dz), rot: drag.item.rot });
     else {
       const a = (Math.atan2(p.x - drag.item.x, p.z - drag.item.z) * 180) / Math.PI;
-      setLive({ x: drag.item.x, z: drag.item.z, rot: ((Math.round(a / 5) * 5) % 360 + 360) % 360 });
+      // ограждение, ворота и проезды всегда встают по осям (0/90/180/270); остальное — с зажатым Shift
+      const step = drag.item.yard || e.shiftKey ? 90 : 5;
+      setLive({ x: drag.item.x, z: drag.item.z, rot: ((Math.round(a / step) * step) % 360 + 360) % 360 });
     }
   };
   const end = () => {
@@ -183,7 +185,7 @@ export function SiteMap({ items, selected, onSelect, onChange }: SiteMapProps) {
       </svg>
       {live && (
         <p className="px-1 pt-1.5 text-xs tabular-nums text-slate-300" aria-live="off">
-          x {live.x} м · z {live.z} м · поворот {live.rot}°
+          x {live.x} м · z {live.z} м · поворот {live.rot}°{drag?.item.yard ? ' (по осям)' : ''}
         </p>
       )}
     </div>

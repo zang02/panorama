@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
-Category = Literal["apartment", "commercial", "parking"]
+Category = Literal["apartment", "commercial", "parking", "storage"]
 EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation"]
 AssetKind = Literal["render", "model", "pano", "css"]
 

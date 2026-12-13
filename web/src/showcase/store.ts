@@ -63,6 +63,8 @@ interface State {
   /** Режим «Паркинг»: показываемый уровень и раздвижка уровней. */
   parkingLevel: 'all' | number;
   parkingExplode: boolean;
+  /** Сколько стрелок полос движения нарисовано на уровне (заполняет 3D-сцена; для проверок и отладки). */
+  laneArrows: Record<number, number>;
   /** Окно плана паркинга: уровень и выбранное место. */
   parkingPlan: { level: number; spotId: string | null } | null;
 
@@ -85,6 +87,7 @@ interface State {
   setInsets: (left: number, right: number) => void;
   openParkingPlan: (level: number, spotId?: string | null) => void;
   closeParkingPlan: () => void;
+  setLaneArrows: (level: number, n: number) => void;
 }
 
 let camId = 0;
@@ -113,6 +116,7 @@ export const useShowcase = create<State>((set) => ({
   floorN: 2,
   parkingLevel: 'all',
   parkingExplode: false,
+  laneArrows: {},
   parkingPlan: null,
   camera: null,
   viewAz: 35,
@@ -142,6 +146,7 @@ export const useShowcase = create<State>((set) => ({
   flyTo: (pos, target) => set({ camera: { id: ++camId, pos, target } }),
   openParkingPlan: (level, spotId = null) => set({ parkingPlan: { level, spotId } }),
   closeParkingPlan: () => set({ parkingPlan: null }),
+  setLaneArrows: (level, n) => set((s) => (s.laneArrows[level] === n ? s : { laneArrows: { ...s.laneArrows, [level]: n } })),
   setInsets: (left, right) => set((s) => (s.insets.left === left && s.insets.right === right ? s : { insets: { left, right } })),
 }));
 

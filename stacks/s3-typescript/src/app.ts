@@ -71,7 +71,7 @@ const LEAD_BODY = {
 const UNITS_QUERY = {
   type: 'object',
   properties: {
-    category: { enum: ['apartment', 'commercial', 'parking'] }, status: { enum: ['free', 'reserved', 'sold'] }, buildingId: { type: 'string' },
+    category: { enum: ['apartment', 'commercial', 'parking', 'storage'] }, status: { enum: ['free', 'reserved', 'sold'] }, buildingId: { type: 'string' },
     rooms: { type: 'string', pattern: '^\\d+(,\\d+)*$' }, floorMin: { type: 'integer' }, floorMax: { type: 'integer' },
     priceMin: { type: 'number' }, priceMax: { type: 'number' }, areaMin: { type: 'number' }, areaMax: { type: 'number' },
     mortgage: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },

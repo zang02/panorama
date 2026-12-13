@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import type { Unit } from '../../api/client';
 import { formatArea, formatPriceShort } from '../../lib/format';
 import { findParking, levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
+import { plural } from '../../lib/format';
 import { useShowcase } from '../store';
 import { Segmented, StatusBadge } from './common';
 
@@ -15,10 +16,47 @@ export function ParkingControls({ className }: { className?: string }) {
   const set = useShowcase((s) => s.set);
   const openPlan = useShowcase((s) => s.openParkingPlan);
   const site = useMemo(() => findParking(buildings), [buildings]);
+  const units = useShowcase((s) => s.units);
+  const laneStats = useShowcase((s) => s.laneArrows);
+  const rows = useMemo(() => {
+    if (!site) return [];
+    return site.geo.levels.map((l) => {
+      const here = units.filter((u) => u.buildingId === site.building.id && u.floor === l.level);
+      const spots = here.filter((u) => u.category === 'parking');
+      const stor = here.filter((u) => u.category === 'storage');
+      return {
+        level: l.level,
+        spots: spots.length || l.spots,
+        storages: stor.length || l.storages || 0,
+        freeSpots: spots.filter((u) => u.status === 'free').length,
+        freeStorages: stor.filter((u) => u.status === 'free').length,
+      };
+    });
+  }, [site, units]);
   if (!site) return null;
   const options = [{ value: 'all', label: 'Все' }, ...site.geo.levels.map((l) => ({ value: String(l.level), label: levelLabel(l.level) }))];
   return (
-    <div className={clsx('glass flex flex-wrap items-center gap-2 rounded-2xl p-2 shadow-xl', className)} data-testid="parking-controls">
+    <div className={clsx('glass flex w-fit max-w-full flex-col gap-2 rounded-2xl p-2 shadow-xl', className)} data-testid="parking-controls" data-lane-arrows={JSON.stringify(laneStats)}>
+      <ul className="grid gap-1" data-testid="parking-levels" aria-label="Уровни паркинга">
+        {rows.map((r) => (
+          <li key={r.level}>
+            <button
+              type="button"
+              onClick={() => set({ parkingLevel: level === r.level ? 'all' : r.level })}
+              aria-pressed={level === r.level}
+              data-testid={`parking-level-row-${r.level}`}
+              className={clsx('flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left text-[13px] ring-1 ring-white/10', level === r.level ? 'bg-indigo-500/80 text-white' : 'bg-ink-950/50 text-slate-200 hover:text-white')}
+            >
+              <span className="w-8 font-extrabold tabular-nums">{levelLabel(r.level)}</span>
+              <span data-testid="level-spots">{r.spots} {plural(r.spots, ['место', 'места', 'мест'])}</span>
+              <span className="opacity-60">·</span>
+              <span data-testid="level-storages">{r.storages} {plural(r.storages, ['кладовая', 'кладовые', 'кладовых'])}</span>
+              <span className="ml-auto text-[11px] font-medium text-emerald-300">своб. {r.freeSpots} / {r.freeStorages}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
       <div className="w-48">
         <Segmented
           value={level === 'all' ? 'all' : String(level)}
@@ -45,22 +83,24 @@ export function ParkingControls({ className }: { className?: string }) {
       >
         <MapIcon className="size-4" /> План паркинга
       </button>
+      </div>
     </div>
   );
 }
 
-/** Карточка места при наведении (3D, список). */
+/** Карточка места или кладовой при наведении (3D, список). */
 export function SpotHover({ unit, pos }: { unit: Unit; pos: { x: number; y: number } }) {
   const W = 236;
   const left = pos.x + 18 + W > window.innerWidth ? pos.x - W - 18 : pos.x + 18;
   const top = Math.min(pos.y + 14, window.innerHeight - 230);
   const lift = nearLiftText(unit);
+  const storage = unit.category === 'storage';
   return (
-    <div className="glass pointer-events-none fixed z-30 rounded-2xl p-3 shadow-2xl" style={{ left, top, width: W }} data-testid="hover-card" data-kind="spot" role="tooltip">
+    <div className="glass pointer-events-none fixed z-30 rounded-2xl p-3 shadow-2xl" style={{ left, top, width: W }} data-testid="hover-card" data-kind={storage ? 'storage' : 'spot'} role="tooltip">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-sm font-extrabold text-white">Место {unit.number}</div>
-          <div className="text-xs text-slate-400">Уровень {levelLabel(unit.floor)} · {spotKindText(unit)}</div>
+          <div className="text-sm font-extrabold text-white">{storage ? 'Кладовая' : 'Место'} {unit.number}</div>
+          <div className="text-xs text-slate-400">Уровень {levelLabel(unit.floor)} · {storage ? 'у проезда, дверь в проезд' : spotKindText(unit)}</div>
         </div>
         <StatusBadge status={unit.status} />
       </div>

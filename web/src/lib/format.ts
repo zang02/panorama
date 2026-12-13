@@ -43,6 +43,7 @@ export function plural(n: number, forms: readonly [string, string, string]): str
 /** Тип объекта человеческим языком: «2-комнатная квартира», «Студия», «Кофейня», «Машино-место». */
 export function unitKind(u: Pick<Unit, 'category' | 'rooms' | 'purpose'>): string {
   if (u.category === 'parking') return 'Машино-место';
+  if (u.category === 'storage') return 'Кладовая';
   if (u.category === 'commercial') return u.purpose?.trim() || 'Коммерческое помещение';
   if (u.rooms === 0) return 'Студия';
   return `${u.rooms}-комнатная квартира`;
@@ -51,6 +52,7 @@ export function unitKind(u: Pick<Unit, 'category' | 'rooms' | 'purpose'>): strin
 /** Короткий тип для списков: «2К», «Студия», «Комм.», «Место». */
 export function unitKindShort(u: Pick<Unit, 'category' | 'rooms'>): string {
   if (u.category === 'parking') return 'Место';
+  if (u.category === 'storage') return 'Кладовая';
   if (u.category === 'commercial') return 'Комм.';
   return u.rooms === 0 ? 'Студия' : `${u.rooms}К`;
 }

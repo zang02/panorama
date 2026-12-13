@@ -297,9 +297,9 @@ const ibx='bg-ink-900 border border-white/10 rounded-lg px-2 py-1';
 function parkingBlock(b){
   if(!isUG(b))return '';
   const gen=!!b.w,dis=isApi()?'':'disabled';
-  const per={};active.units.filter(u=>u.buildingId===b.id).forEach(u=>{per[u.floor]=(per[u.floor]||0)+1;});
+  const per={};active.units.filter(u=>u.buildingId===b.id&&u.category!=='storage').forEach(u=>{per[u.floor]=(per[u.floor]||0)+1;});
   const lv=Object.keys(per).sort().map(k=>`−${k} — ${per[k]}`).join(', ');
-  const acc=active.units.filter(u=>u.buildingId===b.id&&u.spotType==='accessible').length,wide=active.units.filter(u=>u.buildingId===b.id&&u.spotType==='wide').length;
+  const stor=active.units.filter(u=>u.buildingId===b.id&&u.category==='storage').length,acc=active.units.filter(u=>u.buildingId===b.id&&u.spotType==='accessible').length,wide=active.units.filter(u=>u.buildingId===b.id&&u.spotType==='wide').length;
   const lifts=gen&&b.geometry&&b.geometry.lifts?b.geometry.lifts.map(l=>l.label).join(', '):'';
   return `<div class="mt-2 border-t border-white/10 pt-2 space-y-1.5 text-[11px]" data-testid="parking-gen">
     <div class="font-bold text-slate-300">Генерация по нормам ${isApi()?'':'<span class="font-normal text-slate-500">· генерация — на сервере (в демо-режиме поля только для чтения)</span>'}</div>
@@ -311,7 +311,7 @@ function parkingBlock(b){
       ${isApi()&&gen?`<button onclick="parkRebuild('${b.id}')" class="col-span-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold px-2 py-1" title="Нужно после переноса жилых корпусов: лифты берутся из их положения">Пересобрать паркинг</button>`:''}
     </div>
     <div class="text-slate-500">Нормы: место 2,5×5,3 м, проезд 6 м, шаг колонн 8,1 м. Уровней — поле «Ур.» выше (1–3). Пусто w/d — старая сетка.</div>
-    ${gen?`<div class="text-slate-300" data-testid="parking-summary">Мест: ${lv||'—'}, из них МГН ${acc}, широких ${wide}${lifts?'. Лифты: '+esc(lifts):''}</div>`:''}</div>`;
+    ${gen?`<div class="text-slate-300" data-testid="parking-summary">Мест: ${lv||'—'}; кладовых ${stor}; МГН ${acc}, широких ${wide}${lifts?'. Лифты: '+esc(lifts):''}</div>`:''}</div>`;
 }
 function finishBlock(b){
   if(b.kind!=='residential')return '';
@@ -537,6 +537,7 @@ let tmpStatus='free';
 function editUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();Scene.focusUnit(id);renderEditor(u);}
 /** Цены квартиры по отделкам корпуса и тип машино-места */
 function finishLine(u){
+  if(u.category==='storage')return `<div class="text-[11px] text-slate-300" data-testid="storage-info">Кладовая паркинга ${String(u.area).replace('.',',')} м², уровень −${Math.abs(u.floor)}, дверь на проезд${u.nearLift?`, лифт ${esc(u.nearLift.code)}·${u.nearLift.section} (${u.nearLift.distance} м)`:''}</div>`;
   if(u.category==='parking'&&u.spotType)return `<div class="text-[11px] text-slate-300" data-testid="spot-info">Место: ${({standard:'стандартное',wide:'широкое',accessible:'для МГН'})[u.spotType]}, уровень −${Math.abs(u.floor)}${u.nearLift?`, лифт ${esc(u.nearLift.code)}·${u.nearLift.section} (${u.nearLift.distance} м)`:''}</div>`;
   if(!u.finishPrices)return '';
   return `<div class="bg-ink-900/70 border border-white/10 rounded-xl p-2.5 text-[11px] space-y-0.5" data-testid="finish-prices"><div class="text-slate-400 uppercase tracking-wider mb-1">Цены по отделкам</div>${Object.entries(u.finishPrices).map(([k,v])=>`<div class="flex justify-between"><span>${(FINISHES[k]||{}).name||k}</span><b>${mln(v)}</b></div>`).join('')}</div>`;
@@ -547,8 +548,8 @@ function renderEditor(u){
   const inp='w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-1.5 font-semibold focus:outline-none focus:border-amber-400';
   const roomsField=u.category==='apartment'?`<div><label class="block text-slate-400 mb-1">Комнат</label><select id="e-rooms" class="${inp}">${[0,1,2,3,4].map(r=>`<option value="${r}" ${u.rooms===r?'selected':''}>${r||'Студия'}</option>`).join('')}</select></div>`
     :u.category==='commercial'?`<div><label class="block text-slate-400 mb-1">Назначение</label><select id="e-purpose" class="${inp}">${APP.COMM_PURPOSE.map(p=>`<option ${u.purpose===p?'selected':''}>${p}</option>`).join('')}</select></div>`
-    :`<div><label class="block text-slate-400 mb-1">Тип</label><input disabled value="Машино-место" class="w-full bg-ink-900 border border-white/10 rounded-xl px-2.5 py-1.5 text-slate-500"></div>`;
-  const viewField=u.category==='parking'?'':`<div class="col-span-2"><label class="block text-slate-400 mb-1">Вид из окон</label><input id="e-view" value="${esc(u.view||'')}" list="view-opts" maxlength="80" class="${inp}"><datalist id="view-opts">${['во двор','на город','на парк','панорамный'].map(v=>`<option value="${v}">`).join('')}</datalist></div>`;
+    :`<div><label class="block text-slate-400 mb-1">Тип</label><input id="e-type" data-testid="e-type" disabled value="${u.category==='storage'?'Кладовая':'Машино-место'}" class="w-full bg-ink-900 border border-white/10 rounded-xl px-2.5 py-1.5 text-slate-500"></div>`;
+  const viewField=(u.category==='parking'||u.category==='storage')?'':`<div class="col-span-2"><label class="block text-slate-400 mb-1">Вид из окон</label><input id="e-view" value="${esc(u.view||'')}" list="view-opts" maxlength="80" class="${inp}"><datalist id="view-opts">${['во двор','на город','на парк','панорамный'].map(v=>`<option value="${v}">`).join('')}</datalist></div>`;
   const auto=isApi()?u.mortgageOverride==null:true;
   const mortField=u.category==='parking'?'':`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3 space-y-2">
     <div class="flex items-center justify-between"><span class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-indigo-400"></i>Ипотечные программы</span>
@@ -557,7 +558,7 @@ function renderEditor(u){
     <div class="space-y-1">${MORTGAGE.map(m=>`<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="mort-ch" value="${m.id}" ${(u.mortgage||[]).includes(m.id)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div></div>`;
   el.firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-2.5">
-      <div><span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Редактирование · ${CATS[u.category]}</span><h3 class="text-base font-bold">${esc(u.number)} · ${b?esc(b.name):''}, ${u.category==='parking'?'уровень −'+Math.abs(u.floor):u.floor+' эт.'}</h3></div>
+      <div><span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Редактирование · ${CATS[u.category]}</span><h3 class="text-base font-bold">${esc(u.number)} · ${b?esc(b.name):''}, ${(u.category==='parking'||u.category==='storage')?'уровень −'+Math.abs(u.floor):u.floor+' эт.'}</h3></div>
       <button onclick="closeEditor()" aria-label="Закрыть" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="grid grid-cols-3 gap-1.5 text-xs" id="e-status">${['free','reserved','sold'].map(s=>`<button onclick="eStatus('${s}')" data-s="${s}" class="py-1.5 rounded-xl border font-semibold">${STATUS[s].t}</button>`).join('')}</div>
     <div class="grid grid-cols-2 gap-2 text-xs">

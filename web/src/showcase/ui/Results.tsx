@@ -80,7 +80,7 @@ export function Results({ onPick, hideCount }: { onPick: (u: Unit) => void; hide
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-white">{unitKind(u)}</span>
                 <span className="block truncate text-xs text-slate-400">
-                  №{u.number} · {formatArea(u.area)} · {u.category === 'parking' ? `уровень ${levelLabel(u.floor)}` : `${u.floor} этаж`} · {names.get(u.buildingId) ?? ''}
+                  №{u.number} · {formatArea(u.area)} · {u.category === 'parking' || u.category === 'storage' ? `уровень ${levelLabel(u.floor)}` : `${u.floor} этаж`} · {names.get(u.buildingId) ?? ''}
                 </span>
               </span>
               <span className="shrink-0 text-sm font-bold tabular-nums text-slate-100">{formatPriceShort(priceIn(u, finish))}</span>

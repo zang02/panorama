@@ -6,7 +6,7 @@ import { parkingUnitRows } from './parking.ts';
 import { FINISH_IDS, ENV_TYPES } from './finishes.ts';
 
 const BKINDS = ['residential', 'parking'], FRAMES = ['tower', 'slab', 'terraced', 'lshape'], MATS = ['glass', 'clinker', 'stone', 'brick', 'concrete'];
-const STATUS = ['free', 'reserved', 'sold'], CATS = ['apartment', 'commercial', 'parking'];
+const STATUS = ['free', 'reserved', 'sold'], CATS = ['apartment', 'commercial', 'parking', 'storage'];
 const ENVT = ENV_TYPES;
 const bad = (m: string): never => { throw new HttpError(422, 'validation', m); };
 const num = (v: unknown, d?: number) => (v === undefined && d !== undefined ? d : typeof v === 'number' && isFinite(v) ? v : bad('ожидалось число'));

@@ -42,6 +42,7 @@ export function Filters() {
       <Segmented
         label="Категория"
         testId="filter-category"
+        dense
         value={f.category}
         onChange={(v) => setFilters({ category: v })}
         options={[{ value: 'all' as const, label: 'Все' }, ...CATEGORY_ORDER.map((c) => ({ value: c, label: CATEGORY[c].plural }))]}

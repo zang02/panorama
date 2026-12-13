@@ -6,6 +6,8 @@ export const WALL = 0.3, COVER = 1.2, LEVEL_H = 3.3, CLEAR = 2.5, AISLE = 6.0, R
 export const COL = 0.6, SPOT_W = 2.5, WIDE_W = 3.0, ACC_W = 3.6, BAY = 3 * SPOT_W + COL, STAIR_W = 3.0, RAMP_W = 7.0;
 export const RAMP_SLOPE = 0.18, RAMP_EASE = 3.6, GAP = 0.2;
 const PRICE: Record<number, number> = { 1: 5.0, 2: 4.3, 3: 3.8 };
+export const STORAGE_BAYS = 4, STORAGE_DEPTH = 3.4;
+const STORAGE_PRICE: Record<number, number> = { 1: 0.42, 2: 0.38, 3: 0.34 };
 const KIND_K: Record<string, number> = { standard: 1.0, wide: 1.2, accessible: 1.0 };
 
 export type Rect = { x0: number; x1: number; z0: number; z1: number };
@@ -122,17 +124,27 @@ export function plan(b: ParkingInput, residential: Residential[]) {
   const inner: any[] = [];
   const [ix0, ix1] = side === 'end' ? [RX1 - RAMP_W, RX1] : [RX0, RX0 + RAMP_W];
   let iz0 = at + RAMP_W / 2 + 1.0;
+  for (const L of lf) {
+    if (L.x0 < ix1 && ix0 < L.x1 && L.z1 + 1.0 > iz0 && L.z0 < iz0 + inLen) iz0 = Math.max(iz0, L.z1 + 1.0);
+  }
   if (iz0 + inLen > Z1) iz0 = at - RAMP_W / 2 - 1.0 - inLen;
   for (let lv = 1; lv < levels; lv++) {
     inner.push({ from: lv, to: lv + 1, ...rect(ix0, ix1, Math.max(Z0, iz0), Math.min(Z1, iz0 + inLen)), length: inLen });
   }
 
   const spotsByLevel = new Map<number, Spot[]>();
+  const storesByLevel = new Map<number, Spot[]>();
   for (let lv = 1; lv <= levels; lv++) {
     const obstacles: Rect[] = [...stairs, ...lf, ...inner.filter((r) => r.from === lv || r.to === lv)];
     let spots: Spot[] = [];
+    const stores: Spot[] = [];
     rows.forEach(([z0, z1, rs], ri) => {
       for (const [x0, x1, kind, bay] of slots) {
+        if (ri === 0 && bay !== null && bay < STORAGE_BAYS && kind === 'standard') {
+          const st: Spot = { ...rect(x0, x1, z1 - STORAGE_DEPTH, z1), kind: 'storage', side: rs, row: ri, bay };
+          if (!obstacles.some((o) => hit(st, o))) stores.push(st);
+          continue;
+        }
         const sp: Spot = { ...rect(x0, x1, z0, z1), kind, side: rs, row: ri, bay };
         if (obstacles.some((o) => hit(sp, o))) continue;
         spots.push(sp);
@@ -174,14 +186,37 @@ export function plan(b: ParkingInput, residential: Residential[]) {
     }
     spots.sort((a, c) => a.row - c.row || a.x0 - c.x0);
     spotsByLevel.set(lv, spots);
+    stores.sort((a, c) => a.x0 - c.x0);
+    storesByLevel.set(lv, stores);
+  }
+
+  // технический проход за кладовыми (общий для обоих уровней)
+  if (STORAGE_BAYS && rows.length) {
+    const sx = slots.filter((t) => t[3] !== null && t[3] < STORAGE_BAYS);
+    if (sx.length) tech.push(rect(Math.min(...sx.map((t) => t[0])), Math.max(...sx.map((t) => t[1])), rows[0][0], rows[0][1] - STORAGE_DEPTH));
+  }
+
+  // полосы движения
+  const xe = sign * (w / 2 - WALL - AISLE / 2), xs_ = -xe;
+  const zcs = Array.from({ length: n }, (_, i) => Z0 + margin + i * MODULE + ROW + AISLE / 2);
+  const lanes: any[] = [];
+  for (let lv = 1; lv <= levels; lv++) {
+    for (const x_ of [xs_, xe]) lanes.push({ level: lv, kind: 'aisle', points: [[_r(x_), _r(Z0)], [_r(x_), _r(Z1)]] });
+    for (const zc of zcs) lanes.push({ level: lv, kind: 'aisle', points: [[_r(xs_), _r(zc)], [_r(xe), _r(zc)]] });
+  }
+  lanes.push({ level: 1, kind: 'entry', points: [[_r(sign * w / 2), _r(at)], [_r(xe), _r(at)]] });
+  for (const q of inner) {
+    const cx = (q.x0 + q.x1) / 2;
+    const [up, down] = Math.abs(q.z0 - at) <= Math.abs(q.z1 - at) ? [q.z0, q.z1] : [q.z1, q.z0];
+    lanes.push({ level: q.from, kind: 'link', to: q.to, points: [[_r(xe), _r(up)], [_r(cx), _r(up)], [_r(cx), _r(down)]] });
   }
 
   const geometry = {
     type: 'underground' as const, width: _r(w), depth: _r(d), wall: WALL, cover: COVER, levelHeight: LEVEL_H, clear: CLEAR, columnSize: COL,
-    levels: Array.from({ length: levels }, (_, i) => ({ level: i + 1, floorY: _r(-(COVER + (i + 1) * LEVEL_H)), spots: spotsByLevel.get(i + 1)!.length })),
-    aisles, columns, stairs, lifts: lf, tech, ramp, innerRamps: inner,
+    levels: Array.from({ length: levels }, (_, i) => ({ level: i + 1, floorY: _r(-(COVER + (i + 1) * LEVEL_H)), spots: spotsByLevel.get(i + 1)!.length, storages: storesByLevel.get(i + 1)!.length })),
+    aisles, columns, stairs, lifts: lf, tech, ramp, innerRamps: inner, lanes,
   };
-  return { geometry, spots: spotsByLevel };
+  return { geometry, spots: spotsByLevel, storages: storesByLevel };
 }
 
 export function parkingGeometry(b: ParkingInput, residential: Residential[]) {
@@ -192,26 +227,28 @@ export function generateParkingUnits(b: ParkingInput, residential: Residential[]
   if (!isGenerated(b)) return [];
   const p = plan(b, residential);
   const lf = p.geometry.lifts;
+  const nearLift = (sp: Rect) => {
+    if (!lf.length) return null;
+    const cx = (sp.x0 + sp.x1) / 2, cz = (sp.z0 + sp.z1) / 2;
+    const dd = (l: any) => Math.hypot(cx - (l.x0 + l.x1) / 2, cz - (l.z0 + l.z1) / 2);
+    let best = lf[0];
+    for (const l of lf) { const a = dd(l), c = dd(best); if (a < c || (a === c && cmp(l.label, best.label) < 0)) best = l; }
+    return { code: best.code, section: best.section, distance: _r1(dd(best)) };
+  };
+  const mk = (category: 'parking' | 'storage', number: string, lv: number, idx: number, sp: Spot, price: number, spotType: string | null) => ({
+    category, number, floor: lv, idx, rooms: 0, area: _r1((sp.x1 - sp.x0) * (sp.z1 - sp.z0)), price,
+    view: null, purpose: null, section: null, side: sp.side, corner: false, facade: null,
+    plan: [[sp.x0, sp.z0], [sp.x1, sp.z0], [sp.x1, sp.z1], [sp.x0, sp.z1]],
+    depth: null, spotType, nearLift: nearLift(sp),
+  });
   const out: any[] = [];
   for (const [lv, spots] of p.spots) {
     spots.forEach((sp, i) => {
-      const n = i + 1;
-      const w_ = sp.x1 - sp.x0, l_ = sp.z1 - sp.z0;
-      let near: { code: string; section: number; distance: number } | null = null;
-      if (lf.length) {
-        const cx = (sp.x0 + sp.x1) / 2, cz = (sp.z0 + sp.z1) / 2;
-        const dd = (l: any) => Math.hypot(cx - (l.x0 + l.x1) / 2, cz - (l.z0 + l.z1) / 2);
-        let best = lf[0];
-        for (const l of lf) { const a = dd(l), c = dd(best); if (a < c || (a === c && cmp(l.label, best.label) < 0)) best = l; }
-        near = { code: best.code, section: best.section, distance: _r1(dd(best)) };
-      }
-      out.push({
-        category: 'parking' as const, number: `${b.code}${lv}-${String(n).padStart(3, '0')}`, floor: lv, idx: n - 1, rooms: 0,
-        area: _r1(w_ * l_), price: _r1((PRICE[lv] ?? PRICE[3]) * KIND_K[sp.kind]),
-        view: null, purpose: null, section: null, side: sp.side, corner: false, facade: null,
-        plan: [[sp.x0, sp.z0], [sp.x1, sp.z0], [sp.x1, sp.z1], [sp.x0, sp.z1]],
-        depth: null, spotType: sp.kind, nearLift: near,
-      });
+      out.push(mk('parking', `${b.code}${lv}-${String(i + 1).padStart(3, '0')}`, lv, i, sp, _r1((PRICE[lv] ?? PRICE[3]) * KIND_K[sp.kind]), sp.kind));
+    });
+    p.storages.get(lv)!.forEach((st, i) => {
+      const area = _r1((st.x1 - st.x0) * (st.z1 - st.z0));
+      out.push(mk('storage', `${b.code}${lv}-К${String(i + 1).padStart(2, '0')}`, lv, spots.length + i, st, _r1(area * (STORAGE_PRICE[lv] ?? STORAGE_PRICE[3])), null));
     });
   }
   return out;

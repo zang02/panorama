@@ -645,10 +645,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    category?: "apartment" | "commercial" | "parking";
+                    category?: "apartment" | "commercial" | "parking" | "storage";
                     status?: "free" | "reserved" | "sold";
                     buildingId?: string;
-                    /** @description Список через запятую, например 1,2 */
+                    /** @description Список через запятую, например 1,2 (0 — студия). v1.4: отбирает только квартиры (category=apartment) — коммерция и машино-места под фильтр по комнатам не попадают */
                     rooms?: string;
                     floorMin?: number;
                     floorMax?: number;
@@ -1264,7 +1264,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "playground" | "installation";
+        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation";
         /** @enum {string} */
         FinishId: "rough" | "whitebox" | "turnkey";
         FinishCatalog: {
@@ -1288,6 +1288,19 @@ export interface components {
                 speed: number;
                 /** @description путь = прямая × factor */
                 factor: number;
+            };
+            /** @description v1.4. Входная группа подъезда с пандусом — рисуется у каждого входа (BuildingGeometry.entrances) */
+            porch?: {
+                height: number;
+                steps: number;
+                platformDepth: number;
+                platformWidth: number;
+                rampWidth: number;
+                rampSlope: number;
+                landing: number;
+                handrails: number[];
+                canopy: boolean;
+                note?: string;
             };
             types: {
                 [key: string]: {
@@ -1435,6 +1448,8 @@ export interface components {
                 level: number;
                 floorY: number;
                 spots: number;
+                /** @description v1.5. Кладовых на уровне */
+                storages?: number;
             }[];
             aisles: components["schemas"]["Rect"][];
             columns: number[][];
@@ -1444,7 +1459,16 @@ export interface components {
                 section: number;
                 label: string;
             })[];
+            /** @description Технические полосы; с 1.5 — и проход за кладовыми */
             tech: components["schemas"]["Rect"][];
+            /** @description v1.5. Осевые линии проездов (м, система паркинга). aisle — проезд уровня; entry — въезд с наружной рампы на уровень −1 (от стены до торцевого проезда); link — звено на следующий уровень: points идут от торцевого проезда к верху внутренней рампы и вниз по её оси (level — откуда, to — куда). Движение двустороннее. Эталон — contract/tools/parking.py */
+            lanes: {
+                level: number;
+                /** @enum {string} */
+                kind: "aisle" | "entry" | "link";
+                to?: number;
+                points: number[][];
+            }[];
             ramp: components["schemas"]["Rect"] & {
                 /** @enum {string} */
                 side: "start" | "end";
@@ -1537,8 +1561,11 @@ export interface components {
             id: string;
             complexId: string;
             buildingId: string;
-            /** @enum {string} */
-            category: "apartment" | "commercial" | "parking";
+            /**
+             * @description v1.5: storage — кладовая паркинга (номер {code}{уровень}-К{nn}, например P1-К01, 8,5 м², ипотека банка и рассрочка, без отделок)
+             * @enum {string}
+             */
+            category: "apartment" | "commercial" | "parking" | "storage";
             number: string;
             floor: number;
             idx: number;

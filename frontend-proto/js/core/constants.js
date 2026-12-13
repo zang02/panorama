@@ -8,7 +8,7 @@ const STATUS={
   reserved:{t:'Бронь',base:0xf59e0b,em:0x78350f,txt:'text-amber-300',bg:'bg-amber-500/20',br:'border-amber-500/30',css:'#f59e0b'},
   sold:{t:'Продана',base:0x64748b,em:0x1e293b,txt:'text-slate-300',bg:'bg-slate-600/30',br:'border-slate-500/40',css:'#64748b'}
 };
-const CATS={apartment:'Квартира',commercial:'Коммерция',parking:'Паркинг'};
+const CATS={apartment:'Квартира',commercial:'Коммерция',parking:'Паркинг',storage:'Кладовая'};
 
 // Материалы фасада
 const MATERIALS={

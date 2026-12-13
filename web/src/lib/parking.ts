@@ -30,6 +30,12 @@ export function findParking(buildings: Building[]): ParkingSite | null {
 }
 
 export const isSpot = (u: Pick<Unit, 'category'>) => u.category === 'parking';
+/** Кладовая паркинга (контракт 1.5). */
+export const isStorage = (u: Pick<Unit, 'category'>) => u.category === 'storage';
+/** Объект подземного паркинга: место или кладовая. */
+export const isParkingUnit = (u: Pick<Unit, 'category'>) => u.category === 'parking' || u.category === 'storage';
+/** Категория фильтра, при которой включается режим «Паркинг». */
+export const isParkingCategory = (c: string) => c === 'parking' || c === 'storage';
 
 export interface SpotRect {
   x0: number;
@@ -127,3 +133,110 @@ export function matchSpot(u: Unit, f: SpotFilter): boolean {
   if (f.priceMax !== null && u.price > f.priceMax) return false;
   return true;
 }
+
+/* ---------- кладовые (1.5) ---------- */
+
+/** Дверь кладовой: на проезд (side=front — сторона +z, back — −z). Возвращает центр двери и сторону. */
+export function storageDoor(u: Pick<Unit, 'plan' | 'side'>): { cx: number; z: number; sign: 1 | -1; w: number } | null {
+  const r = spotRect(u);
+  if (!r) return null;
+  const sign = u.side === 'back' ? -1 : 1;
+  return { cx: r.cx, z: sign === 1 ? r.z1 : r.z0, sign, w: Math.min(0.9, r.w - 0.8) };
+}
+
+/** Короткий номер кладовой для бирки: «P1-К01» → «К01». */
+export const storageShort = (number: string) => number.replace(/^.*?-/, '');
+
+/* ---------- полосы движения (1.5) ---------- */
+
+export type Lane = ParkingGeometry['lanes'][number];
+export type LaneKind = Lane['kind'];
+
+/** Осевые линии проездов; для ответов без lanes (контракт до 1.5) — по осям aisles. */
+export function lanesOf(geo: ParkingGeometry): Lane[] {
+  if (geo.lanes?.length) return geo.lanes;
+  const out: Lane[] = [];
+  for (const l of geo.levels) {
+    for (const a of geo.aisles) {
+      const alongZ = a.z1 - a.z0 > a.x1 - a.x0;
+      const mid = alongZ ? (a.x0 + a.x1) / 2 : (a.z0 + a.z1) / 2;
+      out.push({ level: l.level, kind: 'aisle', points: alongZ ? [[mid, a.z0], [mid, a.z1]] : [[a.x0, mid], [a.x1, mid]] });
+    }
+  }
+  return out;
+}
+
+export interface LaneArrow { x: number; z: number; dx: number; dz: number; kind: LaneKind }
+export interface LaneDash { x: number; z: number; alongZ: boolean; kind: LaneKind }
+export interface LaneBand { cx: number; cz: number; w: number; d: number; kind: LaneKind }
+export interface LaneMarks { arrows: LaneArrow[]; dashes: LaneDash[]; bands: LaneBand[] }
+
+const inRect = (r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) => x > r.x0 + 0.01 && x < r.x1 - 0.01 && z > r.z0 + 0.01 && z < r.z1 - 0.01;
+
+/** Смещение полос от оси: правостороннее движение, две полосы по половине ширины. */
+export const LANE_OFFSET = 1.6;
+
+/**
+ * Разметка проездов уровня: осевые штрихи и стрелки в обе стороны (правостороннее движение).
+ * Участки внутри проёма внутренней рампы пропускаются — там рисуется сама рампа (rampLanes).
+ * Звено link подсвечивается полосой на подходе к рампе (на уровне «откуда»).
+ */
+export function laneMarks(geo: ParkingGeometry, level: number): LaneMarks {
+  const arrows: LaneArrow[] = [];
+  const dashes: LaneDash[] = [];
+  const bands: LaneBand[] = [];
+  const ramps = geo.innerRamps.filter((r) => r.from === level || r.to === level);
+  const skip = (x: number, z: number) => ramps.some((r) => inRect(r, x, z));
+  for (const lane of lanesOf(geo)) {
+    if (lane.level !== level) continue;
+    const pts = lane.points;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i];
+      const [bx, bz] = pts[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.5) continue;
+      const ux = (bx - ax) / len;
+      const uz = (bz - az) / len;
+      const alongZ = Math.abs(uz) > Math.abs(ux);
+      const mx = (ax + bx) / 2;
+      const mz = (az + bz) / 2;
+      if (lane.kind === 'link' && !skip(mx, mz)) bands.push({ cx: mx, cz: mz, w: alongZ ? 3 : len, d: alongZ ? len : 3, kind: 'link' });
+      const nd = Math.floor(len / 3);
+      for (let j = 0; j < nd; j++) {
+        const t = ((j + 0.5) * len) / nd;
+        const x = ax + ux * t;
+        const z = az + uz * t;
+        if (!skip(x, z)) dashes.push({ x, z, alongZ, kind: lane.kind });
+      }
+      const n = Math.max(1, Math.floor(len / 14));
+      for (let j = 0; j < n; j++) {
+        const t = ((j + 0.5) * len) / n;
+        const x = ax + ux * t;
+        const z = az + uz * t;
+        if (skip(x, z)) continue;
+        // правая рука по ходу u в системе «x вправо, z вниз» — (−uz, ux); полоса «вперёд» справа от оси
+        const rx = -uz;
+        const rz = ux;
+        arrows.push({ x: x + rx * LANE_OFFSET, z: z + rz * LANE_OFFSET, dx: ux, dz: uz, kind: lane.kind });
+        arrows.push({ x: x - rx * LANE_OFFSET, z: z - rz * LANE_OFFSET, dx: -ux, dz: -uz, kind: lane.kind });
+      }
+    }
+  }
+  return { arrows, dashes, bands };
+}
+
+/** Описание полос внутренней рампы: верх/низ по z, ось x и положение полос спуска и подъёма. */
+export function rampLanes(geo: ParkingGeometry, r: ParkingGeometry['innerRamps'][number]) {
+  const upIsZ0 = innerRampUp(geo, r) === 'z0';
+  const cx = (r.x0 + r.x1) / 2;
+  // направление спуска по z: от верха к низу
+  const dir = upIsZ0 ? 1 : -1;
+  // правостороннее движение: лицом вдоль +z правая рука — к −x; вдоль −z — к +x
+  const downX = cx - dir * LANE_OFFSET * 1.1;
+  const upX = cx + dir * LANE_OFFSET * 1.1;
+  return { cx, dir, topZ: upIsZ0 ? r.z0 : r.z1, bottomZ: upIsZ0 ? r.z1 : r.z0, downX, upX, width: r.x1 - r.x0, length: r.z1 - r.z0 };
+}
+
+/** Подписи звена: «Спуск на −2 уровень» на верхнем уровне, «Подъём на −1 уровень» на нижнем. */
+export const rampDownLabel = (to: number) => `Спуск на ${levelLabel(to)} уровень`;
+export const rampUpLabel = (from: number) => `Подъём на ${levelLabel(from)} уровень`;

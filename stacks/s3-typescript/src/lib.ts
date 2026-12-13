@@ -82,7 +82,7 @@ export function computeMortgage(u: { category: string; price: number; rooms: num
 }
 
 // ---- генерация объектов корпуса (правило 1) ----
-export type GenSlot = { number: string; category: 'apartment' | 'commercial' | 'parking'; floor: number; idx: number };
+export type GenSlot = { number: string; category: 'apartment' | 'commercial' | 'parking' | 'storage'; floor: number; idx: number };
 export function slots(b: { code: string; kind: string; floors: number; perFloor: number }): GenSlot[] {
   const out: GenSlot[] = [];
   const nn = (n: number) => String(n).padStart(2, '0');

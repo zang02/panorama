@@ -90,6 +90,8 @@ const Scene=APP.Scene={
       const bf=APP.buildingBuilders[b.kind==='parking'?'parking':'residential'];bf.call(this,b,pivot,active);
       this.buildingGroup.add(pivot);
       const top=APP.Site.buildingHeight(b)+3;
+      // подземный паркинг с рампой подписан меткой у въезда (Parking3D), здесь подпись по центру двора не нужна: она налезала на «Двор без машин»
+      if(b.kind==='parking'&&b.geometry&&b.geometry.type==='underground'&&b.geometry.ramp)return;
       const k=this._labelK(),lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6)*k,sy:1.4*k,fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
     });
     this._env(active);this._cars(active);this._context(active);this.refresh();
@@ -104,7 +106,7 @@ const Scene=APP.Scene={
       const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0.2,e.z);grp.rotation.y=APP.rotRad(e.rot);
       let top=cfg.h||2;
       if(Z&&Z.handles(e.type)){ // общий модуль: реальные габариты по каталогу
-        const m=Z.buildEnv(T,e,APP.envCatalog);grp.add(m);top=new T.Box3().setFromObject(m).max.y;
+        const m=Z.buildEnv(T,e,APP.envCatalog,{all:active.env});grp.add(m);top=new T.Box3().setFromObject(m).max.y;
       }else{const fn=APP.envBuilders[e.type]||APP.envBuilders.house;if(fn)fn.call(this,e,cfg,grp);}
       let lab=null;
       if(!cfg.noLabel){const k=this._labelK();lab=this._label((cfg.icon?cfg.icon+' ':'')+e.name,{sx:Math.max(4,e.name.length*0.42)*k,sy:1.4*k,fg:'#e2e8f0'});

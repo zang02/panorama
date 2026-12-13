@@ -179,20 +179,21 @@ Scene.onHover=(id,x,y)=>{const tip=$('tip');if(!id){tip.classList.add('hidden');
 Scene.onSelect=id=>selectUnit(id);
 
 const SPOT_T={standard:'Стандартное',wide:'Широкое',accessible:'Для МГН'};
+const isStore=u=>u.category==='storage',isSpotU=u=>(u.category==='parking'&&!!u.spotType)||u.category==='storage';
 const liftTxt=u=>u.nearLift?`${u.nearLift.code}·${u.nearLift.section} — ${Math.round(u.nearLift.distance)} м`:'';
 /** Карточка места подземного паркинга: номер, уровень, тип, площадь, цена, расстояние до лифта. */
 function parkTipHTML(u){const c=STATUS[u.status];
   return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm">${u.number}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
   <div class="text-xs text-slate-400 space-y-1">
     <div class="flex justify-between"><span>Уровень</span><span class="text-slate-200 font-medium">−${u.floor}</span></div>
-    <div class="flex justify-between"><span>Тип</span><span class="text-slate-200 font-medium">${SPOT_T[u.spotType]||'Машино-место'}</span></div>
+    <div class="flex justify-between"><span>Тип</span><span class="text-slate-200 font-medium">${isStore(u)?'Кладовая':(SPOT_T[u.spotType]||'Машино-место')}</span></div>
     <div class="flex justify-between"><span>Площадь</span><span class="text-slate-200 font-medium">${String(u.area).replace('.',',')} м²</span></div>
     ${u.nearLift?`<div class="flex justify-between"><span>До лифта</span><span class="text-slate-200 font-medium">${liftTxt(u)}</span></div>`:''}
     <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена</span><b class="text-emerald-400">${fmtMln(u.price)}</b></div>
   </div>`;}
 APP.parkTipHTML=parkTipHTML;
 function tipHTML(u){const c=STATUS[u.status];const progs=(u.mortgage||[]).length;
-  if(u.category==='parking'&&u.spotType)return parkTipHTML(u);
+  if(isSpotU(u))return parkTipHTML(u);
   const fp=u.finishPrices?Object.keys(u.finishPrices).length>1:false;
   return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm">${u.number}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
   <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''}</div>
@@ -204,8 +205,8 @@ function tipHTML(u){const c=STATUS[u.status];const progs=(u.mortgage||[]).length
     <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена${fp?' от':''}</span><b class="text-emerald-400">${fmtPrice(u)}</b></div>
   </div>`;
 }
-function selectUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();if(!(APP.ParkPlan.isOpen()&&u.category==='parking'))Scene.focusUnit(id);cardFinish=null;
-  const el=$('card');el.classList.remove('hidden');el.classList.add('flex');renderCard(u);APP.ParkPlan.select(u.category==='parking'?id:null);APP.ParkPlan.layout();}
+function selectUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();if(!(APP.ParkPlan.isOpen()&&isSpotU(u)))Scene.focusUnit(id);cardFinish=null;
+  const el=$('card');el.classList.remove('hidden');el.classList.add('flex');renderCard(u);APP.ParkPlan.select(isSpotU(u)?id:null);APP.ParkPlan.layout();}
 APP.onParkSpot=selectUnit;
 function deselect(){selectedId=null;Scene.refresh();const el=$('card');el.classList.add('hidden');el.classList.remove('flex');if(APP.ParkPlan){APP.ParkPlan.select(null);APP.ParkPlan.layout();}}
 window.deselect=deselect;
@@ -235,7 +236,7 @@ function priceBlock(u){
 function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);}}
 window.setFinish=setFinish;
 function renderCard(u){
-  const c=STATUS[u.status];const isSpot=u.category==='parking'&&u.spotType;
+  const c=STATUS[u.status];const isSpot=isSpotU(u);
   const fld='w-full bg-ink-900/80 border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-400';
   const book=u.status==='free'
     ?`<form id="lead-form" onsubmit="return sendLead(event,'${u.id}')" novalidate class="space-y-2">
@@ -249,13 +250,13 @@ function renderCard(u){
     :u.status==='reserved'
     ?`<button disabled class="w-full py-3 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-clock"></i>Забронирована</button>`
     :`<button disabled class="w-full py-3 rounded-xl bg-ink-800 border border-white/10 text-slate-400 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-lock"></i>Продана</button>`;
-  const sub=isSpot?`Машино-место · уровень −${u.floor} · ${SPOT_T[u.spotType]||''}`:`${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''} · этаж ${u.floor}${u.section?' · секция '+u.section:''}${u.corner?' · угловая':''}${u.view?' · вид '+u.view:''}`;
+  const sub=isSpot?(isStore(u)?`Кладовая паркинга · уровень −${u.floor} · ${String(u.area).replace('.',',')} м²`:`Машино-место · уровень −${u.floor} · ${SPOT_T[u.spotType]||''}`):`${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''} · этаж ${u.floor}${u.section?' · секция '+u.section:''}${u.corner?' · угловая':''}${u.view?' · вид '+u.view:''}`;
   const tile=(k,v)=>`<div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">${k}</div><div class="text-sm font-bold">${v}</div></div>`;
   const area=String(u.area).replace('.',',');
   const top=isSpot
     ?`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение на уровне −${u.floor}</div>${APP.ParkPlan.miniSvg(active,u)}
-        <button onclick="openParkPlan('${u.id}')" class="mt-2 w-full py-2 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold hover:bg-ink-800/60 flex items-center justify-center gap-2"><i class="fa-solid fa-map text-sky-400"></i>Открыть план паркинга</button></div>
-      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',SPOT_T[u.spotType]||'')}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>`
+        <button onclick="openParkPlan('${u.id}')" class="mt-2 w-full py-2 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold hover:bg-ink-800/60 flex items-center justify-center gap-2"><i class="fa-solid fa-map text-sky-400"></i>Открыть план паркинга${isStore(u)?' (кладовые)':''}</button></div>
+      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',isStore(u)?'Кладовая':(SPOT_T[u.spotType]||''))}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>`
     :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
       <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
       <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}</div>`;
@@ -310,8 +311,8 @@ function parkingOf(){return (Scene.parkings||[])[0]||null;}
 function updateParkUI(){
   const P=parkingOf(),on=!!Scene.parkingMode;
   $('b-park').classList.toggle('hidden',!P);$('b-park').classList.toggle('flex',!!P);
-  if(P){const fr=active.units.filter(u=>u.category==='parking'&&u.status==='free').length,bn=$('b-park-n');bn.textContent=fr;bn.classList.remove('hidden');$('b-park').title='Подземный паркинг: свободно мест — '+fr;
-    $('b-park').dataset.free=fr;if(P.entry)P.entry.set(fr);}
+  if(P){const fr=active.units.filter(u=>u.category==='parking'&&u.status==='free').length,fs=active.units.filter(u=>u.category==='storage'&&u.status==='free').length,bn=$('b-park-n');bn.textContent=fr;bn.classList.remove('hidden');$('b-park').title='Подземный паркинг: свободно мест — '+fr+(fs?', кладовых — '+fs:'');
+    $('b-park').dataset.free=fr;$('b-park').dataset.freeStorage=fs;if(P.entry)P.entry.set(fr,fs);}
   $('b-park').className=$('b-park').className.replace(/\bbg-indigo-600\b/g,'')+(on?' bg-indigo-600':'');
   const hasPP=active.buildings.some(b=>b.kind==='parking'&&b.geometry&&b.geometry.type==='underground');$('b-pp-filter').classList.toggle('hidden',!hasPP);$('b-pp-filter').classList.toggle('flex',hasPP);
   $('park-bar').classList.toggle('hidden',!on);$('park-bar').classList.toggle('flex',on);
@@ -319,7 +320,7 @@ function updateParkUI(){
     $('park-levels').innerHTML=mk(0,'Все уровни')+P.g.levels.map(l=>mk(l.level,'Уровень −'+l.level)).join('');}
 }
 Scene.onParkingMode=()=>updateParkUI();
-Scene.onParkEntry=()=>{if(!Scene.parkingMode){if(filters.cat!=='parking')Scene._parkByCat=false;togglePark();}};
+Scene.onParkEntry=()=>{if(!Scene.parkingMode){if(filters.cat!=='parking'&&filters.cat!=='storage')Scene._parkByCat=false;togglePark();}};
 function togglePark(){
   const P=parkingOf();if(!P)return;
   if(Scene.parkingMode){APP.Parking3D.setMode(Scene,false);closeParkPlan();updateParkUI();Scene.cam('overview');return;}
@@ -331,14 +332,14 @@ function parkView(){
 }
 function parkLevel(v){APP.Parking3D.setLevel(Scene,v);updateParkUI();Scene.refresh();}
 function openParkPlan(id){const P=parkingOf()||{b:active.buildings.find(b=>b.kind==='parking'&&b.geometry)};if(!P.b)return;
-  const u=id?active.units.find(z=>z.id===id):(selectedId&&active.units.find(z=>z.id===selectedId&&z.category==='parking'));
-  APP.ParkPlan.open(active,P.b,u&&u.id);}
+  const u=id?active.units.find(z=>z.id===id):(selectedId&&active.units.find(z=>z.id===selectedId&&isSpotU(z)));
+  APP.ParkPlan.open(active,P.b,u&&u.id,filters.cat==='storage'?'storage':null);}
 function closeParkPlan(){APP.ParkPlan.close();}
 window.openParkPlan=openParkPlan;window.closeParkPlan=closeParkPlan;window.togglePark=togglePark;window.parkLevel=parkLevel;window.parkView=parkView;
 
 /* фильтры UI */
 function buildUI(){
-  $('f-cat').innerHTML=[['all','Все'],['apartment','Квартиры'],['commercial','Коммерция'],['parking','Паркинг']]
+  $('f-cat').innerHTML=[['all','Все'],['apartment','Квартиры'],['commercial','Коммерция'],['parking','Паркинг'],['storage','Кладовые']]
     .map(([v,t])=>`<button onclick="setCat('${v}')" data-c="${v}" class="cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   const fl=APP.finishList||[];
   $('f-fin').innerHTML=[['all','Любая']].concat(fl.map(f=>[f.id,f.short||f.title])).map(([v,t])=>`<button onclick="setFinishFilter('${v}')" data-f="${v}" class="fn-b py-1.5 px-2 rounded-xl text-xs font-medium ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
@@ -351,11 +352,12 @@ function buildUI(){
   $('f-mort').innerHTML=`<option value="all">Любая</option>`+MORTGAGE.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
 }
 function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';
-  // категория «Паркинг» сама включает режим «Паркинг» (места под землёй), уход с неё — возвращает обычный вид
+  // категории «Паркинг» и «Кладовые» сами включают режим «Паркинг» (места и кладовые под землёй), уход с неё — возвращает обычный вид
   if(Scene.parkings&&Scene.parkings.length&&APP.Parking3D){
-    if(v==='parking'&&!Scene.parkingMode){deselect();APP.Parking3D.setMode(Scene,true,1);parkView();updateParkUI();}
-    else if(v!=='parking'&&Scene.parkingMode&&Scene._parkByCat){APP.Parking3D.setMode(Scene,false);closeParkPlan();updateParkUI();Scene.cam('overview');}
-    Scene._parkByCat=(v==='parking');}
+    const pk=v==='parking'||v==='storage';
+    if(pk&&!Scene.parkingMode){deselect();APP.Parking3D.setMode(Scene,true,1);parkView();updateParkUI();}
+    else if(!pk&&Scene.parkingMode&&Scene._parkByCat){APP.Parking3D.setMode(Scene,false);closeParkPlan();updateParkUI();Scene.cam('overview');}
+    Scene._parkByCat=pk;}
   Scene.refresh();}
 function setFinishFilter(v){filters.finish=v;document.querySelectorAll('.fn-b').forEach(b=>b.className=`fn-b py-1.5 px-2 rounded-xl text-xs font-medium ${b.dataset.f===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 window.setFinishFilter=setFinishFilter;

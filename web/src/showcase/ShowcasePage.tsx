@@ -14,7 +14,7 @@ import { Filters } from './ui/Filters';
 import { FloorView } from './ui/FloorView';
 import { ParkingControls } from './ui/ParkingOverlay';
 import { ParkingPlanWindow } from './ui/ParkingPlan';
-import { findParking } from '../lib/parking';
+import { findParking, isParkingCategory, isParkingUnit } from '../lib/parking';
 import { CameraNav, HoverCard, Legend, SettingsMenu } from './ui/Overlays';
 import { PhotoView, usePhotoSource } from './ui/PhotoView';
 import { Results, useResults } from './ui/Results';
@@ -194,7 +194,8 @@ export default function ShowcasePage() {
       const site = findParking(st.buildings);
       if (!site) return;
       savedFilters.current = st.filters;
-      st.setFilters({ category: 'parking', status: 'all' });
+      const sel = st.selectedId ? st.unitById.get(st.selectedId) : undefined;
+      st.setFilters({ category: isParkingCategory(st.filters.category) ? st.filters.category : sel?.category === 'storage' ? 'storage' : 'parking', status: 'all' });
       const b = site.building;
       const R = Math.max(site.geo.width, site.geo.depth);
       st.flyTo([b.x + R * 0.45, R * 1.3, b.z + R * 1.2], [b.x + 10, -4, b.z]);
@@ -210,10 +211,10 @@ export default function ShowcasePage() {
   const category = filters.category;
   useEffect(() => {
     const st = useShowcase.getState();
-    if (category === 'parking' && st.mode !== 'parking' && findParking(st.buildings)) {
+    if (isParkingCategory(category) && st.mode !== 'parking' && findParking(st.buildings)) {
       autoParking.current = true;
       st.set({ mode: 'parking' });
-    } else if (category !== 'parking' && st.mode === 'parking' && autoParking.current) {
+    } else if (!isParkingCategory(category) && st.mode === 'parking' && autoParking.current) {
       autoParking.current = false;
       savedFilters.current = null;
       st.closeParkingPlan();
@@ -234,7 +235,7 @@ export default function ShowcasePage() {
     const st = useShowcase.getState();
     const b = st.buildings.find((x) => x.id === u.buildingId);
     if (!b) return;
-    if (u.category === 'parking' && findParking(st.buildings)) {
+    if (isParkingUnit(u) && findParking(st.buildings)) {
       if (st.mode !== 'parking') set({ mode: 'parking' });
       st.openParkingPlan(u.floor, u.id);
     } else if (st.mode === 'scene') {

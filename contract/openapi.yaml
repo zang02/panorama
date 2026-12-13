@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.4.0
+  version: 1.5.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₸ (с 1.3; цена квартиры — в первой отделке корпуса), area — м², x/z — метры в сцене, rot — градусы.
+    v1.5: кладовые при подземном паркинге (Unit.category=storage), полосы движения паркинга по уровням (ParkingGeometry.lanes: въезд, проезды, звено между уровнями), ограждение двора в демо — только вдоль осей (rot кратен 90°).
     v1.4: ограждения двора (fence), въезды с воротами (gate), внутридворовые пожарные проезды (driveway), параметры входных групп с пандусами (env-catalog.porch), 4-комнатные в шаблоне comfort-4; фильтр rooms отбирает только квартиры.
     v1.3: подземный паркинг с генерацией мест по нормам (contract/tools/parking.py), отделки (contract/finishes.json), каталог объектов района с габаритами (contract/env-catalog.json), ипотечные программы Казахстана.
     Роли: anonymous (чтение опубликованных данных, создание заявок), editor (правка данных ЖК), admin (всё, включая удаление ЖК, аудит и пользователей).
@@ -175,7 +176,7 @@ paths:
       tags: [public]
       summary: Квартиры, коммерция и парковки ЖК с фильтрами и страницами
       parameters:
-        - {name: category, in: query, schema: {type: string, enum: [apartment, commercial, parking]}}
+        - {name: category, in: query, schema: {type: string, enum: [apartment, commercial, parking, storage]}}
         - {name: status, in: query, schema: {type: string, enum: [free, reserved, sold]}}
         - {name: buildingId, in: query, schema: {type: string}}
         - {name: rooms, in: query, description: 'Список через запятую, например 1,2 (0 — студия). v1.4: отбирает только квартиры (category=apartment) — коммерция и машино-места под фильтр по комнатам не попадают', schema: {type: string}}
@@ -532,7 +533,7 @@ components:
       type: object
       readOnly: true
       description: 'v1.3. Геометрия подземного паркинга с генерацией. Метры, система паркинга: x от −width/2 до +width/2, z от −depth/2 до +depth/2 (как у корпусов, центр — x, z корпуса, поворот rot). Прямоугольник — {x0, x1, z0, z1}. Уровень n — пол на floorY (отрицательный, от земли). Лифты — узлы секций жилых корпусов над паркингом на момент генерации. Эталон — contract/tools/parking.py'
-      required: [type, width, depth, wall, cover, levelHeight, clear, columnSize, levels, aisles, columns, stairs, lifts, tech, ramp, innerRamps]
+      required: [type, width, depth, wall, cover, levelHeight, clear, columnSize, levels, aisles, columns, stairs, lifts, tech, ramp, innerRamps, lanes]
       properties:
         type: {const: underground}
         width: {type: number}
@@ -542,7 +543,7 @@ components:
         levelHeight: {type: number}
         clear: {type: number, description: 'Высота в чистоте, м'}
         columnSize: {type: number}
-        levels: {type: array, items: {type: object, required: [level, floorY, spots], properties: {level: {type: integer}, floorY: {type: number}, spots: {type: integer}}}}
+        levels: {type: array, items: {type: object, required: [level, floorY, spots], properties: {level: {type: integer}, floorY: {type: number}, spots: {type: integer}, storages: {type: integer, description: 'v1.5. Кладовых на уровне'}}}}
         aisles: {type: array, items: {$ref: '#/components/schemas/Rect'}}
         columns: {type: array, items: {type: array, minItems: 2, maxItems: 2, items: {type: number}}}
         stairs: {type: array, items: {$ref: '#/components/schemas/Rect'}}
@@ -552,7 +553,18 @@ components:
             allOf:
               - {$ref: '#/components/schemas/Rect'}
               - {type: object, required: [code, section, label], properties: {code: {type: string}, section: {type: integer}, label: {type: string}}}
-        tech: {type: array, items: {$ref: '#/components/schemas/Rect'}}
+        tech: {type: array, items: {$ref: '#/components/schemas/Rect'}, description: 'Технические полосы; с 1.5 — и проход за кладовыми'}
+        lanes:
+          type: array
+          description: 'v1.5. Осевые линии проездов (м, система паркинга). aisle — проезд уровня; entry — въезд с наружной рампы на уровень −1 (от стены до торцевого проезда); link — звено на следующий уровень: points идут от торцевого проезда к верху внутренней рампы и вниз по её оси (level — откуда, to — куда). Движение двустороннее. Эталон — contract/tools/parking.py'
+          items:
+            type: object
+            required: [level, kind, points]
+            properties:
+              level: {type: integer}
+              kind: {type: string, enum: [aisle, entry, link]}
+              to: {type: integer}
+              points: {type: array, minItems: 2, items: {type: array, minItems: 2, maxItems: 2, items: {type: number}}}
         ramp:
           allOf:
             - {$ref: '#/components/schemas/Rect'}
@@ -637,7 +649,7 @@ components:
         id: {type: string}
         complexId: {type: string}
         buildingId: {type: string}
-        category: {type: string, enum: [apartment, commercial, parking]}
+        category: {type: string, enum: [apartment, commercial, parking, storage], description: 'v1.5: storage — кладовая паркинга (номер {code}{уровень}-К{nn}, например P1-К01, 8,5 м², ипотека банка и рассрочка, без отделок)'}
         number: {type: string}
         floor: {type: integer}
         idx: {type: integer}

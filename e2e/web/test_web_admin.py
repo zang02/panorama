@@ -367,8 +367,10 @@ def test_underground_parking_generation(page, api, admin_h, complex_):
     expect(page.get_by_role('cell', name='Подземный', exact=True)).to_be_visible()
     b = api.get(f"/complexes/{complex_['id']}").json()['buildings'][0]
     assert b['w'] == 70 and b['d'] == 60 and b['floors'] == 2 and b['geometry']['type'] == 'underground'
-    total = api.get(f"/complexes/{complex_['id']}/units", params={'limit': 1}).json()['total']
-    assert total > 50
+    total_all = api.get(f"/complexes/{complex_['id']}/units", params={'limit': 1}).json()['total']
+    stor = api.get(f"/complexes/{complex_['id']}/units", params={'limit': 1, 'category': 'storage'}).json()['total']
+    total = total_all - stor  # места без кладовых
+    assert total > 50 and stor > 0
     # контур на генплане
     expect(page.get_by_test_id(f"parking-{b['id']}")).to_be_visible()
     # превью в диалоге: сводка и места
@@ -376,12 +378,16 @@ def test_underground_parking_generation(page, api, admin_h, complex_):
     dlg = page.get_by_role('dialog')
     expect(dlg.get_by_test_id('parking-summary')).to_contain_text(f'всего {total}')
     expect(dlg.get_by_test_id('parking-summary')).to_contain_text('МГН')
+    # число кладовых — только чтение, из расчёта
+    expect(dlg.get_by_test_id('parking-storages')).to_contain_text(f'всего {stor}')
+    assert dlg.get_by_test_id('parking-plan').locator('[data-storage]').count() == sum(1 for u in api.get(f"/complexes/{complex_['id']}/units", params={'category': 'storage', 'limit': 500}).json()['items'] if u['floor'] == 1)
     assert dlg.get_by_test_id('parking-plan').locator('[data-spot]').count() == b['perFloor']
+    assert dlg.get_by_test_id('parking-plan').locator('[data-testid=admin-lane]').count() >= 3
     page.get_by_role('dialog').screenshot(path=str(S4 / 'adm-parking-dialog.png'))
     # пересборка не меняет число мест
     page.get_by_role('button', name='Пересобрать паркинг').click()
     page.wait_for_timeout(800)
-    assert api.get(f"/complexes/{complex_['id']}/units", params={'limit': 1}).json()['total'] == total
+    assert api.get(f"/complexes/{complex_['id']}/units", params={'limit': 1}).json()['total'] == total_all
     page.keyboard.press('Escape')
     page.screenshot(path=str(S4 / 'adm-buildings-parking.png'))
     # квартиры и места: тип места, уровень
@@ -459,3 +465,59 @@ def test_gate_object_created(page, api, complex_):
     env = api.get(f"/complexes/{complex_['id']}").json()['env']
     assert [e['type'] for e in env] == ['gate']
     page.screenshot(path='/home/claude/shots/s5/web-admin-gate.png')
+
+
+# ---------- этап 6: кладовые в админке, привязка поворота ограждения ----------
+
+def test_storage_units_in_admin_and_price_edit(page, api, admin_h):
+    cx = demo(api)
+    login(page)
+    pick_complex(page, cx)
+    section(page, 'Квартиры')
+    page.get_by_label('Категория').select_option('storage')
+    want = api.get(f"/complexes/{cx['id']}/units", params={'category': 'storage', 'limit': 1}).json()['total']
+    assert want == 20
+    expect(page.get_by_text(f'1–20 из {want}')).to_be_visible()
+    rows = page.locator('tr[data-unit]')
+    expect(rows.first).to_contain_text('Кладовая')
+    expect(rows.first.locator('[data-testid=facade]')).to_contain_text('кладовая')
+    assert rows.count() == 20
+    first = rows.first.get_attribute('data-unit')
+    assert '-К' in first
+    old = next(u for u in api.get(f"/complexes/{cx['id']}/units", params={'category': 'storage', 'limit': 50}).json()['items'] if u['number'] == first)
+    # цена правится как у места
+    rows.first.get_by_role('button', name=re.compile('Изменить')).click()
+    edit = page.get_by_role('row', name=f'Правка {first}')
+    price = edit.get_by_label('Цена, млн ₸')
+    price.fill('3.9')
+    edit.get_by_role('button', name='Сохранить').click()
+    try:
+        page.wait_for_function("(n) => !document.querySelector(`tr[aria-label=\"Правка ${n}\"]`)", arg=first, timeout=10_000)
+        got = next(u for u in api.get(f"/complexes/{cx['id']}/units", params={'category': 'storage', 'limit': 50}).json()['items'] if u['number'] == first)
+        assert got['price'] == 3.9
+    finally:  # вернуть цену демо
+        api.patch(f"/units/{old['id']}", json={'price': old['price']}, headers=admin_h)
+    page.screenshot(path='/home/claude/shots/s6/web-admin-storage.png')
+
+
+def test_map_rotation_snaps_for_fence(page, api, admin_h, complex_):
+    f = api.post(f"/complexes/{complex_['id']}/env", headers=admin_h,
+                 json={'type': 'fence', 'name': 'Ограждение', 'x': 0, 'z': 0, 'rot': 0, 'w': 20, 'd': 0.4}).json()
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Район')
+    it = page.get_by_test_id(f"map-env-{f['id']}")
+    it.locator('rect').first.click(force=True)
+    handle = page.get_by_test_id('rot-handle')
+    expect(handle).to_be_visible()
+    hb = handle.bounding_box()
+    box = it.locator('rect').first.bounding_box()
+    cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    # тянем ручку почти на восток (угол ≈ 80°): без привязки вышло бы 80°, с привязкой — 90°
+    page.mouse.move(hb['x'] + hb['width'] / 2, hb['y'] + hb['height'] / 2)
+    page.mouse.down()
+    page.mouse.move(cx + 120, cy + 20, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(800)
+    got = next(e for e in api.get(f"/complexes/{complex_['id']}").json()['env'] if e['id'] == f['id'])
+    assert got['rot'] in (0, 90, 180, 270) and got['rot'] != 0

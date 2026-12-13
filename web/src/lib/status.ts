@@ -16,9 +16,10 @@ export const CATEGORY: Record<UnitCategory, { label: string; plural: string }> =
   apartment: { label: 'Квартира', plural: 'Квартиры' },
   commercial: { label: 'Коммерция', plural: 'Коммерция' },
   parking: { label: 'Паркинг', plural: 'Паркинг' },
+  storage: { label: 'Кладовая', plural: 'Кладовые' },
 };
 
-export const CATEGORY_ORDER: UnitCategory[] = ['apartment', 'commercial', 'parking'];
+export const CATEGORY_ORDER: UnitCategory[] = ['apartment', 'commercial', 'parking', 'storage'];
 
 /** Подсветка выбранного объекта (indigo из темы). */
 export const SELECT_COLOR = '#818cf8';

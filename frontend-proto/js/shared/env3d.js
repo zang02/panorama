@@ -363,17 +363,17 @@ const STONE=0xb9b1a2,IRON=0x23272d;
 function fenceMats(K){
   return{stone:K.batch('wall-stone',STONE,{m:{roughness:0.92}}),cap:K.batch('wall-stone',0x9d9588,{m:{roughness:0.92},k:'cap'}),
     iron:K.batch('metal',IRON,{m:{metalness:0.65,roughness:0.42}})};}
-/** Секция ограждения между осями столбов xa…xb (вдоль x, на z): каменные столбы 0,5 × 0,5 × 2,0 через ≤3 м, прутья 1,8 м с планками. */
+/** Секция ограждения между осями столбов xa…xb (концы объекта = оси угловых столбов: соседние секции делят столб, зазора нет) (вдоль x, на z): каменные столбы 0,5 × 0,5 × 2,0 через ≤3 м, прутья 1,8 м с планками. */
 function fenceRun(M,xa,xb,z,o){
   o=o||{};const L=xb-xa;if(L<0.3)return;
   const n=Math.max(1,Math.ceil(L/3-0.001)),st=L/n;
   for(let i=0;i<=n;i++){if((i===0&&o.noStart)||(i===n&&o.noEnd))continue;const x=xa+st*i;
     M.stone.box(0.5,2.0,0.5,x,0,z);M.cap.box(0.62,0.1,0.62,x,2.0,z);M.cap.box(0.54,0.12,0.54,x,0,z);}
-  for(let i=0;i<n;i++){const a=xa+st*i+0.25,b=xa+st*(i+1)-0.25,len=b-a,c=(a+b)/2,nb=Math.max(2,Math.round(len/0.13));
+  for(let i=0;i<n;i++){const a=xa+st*i+0.25,b=xa+st*(i+1)-0.25,len=b-a,c=(a+b)/2,nb=Math.max(2,Math.round(len/0.13));if(len<0.1)continue;
     M.iron.box(len,0.06,0.05,c,1.62,z);M.iron.box(len,0.06,0.05,c,1.2,z);M.iron.box(len,0.08,0.05,c,0.18,z);
     for(let k=0;k<nb;k++){const x=a+len*(k+0.5)/nb;M.iron.box(0.025,1.62,0.025,x,0.18,z);if(k%2===0)M.iron.cone(0.028,0.14,x,1.64,z,4);}}}
 function fenceObj(K,env,r){
-  const M=fenceMats(K);fenceRun(M,-r.w/2+0.25,r.w/2-0.25,0);}
+  const M=fenceMats(K);fenceRun(M,-r.w/2,r.w/2,0);}
 /** Откатные ворота (рама, прутья, рельс) шириной gw и створка калитки; x0 — левый край. */
 function leaf(M,x0,gw,z,top,sliding){
   const H=top-0.12;
@@ -396,18 +396,58 @@ function gateObj(K,env,r){
   // домофон на столбе калитки: панель, динамик, камера
   const panel=K.sign('ДОМОФОН',0.3,0.34,{bg:'#14323b',fg:'#ffd84a'});panel.position.set(xM+0.1,1.25,0.268);K.grp.add(panel);
   M.iron.box(0.2,0.3,0.06,xM,1.05,0.28);lamp.box(0.05,0.05,0.02,xM+0.05,1.28,0.315);M.iron.box(0.1,0.08,0.12,xM-0.02,1.72,0.3);
-  fenceRun(M,-w/2+0.25,xL-0.3,0,{noEnd:true});fenceRun(M,xR+0.3,w/2-0.25,0,{noStart:true});
+  // секции по бокам от ворот: крайний столб — на конце объекта (стык с соседним ограждением), у створок — столбы ворот
+  fenceRun(M,-w/2,xL-0.3,0,{noEnd:true});fenceRun(M,xR+0.3,w/2,0,{noStart:true});
   // таблички «Въезд/Выезд» — жёлтые, на створке
   const sg=K.sign('ВЪЕЗД',1.3,0.34,{bg:'#f2c230',fg:'#14323b'});sg.position.set(-ow/2+gwS/2,1.0,0.07);K.grp.add(sg);}
+/** Мировой прямоугольник проезда/объекта с поворотом, кратным 90° (иначе null): {x0,x1,z0,z1} и преобразование локальных координат. */
+function axisRect(e,r){
+  const rot=(((e.rot||0)%360)+360)%360;if(rot%90!==0)return null;
+  const X=e.x||0,Z=e.z||0,W=(lx,lz)=>rot===0?[X+lx,Z+lz]:rot===90?[X+lz,Z-lx]:rot===180?[X-lx,Z-lz]:[X-lz,Z+lx];
+  const a=W(-r.w/2,-r.d/2),b=W(r.w/2,r.d/2);
+  return{x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),z0:Math.min(a[1],b[1]),z1:Math.max(a[1],b[1]),W,rot,X,Z};
+}
+/** Куда бордюр не ставим: интервалы вдоль длинной стороны (локальный x) там, где к проезду примыкает другой проезд
+    (стык кольца, въезд от ворот), и признак «конец проезда упирается в другой проезд / ограждение» (болларды не нужны). */
+function drivewayJoins(env,r,all,catalog){
+  const res={cuts:{'-1':[],'1':[]},endJoined:{'-1':false,'1':false}};
+  const me=axisRect(env,r);if(!me||!all)return res;
+  const cw=0.16,hl=r.w/2,hd=r.d/2,eps=0.06;
+  const loc=(wx,wz)=>{const dx=wx-me.X,dz=wz-me.Z;return me.rot===0?dx:me.rot===90?-dz:me.rot===180?-dx:dz;}; // мировая координата вдоль оси проезда → локальный x
+  all.forEach(o=>{
+    if(o===env||o.id!=null&&o.id===env.id)return;
+    const isRoad=o.type==='driveway',isWall=o.type==='fence'||o.type==='gate';if(!isRoad&&!isWall)return;
+    const orr=axisRect(o,resolve(o,catalog));if(!orr)return;
+    // концы проезда: точка конца внутри другого проезда или рядом с воротами/ограждением
+    [-1,1].forEach(se=>{const p=me.W(se*hl,0);
+      if(p[0]>orr.x0-0.1&&p[0]<orr.x1+0.1&&p[1]>orr.z0-0.1&&p[1]<orr.z1+0.1)res.endJoined[se]=true;});
+    if(!isRoad)return;
+    [-1,1].forEach(sd=>{
+      const c=me.W(0,sd*hd),c0=me.W(0,0),nx=Math.round(c[0]-c0[0]),nz=Math.round(c[1]-c0[1]); // наружная нормаль бордюра в мире
+      const axis=nx!==0?0:1,sg=nx!==0?Math.sign(nx):Math.sign(nz),edge=c[axis],lo=axis===0?orr.x0:orr.z0,hi=axis===0?orr.x1:orr.z1;
+      const reaches=sg>0?(lo<=edge+eps&&hi>edge+0.5):(hi>=edge-eps&&lo<edge-0.5);   // другой проезд выходит за бордюр наружу
+      if(!reaches)return;
+      const t0=axis===0?orr.z0:orr.x0,t1=axis===0?orr.z1:orr.x1; // его протяжённость вдоль бордюра (мировая ось)
+      const l0=loc(axis===0?c[0]:t0,axis===0?t0:c[1]),l1=loc(axis===0?c[0]:t1,axis===0?t1:c[1]);
+      const a=Math.max(-hl,Math.min(l0,l1)),b=Math.min(hl,Math.max(l0,l1));
+      if(b-a>0.3)res.cuts[sd].push([a,b]);
+    });
+  });
+  return res;
+}
 function drivewayObj(K,env,r){
-  const w=r.w,d=r.d,T=K.T,cw=0.16,rd=d-2*cw;
+  const w=r.w,d=r.d,T=K.T,cw=0.16,rd=d-2*cw,J=K.joins||{cuts:{'-1':[],'1':[]},endJoined:{}};
   const m=K.tileMat('paving-fire','#cfcfcb','#a4a49f');m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
   K.plane(m,w,rd,0,0.05,0,1.0);
   const curb=K.batch('wall-stone',0xa7a69f,{m:{roughness:0.9},k:'curb'});
-  [-1,1].forEach(sd=>curb.box(w,0.1,cw,0,0,sd*(d/2-cw/2)));
+  // бордюр с разрывами в местах примыкания других проездов
+  [-1,1].forEach(sd=>{
+    const cuts=(J.cuts[sd]||[]).slice().sort((p,q)=>p[0]-q[0]);let x=-w/2;
+    const seg=(a,b)=>{if(b-a>0.05)curb.box(b-a,0.1,cw,(a+b)/2,0,sd*(d/2-cw/2));};
+    cuts.forEach(c=>{seg(x,Math.max(x,c[0]));x=Math.max(x,c[1]);});seg(x,w/2);});
   // разметка: красная полоса и белая надпись на концах
   if(w>=12){const th=Math.min(0.9,rd*0.28),len=Math.min(5.2,w-1.2);
-    const map=K.canvasTex(1024,Math.round(1024*th/len),(g,cw2,ch)=>{g.fillStyle='rgba(200,40,36,0.9)';g.fillRect(0,0,cw2,ch);g.fillStyle='#fff';g.font='bold '+Math.round(ch*0.64)+'px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ПОЖАРНЫЙ ПРОЕЗД',cw2/2,ch*0.54);});
+    const map=K.canvasTex(1024,Math.round(1024*th/len),(g,cw2,ch)=>{g.fillStyle='rgba(200,40,36,0.9)';g.fillRect(0,0,cw2,ch);g.fillStyle='#fff';let fs=Math.round(ch*0.64);g.font='bold '+fs+'px Arial,sans-serif';const tw=g.measureText('ПОЖАРНЫЙ ПРОЕЗД').width;if(tw>cw2*0.92){fs=Math.floor(fs*cw2*0.92/tw);g.font='bold '+fs+'px Arial,sans-serif';}g.textAlign='center';g.textBaseline='middle';g.fillText('ПОЖАРНЫЙ ПРОЕЗД',cw2/2,ch*0.54);});
     if(map){const mat=new T.MeshStandardMaterial({color:0xffffff,map,roughness:0.7,transparent:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});mat.name='sign';
       const xs=w>=30?[-w/2+len/2+10,w/2-len/2-10]:(w>=12?[0]:[]);
       xs.forEach(x=>{const g=new T.PlaneGeometry(len,th);g.rotateX(-Math.PI/2);const me=new T.Mesh(g,mat);me.position.set(x,0.062,0);me.receiveShadow=true;K.grp.add(me);});}}
@@ -415,7 +455,7 @@ function drivewayObj(K,env,r){
   const dash=K.batch('line',0xf2f2f2,{k:'dash'});for(let x=-w/2+2;x<w/2-2;x+=2.4)dash.box(1.2,0.01,0.1,x,0.052,0);
   // болларды у въезда (на коротких проездах)
   if(w<=20){const red=K.batch('metal',0xd6453d,{k:'boll'}),wh=K.batch('metal',0xf2f2f2,{k:'bollw'});
-    [-1,1].forEach(sx=>[-1,1].forEach(sd=>{const x=sx*(w/2-0.4),z=sd*(d/2-0.55);red.cyl(0.055,0.85,x,0,z,8);wh.cyl(0.058,0.1,x,0.55,z,8);}));}
+    [-1,1].forEach(sx=>{if(J.endJoined[sx])return;[-1,1].forEach(sd=>{const x=sx*(w/2-0.4),z=sd*(d/2-0.55);red.cyl(0.055,0.85,x,0,z,8);wh.cyl(0.058,0.1,x,0.55,z,8);});});}
 }
 
 /* ---------- входная группа с пандусом ---------- */
@@ -479,12 +519,15 @@ function buildEnv(T,env,catalog,opts){
   opts=opts||{};const r=resolve(env,catalog),K=kit(T,env);
   K.grp.name='env-'+(env.type||'obj');
   const b={clinic:(k,e,x)=>clinicLike(k,e,x,false),hospital:(k,e,x)=>clinicLike(k,e,x,true),school,kindergarten:kinder,shop,house,alley,park,playground,sports,guard,stop,fence:fenceObj,gate:gateObj,driveway:drivewayObj}[env.type];
+  if(env.type==='driveway')K.joins=drivewayJoins(env,r,opts.all||Z.context,catalog);
   if(b)b(K,env,r);
   K.flush();
   K.grp.userData.footprint={w:r.w,d:r.d};
   return K.grp;
 }
-Z.buildEnv=buildEnv;
+Z.buildEnv=buildEnv;Z.drivewayJoins=drivewayJoins;
+/** Список объектов района для стыков (проезды, ограждение): можно задать один раз вместо opts.all в каждом вызове buildEnv. */
+Z.setContext=list=>{Z.context=list||null;};
 
 /* ---------- машины ---------- */
 function carList(cc,key){return(cc&&cc.use&&cc.use[key])||[];}

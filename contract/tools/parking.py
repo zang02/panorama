@@ -30,6 +30,12 @@
   после переноса корпусов паркинг пересобирается сохранением паркинга);
 - рампа на сторону rampSide (start или end) в точке rampAt (координата z): наружная часть — за стеной, от уровня −1
   до земли; между уровнями — внутренняя рампа в ряду мест у того же торца;
+- кладовые (v1.5): в первом ряду у стены back на каждом уровне первые STORAGE_BAYS блоков вместо мест — ячейки шириной 2,5 м
+  (по шагу колонн), глубиной 3,4 м от проезда (8,5 м²); за ячейками остаётся технический проход 1,9 м (в `tech`);
+  дверь — на проезд (side=front); лестницы и лифты задевают ячейки так же, как места;
+- полосы движения (v1.5, `lanes`): осевые линии проездов уровня (торцевые и по модулям), въезд с рампы на −1 (`entry`)
+  и звено между уровнями (`link`: от верха внутренней рампы вниз, с поворотом с торцевого проезда) — для стрелок и подписей
+  «проезд на −N уровень»; направление движения двустороннее, link указан сверху вниз;
 - места, задетые лестницами, лифтами и внутренними рампами (с зазором 0,2 м), убираются;
 - у каждого лифта ближайший целый блок из трёх мест между колоннами заменяется двумя местами для МГН 3,6 м.
 Нумерация на уровне: ряды по z снизу вверх, в ряду по x; номер «{code}{уровень}-{nnn}», например P1-001.
@@ -59,6 +65,9 @@ RAMP_SLOPE = 0.18
 RAMP_EASE = 3.6  # переходные участки сверху и снизу (половинный уклон)
 GAP = 0.2
 PRICE = {1: 5.0, 2: 4.3, 3: 3.8}  # млн ₸ за стандартное место по уровням
+STORAGE_BAYS = 4  # блоков по три места в первом ряду, отданных под кладовые
+STORAGE_DEPTH = 3.4  # глубина ячейки кладовой от проезда, м
+STORAGE_PRICE = {1: 0.42, 2: 0.38, 3: 0.34}  # млн ₸ за м² кладовой по уровням (ориентир, правится в админке)
 KIND_K = {'standard': 1.0, 'wide': 1.2, 'accessible': 1.0}
 
 
@@ -191,22 +200,34 @@ def _plan(b: dict, residential: list[dict], layouts: dict) -> dict:
     inner = []
     ix0, ix1 = (RX1 - RAMP_W, RX1) if side == 'end' else (RX0, RX0 + RAMP_W)
     iz0 = at + RAMP_W / 2 + 1.0
+    for lf in lifts:  # верх рампы не должен упираться в лифтовый холл (v1.5)
+        if lf['x0'] < ix1 and ix0 < lf['x1'] and lf['z1'] + 1.0 > iz0 and lf['z0'] < iz0 + in_len:
+            iz0 = max(iz0, lf['z1'] + 1.0)
     if iz0 + in_len > Z1:
         iz0 = at - RAMP_W / 2 - 1.0 - in_len
     for lv in range(1, levels):
         inner.append({'from': lv, 'to': lv + 1, **_rect(ix0, ix1, max(Z0, iz0), min(Z1, iz0 + in_len)), 'length': in_len})
 
-    # места по уровням
+    # места и кладовые по уровням
     spots_by_level: dict[int, list[dict]] = {}
+    stores_by_level: dict[int, list[dict]] = {}
     for lv in range(1, levels + 1):
         obstacles = stairs + [l for l in lifts] + [r for r in inner if r['from'] == lv or r['to'] == lv]
         spots = []
+        stores = []
         for ri, (z0, z1, rs) in enumerate(rows):
             for x0, x1, kind, bay in slots:
+                if ri == 0 and bay is not None and bay < STORAGE_BAYS and kind == 'standard':
+                    st = {**_rect(x0, x1, z1 - STORAGE_DEPTH, z1), 'kind': 'storage', 'side': rs, 'row': ri, 'bay': bay}
+                    if not any(_hit(st, o) for o in obstacles):
+                        stores.append(st)
+                    continue
                 sp = {**_rect(x0, x1, z0, z1), 'kind': kind, 'side': rs, 'row': ri, 'bay': bay}
                 if any(_hit(sp, o) for o in obstacles):
                     continue
                 spots.append(sp)
+        stores.sort(key=lambda t: t['x0'])
+        stores_by_level[lv] = stores
         # места для МГН у лифтов: ближайший целый блок из трёх мест
         used = set()
         for lf in lifts:
@@ -236,39 +257,75 @@ def _plan(b: dict, residential: list[dict], layouts: dict) -> dict:
         spots.sort(key=lambda s_: (s_['row'], s_['x0']))
         spots_by_level[lv] = spots
 
+    # технический проход за кладовыми (общий для обоих уровней)
+    if STORAGE_BAYS and rows:
+        sx = [t for t in slots if t[3] is not None and t[3] < STORAGE_BAYS]
+        if sx:
+            tech.append(_rect(min(t[0] for t in sx), max(t[1] for t in sx), rows[0][0], rows[0][1] - STORAGE_DEPTH))
+
+    # полосы движения
+    xe = sign * (w / 2 - WALL - AISLE / 2)
+    xs_ = -xe
+    zcs = [Z0 + margin + i * MODULE + ROW + AISLE / 2 for i in range(n)]
+    lanes = []
+    for lv in range(1, levels + 1):
+        for x_ in (xs_, xe):
+            lanes.append({'level': lv, 'kind': 'aisle', 'points': [[_r(x_), _r(Z0)], [_r(x_), _r(Z1)]]})
+        for zc in zcs:
+            lanes.append({'level': lv, 'kind': 'aisle', 'points': [[_r(xs_), _r(zc)], [_r(xe), _r(zc)]]})
+    lanes.append({'level': 1, 'kind': 'entry', 'points': [[_r(sign * w / 2), _r(at)], [_r(xe), _r(at)]]})
+    for q in inner:
+        cx = (q['x0'] + q['x1']) / 2
+        up, down = (q['z0'], q['z1']) if abs(q['z0'] - at) <= abs(q['z1'] - at) else (q['z1'], q['z0'])
+        lanes.append({'level': q['from'], 'kind': 'link', 'to': q['to'],
+                      'points': [[_r(xe), _r(up)], [_r(cx), _r(up)], [_r(cx), _r(down)]]})
+
     geometry = {
         'type': 'underground', 'width': _r(w), 'depth': _r(d), 'wall': WALL, 'cover': COVER,
         'levelHeight': LEVEL_H, 'clear': CLEAR, 'columnSize': COL,
-        'levels': [{'level': lv, 'floorY': _r(-(COVER + lv * LEVEL_H)), 'spots': len(spots_by_level[lv])} for lv in range(1, levels + 1)],
+        'levels': [{'level': lv, 'floorY': _r(-(COVER + lv * LEVEL_H)), 'spots': len(spots_by_level[lv]), 'storages': len(stores_by_level[lv])}
+                   for lv in range(1, levels + 1)],
         'aisles': aisles, 'columns': columns, 'stairs': stairs, 'lifts': lifts, 'tech': tech,
-        'ramp': ramp, 'innerRamps': inner,
+        'ramp': ramp, 'innerRamps': inner, 'lanes': lanes,
     }
-    return {'geometry': geometry, 'spots': spots_by_level}
+    return {'geometry': geometry, 'spots': spots_by_level, 'storages': stores_by_level}
 
 
 def generate_parking_units(b: dict, residential: list[dict], layouts: dict) -> list[dict]:
-    """Машино-места паркинга в порядке уровней и номеров. Поля — как у Unit контракта (без id и статусов)."""
+    """Машино-места и кладовые паркинга: по уровням, на уровне сначала места (по рядам), затем кладовые.
+    Поля — как у Unit контракта (без id и статусов). Кладовые: category=storage, номер «{code}{уровень}-К{nn}»,
+    например P1-К01; idx кладовой продолжает счёт после мест уровня (idx уникален в паркинге по уровню)."""
     if not is_generated(b):
         return []
     plan = _plan(b, residential, layouts)
     lifts = plan['geometry']['lifts']
+
+    def near_lift(cx: float, cz: float):
+        if not lifts:
+            return None
+        best = min(lifts, key=lambda lf: (math.hypot(cx - (lf['x0'] + lf['x1']) / 2, cz - (lf['z0'] + lf['z1']) / 2), lf['label']))
+        dist = math.hypot(cx - (best['x0'] + best['x1']) / 2, cz - (best['z0'] + best['z1']) / 2)
+        return {'code': best['code'], 'section': best['section'], 'distance': _r1(dist)}
+
+    def unit(cat: str, number: str, lv: int, idx: int, r: dict, price: float, spot_type) -> dict:
+        return {
+            'category': cat, 'number': number, 'floor': lv, 'idx': idx, 'rooms': 0,
+            'area': _r1((r['x1'] - r['x0']) * (r['z1'] - r['z0'])), 'price': price,
+            'view': None, 'purpose': None, 'section': None, 'side': r['side'], 'corner': False, 'facade': None,
+            'plan': [[r['x0'], r['z0']], [r['x1'], r['z0']], [r['x1'], r['z1']], [r['x0'], r['z1']]],
+            'depth': None, 'spotType': spot_type,
+            'nearLift': near_lift((r['x0'] + r['x1']) / 2, (r['z0'] + r['z1']) / 2),
+        }
+
     out = []
     for lv, spots in plan['spots'].items():
         for n, sp in enumerate(spots, start=1):
-            w_, l_ = sp['x1'] - sp['x0'], sp['z1'] - sp['z0']
-            near = None
-            if lifts:
-                cx, cz = (sp['x0'] + sp['x1']) / 2, (sp['z0'] + sp['z1']) / 2
-                best = min(lifts, key=lambda lf: (math.hypot(cx - (lf['x0'] + lf['x1']) / 2, cz - (lf['z0'] + lf['z1']) / 2), lf['label']))
-                dist = math.hypot(cx - (best['x0'] + best['x1']) / 2, cz - (best['z0'] + best['z1']) / 2)
-                near = {'code': best['code'], 'section': best['section'], 'distance': _r1(dist)}
-            out.append({
-                'category': 'parking', 'number': f"{b['code']}{lv}-{n:03d}", 'floor': lv, 'idx': n - 1, 'rooms': 0,
-                'area': _r1(w_ * l_), 'price': _r1(PRICE.get(lv, PRICE[3]) * KIND_K[sp['kind']]),
-                'view': None, 'purpose': None, 'section': None, 'side': sp['side'], 'corner': False, 'facade': None,
-                'plan': [[sp['x0'], sp['z0']], [sp['x1'], sp['z0']], [sp['x1'], sp['z1']], [sp['x0'], sp['z1']]],
-                'depth': None, 'spotType': sp['kind'], 'nearLift': near,
-            })
+            out.append(unit('parking', f"{b['code']}{lv}-{n:03d}", lv, n - 1, sp,
+                            _r1(PRICE.get(lv, PRICE[3]) * KIND_K[sp['kind']]), sp['kind']))
+        for n, st in enumerate(plan['storages'][lv], start=1):
+            area = _r1((st['x1'] - st['x0']) * (st['z1'] - st['z0']))
+            out.append(unit('storage', f"{b['code']}{lv}-К{n:02d}", lv, len(spots) + n - 1, st,
+                            _r1(area * STORAGE_PRICE.get(lv, STORAGE_PRICE[3])), None))
     return out
 
 
@@ -297,4 +354,5 @@ if __name__ == '__main__':
     us = generate_parking_units(p, res, lays)
     from collections import Counter
     print(json.dumps({'levels': g['levels'], 'lifts': [l['label'] for l in g['lifts']], 'ramp': g['ramp'],
-                      'kinds': Counter(u['spotType'] for u in us), 'total': len(us)}, ensure_ascii=False, indent=1))
+                      'kinds': Counter(u['spotType'] for u in us if u['category'] == 'parking'),
+                      'storages': sum(1 for u in us if u['category'] == 'storage'), 'lanes': len(g['lanes']), 'total': len(us)}, ensure_ascii=False, indent=1))

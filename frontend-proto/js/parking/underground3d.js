@@ -6,6 +6,7 @@
 'use strict';
 const APP=window.APP=window.APP||{};
 const {STATUS}=APP;
+const plural=(n,a,b,c)=>{const m=n%100,k=n%10;return m>10&&m<20?c:k===1?a:k>1&&k<5?b:c;};
 const hash=s=>{let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;};
 const bb=pl=>{const xs=pl.map(p=>p[0]),zs=pl.map(p=>p[1]);return{x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};};
 const inRect=(r,x,z,pad)=>x>r.x0-pad&&x<r.x1+pad&&z>r.z0-pad&&z<r.z1+pad;
@@ -19,6 +20,56 @@ function accTexture(T){
   return new T.CanvasTexture(c);
 }
 
+
+/** Накопитель плоской геометрии на полу (пунктиры, стрелки): один меш на материал. */
+function flat(T){
+  const pos=[];
+  const tri=(a,b,c)=>pos.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
+  return{
+    quad(a,b,c,d){tri(a,b,c);tri(a,c,d);},tri,
+    /** пунктир по ломаной: poly [[x,z]…], yAt(x,z), w — ширина, dash/gap — длины */
+    dashed(poly,yAt,w,dash,gap){
+      for(let i=0;i<poly.length-1;i++){
+        const [ax,az]=poly[i],[bx,bz]=poly[i+1],L=Math.hypot(bx-ax,bz-az);if(L<0.1)continue;
+        const dx=(bx-ax)/L,dz=(bz-az)/L,nx=-dz*w/2,nz=dx*w/2;
+        for(let t=0;t<L-0.05;t+=dash+gap){const t1=Math.min(L,t+dash),x0=ax+dx*t,z0=az+dz*t,x1=ax+dx*t1,z1=az+dz*t1;
+          this.quad([x0+nx,yAt(x0,z0),z0+nz],[x1+nx,yAt(x1,z1),z1+nz],[x1-nx,yAt(x1,z1),z1-nz],[x0-nx,yAt(x0,z0),z0-nz]);}
+      }
+    },
+    /** стрелка с остриём в (x,z), направление (dx,dz) — единичный вектор, длина len */
+    arrow(x,z,dx,dz,len,wid,yAt){
+      const nx=-dz,nz=dx,hl=len*0.45,sw=wid*0.18,bx=x-dx*len,bz=z-dz*len,hx=x-dx*hl,hz=z-dz*hl,P=(px,pz)=>[px,yAt(px,pz),pz];
+      this.tri(P(x,z),P(hx+nx*wid/2,hz+nz*wid/2),P(hx-nx*wid/2,hz-nz*wid/2));
+      this.quad(P(bx+nx*sw,bz+nz*sw),P(hx+nx*sw,hz+nz*sw),P(hx-nx*sw,hz-nz*sw),P(bx-nx*sw,bz-nz*sw));
+    },
+    mesh(color,opacity){
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false}));
+      m.renderOrder=3;return m;},
+    empty:()=>!pos.length
+  };
+}
+/** Стрелки вдоль ломаной через step метров: пара — основная по ходу полосы и обратная (движение двустороннее). */
+function laneArrows(F,F2,poly,yAt,step,len,wid,off){
+  let cum=0,next=step/2;
+  for(let i=0;i<poly.length-1;i++){
+    const [ax,az]=poly[i],[bx,bz]=poly[i+1],L=Math.hypot(bx-ax,bz-az);if(L<0.1)continue;const dx=(bx-ax)/L,dz=(bz-az)/L;
+    while(next<cum+L-len){const t=next-cum,x=ax+dx*t,z=az+dz*t;
+      F.arrow(x+dx*len/2-dz*off,z+dz*len/2+dx*off,dx,dz,len,wid,yAt);
+      F2.arrow(x+dx*len/2+dz*off+0,z+dz*len/2-dx*off,-dx,-dz,len,wid,yAt);
+      next+=step;}
+    cum+=L;
+  }
+}
+const numTex=new Map();
+/** Текстура-подпись номера (К01) для пола кладовой. */
+function numTexture(T,text){
+  if(numTex.has(text))return numTex.get(text);
+  const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');
+  g.font='bold 40px Manrope,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='rgba(8,12,24,0.9)';g.strokeText(text,64,34);g.fillStyle='#fff';g.fillText(text,64,34);
+  const t=new T.CanvasTexture(c);numTex.set(text,t);return t;
+}
+
 function build(S,ctx){
   const T=S.three,b=ctx.b,g=b.geometry,pivot=ctx.pivot,W=g.width,D=g.depth,wall=g.wall||0.3,LH=g.levelHeight||3.3,UH=LH-0.3;
   const root=new T.Group(),under=new T.Group(),surf=new T.Group();root.name='parking-'+b.id;root.position.y=-0.2;under.visible=false;
@@ -30,14 +81,15 @@ function build(S,ctx){
   const label=(par,text,x,y,z,o)=>{const sp=S._label(text,Object.assign({sx:4.2,sy:1.2,bg:'rgba(14,92,170,0.9)',fg:'#fff',fs:40},o||{}));sp.position.set(x,y,z);
     sp.material.depthTest=false;sp.renderOrder=20;par.add(sp);return sp;};
   const accTex=accTexture(T);
-  const ramp=g.ramp,inner=g.innerRamps||[];
-  const cars=[];
+  const ramp=g.ramp,inner=g.innerRamps||[],hasLanes=Array.isArray(g.lanes)&&g.lanes.length>0;
+  const cars=[],pend={};
   const shadowOff=o=>o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false;}});
 
   g.levels.forEach((lv,li)=>{
     const fy=lv.floorY,lg=new T.Group();lg.name='level-'+lv.level;under.add(lg);
     const L={level:lv.level,floorY:fy,group:lg,slabMat:M(0x646a72,{transparent:true,opacity:1}),walls:[]};
     // плита уровня: с проёмом внутренней рампы
+    (pend[lv.level]||[]).forEach(q=>{label(lg,q.text,q.x,fy+2.5,q.z,{sx:5.4,sy:1.5,bg:'rgba(180,83,9,0.94)'});});
     const holes=inner.filter(r=>r.from===lv.level);
     const sh=new T.Shape();sh.moveTo(-W/2,D/2);sh.lineTo(W/2,D/2);sh.lineTo(W/2,-D/2);sh.lineTo(-W/2,-D/2);sh.closePath();
     holes.forEach(h=>{const p=new T.Path();p.moveTo(h.x0,-h.z0);p.lineTo(h.x1,-h.z0);p.lineTo(h.x1,-h.z1);p.lineTo(h.x0,-h.z1);p.closePath();sh.holes.push(p);});
@@ -46,8 +98,18 @@ function build(S,ctx){
     // проезды: тёмное покрытие и осевая разметка
     const aisleMat=M(0x3d4249),mark=new T.MeshBasicMaterial({color:0xe9e5d2,transparent:true,opacity:0.5});
     g.aisles.forEach(a=>{box(lg,aisleMat,a.x1-a.x0,0.02,a.z1-a.z0,(a.x0+a.x1)/2,fy,(a.z0+a.z1)/2);
+      if(hasLanes)return;
       const along=(a.x1-a.x0)>(a.z1-a.z0);if(along){for(let x=a.x0+2;x<a.x1-2;x+=5)box(lg,mark,2.4,0.01,0.12,x,fy+0.025,(a.z0+a.z1)/2);}
       else for(let z=a.z0+2;z<a.z1-2;z+=5)box(lg,mark,0.12,0.01,2.4,(a.x0+a.x1)/2,fy+0.025,z);});
+    // полосы движения (контракт 1.5): пунктир по оси и пары стрелок (движение двустороннее); въезд — зелёный, спуск — янтарный
+    if(hasLanes){
+      const mine=g.lanes.filter(l=>l.level===lv.level&&l.kind==='aisle'),flatY=()=>fy+0.04;
+      const A=flat(T),A2=flat(T);mine.forEach(l=>{A.dashed(l.points,flatY,0.18,1.6,1.4);laneArrows(A,A2,l.points,flatY,15,2.2,1.1,1.35);});
+      if(!A.empty()){const mm=A.mesh(0xe9e5d2,0.7);mm.name='lanes-aisle';lg.add(mm);const m2=A2.mesh(0xe9e5d2,0.38);lg.add(m2);}
+      const E=flat(T),E2=flat(T);g.lanes.filter(l=>l.level===lv.level&&l.kind==='entry').forEach(l=>{E.dashed(l.points,flatY,0.22,1.2,0.9);laneArrows(E,E2,l.points,flatY,3.4,1.9,1.1,1.3);});
+      if(!E.empty()){const mm=E.mesh(0x4ade80,0.92);mm.name='lanes-entry';lg.add(mm);lg.add(E2.mesh(0x4ade80,0.4));
+        const l=g.lanes.find(z=>z.level===lv.level&&z.kind==='entry'),q=l.points[0];label(lg,'Въезд',q[0]-0.5,fy+2.6,q[1]-3.2,{sx:3.6,sy:1.4,bg:'rgba(22,101,52,0.92)'});}
+    }
     // стены (прозрачные): на уровне −1 проём въезда рампы
     const wm=glass(0x9aa2ac,0.32);L.wallMat=wm;
     box(lg,wm,W,UH,wall,0,fy,-D/2+wall/2);box(lg,wm,W,UH,wall,0,fy,D/2-wall/2);
@@ -62,11 +124,47 @@ function build(S,ctx){
       box(lg,M(0x8ec5ff,{transparent:true,opacity:0.28}),l.x1-l.x0,0.03,l.z1-l.z0,cx,fy,cz);
       box(lg,M(0x3b82f6,{transparent:true,opacity:0.6,emissive:0x1d4ed8,emissiveIntensity:0.25}),2.6,UH,2.6,cx,fy,cz);
       label(lg,l.label,cx,fy+UH+0.9,cz);});
-    // внутренняя рампа вниз к следующему уровню
-    holes.forEach(h=>{const next=g.levels[li+1];if(!next)return;const len=h.z1-h.z0,drop=fy-next.floorY,Ls=Math.hypot(len,drop),dirPlus=!ramp||((h.z0+h.z1)/2>(ramp.z0+ramp.z1)/2);
-      const m=box(lg,M(0x50565e),h.x1-h.x0,0.3,Ls,(h.x0+h.x1)/2,0,(h.z0+h.z1)/2);m.position.y=(fy+next.floorY)/2-0.15;m.rotation.x=Math.atan2(drop,len)*(dirPlus?1:-1);
-      });
+    // внутренняя рампа вниз к следующему уровню: полотно, боковые стенки, разметка, пунктир оси со стрелками, подписи
+    holes.forEach(h=>{const next=g.levels[li+1];if(!next)return;
+      const len=h.z1-h.z0,wd=h.x1-h.x0,drop=fy-next.floorY,Ls=Math.hypot(len,drop),ang=Math.atan2(drop,len),
+        dirPlus=!ramp||((h.z0+h.z1)/2>(ramp.z0+ramp.z1)/2),cx=(h.x0+h.x1)/2,zTop=dirPlus?h.z0:h.z1,zBot=dirPlus?h.z1:h.z0,sg=dirPlus?1:-1;
+      const rg=new T.Group();rg.name='inner-ramp-'+lv.level+'-'+next.level;rg.position.set(cx,(fy+next.floorY)/2,(h.z0+h.z1)/2);
+      rg.rotation.order='YXZ';rg.rotation.y=dirPlus?0:Math.PI;rg.rotation.x=ang; // локальная +z — вниз по спуску
+      under.add(rg);(P.ramps=P.ramps||[]).push({grp:rg,from:lv.level,to:next.level,root:rg});
+      const surf=new T.Mesh(new T.BoxGeometry(wd,0.3,Ls),M(0x383d44));surf.position.y=-0.15;rg.add(surf);
+      // боковые стенки с жёлтой кромкой и поперечные полосы
+      const wm=M(0xb9b6ae),cap=new T.MeshBasicMaterial({color:0xf2c230}),stripe=new T.MeshBasicMaterial({color:0xa4aab2});
+      [-1,1].forEach(k=>{const w=new T.Mesh(new T.BoxGeometry(0.3,1.1,Ls),wm);w.position.set(k*(wd/2-0.15),0.55,0);rg.add(w);
+        const c=new T.Mesh(new T.BoxGeometry(0.34,0.06,Ls),cap);c.position.set(k*(wd/2-0.15),1.13,0);rg.add(c);});
+      for(let t=1.2;t<Ls-0.6;t+=2.4){const st=new T.Mesh(new T.BoxGeometry(wd-0.9,0.012,0.22),stripe);st.position.set(0,0.012,-Ls/2+t);rg.add(st);}
+      // стоп-линия и жёлтая штриховка у верхней кромки
+      const hz=new T.Mesh(new T.BoxGeometry(wd-0.9,0.014,0.5),new T.MeshBasicMaterial({color:0xf2c230}));hz.position.set(0,0.014,-Ls/2+0.4);rg.add(hz);
+      // ось спуска (link): пунктир и стрелки вниз по наклону; точка (x,z) → y на полотне
+      const yOn=(x,z)=>{if(x<h.x0-0.2||x>h.x1+0.2||z<h.z0-0.01||z>h.z1+0.01)return fy+0.04;const t=Math.min(1,Math.max(0,sg>0?(z-h.z0)/len:(h.z1-z)/len));return fy-drop*t+0.04/Math.cos(ang);};
+      const lk=(g.lanes||[]).filter(l=>l.kind==='link'&&l.level===lv.level&&l.to===next.level);
+      if(lk.length){const F=flat(T),F2=flat(T);lk.forEach(l=>{F.dashed(l.points,yOn,0.24,1.2,0.8);laneArrows(F,F2,l.points,yOn,3.8,2.0,1.15,1.35);});
+        const m1=F.mesh(0xffb020,0.95);m1.name='lanes-link';under.add(m1);const m2=F2.mesh(0xffb020,0.4);under.add(m2);(P.ramps[P.ramps.length-1].extra=[m1,m2]);}
+      // подписи: наверху — спуск, внизу (на нижнем уровне) — подъём
+      const top=label(lg,'Спуск на −'+next.level+' ↓',cx,fy+2.5,zTop-sg*1.6,{sx:5.4,sy:1.5,bg:'rgba(180,83,9,0.94)'});top.name='ramp-label-down';
+      pend[next.level]=(pend[next.level]||[]).concat([{text:'Подъём на −'+lv.level+' ↑',x:cx,z:zBot+sg*2.2}]);
+    });
     // места: пластина статуса (она же хитбокс) + контур; машины на занятых
+    const walls=new Set();
+    // кладовая: ячейка с перегородками и дверью на проезд (дверь — цвета статуса, она же кликабельна)
+    const storageCell=(par,u,r,fy,m,pl,seen)=>{
+      const w=r.x1-r.x0,d=r.z1-r.z0,H=2.3,th=0.1,cx=(r.x0+r.x1)/2,front=(u.side==='back')?r.z0:r.z1,back=(u.side==='back')?r.z1:r.z0,dw=1.1;
+      const wallM=glass(0xcfd6df,0.5);
+      const part=(x)=>{const k='x'+Math.round(x*10);if(seen.has(k+'_'+Math.round(r.z0*10)))return;seen.add(k+'_'+Math.round(r.z0*10));box(par,wallM,th,H,d,x,fy,(r.z0+r.z1)/2);};
+      part(r.x0);part(r.x1);
+      box(par,wallM,w,H,th,cx,fy,back+(back<front?th/2:-th/2));
+      const sd=front>back?-1:1,fz=front+sd*th/2;
+      box(par,wallM,(w-dw)/2,H,th,r.x0+(w-dw)/4,fy,fz);box(par,wallM,(w-dw)/2,H,th,r.x1-(w-dw)/4,fy,fz);box(par,wallM,dw,H-2.1,th,cx,fy+2.1,fz);
+      const door=new T.Mesh(new T.BoxGeometry(dw-0.1,2.1,0.07),m);door.position.set(cx,fy+1.05,front+sd*th/2);door.userData={id:u.id,spot:true};par.add(door);P.hit.push(door);
+      const hd=new T.Mesh(new T.BoxGeometry(0.05,0.05,0.12),new T.MeshStandardMaterial({color:0xe2e8f0,metalness:0.6,roughness:0.4}));hd.position.set(cx+dw/2-0.2,fy+1.0,front+sd*(th+0.05));par.add(hd);
+      const nt=new T.Mesh(new T.PlaneGeometry(1.7,0.85),new T.MeshBasicMaterial({map:numTexture(T,u.number.replace(/^[^-]*-/,'')),transparent:true,depthWrite:false}));
+      nt.rotation.x=-Math.PI/2;nt.position.set(cx,fy+0.14,(r.z0+r.z1)/2);par.add(nt);
+      box(par,glass(0xcfd6df,0.28),w,0.06,d,cx,fy+H,(r.z0+r.z1)/2);
+    };
     const lines=[],list=ctx.units.filter(u=>u.floor===lv.level&&u.plan);
     const aisles=g.aisles;
     list.forEach(u=>{
@@ -75,6 +173,7 @@ function build(S,ctx){
       const pl=new T.Mesh(new T.BoxGeometry(w-0.16,0.08,d-0.16),m);pl.position.set(cx,fy+0.06,cz);pl.userData={id:u.id,spot:true};lg.add(pl);P.hit.push(pl);
       S.unitMeshes.set(u.id,{grp:pl,mat:m,edges:{material:{}}});
       lines.push(r.x0,fy+0.05,r.z0,r.x1,fy+0.05,r.z0,r.x1,fy+0.05,r.z0,r.x1,fy+0.05,r.z1,r.x1,fy+0.05,r.z1,r.x0,fy+0.05,r.z1,r.x0,fy+0.05,r.z1,r.x0,fy+0.05,r.z0);
+      if(u.category==='storage'){storageCell(lg,u,r,fy,m,pl,walls);return;}
       if(u.spotType==='accessible'){const ic=new T.Mesh(new T.PlaneGeometry(0.9,0.9),new T.MeshBasicMaterial({map:accTex}));ic.rotation.x=-Math.PI/2;
         const nearAisle=aisles.some(a=>inRect(a,cx,cz+d/2+0.6,0));ic.position.set(cx,fy+0.12,cz+(nearAisle?1:-1)*(d/2-0.9));lg.add(ic);}
       if(u.status!=='free'){const h=hash(u.id),p=u.status==='sold'?0.85:0.6;
@@ -128,15 +227,16 @@ function build(S,ctx){
     const red=new T.MeshStandardMaterial({color:0xd6453d,name:'metal'}),pm=new T.Mesh(new T.BoxGeometry(0.3,1.0,0.3),red);pm.position.set(px0+dirU*1.4,0.9,ramp.z0-0.8);trench.add(pm);
     const arm=new T.Mesh(new T.BoxGeometry(0.1,0.1,wd*0.6),new T.MeshStandardMaterial({color:0xf2f2f2,name:'metal'}));arm.position.set(px0+dirU*1.4,1.35,ramp.z0-0.8+wd*0.3);trench.add(arm);
     // подпись над въездом: кликабельна (вход в режим «Паркинг»)
-    const lab=document.createElement('canvas');lab.width=720;lab.height=150;
-    const ent={sprite:null,set(n){const c2=lab.getContext('2d');c2.clearRect(0,0,720,150);c2.fillStyle='rgba(12,27,58,0.92)';const r=22;c2.beginPath();c2.moveTo(r,4);c2.arcTo(716,4,716,146,r);c2.arcTo(716,146,4,146,r);c2.arcTo(4,146,4,4,r);c2.arcTo(4,4,716,4,r);c2.closePath();c2.fill();
-      c2.fillStyle='#1d6fd1';c2.fillRect(14,14,122,122);c2.fillStyle='#fff';c2.font='bold 96px Arial,sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText('P',75,78);
-      c2.textAlign='left';c2.font='bold 44px Manrope,Arial,sans-serif';c2.fillText('Подземный паркинг',156,48);
-      c2.fillStyle='#7dd3fc';c2.font='bold 34px Manrope,Arial,sans-serif';c2.fillText(g.levels.length+' '+(g.levels.length>1?'уровня':'уровень')+' · '+(n==null?'':n+' свободно'),156,102);
+    const lab=document.createElement('canvas');lab.width=720;lab.height=190;
+    const ent={sprite:null,set(n,st){const c2=lab.getContext('2d');c2.clearRect(0,0,720,190);c2.fillStyle='rgba(12,27,58,0.92)';const r=22;c2.beginPath();c2.moveTo(r,4);c2.arcTo(716,4,716,186,r);c2.arcTo(716,186,4,186,r);c2.arcTo(4,186,4,4,r);c2.arcTo(4,4,716,4,r);c2.closePath();c2.fill();
+      c2.fillStyle='#1d6fd1';c2.fillRect(14,14,122,162);c2.fillStyle='#fff';c2.font='bold 96px Arial,sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText('P',75,98);
+      c2.textAlign='left';c2.font='bold 44px Manrope,Arial,sans-serif';c2.fillText('Подземный паркинг',156,40);
+      c2.fillStyle='#7dd3fc';c2.font='bold 33px Manrope,Arial,sans-serif';c2.fillText(g.levels.length+' '+(g.levels.length>1?'уровня':'уровень')+' · '+(n==null?'':n+' мест свободно'),156,92);
+      c2.fillStyle='#fcd34d';c2.fillText(st==null?'':st+' '+plural(st,'кладовая','кладовых','кладовых')+(st%10===1&&st%100!==11?' свободна':' свободно'),156,142);
       if(ent.tex)ent.tex.needsUpdate=true;}};
     ent.tex=new T.CanvasTexture(lab);const sp=new T.Sprite(new T.SpriteMaterial({map:ent.tex,transparent:true,depthWrite:false}));
-    const k=S._labelK?S._labelK():1;sp.scale.set(7.4*k,1.54*k,1);sp.position.set(px0,5.9+0.4*k,zc);sp.renderOrder=15;trench.add(sp);ent.sprite=sp;
-    const free=(ctx.units||[]).filter(u=>u.category==='parking'&&u.status==='free').length;ent.set(free);
+    const k=S._labelK?S._labelK():1;sp.scale.set(7.4*k,1.95*k,1);sp.position.set(px0,5.9+0.6*k,zc);sp.renderOrder=15;trench.add(sp);ent.sprite=sp;
+    const fr=(ctx.units||[]).filter(u=>u.status==='free');ent.set(fr.filter(u=>u.category==='parking').length,fr.filter(u=>u.category==='storage').length);
     // область клика: подпись + проём рампы
     const hit=new T.Mesh(new T.BoxGeometry(len,6,wd+1),new T.MeshBasicMaterial({visible:false}));hit.position.set((xDeep+xUp)/2,2,zc);hit.visible=false;hit.userData.parkEntry=true;trench.add(hit);sp.userData.parkEntry=true;
     P.entry=ent;P.entryHits=[hit,sp];P.trench=trench;
@@ -192,7 +292,8 @@ function setLevel(S,level){
   S.parkLevel=level||0;const hb=[];
   S.parkings.forEach(P=>{P.levels.forEach(L=>{const vis=!level||L.level===level;L.group.visible=vis;
     L.slabMat.opacity=level?1:(L.level===1?0.3:1);L.wallMat.opacity=level?0.22:0.3;if(vis)hb.push(...P.hit.filter(h=>h.parent===L.group));});
-    P.roof.visible=!level;});
+    P.roof.visible=!level;
+    (P.ramps||[]).forEach(R=>{const vis=!level||level===R.from||level===R.to;R.grp.visible=vis;(R.extra||[]).forEach(o=>{o.visible=vis;});});});
   S.hitboxes=hb;
 }
 APP.Parking3D={build,setMode,setLevel};

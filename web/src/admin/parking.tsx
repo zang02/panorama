@@ -11,7 +11,7 @@ export const parkingGeo = (b: Building): ParkingGeometry | null => {
   return g && g.type === 'underground' ? (g as ParkingGeometry) : null;
 };
 
-const SPOT_FILL: Record<string, string> = { standard: '#64748b', wide: '#0ea5e9', accessible: '#f59e0b' };
+const SPOT_FILL: Record<string, string> = { standard: '#64748b', wide: '#0ea5e9', accessible: '#f59e0b', storage: '#10b981' };
 export const SPOT_LABEL: Record<string, string> = { standard: 'стандартное', wide: 'широкое', accessible: 'для МГН' };
 
 export function useParkingUnits(b: Building | undefined) {
@@ -30,11 +30,16 @@ export function useParkingUnits(b: Building | undefined) {
   });
 }
 
-export type ParkingStats = { level: number; spots: number; accessible: number; wide: number }[];
+export type ParkingStats = { level: number; spots: number; storages: number; accessible: number; wide: number }[];
 export function parkingStats(units: Unit[]): ParkingStats {
-  const m = new Map<number, { level: number; spots: number; accessible: number; wide: number }>();
+  const m = new Map<number, { level: number; spots: number; storages: number; accessible: number; wide: number }>();
   for (const u of units) {
-    const s = m.get(u.floor) ?? { level: u.floor, spots: 0, accessible: 0, wide: 0 };
+    const s = m.get(u.floor) ?? { level: u.floor, spots: 0, storages: 0, accessible: 0, wide: 0 };
+    if (u.category === 'storage') {
+      s.storages++;
+      m.set(u.floor, s);
+      continue;
+    }
     s.spots++;
     if (u.spotType === 'accessible') s.accessible++;
     if (u.spotType === 'wide') s.wide++;
@@ -45,14 +50,15 @@ export function parkingStats(units: Unit[]): ParkingStats {
 
 export function ParkingSummary({ geo, units }: { geo: ParkingGeometry; units: Unit[] }) {
   const st = parkingStats(units);
-  const levels = st.length ? st : geo.levels.map((l) => ({ level: -l.level, spots: l.spots, accessible: 0, wide: 0 }));
+  const levels = st.length ? st : geo.levels.map((l) => ({ level: -l.level, spots: l.spots, storages: l.storages ?? 0, accessible: 0, wide: 0 }));
   const total = levels.reduce((s, l) => s + l.spots, 0);
+  const stor = levels.reduce((s, l) => s + l.storages, 0);
   const acc = st.reduce((s, l) => s + l.accessible, 0);
   const wide = st.reduce((s, l) => s + l.wide, 0);
   return (
     <p className="text-xs text-slate-300" data-testid="parking-summary">
       Мест: {levels.map((l) => `−${Math.abs(l.level)} — ${l.spots}`).join(', ')}, всего {total}
-      {st.length ? <>, из них МГН {acc}, широких {wide}</> : null}. Лифты: {geo.lifts.map((l) => l.label).join(', ') || 'нет'}.
+      {st.length ? <>, из них МГН {acc}, широких {wide}</> : null}. <span data-testid="parking-storages">Кладовых: {levels.map((l) => `−${Math.abs(l.level)} — ${l.storages}`).join(', ')}, всего {stor}</span> (задаются расчётом, только чтение). Лифты: {geo.lifts.map((l) => l.label).join(', ') || 'нет'}.
     </p>
   );
 }
@@ -80,11 +86,14 @@ export function ParkingPlan({ geo, units, level: lv, compact }: { geo: ParkingGe
         {geo.aisles.map((a, i) => <rect key={i} {...r(a)} fill="#334155" />)}
         {geo.tech.map((a, i) => <rect key={i} {...r(a)} fill="#475569" fillOpacity={0.6} />)}
         {spots.map((u) => (
-          <polygon key={u.id} data-spot={u.number} points={u.plan!.map((p) => p.join(',')).join(' ')} fill={SPOT_FILL[u.spotType ?? 'standard']} fillOpacity={0.85} stroke="#0f172a" strokeWidth={0.12} />
+          <polygon key={u.id} {...(u.category === 'storage' ? { 'data-storage': u.number } : { 'data-spot': u.number })} points={u.plan!.map((p) => p.join(',')).join(' ')} fill={SPOT_FILL[u.category === 'storage' ? 'storage' : (u.spotType ?? 'standard')]} fillOpacity={0.85} stroke="#0f172a" strokeWidth={0.12} />
         ))}
         {geo.columns.map((c, i) => <rect key={i} x={c[0] - geo.columnSize / 2} y={c[1] - geo.columnSize / 2} width={geo.columnSize} height={geo.columnSize} fill="#e2e8f0" />)}
         {geo.stairs.map((a, i) => <rect key={i} {...r(a)} fill="#a3e635" fillOpacity={0.8} />)}
         {geo.innerRamps.map((a, i) => <rect key={i} {...r(a)} fill="#f472b6" fillOpacity={0.5} />)}
+        {(geo.lanes ?? []).filter((l) => l.level === level || (l.kind === 'link' && l.to === level)).map((l, i) => (
+          <polyline key={i} data-testid="admin-lane" points={l.points.map((p) => p.join(',')).join(' ')} fill="none" stroke={l.kind === 'link' ? '#38bdf8' : l.kind === 'entry' ? '#86efac' : '#eab308'} strokeWidth={l.kind === 'aisle' ? 0.2 : 0.5} strokeDasharray={l.kind === 'aisle' ? '1.2 0.9' : undefined} opacity={0.85} />
+        ))}
         {geo.lifts.map((l) => (
           <g key={l.label}>
             <rect {...r(l)} fill="#6366f1" stroke="#fff" strokeWidth={0.25} />
@@ -96,6 +105,7 @@ export function ParkingPlan({ geo, units, level: lv, compact }: { geo: ParkingGe
       </svg>
       <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-slate-400">
         {Object.entries(SPOT_LABEL).map(([k, v]) => (<span key={k}><i className="mr-1 inline-block size-2.5 rounded-sm align-middle" style={{ background: SPOT_FILL[k] }} />{v}</span>))}
+        <span><i className="mr-1 inline-block size-2.5 rounded-sm align-middle" style={{ background: SPOT_FILL.storage }} />кладовая</span>
         <span><i className="mr-1 inline-block size-2.5 rounded-sm bg-indigo-500 align-middle" />лифт</span>
         <span><i className="mr-1 inline-block size-2.5 rounded-sm bg-lime-400 align-middle" />лестница</span>
       </p>

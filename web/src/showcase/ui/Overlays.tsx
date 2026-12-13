@@ -19,7 +19,7 @@ export function HoverCard() {
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit?.buildingId));
   const finish = useShowcase((s) => s.filters.finish);
   if (!unit || !pos) return null;
-  if (unit.category === 'parking') return <SpotHover unit={unit} pos={pos} />;
+  if (unit.category === 'parking' || unit.category === 'storage') return <SpotHover unit={unit} pos={pos} />;
   const W = 232;
   const left = pos.x + 18 + W > window.innerWidth ? pos.x - W - 18 : pos.x + 18;
   const top = Math.min(pos.y + 14, window.innerHeight - 250);

@@ -38,12 +38,15 @@ export function Segmented<T extends string | number>({
   onChange,
   label,
   testId,
+  dense,
 }: {
   value: T;
   options: { value: T; label: React.ReactNode; title?: string }[];
   onChange: (v: T) => void;
   label: string;
   testId?: string;
+  /** Узкие кнопки: для длинных рядов (категории). */
+  dense?: boolean;
 }) {
   return (
     <div role="radiogroup" aria-label={label} data-testid={testId} className="flex rounded-xl bg-ink-950/60 p-0.5 ring-1 ring-white/5">
@@ -56,7 +59,8 @@ export function Segmented<T extends string | number>({
           title={o.title}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'min-h-8 flex-1 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold transition-colors',
+            'min-h-8 min-w-0 flex-1 whitespace-nowrap rounded-[10px] font-semibold transition-colors',
+            dense ? 'px-1 text-[12px]' : 'px-2 text-[13px]',
             value === o.value ? 'bg-indigo-500 text-white shadow' : 'text-slate-400 hover:text-slate-100',
           )}
         >

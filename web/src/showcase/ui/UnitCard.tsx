@@ -35,6 +35,19 @@ function SpotFacts({ unit }: { unit: Unit }) {
   );
 }
 
+function StorageFacts({ unit }: { unit: Unit }) {
+  const openPlan = useShowcase((s) => s.openParkingPlan);
+  const lift = nearLiftText(unit);
+  return (
+    <div className="rounded-xl bg-ink-950/50 p-3 text-sm text-slate-300 ring-1 ring-white/5" data-testid="storage-facts">
+      <div className="font-semibold text-white">Кладовая {formatArea(unit.area)} · 2,5 × 3,4 м</div>
+      <div className="mt-0.5">Уровень {levelLabel(unit.floor)}, дверь в проезд, без отделки</div>
+      {lift && <div className="mt-0.5">{lift}</div>}
+      <button type="button" onClick={() => openPlan(unit.floor, unit.id)} data-testid="card-on-plan" className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-white/15">На плане</button>
+    </div>
+  );
+}
+
 function leadError(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 429) return 'Слишком много заявок за короткое время. Подождите минуту и отправьте снова.';
@@ -113,7 +126,8 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
   const progIds = (finish && unit.mortgageByFinish?.[finish]) || unit.mortgage || [];
   const progs = progIds.map((id) => programs.data?.find((p) => p.id === id) ?? { id, name: id, note: undefined });
   const finInfo = finish ? finCat.data?.finishes.find((f) => f.id === finish) : undefined;
-  const isSpot = unit.category === 'parking';
+  const isStorage = unit.category === 'storage';
+  const isSpot = unit.category === 'parking' || isStorage;
   const sold = unit.status === 'sold';
 
   return (
@@ -128,11 +142,11 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         <IconButton label="Закрыть карточку" onClick={onClose} testId="card-close"><X className="size-5" /></IconButton>
       </header>
 
-      {isSpot ? <SpotFacts unit={unit} /> : <PlanSVG unit={unit} finish={finish} />}
+      {isStorage ? <StorageFacts unit={unit} /> : isSpot ? <SpotFacts unit={unit} /> : <PlanSVG unit={unit} finish={finish} />}
 
       <div className="grid grid-cols-2 gap-2">
         <Fact label="Цена" value={formatPriceShort(price)} testId="card-price" />
-        {!isSpot && <Fact label="За м²" value={formatPerSqm(price, unit.area)} />}
+        {(!isSpot || isStorage) && <Fact label="За м²" value={formatPerSqm(price, unit.area)} />}
         <Fact label="Площадь" value={formatArea(unit.area)} testId="card-area" />
         <Fact label={isSpot ? 'Уровень' : 'Этаж'} value={isSpot ? levelLabel(unit.floor) : building ? `${unit.floor} из ${building.floors}` : unit.floor} />
         {unit.section != null && <Fact label="Секция" value={unit.section} testId="card-section" />}

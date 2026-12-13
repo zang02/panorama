@@ -270,12 +270,19 @@ def test_photo_mode_fixture(page):
     page.mouse.up()
     assert page.locator('[data-testid=photo-frame]').inner_text() != f0
     # полигон: наведение и клик
-    poly = page.locator('[data-testid=photo-poly][data-unit-id]').nth(5)
-    pb = poly.bounding_box()
-    cx, cy = pb['x'] + pb['width'] / 2, pb['y'] + pb['height'] / 2
-    page.mouse.move(cx - 30, cy - 30)
-    page.mouse.move(cx, cy, steps=3)
-    page.wait_for_selector('[data-testid=hover-card]', timeout=20_000)
+    # полигоны перерисовываются при смене кадра — до трёх попыток навестись (на медленном SwiftShader кадр может ещё меняться)
+    for attempt in range(3):
+        poly = page.locator('[data-testid=photo-poly][data-unit-id]').nth(5)
+        pb = poly.bounding_box()
+        cx, cy = pb['x'] + pb['width'] / 2, pb['y'] + pb['height'] / 2
+        page.mouse.move(cx - 30, cy - 30)
+        page.mouse.move(cx, cy, steps=3)
+        try:
+            page.wait_for_selector('[data-testid=hover-card]', timeout=7_000)
+            break
+        except Exception:
+            if attempt == 2:
+                raise
     page.mouse.click(cx, cy)
     page.wait_for_selector('[data-testid=unit-card]', timeout=10_000)
     assert real_errors(page.errors) == []
@@ -447,3 +454,137 @@ def test_parking_entrance_label_opens_mode(page):
     assert 'свободно' in lab.inner_text()
     lab.click()
     expect(page.locator('[data-testid=showcase]')).to_have_attribute('data-mode', 'parking')
+
+
+# ---------- этап 6: кладовые, проезд на 2-й уровень ----------
+
+SHOTS6 = '/home/claude/shots/s6'
+
+
+@pytest.fixture(scope='module')
+def parking_geo(api, complex_id):
+    c = api.get(f'/complexes/{complex_id}').json()
+    return next(b for b in c['buildings'] if b['kind'] == 'parking' and b['geometry'] and b['geometry'].get('type') == 'underground')['geometry']
+
+
+def test_storage_category_enters_parking_mode(page, api, complex_id):
+    open_showcase(page)
+    sc = page.locator('[data-testid=showcase]')
+    page.locator('[data-testid=filter-category]').get_by_role('radio', name='Кладовые').click()
+    expect(sc).to_have_attribute('data-mode', 'parking')
+    expect(page.locator('[data-testid=filter-rooms]')).to_have_count(0)
+    page.wait_for_function("window.__showcase.getState().filters.category === 'storage'")
+    want = api_total(api, complex_id, category='storage')
+    assert want == 20
+    page.wait_for_function("document.querySelector('[data-testid=results-count-value]').innerText === '20'", timeout=30_000)
+    assert count(page) == 20
+    cats = page.evaluate("""() => { const s = window.__showcase.getState();
+        return [...new Set(s.units.filter(u => s.matchIds.has(u.id)).map(u => u.category))]; }""")
+    assert cats == ['storage']
+    expect(page.locator('[data-testid=result-row]').first).to_contain_text('Кладовая')
+    # возврат к квартирам выключает режим
+    page.locator('[data-testid=filter-category]').get_by_role('radio', name='Квартиры').click()
+    expect(sc).to_have_attribute('data-mode', 'scene')
+
+
+def test_storage_card_and_plan_tab(page, api, complex_id, units):
+    open_showcase(page)
+    page.locator('[data-testid=filter-category]').get_by_role('radio', name='Кладовые').click()
+    page.wait_for_function("document.querySelector('[data-testid=results-count-value]').innerText === '20'", timeout=30_000)
+    free = next(u for u in units if u['category'] == 'storage' and u['status'] == 'free')
+    row = page.locator(f"[data-testid=result-row][data-unit-id={free['id']}]")
+    row.click()
+    card = page.locator('[data-testid=unit-card]')
+    expect(card).to_be_visible()
+    expect(page.locator('[data-testid=card-title]')).to_have_text('Кладовая')
+    expect(page.locator('[data-testid=storage-facts]')).to_be_visible()
+    t = card.inner_text().lower()  # заголовки в карточке набраны капителью
+    assert 'уровень' in t and '8,5' in t and '₸' in t and 'за м²' in t and 'ипотечные программы' in t
+    assert 'лифт' in t and 'комнат' not in t
+    assert page.locator('[data-testid=card-finish]').count() == 0
+    assert page.locator('[data-testid=mortgage-item]').count() >= 1
+    # окно плана открылось сразу на вкладке «Кладовые», кладовая выбрана
+    win = page.locator('[data-testid=parking-plan]')
+    expect(win).to_be_visible()
+    expect(page.locator('[data-testid=plan-kind-switch]').get_by_role('radio', name='Кладовые')).to_have_attribute('aria-checked', 'true')
+    expect(page.locator('[data-testid=storage-card]')).to_be_visible()
+    expect(page.locator('[data-testid=storage-card] [data-testid=spot-lead]')).to_be_visible()
+    # 10 кладовых на уровне, дверь на проезд, легенда
+    assert page.locator('[data-testid=plan-storage]').count() == 10
+    expect(page.locator('[data-testid=legend-storage]')).to_be_visible()
+    page.screenshot(path=f'{SHOTS6}/web-plan-storage-card.png')
+    # список: вкладка «Кладовые» показывает только кладовые уровня
+    page.get_by_role('radio', name='Список').click()
+    assert page.locator('[data-testid=table-spot][data-kind=storage]').count() == 10
+    assert page.locator('[data-testid=table-spot][data-kind=parking]').count() == 0
+    page.locator('[data-testid=plan-kind-switch]').get_by_role('radio', name='Места').click()
+    assert page.locator('[data-testid=table-spot][data-kind=parking]').count() >= 200
+    page.keyboard.press('Escape')
+    expect(win).to_have_count(0)
+
+
+def test_parking_levels_rows_and_ramp_label(page, api, complex_id, units, parking_geo):
+    open_showcase(page)
+    page.click('[data-testid=mode-parking]')
+    expect(page.locator('[data-testid=parking-controls]')).to_be_visible()
+    for lv in parking_geo['levels']:
+        row = page.locator(f"[data-testid=parking-level-row-{lv['level']}]")
+        expect(row).to_contain_text(f"{lv['spots']} мест")
+        expect(row).to_contain_text(f"{lv['storages']} кладовых")
+        want_st = sum(1 for u in units if u['category'] == 'storage' and u['floor'] == lv['level'])
+        assert want_st == lv['storages'] == 10
+    # метка над рампой на обычном виде: свободные места и кладовые
+    page.click('[data-testid=mode-scene]')
+    expect(page.locator('[data-testid=showcase]')).to_have_attribute('data-mode', 'scene')
+    free_sp = sum(1 for u in units if u['category'] == 'parking' and u['status'] == 'free')
+    free_st = sum(1 for u in units if u['category'] == 'storage' and u['status'] == 'free')
+    page.evaluate("window.__showcase.getState().flyTo([95, 20, -75], [55, 0, -40])")
+    lab = page.locator('[data-testid=parking-entrance-label]')
+    expect(lab).to_contain_text('Подземный паркинг', timeout=30_000)
+    txt = lab.inner_text()
+    assert '2 уровня' in txt and f'{free_sp} мест' in txt and 'кладов' in txt and 'свободно' in txt and str(free_st) in txt
+
+
+def test_lane_arrows_on_level2_and_ramp_labels(page, parking_geo):
+    open_showcase(page)
+    page.click('[data-testid=mode-parking]')
+    page.wait_for_selector('[data-testid=scene] canvas', timeout=OPEN_TIMEOUT)
+    page.get_by_role('radio', name='−2').click()
+    # стрелки полос уровня −2 нарисованы (счётчик заполняет 3D-сцена после построения разметки)
+    page.wait_for_function("(window.__showcase.getState().laneArrows[2] || 0) > 20", timeout=60_000)
+    n2 = page.evaluate("window.__showcase.getState().laneArrows[2]")
+    lanes2 = [l for l in parking_geo['lanes'] if l['level'] == 2]
+    assert lanes2 and n2 >= 2 * len(lanes2)  # минимум пара стрелок на проезд
+    # подпись подъёма на уровне −2 и спуска на уровне −1
+    assert page.locator('[data-label="ramp-up-2"]').inner_text() == 'Подъём на −1 уровень'
+    page.get_by_role('radio', name='−1').click()
+    page.wait_for_function("(window.__showcase.getState().laneArrows[1] || 0) > 20", timeout=60_000)
+    assert page.locator('[data-label="ramp-down-1"]').inner_text() == 'Спуск на −2 уровень'
+    assert page.evaluate("window.__showcase.getState().laneArrows[2] || 0") == 0  # скрытый уровень не рисуется
+    # в режиме раздвижки рампа остаётся на месте и уровни по-прежнему рисуются
+    page.locator('[data-testid=parking-level]').get_by_role('radio', name='Все').click()
+    page.locator('[data-testid=parking-explode]').click()
+    page.wait_for_function("(window.__showcase.getState().laneArrows[1] || 0) > 20 && (window.__showcase.getState().laneArrows[2] || 0) > 20", timeout=60_000)
+
+
+def test_parking_plan_shows_lanes_and_ramp(page, parking_geo):
+    open_showcase(page)
+    page.click('[data-testid=mode-parking]')
+    page.click('[data-testid=parking-open-plan]')
+    expect(page.locator('[data-testid=parking-plan]')).to_be_visible()
+    # уровень −1: стрелки полос, въезд с улицы, спуск на −2
+    assert int(page.locator('[data-testid=plan-lanes]').get_attribute('data-arrows')) >= 20
+    expect(page.locator('[data-testid=plan-entry-label]')).to_have_text('Въезд с улицы')
+    expect(page.locator('[data-testid=plan-ramp-label]')).to_have_text('Спуск на −2 уровень')
+    assert page.locator('[data-testid=plan-ramp]').get_attribute('data-kind') == 'down'
+    # уровень −2: проезд читается так же, рампа — «Подъём на −1»
+    page.click('[data-testid=plan-level-2]')
+    expect(page.locator('[data-testid=parking-plan-svg]')).to_have_attribute('data-level', '2')
+    assert int(page.locator('[data-testid=plan-lanes]').get_attribute('data-arrows')) >= 20
+    expect(page.locator('[data-testid=plan-ramp-label]')).to_have_text('Подъём на −1 уровень')
+    assert page.locator('[data-testid=plan-ramp]').get_attribute('data-kind') == 'up'
+    # места и кладовые по уровню: 10 кладовых, вкладка «Места / Кладовые»
+    assert page.locator('[data-testid=plan-storage]').count() == 10
+    page.locator('[data-testid=plan-kind-switch]').get_by_role('radio', name='Кладовые').click()
+    expect(page.locator('[data-testid=plan-hint]')).to_contain_text('10 кладовых')
+    page.screenshot(path=f'{SHOTS6}/web-plan-l2.png')
