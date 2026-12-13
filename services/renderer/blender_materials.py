@@ -341,7 +341,7 @@ def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
                     cache[key] = asphalt()
                 elif name == 'grass':
                     cache[key] = grass('lawn', col)
-                elif name == 'paving':
+                elif name == 'paving' or name.startswith('paving-'):  # плитка проезда (paving-fire) — как обычная плитка
                     cache[key] = paving(col, tex_dir)
                 elif name == 'wood':
                     cache[key] = solid('wood', col, 0.7)

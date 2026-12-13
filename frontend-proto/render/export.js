@@ -28,7 +28,7 @@ async function setup(complex,opts){
   S.scene.fog=null;S.renderer.setSize(W,H);
   S.rebuild(active);S.labelGroup.visible=false;
   await S.ready();
-  S.scene.traverse(o=>{if(o.isLineSegments)o.visible=false;});
+  S.scene.traverse(o=>{if(o.isLineSegments||o.isSprite)o.visible=false;}); // линии, подписи и значки не нужны в GLB
   S.scene.updateMatrixWorld(true);
   // перекрытия считаем по крупным объёмам: мелкая фасадная деталь (userData.detail) только рисуется, лучи по ней не бьём
   occ=[];S.scene.traverse(o=>{if(o.isMesh&&o.visible&&!o.userData.detail&&!(o.material&&o.material.transparent))occ.push(o);});

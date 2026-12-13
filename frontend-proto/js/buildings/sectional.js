@@ -195,9 +195,18 @@ function sectional(b,pivot,active){
       if(ent&&ent.side===side){
         const ec=(ent.from+ent.to)/2,h={u0:ec-1.9,u1:ec+1.9,v0:0,v1:3.35};holes.push(h);
         glaze(B(mats.shop),side,h,{frame:mats.dark,bar:0.1,mull:[ec-0.65,ec,ec+0.65],trans:[2.45],sill:false});
-        fbox(B(mats.awning),side,ec-2.7,ec+2.7,3.5,3.7,0,1.9);fbox(B(mats.trim),side,ec-2.7,ec+2.7,3.7,3.78,0,1.9);
-        fbox(B(mats.step),side,ec-2.2,ec+2.2,0,0.12,0,0.9);fbox(B(mats.step),side,ec-1.9,ec+1.9,0.12,0.24,0,0.5);
-        fbox(B(mats.trim),side,ec-2.55,ec-2.45,0,3.5,0,0.25);fbox(B(mats.trim),side,ec+2.45,ec+2.55,0,3.5,0,0.25);
+        // входная группа с пандусом (общий модуль): площадка, ступени, пандус вдоль фасада, поручни, козырёк
+        if(globalThis.ZHK3D&&ZHK3D.buildPorch){
+          const others=(geo.entrances||[]).filter(o=>o!==ent).map(o=>(o.from+o.to)/2);
+          let near=null;others.forEach(x=>{if(near===null||Math.abs(x-ec)<Math.abs(near-ec))near=x;});
+          const away=near===null?(ec>0?1:-1):(ec>=near?1:-1),sd=front?1:-1; // направление пандуса в системе корпуса
+          const pg=ZHK3D.buildPorch(T,APP.envCatalog&&APP.envCatalog.porch,{rampDir:away*sd,canopyY:3.55});
+          pg.position.set(ec,0,sd*D/2);if(!front)pg.rotation.y=Math.PI;pivot.add(pg);
+        }else{
+          fbox(B(mats.awning),side,ec-2.7,ec+2.7,3.5,3.7,0,1.9);fbox(B(mats.trim),side,ec-2.7,ec+2.7,3.7,3.78,0,1.9);
+          fbox(B(mats.step),side,ec-2.2,ec+2.2,0,0.12,0,0.9);fbox(B(mats.step),side,ec-1.9,ec+1.9,0.12,0.24,0,0.5);
+          fbox(B(mats.trim),side,ec-2.55,ec-2.45,0,3.5,0,0.25);fbox(B(mats.trim),side,ec+2.45,ec+2.55,0,3.5,0,0.25);
+        }
       }
       // подсобные окна первого этажа со стороны двора там, где нет квартир первого этажа
       if(side==='back'&&geo.groundCommercial){

@@ -11,8 +11,12 @@ sc.add(new T.HemisphereLight(0xdcecff,0x55606e,0.95));const sun=new T.Directiona
 sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;sun.shadow.camera.far=400;sun.shadow.mapSize.set(2048,2048);sc.add(sun);
 const g=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshStandardMaterial({color:0x586b4e}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;sc.add(g);
 const env={id:'e1',type,name:q.get('name')||({clinic:'Поликлиника № 12',hospital:'Городская больница',school:'Школа-лицей № 7',kindergarten:'Детский сад «Балапан»',shop:'Супермаркет',stop:'Остановка'}[type]||type)};
-const o=ZHK3D.buildEnv(T,env,cat);sc.add(o);
-const f=ZHK3D.footprint(env,cat),R=Math.max(f.w,f.d);
+let o;
+if(type==='porch'){o=new T.Group();const wl=new T.Mesh(new T.BoxGeometry(24,9,0.6),new T.MeshStandardMaterial({color:0xe8e6df}));wl.position.set(0,4.5,-0.3);wl.castShadow=true;o.add(wl);
+  const dr=new T.Mesh(new T.BoxGeometry(1.8,2.4,0.1),new T.MeshStandardMaterial({color:0x3a5a6a}));dr.position.set(0,1.5,0.02);o.add(dr);
+  o.add(ZHK3D.buildPorch(T,cat.porch,{rampDir:+(q.get('dir')||1)}));sc.add(o);}
+else{o=ZHK3D.buildEnv(T,env,cat);sc.add(o);}
+const f=type==='porch'?{w:12,d:12}:ZHK3D.footprint(env,cat),R=Math.max(f.w,f.d);
 const cam=new T.PerspectiveCamera(45,innerWidth/innerHeight,0.3,2000);
 const v=(q.get('cam')||'0.6,0.7,1.0').split(',').map(Number);cam.position.set(v[0]*R*(+q.get('k')||0.9),v[1]*R*(+q.get('k')||0.9),v[2]*R*(+q.get('k')||0.9));
 const tg=(q.get('t')||'0,0,0').split(',').map(Number);cam.lookAt(tg[0],tg[1],tg[2]);

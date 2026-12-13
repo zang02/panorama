@@ -46,6 +46,9 @@ const ENV_TYPES={
   courtyard:{name:'Закрытый двор',color:0x16a34a,icon:'🏡'},
   guard:{name:'Охранная будка',color:0x0ea5e9,icon:'🛡'},
   playground:{name:'Детская площадка',color:0xf97316,icon:'🛝'},
+  fence:{name:'Ограждение',color:0x23272d,icon:'🚧',h:1.8,w:30,d:0.4,noLabel:true},
+  gate:{name:'Въезд с КПП',color:0xf2c230,icon:'🚪',h:2.2,w:14,d:0.6,noLabel:true},
+  driveway:{name:'Проезд (пожарный)',color:0xb9b9b4,icon:'🚒',h:0,w:40,d:4.2,noLabel:true},
   installation:{name:'Инсталляция (свой CSS)',color:0xa855f7,icon:'✨',h:4,css:'css/objects/installation.css',shape:'box',w:2,d:2}
 };
 const GFH=3.4, FH=3.0;

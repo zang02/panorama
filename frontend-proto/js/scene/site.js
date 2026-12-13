@@ -87,7 +87,23 @@ function build(S,active){
   const T=S.three,g=new T.Group(),inf=info(active,S),rs=roads(inf);
   const M=(name,color,r)=>new T.MeshStandardMaterial({name,color,roughness:r==null?0.9:r});
   const mLawn=M('lawn',0x3e6b39,0.95),mPath=M('path',0xb9b0a0),mRoad=M('road',0x2f343b),mMark=M('roadmark',0xe6edf2),mWalk=M('path',0xc4bcae),mApron=M('path',0xaaa292);
-  const box=(w,h,d,mat,x,y,z,ry,shadow)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.receiveShadow=true;if(shadow)m.castShadow=true;g.add(m);return m;};
+  // отверстия в земле под рампы подземного паркинга (мировой прямоугольник; рампа по осям корпуса)
+  const holes=[];
+  active.buildings.forEach(b=>{const r=b.kind==='parking'&&b.geometry&&b.geometry.type==='underground'&&b.geometry.ramp;if(!r)return;
+    const xs=r.x0<r.x1?[r.x0-0.45,r.x1]:[r.x1,r.x0+0.45],zs=[r.z0-0.4,r.z1+0.4],pts=[];xs.forEach(x=>zs.forEach(z=>pts.push(toWorld(b,x,z))));
+    const H={x0:Math.min(...pts.map(p=>p[0])),x1:Math.max(...pts.map(p=>p[0])),z0:Math.min(...pts.map(p=>p[1])),z1:Math.max(...pts.map(p=>p[1]))};
+    holes.push(H);});
+  const box=(w,h,d,mat,x,y,z,ry,shadow)=>{
+    const mk=(w2,d2,x2,z2)=>{const m=new T.Mesh(new T.BoxGeometry(w2,h,d2),mat);m.position.set(x2,y,z2);if(ry)m.rotation.y=ry;m.receiveShadow=true;if(shadow)m.castShadow=true;g.add(m);return m;};
+    if(ry||!holes.length||y+h/2>0.25)return mk(w,d,x,z);
+    let rects=[[x-w/2,x+w/2,z-d/2,z+d/2]];
+    holes.forEach(H=>{const out=[];rects.forEach(R=>{
+      if(H.x0>=R[1]||H.x1<=R[0]||H.z0>=R[3]||H.z1<=R[2]){out.push(R);return;}
+      if(H.x0>R[0])out.push([R[0],H.x0,R[2],R[3]]);if(H.x1<R[1])out.push([H.x1,R[1],R[2],R[3]]);
+      const a0=Math.max(R[0],H.x0),a1=Math.min(R[1],H.x1);
+      if(H.z0>R[2])out.push([a0,a1,R[2],H.z0]);if(H.z1<R[3])out.push([a0,a1,H.z1,R[3]]);});rects=out;});
+    let first=null;rects.forEach(R=>{if(R[1]-R[0]<0.01||R[3]-R[2]<0.01)return;const m=mk(R[1]-R[0],R[3]-R[2],(R[0]+R[1])/2,(R[2]+R[3])/2);if(!first)first=m;});
+    return first;};
   // газон площадки
   const lx0=inf.minX-LAWN_PAD,lx1=inf.maxX+LAWN_PAD,lz0=inf.minZ-LAWN_PAD,lz1=inf.maxZ+LAWN_PAD;
   box(lx1-lx0,0.14,lz1-lz0,mLawn,(lx0+lx1)/2,0.07,(lz0+lz1)/2);
@@ -130,7 +146,7 @@ function build(S,active){
     if(inBox(x,z,9)||Math.hypot(x-yc[0],z-yc[1])<ringR+3||envBlock(x,z))continue;treesAt.push([x,z,0.8+rr()*0.5]);}
   treesAt.forEach(t=>{if(inBox(t[0],t[1],2.5)||envBlock(t[0],t[1]))return;if(rs.some(q=>t[0]>q.x0-1&&t[0]<q.x1+1&&t[1]>q.z0-1&&t[1]<q.z1+1))return;
     g.add(S._tree(t[0],t[1],t[2]));});
-  return{group:g,info:inf,roads:rs,yard:yc};
+  return{group:g,info:inf,roads:rs,yard:yc,holes};
 }
 
 APP.Site={info,roads,build,entrances,footprint,toWorld,normalWorld,buildingHeight,LAWN_PAD};

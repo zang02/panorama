@@ -41,16 +41,25 @@ const Scene=APP.Scene={
     g.fillStyle=o.fg||'#fff';let fs=o.fs||38;g.font='bold '+fs+'px Manrope,Arial,sans-serif';while(fs>14&&((g.measureText&&g.measureText(text))||{width:0}).width>236){fs-=2;g.font='bold '+fs+'px Manrope,Arial,sans-serif';}g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,38);
     const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
     sp.scale.set(o.sx||5,o.sy||1.4,1);return sp;},
+  /** Основание земли с отверстиями под рампы паркинга (мировые прямоугольники {x0,x1,z0,z1}). */
+  _cutGround(holes){
+    const T=this.three,gr=this._ground;if(!gr)return;const key=JSON.stringify(holes||[]);if(gr.userData.holes===key)return;gr.userData.holes=key;
+    const old=gr.geometry;
+    if(!holes||!holes.length)gr.geometry=new T.PlaneGeometry(500,500);
+    else{const sh=new T.Shape();sh.moveTo(-250,-250);sh.lineTo(250,-250);sh.lineTo(250,250);sh.lineTo(-250,250);sh.closePath();
+      holes.forEach(H=>{const p=new T.Path();p.moveTo(H.x0,-H.z0);p.lineTo(H.x0,-H.z1);p.lineTo(H.x1,-H.z1);p.lineTo(H.x1,-H.z0);p.closePath();sh.holes.push(p);});
+      gr.geometry=new T.ShapeGeometry(sh);}
+    old.dispose();},
   _terrain(){
     const T=this.three,g=new T.Group();
-    const ground=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshStandardMaterial({name:'ground',color:0x586b4e,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;g.add(ground);
+    const ground=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshStandardMaterial({name:'ground',color:0x586b4e,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;g.add(ground);this._ground=ground;
     this.scene.add(g);this.siteGroup=new T.Group();this.scene.add(this.siteGroup);
   },
   /** Площадка и улицы вокруг корпусов квартала; по габаритам настраиваются тени, туман и пределы камеры. */
   _site(active){
     const T=this.three;if(!this.siteGroup){this.siteGroup=new T.Group();this.scene.add(this.siteGroup);}
     while(this.siteGroup.children.length)this.siteGroup.remove(this.siteGroup.children[0]);
-    const site=this.site=APP.Site.build(this,active);this.siteGroup.add(site.group);
+    const site=this.site=APP.Site.build(this,active);this.siteGroup.add(site.group);this._cutGround(site.holes);
     const inf=site.info,R=inf.R;
     this.district=this._districtOf(active,inf);const R2=Math.max(R,this.district.R);
     if(this.scene.fog){this.scene.fog.near=Math.max(80,R*1.6,R2*1.2);this.scene.fog.far=Math.max(240,R*5,R2*4.2);}
@@ -167,11 +176,17 @@ const Scene=APP.Scene={
     dom.addEventListener('pointermove',e=>{if(e.target!==dom){if(this.onHover)this.onHover(null);return;}
       m.x=(e.clientX/innerWidth)*2-1;m.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(m,this.camera);
       const hit=this._pick(ray);
+      if(!hit.length&&this._entryHit(ray)){dom.style.cursor='pointer';if(this.onHover)this.onHover(null);return;}
       if(hit.length){const id=hit[0].object.userData.id;dom.style.cursor='pointer';if(this.hoverId!==id){this.hoverId=id;this.refresh();}if(this.onHover)this.onHover(id,e.clientX,e.clientY);return;}
       if(this.hoverId){this.hoverId=null;this.refresh();}dom.style.cursor='grab';if(this.onHover)this.onHover(null);});
     dom.addEventListener('pointerup',e=>{if(e.target!==dom)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;
       m.x=(e.clientX/innerWidth)*2-1;m.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(m,this.camera);
+      if(this._entryHit(ray)&&this.onParkEntry){this.onParkEntry();return;}
       const hit=this._pick(ray);if(hit.length&&this.onSelect)this.onSelect(hit[0].object.userData.id);});},
+  /** Попадание луча в въезд паркинга (подпись или рампа) в обычном виде. */
+  _entryHit(ray){if(this.parkingMode)return false;const list=[];(this.parkings||[]).forEach(P=>{if(P.entryHits)list.push(...P.entryHits);});
+    if(!list.length)return false;const h=ray.intersectObjects(list,false);if(!h.length)return false;
+    const occ=ray.intersectObjects(this.occluders||[],false);return!occ.length||occ[0].distance>h[0].distance;},
   flyTo(pos,look){this.tween={sp:this.camera.position.clone(),ep:pos.clone(),st:this.controls.target.clone(),et:look.clone(),t:0};},
   /** Ближайшее пересечение луча с хитбоксами квартир; объёмы корпусов (occluders) закрывают квартиры за ними. */
   _pick(ray){

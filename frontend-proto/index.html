@@ -94,7 +94,7 @@
   <div class="glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto shadow-2xl">
     <button onclick="APP.Scene.cam('overview')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-cube text-indigo-400"></i>Обзор</button>
     <button onclick="APP.Scene.cam('district')" id="b-district" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-city text-fuchsia-400"></i><span>Район</span></button>
-    <button onclick="togglePark()" id="b-park" class="hidden px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap items-center gap-1.5"><i class="fa-solid fa-square-parking text-sky-400"></i><span>Паркинг</span></button>
+    <button onclick="togglePark()" id="b-park" class="hidden px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap items-center gap-1.5"><i class="fa-solid fa-square-parking text-sky-400 text-base"></i><span>Паркинг</span><span id="b-park-n" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold" title="Свободных мест"></span></button>
     <button onclick="APP.Scene.cam('front')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-building text-sky-400"></i>Фасад</button>
     <button onclick="APP.Scene.cam('aerial')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-helicopter text-emerald-400"></i>Облёт</button>
     <button onclick="APP.Scene.cam('top')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-compass text-cyan-400"></i>Сверху</button>
@@ -154,7 +154,7 @@ function matches(u){
   if(filters.mort!=='all'&&!(u.mortgage||[]).includes(filters.mort))return false;
   if(filters.status!=='all'&&u.status!==filters.status)return false;
   if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
-  if(u.category==='apartment'&&filters.rooms.length&&!filters.rooms.includes(u.rooms))return false;
+  if(filters.rooms.length&&!(u.category==='apartment'&&filters.rooms.includes(u.rooms)))return false; // комнатность — только у квартир: коммерция и места не проходят
   if(u.floor<filters.fmin||u.floor>filters.fmax)return false;
   if(filters.finish!=='all'&&!(u.category==='apartment'&&u.finishPrices&&u.finishPrices[filters.finish]!=null))return false;
   const pr=(filters.finish!=='all'&&u.finishPrices&&u.finishPrices[filters.finish]!=null)?u.finishPrices[filters.finish]:u.price;
@@ -310,6 +310,8 @@ function parkingOf(){return (Scene.parkings||[])[0]||null;}
 function updateParkUI(){
   const P=parkingOf(),on=!!Scene.parkingMode;
   $('b-park').classList.toggle('hidden',!P);$('b-park').classList.toggle('flex',!!P);
+  if(P){const fr=active.units.filter(u=>u.category==='parking'&&u.status==='free').length,bn=$('b-park-n');bn.textContent=fr;bn.classList.remove('hidden');$('b-park').title='Подземный паркинг: свободно мест — '+fr;
+    $('b-park').dataset.free=fr;if(P.entry)P.entry.set(fr);}
   $('b-park').className=$('b-park').className.replace(/\bbg-indigo-600\b/g,'')+(on?' bg-indigo-600':'');
   const hasPP=active.buildings.some(b=>b.kind==='parking'&&b.geometry&&b.geometry.type==='underground');$('b-pp-filter').classList.toggle('hidden',!hasPP);$('b-pp-filter').classList.toggle('flex',hasPP);
   $('park-bar').classList.toggle('hidden',!on);$('park-bar').classList.toggle('flex',on);
@@ -317,6 +319,7 @@ function updateParkUI(){
     $('park-levels').innerHTML=mk(0,'Все уровни')+P.g.levels.map(l=>mk(l.level,'Уровень −'+l.level)).join('');}
 }
 Scene.onParkingMode=()=>updateParkUI();
+Scene.onParkEntry=()=>{if(!Scene.parkingMode){if(filters.cat!=='parking')Scene._parkByCat=false;togglePark();}};
 function togglePark(){
   const P=parkingOf();if(!P)return;
   if(Scene.parkingMode){APP.Parking3D.setMode(Scene,false);closeParkPlan();updateParkUI();Scene.cam('overview');return;}
@@ -347,7 +350,13 @@ function buildUI(){
     .map(([v,t])=>`<button onclick="setView('${v}')" data-v="${v}" class="vw-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-mort').innerHTML=`<option value="all">Любая</option>`+MORTGAGE.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
 }
-function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';Scene.refresh();}
+function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';
+  // категория «Паркинг» сама включает режим «Паркинг» (места под землёй), уход с неё — возвращает обычный вид
+  if(Scene.parkings&&Scene.parkings.length&&APP.Parking3D){
+    if(v==='parking'&&!Scene.parkingMode){deselect();APP.Parking3D.setMode(Scene,true,1);parkView();updateParkUI();}
+    else if(v!=='parking'&&Scene.parkingMode&&Scene._parkByCat){APP.Parking3D.setMode(Scene,false);closeParkPlan();updateParkUI();Scene.cam('overview');}
+    Scene._parkByCat=(v==='parking');}
+  Scene.refresh();}
 function setFinishFilter(v){filters.finish=v;document.querySelectorAll('.fn-b').forEach(b=>b.className=`fn-b py-1.5 px-2 rounded-xl text-xs font-medium ${b.dataset.f===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 window.setFinishFilter=setFinishFilter;
 function setView(v){filters.view=v;document.querySelectorAll('.vw-b').forEach(b=>b.className=`vw-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${b.dataset.v===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}

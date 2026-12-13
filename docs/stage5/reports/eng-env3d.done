@@ -1,0 +1,19 @@
+ENG: общий модуль готов — frontend-proto/js/shared/env3d.js (обычный скрипт, globalThis.ZHK3D; THREE — параметром).
+
+Объекты района (ZHK3D.buildEnv(THREE, env, catalog) -> Group, центр в 0,0, земля y=0, поворот rot ставит вызывающий):
+  fence    — каменные столбы 0,5x0,5x2,0 через <=3 м, прутья 1,8 м с верхней/нижней планкой; w — длина по x
+  gate     — пролёт w: посередине откатные ворота 4,5 м (рама, прутья, рельс) + калитка 1,2 м, столб с панелью «ДОМОФОН»,
+             крупные столбы с фонарями, по краям секции ограждения (при w=14 — по ~3,4 м), асфальт в проёме
+  driveway — плитка светло-серая на y=0,05 (polygonOffset, без z-fighting), бордюр 0,16 м по краям внутри d, осевой пунктир,
+             надпись «ПОЖАРНЫЙ ПРОЕЗД» (canvas, нужен document) на 10 м от концов при w>=30, по центру при 12<=w<30,
+             болларды у концов при w<=20
+  ZHK3D.handles('fence'|'gate'|'driveway') === true; ZHK3D.footprint учитывает каталожные w/d.
+  Имена материалов для Blender: wall-stone, metal, lamp, asphalt, line, sign, paving-fire (текстура плитки).
+
+Входная группа: ZHK3D.buildPorch(THREE, catalog.porch, {rampDir: -1|1, canopyY?: 3.0}) -> Group
+  начало — центр двери на линии фасада, +z — наружу; площадка pw x pd на высоте height, steps ступеней вперёд (контрастная кромка),
+  пандус вдоль фасада в сторону rampDir (по локальной x группы) длиной height/rampSlope, шириной rampWidth, нижняя площадка landing,
+  поручни 0,7/0,9 с двух сторон пандуса и у ступеней, бортик 0,05, стеклянный козырёк на консолях (высота canopyY, по умолчанию 3,0),
+  светильники. group.name='porch', userData.porch={height,rampLength,rampDir}. Пример размещения: прототип, js/buildings/sectional.js
+  (для фасада side='back' группа повёрнута на π, rampDir умножается на знак стороны; направление — от ближайшего соседнего входа).
+Предпросмотр: frontend-proto/tools/env-preview.html?type=fence|gate|driveway|porch&dir=-1.

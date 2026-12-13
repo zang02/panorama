@@ -187,8 +187,8 @@ let state=null, active=null, selectedId=null, curTab='build', designBld=null, MO
 const TABS=['build','design','env','data','files','leads','audit'];
 const MODEL_TYPES=['shop','house','school','hospital'];   // типы района, для которых можно выбрать 3D-модель
 const MODEL_SET='kenney-city-commercial';
-/* Каталог 1.3 (копия contract/env-catalog.json и finishes.json): габариты по умолчанию и доплаты отделок */
-const ENV_CAT={"alley":{"t":"Аллея","w":120,"d":12,"f":null},"park":{"t":"Сквер","w":40,"d":30,"f":null},"clinic":{"t":"Поликлиника","w":66,"d":18,"f":5},"hospital":{"t":"Больница","w":90,"d":18,"f":7},"school":{"t":"Школа","w":180,"d":175,"f":3},"kindergarten":{"t":"Детский сад","w":100,"d":80,"f":2},"shop":{"t":"Супермаркет","w":42,"d":30,"f":1},"stop":{"t":"Остановка","w":30,"d":4,"f":null},"sports":{"t":"Спортплощадка","w":30,"d":18,"f":null},"playground":{"t":"Детская площадка","w":20,"d":15,"f":null},"guard":{"t":"КПП","w":3,"d":3,"f":null},"courtyard":{"t":"Двор","w":null,"d":null,"f":null},"house":{"t":"Жилой дом","w":60,"d":15,"f":9},"installation":{"t":"Инсталляция","w":4,"d":4,"f":null}};
+/* Каталог 1.4 (копия contract/env-catalog.json и finishes.json): габариты по умолчанию и доплаты отделок */
+const ENV_CAT={"alley":{"t":"Аллея","w":120,"d":12,"f":null},"park":{"t":"Сквер","w":40,"d":30,"f":null},"clinic":{"t":"Поликлиника","w":66,"d":18,"f":5},"hospital":{"t":"Больница","w":90,"d":18,"f":7},"school":{"t":"Школа","w":180,"d":175,"f":3},"kindergarten":{"t":"Детский сад","w":100,"d":80,"f":2},"shop":{"t":"Супермаркет","w":42,"d":30,"f":1},"stop":{"t":"Остановка","w":30,"d":4,"f":null},"sports":{"t":"Спортплощадка","w":30,"d":18,"f":null},"playground":{"t":"Детская площадка","w":20,"d":15,"f":null},"guard":{"t":"КПП","w":3,"d":3,"f":null},"courtyard":{"t":"Двор","w":null,"d":null,"f":null},"house":{"t":"Жилой дом","w":60,"d":15,"f":9},"installation":{"t":"Инсталляция","w":4,"d":4,"f":null},"fence":{"t":"Ограждение","w":30,"d":0.4,"f":null},"gate":{"t":"Въезд с КПП","w":14,"d":0.6,"f":null},"driveway":{"t":"Проезд","w":40,"d":4.2,"f":null}};
 const FINISHES={"rough":{"name":"Черновая","sur":0},"whitebox":{"name":"White Box","sur":0.035},"turnkey":{"name":"Чистовая","sur":0.085}};
 ['clinic:Поликлиника:🏥:0xf87171','kindergarten:Детский сад:🧸:0xfb923c','alley:Аллея:🌳:0x4ade80','sports:Спортплощадка:⚽:0xf472b6'].forEach(s=>{const [k,n,i,c]=s.split(':');if(!ENV_TYPES[k])ENV_TYPES[k]={name:n,icon:i,color:+c};});
 const mln=v=>v<1?Math.round(v*1000)+' тыс. ₸':(Math.round(v*100)/100).toLocaleString('ru-RU')+' млн ₸';
@@ -500,7 +500,7 @@ function renderEnv(){
 }
 /** Габариты объекта: пустое поле — по каталогу (плейсхолдер показывает значение каталога) */
 function envDims(e){
-  const c=ENV_CAT[e.type]||{};const f=(k,lab,ph)=>`<label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">${lab}<input type="number" min="1" data-dim="${k}" value="${e[k]==null?'':e[k]}" placeholder="${ph==null?'—':ph}" onchange="envDim('${e.id}','${k}',this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>`;
+  const c=ENV_CAT[e.type]||{};const f=(k,lab,ph)=>`<label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">${lab}<input type="number" min="${k==='floors'?1:0.1}" step="${k==='floors'?1:'any'}" data-dim="${k}" value="${e[k]==null?'':e[k]}" placeholder="${ph==null?'—':ph}" onchange="envDim('${e.id}','${k}',this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>`;
   const own=e.w!=null||e.d!=null||e.floors!=null;
   return f('w','w, м',c.w)+f('d','d, м',c.d)+f('floors','Эт.',c.f)+`<button onclick="envCatalog('${e.id}')" ${own?'':'disabled'} class="col-span-3 rounded-lg bg-ink-800 hover:bg-ink-800/60 border border-white/10 px-2 py-1 disabled:opacity-40">по каталогу${c.t?' ('+c.w+' × '+c.d+' м)':''}</button>`;
 }
