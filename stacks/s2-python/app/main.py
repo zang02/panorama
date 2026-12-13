@@ -906,6 +906,9 @@ PROTO_DIR = pathlib.Path(os.environ.get("PROTO_DIR", os.environ.get("FRONTEND_DI
 WEB_DIST = pathlib.Path(os.environ.get("WEB_DIST_DIR", REPO / "web" / "dist")).resolve()
 MODELS_DIR = pathlib.Path(os.environ.get("MODELS_DIR", REPO / "assets" / "models")).resolve()
 
+TEXTURES_DIR = pathlib.Path(os.environ.get("TEXTURES_DIR", REPO / "assets" / "textures")).resolve()
+if TEXTURES_DIR.is_dir():
+    app.mount("/static/textures", StaticFiles(directory=TEXTURES_DIR), name="textures")
 if MODELS_DIR.is_dir():
     app.mount("/static/models", StaticFiles(directory=MODELS_DIR), name="models")
 if PROTO_DIR.is_dir():

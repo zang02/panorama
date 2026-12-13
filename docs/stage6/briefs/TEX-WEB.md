@@ -1,0 +1,4 @@
+# Бриф TEX-WEB — React-витрина
+
+Зона: `web/**`, `e2e/web`. `web/src/lib/textures.ts` (`wallTextures`, `groundTexture`) расширить: фото-текстуры по таблице TEX-common.md (hook/кэш на `useTexture`/`TextureLoader`, фолбэк на процедурные), фасады через оттенок (п.2), `ParkingXray.tsx` (пол, стенки рампы, ячейки), двор (`Site`/`Environment`: брусчатка кольца, газон, площадки, ворота, КПП, улицы, кровли малых объектов). Общий модуль `@shared/env3d` уже обновляется ENG-агентом для прототипа; для React-сцены берись за то, что рисует React (`web/src/showcase/scene/*`), а общий `buildEnv` используй как есть, пока ENG не закончит (смотри `git status`/файлы после его отчёта `docs/stage6/reports/TEX-ENG.md`; если ждать нельзя — делай свои текстуры в React и сообщи).
+Тесты: `e2e/web` зелёные против S2 из `/home/claude/snap` (порт 8203, база zhk6_web, прод-сборка), +2 теста (фото-режим и `?tex=0`). Отчёт `docs/stage6/reports/TEX-WEB.md` (до 200 слов).

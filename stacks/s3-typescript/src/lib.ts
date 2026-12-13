@@ -47,6 +47,7 @@ export const config = {
   repoRoot: path.resolve(process.env.ZHK_REPO_ROOT ?? path.join(root, '../..')),
   get protoDir() { return path.resolve(process.env.PROTO_DIR ?? path.join(this.repoRoot, 'frontend-proto')); },
   get webDistDir() { return path.resolve(process.env.WEB_DIST_DIR ?? path.join(this.repoRoot, 'web/dist')); },
+  get texturesDir() { return path.resolve(process.env.TEXTURES_DIR ?? path.join(this.repoRoot, 'assets/textures')); },
   get modelsDir() { return path.resolve(process.env.MODELS_DIR ?? path.join(this.repoRoot, 'assets/models')); },
   leadsRateLimit: Number(process.env.LEADS_RATE_LIMIT ?? 30),
   admin: { email: process.env.ZHK_ADMIN_EMAIL ?? 'admin@example.com', password: process.env.ZHK_ADMIN_PASSWORD ?? 'admin12345' },

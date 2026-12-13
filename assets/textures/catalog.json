@@ -1,0 +1,368 @@
+{
+ "version": 1,
+ "note": "CC0 (ambientCG, Poly Haven). Размер 1k для веба, 2k для рендера. sizeM — сторона тайла в метрах (оценка, подгоняется по виду). Клинкера нет — остаётся процедурным.",
+ "textures": [
+  {
+   "id": "stone-masonry",
+   "title": "Каменная кладка (светлая, неровная)",
+   "source": "ambientCG Bricks113A",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.6,
+    1.6
+   ],
+   "avgColor": "#7f7462",
+   "uses": [
+    "фасад: камень (материал stone)",
+    "цоколь, подпорные стенки рампы"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "stone-blocks",
+   "title": "Грубые каменные блоки",
+   "source": "Poly Haven medieval_blocks_03",
+   "license": "CC0 1.0",
+   "sizeM": [
+    2.0,
+    2.0
+   ],
+   "avgColor": "#776a58",
+   "uses": [
+    "цоколь",
+    "стенки въезда в паркинг",
+    "столбы ограждения"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "brick-red",
+   "title": "Красный кирпич",
+   "source": "Poly Haven red_brick_floor",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.8,
+    1.8
+   ],
+   "avgColor": "#6c4433",
+   "uses": [
+    "фасад: кирпич (материал brick)"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "brick-dark",
+   "title": "Тёмный кирпич-камень",
+   "source": "Poly Haven stone_wall_05",
+   "license": "CC0 1.0",
+   "sizeM": [
+    2.0,
+    2.0
+   ],
+   "avgColor": "#4e463a",
+   "uses": [
+    "фасад: тёмный кирпич (графит)",
+    "вставки и цоколь"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "cladding-grey",
+   "title": "Серая горизонтальная обшивка",
+   "source": "Poly Haven exterior_wall_cladding",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.0,
+    1.0
+   ],
+   "avgColor": "#7b746b",
+   "uses": [
+    "фасад: панели",
+    "технические объёмы"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "concrete-smooth",
+   "title": "Гладкий светлый бетон",
+   "source": "ambientCG Concrete034",
+   "license": "CC0 1.0",
+   "sizeM": [
+    2.0,
+    1.0
+   ],
+   "avgColor": "#b8b8b8",
+   "uses": [
+    "фасад: бетон (материал concrete)",
+    "карнизы, перекрытия, стены паркинга"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "concrete-rough",
+   "title": "Шероховатый бетон с крошкой",
+   "source": "ambientCG Concrete049",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.5,
+    1.5
+   ],
+   "avgColor": "#7a6f63",
+   "uses": [
+    "пол и рампа паркинга",
+    "тротуары"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "asphalt-road",
+   "title": "Асфальт с разметкой",
+   "source": "ambientCG Road007",
+   "license": "CC0 1.0",
+   "sizeM": [
+    6.0,
+    6.0
+   ],
+   "avgColor": "#4f4f4d",
+   "uses": [
+    "улицы (разметка вдоль v: ось дороги — вертикаль текстуры)"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "paving-grey",
+   "title": "Серая брусчатка ёлочкой",
+   "source": "ambientCG PavingStones081",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.2,
+    1.2
+   ],
+   "avgColor": "#7e827e",
+   "uses": [
+    "проезд во дворе (усиленная плитка)",
+    "пожарный проезд",
+    "дорожки"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "tiles-sand",
+   "title": "Песочная плитка",
+   "source": "ambientCG Tiles143",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.5,
+    1.5
+   ],
+   "avgColor": "#d9b48d",
+   "uses": [
+    "площадки у подъездов",
+    "площади и крыльца"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "roof-tiles",
+   "title": "Терракотовая кровля",
+   "source": "ambientCG RoofingTiles014A",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.0,
+    1.0
+   ],
+   "avgColor": "#8f5b43",
+   "uses": [
+    "кровли малых объектов (КПП, магазин, детсад)"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "steel-corrugated",
+   "title": "Профнастил",
+   "source": "ambientCG CorrugatedSteel009",
+   "license": "CC0 1.0",
+   "sizeM": [
+    2.0,
+    1.0
+   ],
+   "avgColor": "#828181",
+   "uses": [
+    "створки ворот",
+    "КПП",
+    "технические двери"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "grass",
+   "title": "Газон",
+   "source": "ambientCG Grass005",
+   "license": "CC0 1.0",
+   "sizeM": [
+    2.0,
+    2.0
+   ],
+   "avgColor": "#65842c",
+   "uses": [
+    "газоны, парк, двор"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "rubber-play",
+   "title": "Резиновая крошка (площадки)",
+   "source": "ambientCG Rubber003",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.0,
+    1.0
+   ],
+   "avgColor": "#465a60",
+   "uses": [
+    "детская и спортивная площадки"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "maps2k": {
+    "color": "2k/color.jpg",
+    "normal": "2k/normal.jpg",
+    "rough": "2k/rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  }
+ ]
+}

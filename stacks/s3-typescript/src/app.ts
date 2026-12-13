@@ -117,6 +117,7 @@ export async function buildApp() {
   });
   // ---------- статика: прототип (/proto), новый фронт (/app), 3D-модели (/static/models) ----------
   const webIndex = path.join(config.webDistDir, 'index.html');
+  if (existsSync(config.texturesDir)) await app.register(fstatic, { root: config.texturesDir, prefix: '/static/textures/', decorateReply: false });
   await app.register(fstatic, { root: existsSync(config.modelsDir) ? config.modelsDir : config.repoRoot, prefix: '/static/models/', serve: existsSync(config.modelsDir) });
   if (existsSync(config.protoDir)) await app.register(fstatic, { root: config.protoDir, prefix: '/proto/', decorateReply: false });
   if (existsSync(config.webDistDir)) await app.register(fstatic, {
