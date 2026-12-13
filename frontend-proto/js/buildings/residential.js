@@ -8,6 +8,8 @@ APP.buildingBuilders.residential=function(b,pivot,active){
     const core=(b.color!=null)?b.color:mat.core;
     const wallMat=new T.MeshStandardMaterial({name:'wall_'+(MATERIALS[b.material]?b.material:'glass'),color:core,roughness:mat.rough,metalness:mat.metal});
     const trimMat=new T.MeshStandardMaterial({name:'trim',color:mat.trim,roughness:0.6,metalness:mat.metal+0.1});
+    const Z3=window.ZHK3D||{},PH=Z3.photoMat,fid=PH&&Z3.facadeTexId(b.material);
+    if(fid){PH(wallMat,fid,{tint:b.material==='clinker'?0.8:0.4});PH(trimMat,'concrete-smooth',{tint:0.25});}
     const dim=this._dims(b),h=GFH+(b.floors-1)*FH;
     const terr=b.frame==='terraced';
 

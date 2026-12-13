@@ -87,7 +87,12 @@ def _enc(c: float) -> float:
     return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
 
 
-def wall(key: str, color, tex_dir: Path):
+def wall(key: str, color, tex_dir: Path, use_photo: bool = True):
+    if use_photo and key in PHOTO_WALL:
+        tid, tint, gain = PHOTO_WALL[key]
+        m = photo(tid, f'wall_{key}_ph{abs(hash(tuple(color))) % 10**6}', color, tint, gain)
+        if m:
+            return m
     srgb = tuple(_enc(c) for c in color)  # PNG-текстуры хранятся в sRGB
     mat = bpy.data.materials.new(f'wall_{key}_{abs(hash(tuple(color))) % 10**6}')
     nt, bsdf = _principled(mat)
@@ -118,6 +123,46 @@ def wall(key: str, color, tex_dir: Path):
         nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
         _set(bsdf, Roughness=0.3, Metallic=0.2, Specular_IOR_Level=0.7)
     return mat
+
+
+def photo(tid: str, name: str, color, tint=0.4, gain=1.0, size=None, normal=True):
+    """Фото-материал CC0 (Image Texture color × оттенок lerp(белый, цвет, tint) + Normal Map + Roughness), проекция BOX по объекту,
+    тайл — sizeM из каталога (одна и та же геометрия «в метрах», что в вебе). None — набора нет: вызывающий берёт процедурный материал."""
+    maps = textures.photo_maps(tid)
+    if not maps:
+        return None
+    mat = bpy.data.materials.new(name)
+    nt, bsdf = _principled(mat)
+    sz = size or textures.photo_size(tid)
+    sz = sz if isinstance(sz, (tuple, list)) else (sz, sz)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1 / sz[0], 1 / sz[1], 1 / sz[0])
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    t = _image(nt, maps['color'], mp)
+    tn = tuple(1 - tint * (1 - c) for c in color)
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.blend_type = 'MULTIPLY'
+    mix.inputs[0].default_value = 1.0
+    mix.inputs[7].default_value = (min(tn[0] * gain, 1.0), min(tn[1] * gain, 1.0), min(tn[2] * gain, 1.0), 1.0)
+    nt.links.new(t.outputs['Color'], mix.inputs[6])
+    nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+    if 'rough' in maps:
+        r = _image(nt, maps['rough'], mp, colorspace='Non-Color')
+        nt.links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+    if normal and 'normal' in maps:
+        n = _image(nt, maps['normal'], mp, colorspace='Non-Color')
+        nm = nt.nodes.new('ShaderNodeNormalMap')
+        nm.inputs['Strength'].default_value = 0.8
+        nt.links.new(n.outputs['Color'], nm.inputs['Color'])
+        nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    return mat
+
+
+# имя материала движка → (набор CC0, оттенок, множитель); цвет берётся из GLB, как в вебе (shared/textures.js)
+PHOTO_WALL = {'brick': ('brick-red', 0.4, 1.0), 'clinker': ('brick-dark', 0.8, 1.0), 'stone': ('stone-masonry', 0.4, 1.0),
+              'concrete': ('concrete-smooth', 0.4, 1.0)}
 
 
 def solid(name: str, color, rough=0.6, metal=0.0):
@@ -226,7 +271,10 @@ def asphalt():
     return mat
 
 
-def paving(color, tex_dir: Path):
+def paving(color, tex_dir: Path, tid: str = 'paving-grey'):
+    m = photo(tid, 'path', color, 0.3)
+    if m:
+        return m
     mat = bpy.data.materials.new('path')
     nt, bsdf = _principled(mat)
     c, h = textures.pavers(tuple(_enc(x) for x in color), tex_dir)
@@ -317,6 +365,26 @@ def source_color(mat) -> tuple[float, float, float]:
     return (0.2, 0.2, 0.2)
 
 
+# имена движка → (набор, имя материала Blender, параметры); см. frontend-proto (env3d.js, sectional.js, underground3d.js)
+PHOTO_BY_NAME = {
+    'wall-stone': ('stone-blocks', 'wall-stone', {'tint': 0.35, 'size': (1.0, 1.0)}),   # столбы ограждения, бордюр
+    'wall-cladding': ('cladding-grey', 'wall-cladding', {'tint': 0.3}),                  # КПП, технические объёмы
+    'wall-panel': ('cladding-grey', 'wall-panel', {'tint': 0.3}),
+    'roof-tile': ('roof-tiles', 'roof-tile', {'tint': 0.3}),                              # кровли малых объектов
+    'metal-sheet': ('steel-corrugated', 'metal-sheet', {'tint': 0.3, 'size': (1.2, 0.6)}),  # створки ворот
+    'rubber': ('rubber-play', 'rubber', {'tint': 0.75, 'gain': 1.0}),
+}
+
+
+def _lum(c) -> float:
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def _is_sectional_roof(c) -> bool:
+    """Кровля секционных корпусов (sectional.js: 0x555a60) — бетон; остальные 'roof' — прежние материалы."""
+    return abs(c[0] - 0.091) < 0.01 and abs(c[2] - 0.117) < 0.01
+
+
 def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
     """Заменяет материалы всех мешей по имени; возвращает счётчик по классам."""
     tex_dir.mkdir(parents=True, exist_ok=True)
@@ -333,10 +401,21 @@ def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
             if name == 'car':
                 key = ('car', stats.get('car', 0) % len(CAR_COLORS))
             if key not in cache:
-                if name == 'wall_env':
-                    cache[key] = wall('concrete', tuple(0.55 * c + 0.45 * 0.6 for c in col), tex_dir)
+                ph = PHOTO_BY_NAME.get(name)
+                if ph and (m := photo(*ph[:2], color=col, **ph[2])):
+                    cache[key] = m
+                elif name == 'roof' and _is_sectional_roof(col) and (m := photo('concrete-rough', 'roof', col, 0.3, normal=False)):
+                    cache[key] = m
+                elif name == 'trim' and _lum(col) > 0.25 and (m := photo('concrete-smooth', 'trim', col, 0.25)):
+                    cache[key] = m
+                elif name in ('grass', 'lawn') and (m := photo('grass', 'lawn', col, 0.45, 0.75)):
+                    cache[key] = m
+                elif name == 'paving' and (m := paving(col, tex_dir, 'tiles-sand')):
+                    cache[key] = m
+                elif name == 'wall_env':
+                    cache[key] = wall('concrete', tuple(0.55 * c + 0.45 * 0.6 for c in col), tex_dir, False)
                 elif name.startswith('wall-'):  # объекты района (общий модуль env3d.js): штукатурка, панели, акцент
-                    cache[key] = wall('concrete', col, tex_dir)
+                    cache[key] = wall('concrete', col, tex_dir, False)
                 elif name == 'asphalt':
                     cache[key] = asphalt()
                 elif name == 'grass':

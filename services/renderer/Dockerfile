@@ -23,6 +23,7 @@ COPY frontend-proto/js /app/frontend-proto/js
 COPY frontend-proto/vendor/three /app/frontend-proto/vendor/three
 COPY frontend-proto/render /app/frontend-proto/render
 COPY assets/models /app/assets/models
+COPY assets/textures /app/assets/textures
 COPY services/renderer/*.py /app/services/renderer/
 
 WORKDIR /app/services/renderer

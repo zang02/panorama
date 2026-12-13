@@ -1,6 +1,8 @@
 /* Процедурные PBR-текстуры фасадов (canvas, без сети): серый узор albedo, он же карта рельефа.
    Цвет материала задаётся в material.color и умножается на узор, поэтому один набор текстур годится для любого цвета. */
+import { useEffect, useState } from 'react';
 import * as THREE from 'three';
+import { invalidate } from '@react-three/fiber';
 import type { MaterialKey } from './layout';
 
 /** Размер одного тайла текстуры в метрах. */
@@ -155,14 +157,14 @@ export function wallTextures(key: MaterialKey): WallTextures {
 }
 
 /** Масштабирует UV граней BoxGeometry так, чтобы тайл текстуры занимал TILE_M метров на любой грани. */
-export function scaleBoxUV(geo: THREE.BoxGeometry, w: number, h: number, d: number): THREE.BoxGeometry {
+export function scaleBoxUV(geo: THREE.BoxGeometry, w: number, h: number, d: number, tile = TILE_M): THREE.BoxGeometry {
   const uv = geo.attributes.uv as THREE.BufferAttribute;
   // порядок граней BoxGeometry: +x, -x, +y, -y, +z, -z, по 4 вершины
   const dims: [number, number][] = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let f = 0; f < 6; f++) {
     for (let v = 0; v < 4; v++) {
       const i = f * 4 + v;
-      uv.setXY(i, (uv.getX(i) * dims[f][0]) / TILE_M, (uv.getY(i) * dims[f][1]) / TILE_M);
+      uv.setXY(i, (uv.getX(i) * dims[f][0]) / tile, (uv.getY(i) * dims[f][1]) / tile);
     }
   }
   uv.needsUpdate = true;
@@ -183,4 +185,136 @@ export function groundTexture(inner: string, outer: string): THREE.CanvasTexture
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+/* ---------- фото-текстуры CC0 (assets/textures, отдаются бэкендом по /static/textures/<id>/*.jpg) ---------- */
+
+/** Сторона тайла в метрах по каталогу assets/textures/catalog.json (подогнано по виду). */
+export const PHOTO_SIZE_M: Record<string, [number, number]> = {
+  'brick-red': [1.8, 1.8], 'brick-dark': [2.0, 2.0], 'stone-masonry': [1.6, 1.6], 'stone-blocks': [2.0, 2.0],
+  'concrete-smooth': [2.0, 1.0], 'concrete-rough': [1.5, 1.5], 'cladding-grey': [1.0, 1.0], 'asphalt-road': [6.0, 6.0],
+  'paving-grey': [1.2, 1.2], 'tiles-sand': [1.5, 1.5], 'roof-tiles': [1.0, 1.0], 'steel-corrugated': [2.0, 1.0],
+  grass: [2.0, 2.0], 'rubber-play': [1.0, 1.0],
+};
+
+/** Фото-режим включён по умолчанию; «лёгкая графика» — параметр ?tex=0 (в строке запроса или после #). */
+export function texturesOn(): boolean {
+  if (typeof location === 'undefined') return false;
+  const q = (location.search + '&' + (location.hash.split('?')[1] ?? '')).replace(/^\?/, '');
+  return new URLSearchParams(q).get('tex') !== '0';
+}
+
+interface PhotoSet { map: THREE.Texture; normalMap?: THREE.Texture; roughnessMap?: THREE.Texture }
+const photoSets = new Map<string, Promise<PhotoSet | null>>();
+const clones = new Map<string, PhotoSet>();
+const loader = new THREE.TextureLoader();
+const BASE = '/static/textures';
+
+function loadTex(id: string, name: string, srgb: boolean): Promise<THREE.Texture | undefined> {
+  return new Promise((res) => {
+    loader.load(`${BASE}/${id}/${name}.jpg`, (t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      res(t);
+    }, undefined, () => res(undefined));
+  });
+}
+
+/** Ленивая загрузка набора color + normal + rough с кэшем по id; null — цвет не загрузился (остаётся процедурный материал). */
+export function loadPhotoSet(id: string): Promise<PhotoSet | null> {
+  let p = photoSets.get(id);
+  if (!p) {
+    p = Promise.all([loadTex(id, 'color', true), loadTex(id, 'normal', false), loadTex(id, 'rough', false)])
+      .then(([map, normalMap, roughnessMap]) => (map ? { map, normalMap, roughnessMap } : null));
+    photoSets.set(id, p);
+  }
+  return p;
+}
+
+/** Копия набора с повтором rx × ry на UV-единицу (изображение общее, у копии свой repeat). */
+function withRepeat(id: string, set: PhotoSet, rx: number, ry: number): PhotoSet {
+  const key = `${id}:${rx.toFixed(4)}:${ry.toFixed(4)}`;
+  let hit = clones.get(key);
+  if (hit) return hit;
+  const c = (t?: THREE.Texture) => {
+    if (!t) return undefined;
+    const k = t.clone();
+    k.repeat.set(rx, ry);
+    k.needsUpdate = true;
+    return k;
+  };
+  hit = { map: c(set.map)!, normalMap: c(set.normalMap), roughnessMap: c(set.roughnessMap) };
+  clones.set(key, hit);
+  return hit;
+}
+
+export interface PhotoOpts {
+  /** Метров на единицу UV (по умолчанию 1 — UV уже в метрах); для граней со scaleBoxUV — TILE_M. */
+  uvMeters?: number;
+  /** Доля цвета материала в оттенке: color = lerp(белый, цвет, k). Не задана — цвет не меняется. */
+  tint?: number;
+  /** Нормали (в паркинге можно отключить). */
+  normal?: boolean;
+  normalScale?: number;
+  /** Множитель шероховатости к карте. */
+  roughness?: number;
+}
+
+/** Подменяет процедурные карты материала на фото-текстуру id, когда она загрузится. Без ?tex=0 и при сбое загрузки ничего не меняет. */
+export function applyPhoto<M extends THREE.MeshStandardMaterial>(mat: M, id: string, o: PhotoOpts = {}): M {
+  if (!texturesOn()) return mat;
+  const sz = PHOTO_SIZE_M[id] ?? [2, 2];
+  const um = o.uvMeters ?? 1;
+  const base = mat.color.clone();
+  loadPhotoSet(id).then((set) => {
+    if (!set) return;
+    const s = withRepeat(id, set, um / sz[0], um / sz[1]);
+    mat.map = s.map;
+    mat.bumpMap = null;
+    if (o.normal !== false && s.normalMap) {
+      mat.normalMap = s.normalMap;
+      mat.normalScale.set(o.normalScale ?? 1, o.normalScale ?? 1);
+    }
+    if (s.roughnessMap) {
+      mat.roughnessMap = s.roughnessMap;
+      mat.roughness = o.roughness ?? 1;
+    }
+    if (o.tint !== undefined) mat.color.set(0xffffff).lerp(base, o.tint);
+    mat.needsUpdate = true;
+    invalidate();
+  });
+  return mat;
+}
+
+/** Задаёт UV граней плоского прямоугольника в метрах (для PlaneGeometry w × h). */
+export function planeMetersUV(geo: THREE.PlaneGeometry, w: number, h: number): THREE.PlaneGeometry {
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
+  uv.needsUpdate = true;
+  return geo;
+}
+
+/** true, когда фото-набор id включён и загружен (например, чтобы скрыть процедурную разметку под фото-разметкой). */
+export function usePhotoReady(id: string): boolean {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    let live = true;
+    if (texturesOn()) loadPhotoSet(id).then((s) => live && setOk(!!s));
+    return () => { live = false; };
+  }, [id]);
+  return ok;
+}
+
+/** UV верхней грани BoxGeometry в метрах: v — вдоль оси (axis 'x' или 'z'), u — поперёк; ширина width растягивается ровно на один тайл tile метров. */
+export function roadTopUV(geo: THREE.BoxGeometry, axis: 'x' | 'z', width: number, tile: number): THREE.BoxGeometry {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 8; i < 12; i++) {
+    const across = axis === 'z' ? pos.getX(i) : pos.getZ(i);
+    const along = axis === 'z' ? pos.getZ(i) : pos.getX(i);
+    uv.setXY(i, (across / width + 0.5) * tile, along);
+  }
+  uv.needsUpdate = true;
+  return geo;
 }

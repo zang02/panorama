@@ -10,6 +10,7 @@ import {
   CAR_TINTS, LANE_OFFSET, carFor, carYaw, floorYOf, isParkingUnit, laneMarks, rampDownLabel, rampLanes, rampUpLabel, spotRect, storageDoor, trenchPolygon, type ParkingSite,
 } from '../../lib/parking';
 import { plural } from '../../lib/format';
+import { applyPhoto, planeMetersUV, scaleBoxUV, type PhotoOpts } from '../../lib/textures';
 import { STATUS } from '../../lib/status';
 import { useShowcase } from '../store';
 import { PILL_SMALL, useLabel } from './labels';
@@ -83,6 +84,25 @@ function useMat(color: string, opts: Partial<THREE.MeshStandardMaterialParameter
   const m = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...opts }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => m.dispose(), [m]);
   return m;
+}
+
+/** Материал с фото-текстурой (CC0) поверх процедурного цвета; при ?tex=0 и сбое загрузки остаётся прежний. */
+function usePhotoMat(color: string, photo: string, photoOpts: PhotoOpts, opts: Partial<THREE.MeshStandardMaterialParameters> = {}) {
+  const m = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...opts }), photo, photoOpts), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => m.dispose(), [m]);
+  return m;
+}
+
+/** Плоскость и параллелепипед с UV в метрах (тайл фото-текстуры по каталогу). */
+function PlaneM({ size }: { size: [number, number] }) {
+  const g = useMemo(() => planeMetersUV(new THREE.PlaneGeometry(size[0], size[1]), size[0], size[1]), [size[0], size[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => g.dispose(), [g]);
+  return <primitive object={g} attach="geometry" />;
+}
+function BoxM({ args }: { args: [number, number, number] }) {
+  const g = useMemo(() => scaleBoxUV(new THREE.BoxGeometry(...args), args[0], args[1], args[2], 1), [args[0], args[1], args[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => g.dispose(), [g]);
+  return <primitive object={g} attach="geometry" />;
 }
 
 const rectBox = (r: { x0: number; x1: number; z0: number; z1: number }) => ({
@@ -170,7 +190,7 @@ function LaneMarkings({ geo, level }: { geo: ParkingGeometry; level: number }) {
 
 function Columns({ geo, y }: { geo: ParkingGeometry; y: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const mat = useMat('#cfd3d9', { roughness: 0.7 });
+  const mat = usePhotoMat('#cfd3d9', 'concrete-smooth', { uvMeters: 2, tint: 0.3, normal: false }, { roughness: 0.7 });
   useLayoutEffect(() => {
     const m = ref.current;
     if (!m) return;
@@ -251,6 +271,7 @@ function StorageCells({ geo, storages }: { geo: ParkingGeometry; storages: Unit[
   const wallsRef = useRef<THREE.InstancedMesh>(null);
   const doorsRef = useRef<THREE.InstancedMesh>(null);
   const tagsRef = useRef<THREE.InstancedMesh>(null);
+  const storageWallMat = usePhotoMat('#ffffff', 'concrete-smooth', { uvMeters: 2.5, tint: 0.2, normal: false }, { roughness: 0.85, metalness: 0.02 });
   const H = geo.clear;
   const parts = useMemo(() => {
     const walls: { b: Box3; i: number }[] = [];
@@ -354,7 +375,7 @@ function StorageCells({ geo, storages }: { geo: ParkingGeometry; storages: Unit[
     <>
       <instancedMesh ref={wallsRef} args={[undefined, undefined, Math.max(1, parts.walls.length)]} raycast={noRay} frustumCulled={false} castShadow={false} name="storage-walls">
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={0.85} metalness={0.02} />
+        <primitive object={storageWallMat} attach="material" />
       </instancedMesh>
       <instancedMesh ref={doorsRef} args={[undefined, undefined, Math.max(1, parts.doors.length)]} raycast={noRay} frustumCulled={false} name="storage-doors">
         <boxGeometry args={[1, 1, 1]} />
@@ -372,10 +393,10 @@ function Level({ site, level, y, storages }: { site: ParkingSite; level: number;
   const { geo } = site;
   const w = geo.width;
   const d = geo.depth;
-  const slab = useMat('#8d9299', { transparent: true, opacity: 0.55, depthWrite: false });
-  const wall = useMat('#9aa6b8', { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
-  const asphalt = useMat('#454a52', { transparent: true, opacity: 0.9 });
-  const tech = useMat('#6b6f76');
+  const slab = usePhotoMat('#8d9299', 'concrete-rough', { tint: 0.55, normal: false }, { transparent: true, opacity: 0.55, depthWrite: false });
+  const wall = usePhotoMat('#9aa6b8', 'concrete-smooth', { tint: 0.5, normal: false }, { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  const asphalt = usePhotoMat('#454a52', 'concrete-rough', { tint: 0.5, normal: false }, { transparent: true, opacity: 0.9 });
+  const tech = usePhotoMat('#6b6f76', 'cladding-grey', { tint: 0.6, normal: false });
   const stair = useMat('#d2b377');
   const lift = useMat('#6366f1', { transparent: true, opacity: 0.88 });
   const h = geo.levelHeight;
@@ -385,19 +406,19 @@ function Level({ site, level, y, storages }: { site: ParkingSite; level: number;
     <group position={[0, y, 0]}>
       <FloorSlab geo={geo} holes={holes} material={slab} />
       {/* стены по контуру */}
-      <mesh position={[0, h / 2, -d / 2 - t / 2]} material={wall} raycast={noRay} renderOrder={4}><boxGeometry args={[w + 2 * t, h, t]} /></mesh>
-      <mesh position={[0, h / 2, d / 2 + t / 2]} material={wall} raycast={noRay} renderOrder={4}><boxGeometry args={[w + 2 * t, h, t]} /></mesh>
-      <mesh position={[-w / 2 - t / 2, h / 2, 0]} material={wall} raycast={noRay} renderOrder={4}><boxGeometry args={[t, h, d]} /></mesh>
-      <mesh position={[w / 2 + t / 2, h / 2, 0]} material={wall} raycast={noRay} renderOrder={4}><boxGeometry args={[t, h, d]} /></mesh>
+      <mesh position={[0, h / 2, -d / 2 - t / 2]} material={wall} raycast={noRay} renderOrder={4}><BoxM args={[w + 2 * t, h, t]} /></mesh>
+      <mesh position={[0, h / 2, d / 2 + t / 2]} material={wall} raycast={noRay} renderOrder={4}><BoxM args={[w + 2 * t, h, t]} /></mesh>
+      <mesh position={[-w / 2 - t / 2, h / 2, 0]} material={wall} raycast={noRay} renderOrder={4}><BoxM args={[t, h, d]} /></mesh>
+      <mesh position={[w / 2 + t / 2, h / 2, 0]} material={wall} raycast={noRay} renderOrder={4}><BoxM args={[t, h, d]} /></mesh>
       {geo.aisles.map((a, i) => {
         const r = rectBox(a);
         const cut = holes.some((q) => a.x1 > q.x0 && a.x0 < q.x1 && a.z1 > q.z0 && a.z0 < q.z1);
         if (cut) return <AisleCut key={i} a={a} holes={holes} mat={asphalt} />;
-        return <mesh key={i} position={[r.cx, 0.012, r.cz]} rotation-x={-Math.PI / 2} material={asphalt} raycast={noRay} renderOrder={2}><planeGeometry args={r.size} /></mesh>;
+        return <mesh key={i} position={[r.cx, 0.012, r.cz]} rotation-x={-Math.PI / 2} material={asphalt} raycast={noRay} renderOrder={2}><PlaneM size={r.size} /></mesh>;
       })}
       {geo.tech.map((a, i) => {
         const r = rectBox(a);
-        return <mesh key={i} position={[r.cx, 0.02, r.cz]} rotation-x={-Math.PI / 2} material={tech} raycast={noRay}><planeGeometry args={r.size} /></mesh>;
+        return <mesh key={i} position={[r.cx, 0.02, r.cz]} rotation-x={-Math.PI / 2} material={tech} raycast={noRay}><PlaneM size={r.size} /></mesh>;
       })}
       <LaneMarkings geo={geo} level={level} />
       <Columns geo={geo} y={0} />
@@ -434,7 +455,7 @@ function AisleCut({ a, holes, mat }: { a: { x0: number; x1: number; z0: number; 
     <>
       {pieces.map((p, i) => {
         const r = rectBox(p);
-        return <mesh key={i} position={[r.cx, 0.012, r.cz]} rotation-x={-Math.PI / 2} material={mat} raycast={noRay} renderOrder={2}><planeGeometry args={r.size} /></mesh>;
+        return <mesh key={i} position={[r.cx, 0.012, r.cz]} rotation-x={-Math.PI / 2} material={mat} raycast={noRay} renderOrder={2}><PlaneM size={r.size} /></mesh>;
       })}
     </>
   );
@@ -443,8 +464,8 @@ function AisleCut({ a, holes, mat }: { a: { x0: number; x1: number; z0: number; 
 /** Внутренняя рампа между уровнями: двухполосная плита с уклоном, боковыми стенками, разметкой и стрелками спуска и подъёма. */
 function InnerRamp({ site, ramp, levels, explode }: { site: ParkingSite; ramp: ParkingGeometry['innerRamps'][number]; levels: number[]; explode: boolean }) {
   const { geo, building: b } = site;
-  const deck = useMat('#2b4a6b');
-  const curb = useMat('#aeb4bf', { roughness: 0.75 });
+  const deck = usePhotoMat('#2b4a6b', 'concrete-rough', { tint: 0.45, normal: false });
+  const curb = usePhotoMat('#aeb4bf', 'stone-blocks', { tint: 0.5 }, { roughness: 0.75 });
   const hazard = useMat('#f5c542', { roughness: 0.6 });
   const rl = rampLanes(geo, ramp);
   const topY = floorYOf(geo, ramp.from) + levelOffset(ramp.from, explode);
@@ -478,9 +499,9 @@ function InnerRamp({ site, ramp, levels, explode }: { site: ParkingSite; ramp: P
   return (
     <group position={[rl.cx, topY + 0.02, rl.topZ]} rotation-y={rl.dir === 1 ? 0 : Math.PI} name="inner-ramp" userData={{ from: ramp.from, to: ramp.to }}>
       <group rotation-x={ang}>
-        <mesh position={[0, -0.12, slopeLen / 2]} material={deck} raycast={noRay} renderOrder={3}><boxGeometry args={[wd - 0.6, 0.24, slopeLen]} /></mesh>
+        <mesh position={[0, -0.12, slopeLen / 2]} material={deck} raycast={noRay} renderOrder={3}><BoxM args={[wd - 0.6, 0.24, slopeLen]} /></mesh>
         {[-1, 1].map((s) => (
-          <mesh key={s} position={[(s * (wd - 0.3)) / 2, 0.45, slopeLen / 2]} material={curb} raycast={noRay} renderOrder={3}><boxGeometry args={[0.3, 1.1, slopeLen]} /></mesh>
+          <mesh key={s} position={[(s * (wd - 0.3)) / 2, 0.45, slopeLen / 2]} material={curb} raycast={noRay} renderOrder={3}><BoxM args={[0.3, 1.1, slopeLen]} /></mesh>
         ))}
         {/* полоса у верхней кромки: здесь начинается спуск */}
         <mesh position={[0, 0.03, 0.35]} material={hazard} raycast={noRay} renderOrder={4}><boxGeometry args={[wd - 0.6, 0.04, 0.5]} /></mesh>
@@ -497,9 +518,9 @@ function InnerRamp({ site, ramp, levels, explode }: { site: ParkingSite; ramp: P
 export function OuterRamp({ site, label = true }: { site: ParkingSite; label?: boolean }) {
   const { geo } = site;
   const r = geo.ramp;
-  const mat = useMat('#3a3f46');
-  const wallMat = useMat('#a9afb8');
-  const frame = useMat('#c9ced6');
+  const mat = usePhotoMat('#3a3f46', 'concrete-rough', { tint: 0.4, normal: false });
+  const wallMat = usePhotoMat('#a9afb8', 'stone-blocks', { tint: 0.5 });
+  const frame = usePhotoMat('#c9ced6', 'concrete-smooth', { tint: 0.4 });
   const end = r.side === 'end';
   const len = r.length;
   const depth = r.depth;
@@ -537,7 +558,7 @@ export function OuterRamp({ site, label = true }: { site: ParkingSite; label?: b
     <>
       <group position={[edge, 0, zc]} rotation-y={end ? 0 : Math.PI}>
         <mesh position={[len / 2, y1 / 2 - 0.1, 0]} rotation-z={ang} material={mat} raycast={noRay} renderOrder={3}>
-          <boxGeometry args={[Math.hypot(len, -y1), 0.25, r.width]} />
+          <BoxM args={[Math.hypot(len, -y1), 0.25, r.width]} />
         </mesh>
         {/* разметка полотна: осевой пунктир и стрелки въезда и выезда */}
         <group position={[len / 2, y1 / 2 - 0.1 + 0.13, 0]} rotation-z={ang}>
@@ -553,9 +574,9 @@ export function OuterRamp({ site, label = true }: { site: ParkingSite; label?: b
       {/* портал: рамка из двух стоек и перемычки над въездом */}
       <group position={[px, 0, (p.z0 + p.z1) / 2]} rotation-y={0}>
         {[-1, 1].map((s) => (
-          <mesh key={s} position={[0, 1.6, (s * (pw - 0.4)) / 2]} material={frame} raycast={noRay}><boxGeometry args={[(p.x1 - p.x0) * 0.35, 3.2, 0.4]} /></mesh>
+          <mesh key={s} position={[0, 1.6, (s * (pw - 0.4)) / 2]} material={frame} raycast={noRay}><BoxM args={[(p.x1 - p.x0) * 0.35, 3.2, 0.4]} /></mesh>
         ))}
-        <mesh position={[0, 3.2, 0]} material={frame} raycast={noRay}><boxGeometry args={[(p.x1 - p.x0) * 0.35, 0.4, pw]} /></mesh>
+        <mesh position={[0, 3.2, 0]} material={frame} raycast={noRay}><BoxM args={[(p.x1 - p.x0) * 0.35, 0.4, pw]} /></mesh>
       </group>
       <group visible={false} position={[0, -depth, 0]} />
     </>

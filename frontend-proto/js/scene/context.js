@@ -10,7 +10,7 @@ function rng(seed){let a=seed||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imu
 
 /** Круги-препятствия {x,z,r}: объекты района (корпуса квартала и его площадка исключаются прямоугольником отдельно). */
 function obstacles(active){
-  const Z=globalThis.ZHK3D,cat=APP.envCatalog;
+  const Z=(globalThis.ZHK3D&&globalThis.ZHK3D.handles)?globalThis.ZHK3D:undefined,cat=APP.envCatalog;
   return(active.env||[]).map(e=>{
     const f=Z?Z.footprint(e,cat):{w:(APP.ENV_TYPES[e.type]||{}).w||6,d:(APP.ENV_TYPES[e.type]||{}).d||6},a=(e.rot||0)*Math.PI/180;
     return{x:e.x,z:e.z,c:Math.cos(a),s:Math.sin(a),hw:(f.w||6)/2,hd:(f.d||6)/2,r:Math.hypot(f.w||6,f.d||6)/2};});

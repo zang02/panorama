@@ -3,7 +3,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { invalidate } from '@react-three/fiber';
 import { siteStreets } from '../../lib/context';
-import { groundTexture } from '../../lib/textures';
+import { applyPhoto, scaleBoxUV, groundTexture, roadTopUV, usePhotoReady } from '../../lib/textures';
 import { useShowcase } from '../store';
 import { Tree } from './Env';
 import { Courtyard } from './Courtyard';
@@ -36,6 +36,8 @@ function Dashes({ from, to, fixed, axis }: { from: number; to: number; fixed: nu
   );
 }
 
+const R = 420;
+
 function GroundImpl() {
   const buildings = useShowcase((s) => s.buildings);
   const env = useShowcase((s) => s.env);
@@ -43,8 +45,15 @@ function GroundImpl() {
   const tex = useMemo(() => groundTexture('#c3c8c0', '#c9d3dc'), []);
   useEffect(() => () => tex.dispose(), [tex]);
   const { roads, lawn, bounds } = st;
+  const asphaltOn = usePhotoReady('asphalt-road');
+  const asphalt = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color: '#3a4048', roughness: 0.9 }), 'asphalt-road', { uvMeters: 1, tint: 0.1 }), []);
+  const walk = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color: '#c9c6bd', roughness: 0.95 }), 'concrete-rough', { tint: 0.5 }), []);
+  const grass = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color: '#6b9a5a', roughness: 0.95 }), 'grass', { tint: 0.35 }), []);
+  const walkX = useMemo(() => scaleBoxUV(new THREE.BoxGeometry(R * 1.6, 0.2, 3), R * 1.6, 0.2, 3, 1), []);
+  const walkZ = useMemo(() => scaleBoxUV(new THREE.BoxGeometry(3, 0.2, R * 1.6), 3, 0.2, R * 1.6, 1), []);
+  const roadGeoX = useMemo(() => roadTopUV(new THREE.BoxGeometry(R * 1.6, 0.16, 9), 'x', 9, 6), []);
+  const roadGeoZ = useMemo(() => roadTopUV(new THREE.BoxGeometry(9, 0.16, R * 1.6), 'z', 9, 6), []);
   const sectional = buildings.some((b) => !!b.geometry);
-  const R = 420;
   const xray = useShowcase((s) => s.mode === 'parking');
   const site = useMemo(() => findParking(buildings), [buildings]);
   const discGeo = useMemo(() => {
@@ -90,37 +99,31 @@ function GroundImpl() {
         <meshStandardMaterial map={tex} roughness={1} />
       </mesh>
       {!xray && <mesh rotation-x={-Math.PI / 2} receiveShadow geometry={lawnGeo}>
-        <meshStandardMaterial color="#6b9a5a" roughness={0.95} />
+        <primitive object={grass} attach="material" />
       </mesh>}
       {/* улицы с тротуарами и разметкой */}
       {roads.zs.map((z) => (
         <group key={`z${z}`}>
-          <mesh position={[bounds.cx, 0.08, z]} receiveShadow>
-            <boxGeometry args={[R * 1.6, 0.16, 9]} />
-            <meshStandardMaterial color="#3a4048" roughness={0.9} />
-          </mesh>
+          <mesh position={[bounds.cx, 0.08, z]} receiveShadow geometry={roadGeoX} material={asphalt} />
           {sectional && (
             <>
-              <mesh position={[bounds.cx, 0.1, z - 6]} receiveShadow><boxGeometry args={[R * 1.6, 0.2, 3]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
-              <mesh position={[bounds.cx, 0.1, z + 6]} receiveShadow><boxGeometry args={[R * 1.6, 0.2, 3]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
+              <mesh position={[bounds.cx, 0.1, z - 6]} receiveShadow><primitive object={walkX} attach="geometry" /><primitive object={walk} attach="material" /></mesh>
+              <mesh position={[bounds.cx, 0.1, z + 6]} receiveShadow><primitive object={walkX} attach="geometry" /><primitive object={walk} attach="material" /></mesh>
             </>
           )}
-          <Dashes axis="x" fixed={z} from={bounds.cx - 140} to={bounds.cx + 140} />
+          {!asphaltOn && <Dashes axis="x" fixed={z} from={bounds.cx - 140} to={bounds.cx + 140} />}
         </group>
       ))}
       {roads.xs.map((x) => (
         <group key={`x${x}`}>
-          <mesh position={[x, 0.08, bounds.cz]} receiveShadow>
-            <boxGeometry args={[9, 0.16, R * 1.6]} />
-            <meshStandardMaterial color="#3a4048" roughness={0.9} />
-          </mesh>
+          <mesh position={[x, 0.08, bounds.cz]} receiveShadow geometry={roadGeoZ} material={asphalt} />
           {sectional && (
             <>
-              <mesh position={[x - 6, 0.1, bounds.cz]} receiveShadow><boxGeometry args={[3, 0.2, R * 1.6]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
-              <mesh position={[x + 6, 0.1, bounds.cz]} receiveShadow><boxGeometry args={[3, 0.2, R * 1.6]} /><meshStandardMaterial color="#c9c6bd" roughness={0.95} /></mesh>
+              <mesh position={[x - 6, 0.1, bounds.cz]} receiveShadow><primitive object={walkZ} attach="geometry" /><primitive object={walk} attach="material" /></mesh>
+              <mesh position={[x + 6, 0.1, bounds.cz]} receiveShadow><primitive object={walkZ} attach="geometry" /><primitive object={walk} attach="material" /></mesh>
             </>
           )}
-          <Dashes axis="z" fixed={x} from={bounds.cz - 140} to={bounds.cz + 140} />
+          {!asphaltOn && <Dashes axis="z" fixed={x} from={bounds.cz - 140} to={bounds.cz + 140} />}
         </group>
       ))}
       {sectional && !xray && <Courtyard />}

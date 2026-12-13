@@ -33,8 +33,10 @@ function rng(seed){let a=(seed>>>0)||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Ma
 /* ---------- набор инструментов: материалы, пакетная геометрия, текстуры ---------- */
 function kit(T,env){
   const grp=new T.Group(),mats={},batches={};
-  const mat=(name,color,o)=>{o=o||{};const k=name+'|'+color+'|'+(o.k||'');
-    if(!mats[k]){const m=new T.MeshStandardMaterial(Object.assign({color,roughness:0.85,metalness:0},o.m||{}));m.name=name;mats[k]=m;}
+  /** o.photo — id фото-текстуры (textures.js) или [id, опции photoMat]; без фото-режима материал остаётся процедурным. */
+  const mat=(name,color,o)=>{o=o||{};const ph=o.photo&&(Array.isArray(o.photo)?o.photo:[o.photo]);const k=name+'|'+color+'|'+(o.k||'')+(ph?'|'+ph[0]:'');
+    if(!mats[k]){const m=new T.MeshStandardMaterial(Object.assign({color,roughness:0.85,metalness:0},o.m||{}));m.name=name;mats[k]=m;
+      if(ph&&Z.photoMat)Z.photoMat(m,ph[0],ph[1]);}
     return mats[k];};
   const base={};
   const baseGeo=(key,mk)=>base[key]||(base[key]=mk().toNonIndexed());
@@ -70,9 +72,11 @@ function kit(T,env){
   const canvasTex=(w,h,draw,repeat)=>{if(typeof document==='undefined')return null;const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
     const t=new T.CanvasTexture(c);if(repeat){t.wrapS=t.wrapT=T.RepeatWrapping;}if(T.sRGBEncoding)t.encoding=T.sRGBEncoding;else if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;};
   /** Плитка 1 × 1 м: швы по краю. */
-  const tileMat=(name,color,seam,tileSize)=>{const k='tile|'+name+color;if(mats[k])return mats[k];
+  const tileMat=(name,color,seam,tileSize,photo)=>{const k='tile|'+name+color+(photo?'|'+(Array.isArray(photo)?photo[0]:photo):'');if(mats[k])return mats[k];
     const map=canvasTex(64,64,(g,w,h)=>{g.fillStyle=color;g.fillRect(0,0,w,h);g.strokeStyle=seam;g.lineWidth=3;g.strokeRect(0,0,w,h);},true);
-    const m=new T.MeshStandardMaterial({color:0xffffff,map,roughness:0.9});m.name=name;mats[k]=m;return m;};
+    const m=new T.MeshStandardMaterial({color:0xffffff,map,roughness:0.9});m.name=name;mats[k]=m;
+    if(photo&&Z.photoMat){const ph=Array.isArray(photo)?photo:[photo];Z.photoMat(m,ph[0],Object.assign({color:new T.Color(color)},ph[1]));}
+    return m;};
   /** Вывеска: плоскость w×h с текстурой из canvas (название объекта env.name), материал «sign». */
   const sign=(text,w,h,o)=>{o=o||{};const px=Math.round(256*w/h);
     const map=canvasTex(Math.max(256,px),256,(g,cw,ch)=>{
@@ -124,7 +128,7 @@ function ribbons(K,win,frame,o){
       if(nz)frame.box(0.14,hh,0.18,o.cx+t,y,o.cz+o.sign*0.04);else frame.box(0.18,hh,0.14,o.cx+o.sign*0.04,y,o.cz+t);}}}}
 /** Прямоугольный объём с плоской кровлей, парапетом и лентами окон на нужных гранях. */
 function block(K,o){
-  const wall=K.batch('wall-'+(o.wallName||'plaster'),o.wall||0xe8e6df,{m:{roughness:0.9}}),roof=K.batch('roof',o.roofColor||0x4b5058),
+  const wall=K.batch('wall-'+(o.wallName||'plaster'),o.wall||0xe8e6df,{m:{roughness:0.9},photo:o.wallPhoto?[o.wallPhoto,{tint:0.3}]:undefined}),roof=K.batch(o.roofPhoto?'roof-tile':'roof',o.roofColor||0x4b5058,o.roofPhoto?{photo:[o.roofPhoto,{tint:0.25}]}:undefined),
     win=K.batch('window',o.glass||0x4e6c85,{m:{roughness:0.18,metalness:0.55}}),frame=K.batch('wall-trim',o.trim||0xf3f2ee);
   const H=o.floors*o.fh;
   wall.box(o.w,H,o.d,o.x,o.y0||0,o.z);
@@ -138,7 +142,7 @@ function block(K,o){
 /** Вход со стеклом и козырьком (на фасаде z=zf, центр x), ширина ew. */
 function entrance(K,x,zf,ew,hgt,depth,canopyColor){
   const glass=K.batch('glass',0x8fb8d0,{m:{transparent:true,opacity:0.55,roughness:0.05,metalness:0.4}}),metal=K.batch('metal',0x4a4f57,{m:{metalness:0.6,roughness:0.4}}),
-    can=K.batch('wall-accent',canopyColor||0x2a7f8e),paving=K.batch('paving',0xbdb6a8);
+    can=K.batch('wall-accent',canopyColor||0x2a7f8e),paving=K.batch('paving',0xbdb6a8,{photo:'tiles-sand'});
   glass.box(ew,hgt,0.15,x,0,zf+depth*0.55);glass.box(0.15,hgt,depth*0.55,x-ew/2,0,zf+depth*0.27);glass.box(0.15,hgt,depth*0.55,x+ew/2,0,zf+depth*0.27);
   for(let i=0;i<=4;i++)metal.box(0.1,hgt,0.12,x-ew/2+ew*i/4,0,zf+depth*0.55);
   metal.box(ew,0.1,0.14,x,hgt,zf+depth*0.55);
@@ -149,10 +153,10 @@ function entrance(K,x,zf,ew,hgt,depth,canopyColor){
 /* ---------- здания ---------- */
 function clinicLike(K,env,r,hospital){
   const {w,d,floors,floorHeight:fh}=r,apron=hospital?6:5,bd=d-apron,zc=-d/2+bd/2,zf=-d/2+bd; // фасад (zf) и подъезд
-  const H=block(K,{x:0,z:zc,w:w,d:bd,floors,fh,wall:hospital?0xeceae4:0xf0efe9,accent:hospital?0x2f7bb7:0x2a7f8e,groundTall:true,bay:3.3,
+  const H=block(K,{x:0,z:zc,w:w,d:bd,floors,fh,wall:hospital?0xeceae4:0xf0efe9,accent:hospital?0x2f7bb7:0x2a7f8e,groundTall:true,bay:3.3,roofPhoto:'roof-tiles',
     hole:{c:hospital?-10:0,w:hospital?10:12}});
   const paving=K.batch('paving',0xcbc5b8),asph=K.batch('asphalt',0x4a4d52),metal=K.batch('metal',0x5a6068,{m:{metalness:0.5}}),roof=K.batch('roof',0x4b5058);
-  K.plane(K.tileMat('paving',hospital?'#cfcabf':'#d3cec2','#a9a397'),w-4,apron-0.6,0,0.04,zf+(apron-0.6)/2,2);
+  K.plane(K.tileMat('paving',hospital?'#cfcabf':'#d3cec2','#a9a397',0,'tiles-sand'),w-4,apron-0.6,0,0.04,zf+(apron-0.6)/2,2);
   entrance(K,hospital?-10:0,zf,8,3.9,2.6,hospital?0x2f7bb7:0x2a7f8e);
   // вывеска над входом
   const sg=K.sign(env.name||(hospital?'Больница':'Поликлиника'),Math.min(18,w*0.28),1.7,{cross:true,bg:'#ffffff',stripe:hospital?'#2f7bb7':'#2a7f8e'});
@@ -162,7 +166,7 @@ function clinicLike(K,env,r,hospital){
   const ex=hospital?w/2-8:0,ey=H+1.2;red.box(2.6,0.8,0.25,ex,ey,zc+bd/2+0.05);red.box(0.8,2.6,0.25,ex,ey-0.9,zc+bd/2+0.05);
   roof.box(3,3,0.2,ex,ey-1.1,zc+bd/2-0.05);
   // технические надстройки
-  const mech=K.batch('wall-plaster',0xd5d3cc);mech.box(7,2.2,4,-w/4,H+0.3,zc-1);mech.box(5,1.8,3.5,w/5,H+0.3,zc-1);
+  const mech=K.batch('wall-cladding',0xd5d3cc,{photo:['cladding-grey',{tint:0.3}]});mech.box(7,2.2,4,-w/4,H+0.3,zc-1);mech.box(5,1.8,3.5,w/5,H+0.3,zc-1);
   if(hospital){ // приёмное отделение с навесом для скорой: правый край фасада
     const cx=w/2-13,cw=14,pz=zf+0.3;
     K.batch('wall-plaster',0xe9e6df).box(cw-2,4.2,4.2,cx,0,zf-1.6);K.batch('roof',0x4b5058).box(cw-1.5,0.3,4.6,cx,4.2,zf-1.4);
@@ -196,13 +200,13 @@ function school(K,env,r){
   const tg=new T.ShapeGeometry(outer,16);tg.rotateX(-Math.PI/2);
   const track=new T.Mesh(tg,K.mat('track',0xb5442f,{m:{roughness:0.95}}));track.position.set(0,0.1,sc);track.receiveShadow=true;K.grp.add(track);
   const fg=new T.ShapeGeometry(stad(Ri-0.4),16);fg.rotateX(-Math.PI/2);
-  const field=new T.Mesh(fg,K.mat('grass',0x4a8a3c,{m:{roughness:1}}));field.position.set(0,0.08,sc);field.receiveShadow=true;K.grp.add(field);
+  const field=new T.Mesh(fg,K.mat('grass',0x4a8a3c,{m:{roughness:1},photo:'grass'}));field.position.set(0,0.08,sc);field.receiveShadow=true;K.grp.add(field);
   const ln=K.batch('line',0xf2f2f2);ln.box(0.15,0.02,2*Ri-1,0,0.1,sc);ln.box(Ls+2*Ri-1,0.02,0.15,0,0.1,sc);
   const gate=K.batch('metal',0xe8e8e8);[-1,1].forEach(sx=>{[-1,1].forEach(sz=>{});gate.box(0.1,2.4,3,sx*(Ls/2+Ri-1),0,sc);gate.box(0.1,0.1,3,sx*(Ls/2+Ri-1),2.4,sc);});
   // площадки, газоны и деревья
-  K.plane(K.mat('grass',0x4f8a3f,{m:{roughness:1}}),w-4,d-4,0,0.03,0);
-  K.plane(K.tileMat('paving','#cfc9bb','#a9a397'),w-4,12,0,0.05,fz-6,2.5);
-  K.plane(K.mat('rubber',0x4a7a52),30,18,-52,0.06,sp.z-sp.d/2-wl-14);
+  K.plane(K.mat('grass',0x4f8a3f,{m:{roughness:1},photo:'grass'}),w-4,d-4,0,0.03,0);
+  K.plane(K.tileMat('paving','#cfc9bb','#a9a397',0,'tiles-sand'),w-4,12,0,0.05,fz-6,2.5);
+  K.plane(K.mat('rubber',0x4a7a52,{photo:['rubber-play',{tint:0.75}]}),30,18,-52,0.06,sp.z-sp.d/2-wl-14);
   K.plane(K.mat('asphalt',0x4a4d52),26,15,52,0.06,sp.z-sp.d/2-wl-14);
   const trunk=K.batch('wood',0x6b4a2b),leaf=K.batch('leaf',0x3b7d3c,{m:{roughness:0.9}}),rr=rng(hash(env.id||'school'));
   for(let x=-w/2+6;x<w/2-3;x+=14){tree(trunk,leaf,x,-d/2+4,7+rr()*2,4.5,rr);tree(trunk,leaf,x+5,fz-2.5,6+rr()*2,4,rr);}
@@ -216,15 +220,15 @@ function kinder(K,env,r){
   const colors=[0xf4c542,0x4fb0c6,0xe98a3c,0x8ac26b];
   const win1={x:-16,w:54,d:13,z:fz-26},win2={x:w/2-33,w:13,d:38,z:fz-26-13/2-12+13/2+2.5};
   const wing=(o,rotRoof)=>{block(K,Object.assign({floors,fh,wall:0xf6f1e3,accent:0x4fb0c6,bay:3.0,groundTall:false,roofColor:0xe0584a},o));
-    const roof=K.batch('roof',0xd9483b,{m:{roughness:0.7}});
+    const roof=K.batch('roof-tile',0xd9483b,{m:{roughness:0.7},photo:['roof-tiles',{tint:0.5}]});
     if(rotRoof)roof.prism(o.d+1.6,o.w+1.0,2.4,o.x,floors*fh+0.3,o.z,true);else roof.prism(o.w+1.6,o.d+1.0,2.4,o.x,floors*fh+0.3,o.z,false);};
   wing(win1,true);wing(win2,false);
   // цветные панели на фасаде
   const f1=win1.z+win1.d/2;for(let i=0;i<6;i++){K.batch('wall-accent',colors[i%4]).box(6,1.1,0.08,win1.x-22+i*8.8,1.2,f1+0.05);}
   entrance(K,win1.x+6,f1,5,3.1,2.2,0xe98a3c);
   const sg=K.sign(env.name||'Детский сад',12,1.4,{bg:'#fff8e4',fg:'#c2492f',stripe:'#4fb0c6'});sg.position.set(win1.x+6,5.0,f1+0.1);K.grp.add(sg);
-  K.plane(K.mat('grass',0x5a9a46,{m:{roughness:1}}),w-4,d-4,0,0.03,0);
-  K.plane(K.tileMat('paving','#d3cdbf','#aaa497'),w-4,5,0,0.05,fz-3,2);
+  K.plane(K.mat('grass',0x5a9a46,{m:{roughness:1},photo:'grass'}),w-4,d-4,0,0.03,0);
+  K.plane(K.tileMat('paving','#d3cdbf','#aaa497',0,'tiles-sand'),w-4,5,0,0.05,fz-3,2);
   // прогулочные площадки с навесами (веранды)
   const rub=[0x4a7a52,0xb5603a,0x3f6fa5],sandy=K.batch('wood',0x8a6a3f),metal=K.batch('metal',0x4a4f57),roofm=K.batch('roof',0xe0584a);
   const pads=[[-30,-18],[0,-18],[30,-18]];
@@ -240,7 +244,7 @@ function kinder(K,env,r){
 }
 function shop(K,env,r){
   const {w,d,floors,floorHeight:fh}=r,bd=17,zc=-d/2+bd/2,zf=-d/2+bd,bw=w-4,bx=-2;
-  const wall=K.batch('wall-plaster',0xe5e2da),roof=K.batch('roof',0x4b5058),orange=K.batch('wall-accent',0xf08a24);
+  const wall=K.batch('wall-plaster',0xe5e2da),roof=K.batch('roof-tile',0x4b5058,{photo:['roof-tiles',{tint:0.25}]}),orange=K.batch('wall-accent',0xf08a24);
   wall.box(bw,fh,bd,bx,0,zc);roof.box(bw+0.4,0.4,bd+0.4,bx,fh,zc);orange.box(bw+0.2,1.3,bd+0.2,bx,fh-1.3,zc);
   const gl=K.batch('glass',0x6f9bb5,{m:{transparent:true,opacity:0.6,roughness:0.08,metalness:0.4}}),fr=K.batch('metal',0x3c4148,{m:{metalness:0.5}});
   const n=6,sw=(bw-4)/n;for(let i=0;i<n;i++){const x=bx-(bw-4)/2+sw*(i+0.5);gl.box(sw-0.25,3.3,0.12,x,0.3,zf+0.04);fr.box(0.12,3.6,0.16,x-sw/2,0.2,zf+0.06);}
@@ -248,13 +252,13 @@ function shop(K,env,r){
   // навес над входом
   K.batch('wall-accent',0xf08a24).box(14,0.3,3.2,bx,4.3,zf+1.5);[-1,1].forEach(s=>fr.cyl(0.12,4.3,bx+s*6.6,0,zf+2.9,8));
   const sg=K.sign(env.name||'Супермаркет',16,2.2,{bg:'#f08a24',fg:'#ffffff'});sg.position.set(bx,fh-0.55-0.2,zf+0.25);K.grp.add(sg);
-  K.batch('wall-plaster',0xd5d3cc).box(6,1.6,4,bx-10,fh+0.4,zc-2);K.batch('wall-plaster',0xd5d3cc).box(4,1.2,3,bx+8,fh+0.4,zc-2);
+  K.batch('wall-cladding',0xd5d3cc,{photo:['cladding-grey',{tint:0.3}]}).box(6,1.6,4,bx-10,fh+0.4,zc-2);K.batch('wall-cladding',0xd5d3cc,{photo:['cladding-grey',{tint:0.3}]}).box(4,1.2,3,bx+8,fh+0.4,zc-2);
   // погрузочная зона с торца
   K.batch('asphalt',0x4a4d52).box(5,0.05,bd-2,w/2-2.2,0,zc);
   K.batch('wall-plaster',0xcfccc4).box(0.2,1.2,6,bx+bw/2+0.15,0.6,zc-3);
   // площадка и парковка у входа
   K.plane(K.mat('asphalt',0x4a4d52),w,d-bd,0,0.03,zf+(d-bd)/2);
-  K.plane(K.tileMat('paving','#cfc9bb','#a9a397'),bw,2.4,bx,0.05,zf+1.2,1.5);
+  K.plane(K.tileMat('paving','#cfc9bb','#a9a397',0,'tiles-sand'),bw,2.4,bx,0.05,zf+1.2,1.5);
   const ln=K.batch('line',0xf2f2f2),pz=d/2-2.65;
   for(let i=0;i<=Math.floor((bw-2)/2.5);i++)ln.box(0.1,0.02,5.3,bx-bw/2+1+i*2.5,0.05,pz);
   ln.box(bw-1.2,0.02,0.1,bx,0.05,pz-2.65);
@@ -267,15 +271,15 @@ function shop(K,env,r){
 }
 function house(K,env,r){
   const {w,d,floors,floorHeight:fh}=r;
-  block(K,{x:0,z:0,w,d,floors,fh,wall:0xcfd3d6,wallName:'panel',accent:0x7a8591,bay:3.0,groundTall:true});
+  block(K,{x:0,z:0,w,d,floors,fh,wall:0xcfd3d6,wallName:'panel',wallPhoto:'cladding-grey',accent:0x7a8591,bay:3.0,groundTall:true});
   const bal=K.batch('metal',0x4a4f57);for(let f=1;f<floors;f++)for(let i=-Math.floor(w/9);i<=Math.floor(w/9);i++)bal.box(2.4,1.0,0.06,i*8,f*fh+0.1,d/2+0.5);
 }
 
 /* ---------- озеленение, остановка, площадки ---------- */
 function alley(K,env,r){
   const {w,d}=r,rr=rng(hash(env.id||'alley')),T=K.T;
-  K.plane(K.mat('grass',0x5a9a46,{m:{roughness:1}}),w,d,0,0.03,0);
-  K.plane(K.tileMat('paving','#d6cfc0','#aea799'),w,4,0,0.06,0,1);
+  K.plane(K.mat('grass',0x5a9a46,{m:{roughness:1},photo:'grass'}),w,d,0,0.03,0);
+  K.plane(K.tileMat('paving','#d6cfc0','#aea799',0,'paving-grey'),w,4,0,0.06,0,1);
   const trunk=K.batch('wood',0x6b4a2b),leaf=K.batch('leaf',0x3b7d3c,{m:{roughness:0.9}}),leaf2=K.batch('leaf',0x4f9448,{m:{roughness:0.9},k:'b'});
   const zr=(d-1.2)/2>3.4?3.6:d/2-2;
   for(let x=-w/2+3.5,i=0;x<=w/2-3;x+=7,i++)[-1,1].forEach(s=>{
@@ -286,8 +290,8 @@ function alley(K,env,r){
 }
 function park(K,env,r){
   const {w,d}=r,rr=rng(hash(env.id||'park'));
-  K.plane(K.mat('grass',0x5a9a46,{m:{roughness:1}}),w,d,0,0.03,0);
-  const pv=K.tileMat('paving','#d6cfc0','#aea799');
+  K.plane(K.mat('grass',0x5a9a46,{m:{roughness:1},photo:'grass'}),w,d,0,0.03,0);
+  const pv=K.tileMat('paving','#d6cfc0','#aea799',0,'paving-grey');
   K.plane(pv,3,d-2,0,0.06,0,1);K.plane(pv,w-2,3,0,0.06,0,1);
   const rg=new K.T.RingGeometry(5.5,7.5,32);rg.rotateX(-Math.PI/2);const ring=new K.T.Mesh(rg,pv);ring.position.y=0.07;K.grp.add(ring);
   const trunk=K.batch('wood',0x6b4a2b),leaf=K.batch('leaf',0x3b7d3c,{m:{roughness:0.9}}),metal=K.batch('metal',0x3c4148),wood=K.batch('wood',0x8a6a3f),glow=K.batch('lamp',0xfff2c0,{m:{emissive:0xfff2c0,emissiveIntensity:0.7}});
@@ -298,7 +302,7 @@ function park(K,env,r){
 }
 function playground(K,env,r){
   const {w,d}=r,rr=rng(hash(env.id||'pg'));
-  K.plane(K.mat('rubber',0x4a7a52),w-1,d-1,0,0.05,0);K.plane(K.mat('rubber',0xb5603a),8,6,-4.5,0.06,-2.5);
+  K.plane(K.mat('rubber',0x4a7a52,{photo:['rubber-play',{tint:0.75}]}),w-1,d-1,0,0.05,0);K.plane(K.mat('rubber',0xb5603a,{photo:['rubber-play',{tint:0.75}]}),8,6,-4.5,0.06,-2.5);
   const red=K.batch('metal',0xd6453d),blue=K.batch('metal',0x3b82c4),yel=K.batch('metal',0xf2c230),wood=K.batch('wood',0x8a6a3f),steel=K.batch('metal',0x9aa0a8,{m:{metalness:0.6}});
   // горка: башня и спуск
   wood.box(1.6,0.12,1.6,-5,1.2,-3);[[-0.7,-0.7],[0.7,-0.7],[-0.7,0.7],[0.7,0.7]].forEach(p=>blue.box(0.1,1.3,0.1,-5+p[0],0,-3+p[1]));
@@ -316,7 +320,7 @@ function playground(K,env,r){
 }
 function sports(K,env,r){
   const {w,d}=r,cw=28,ch=15;
-  K.plane(K.mat('rubber',0x4a7a52),w,d,0,0.04,0);
+  K.plane(K.mat('rubber',0x4a7a52,{photo:['rubber-play',{tint:0.75}]}),w,d,0,0.04,0);
   const ln=K.batch('line',0xf2f2f2);ln.box(cw,0.02,0.1,0,0.06,ch/2);ln.box(cw,0.02,0.1,0,0.06,-ch/2);ln.box(0.1,0.02,ch,-cw/2,0.06,0);ln.box(0.1,0.02,ch,cw/2,0.06,0);ln.box(0.1,0.02,ch,0,0.06,0);
   ln.box(0.1,0.02,0.1,0,0.06,0);
   const rg=new K.T.RingGeometry(1.9,2.0,24);rg.rotateX(-Math.PI/2);const ring=new K.T.Mesh(rg,ln.mat);ring.position.y=0.07;K.grp.add(ring);
@@ -332,7 +336,7 @@ function sports(K,env,r){
   wm.box(x1-x0,3.8,0.02,0,0.2,z0);wm.box(x1-x0,3.8,0.02,0,0.2,z1);wm.box(0.02,3.8,z1-z0,x0,0.2,0);wm.box(0.02,3.8,z1-z0,x1,0.2,0);
 }
 function guard(K,env,r){
-  const w=K.batch('wall-plaster',0xe9e6df),roof=K.batch('roof',0x2f6fa5),gl=K.batch('glass',0x8fb8d0,{m:{transparent:true,opacity:0.55}});
+  const w=K.batch('wall-cladding',0xe9e6df,{photo:['cladding-grey',{tint:0.25}]}),roof=K.batch('roof-tile',0x2f6fa5,{photo:['roof-tiles',{tint:0.35}]}),gl=K.batch('glass',0x8fb8d0,{m:{transparent:true,opacity:0.55}});
   w.box(1.3,0.9,1.3,-0.9,0,0);gl.box(1.34,1.1,1.34,-0.9,0.9,0);w.box(1.3,0.5,1.3,-0.9,2.0,0);roof.box(1.7,0.12,1.7,-0.9,2.5,0);
   const red=K.batch('metal',0xd6453d),wh=K.batch('metal',0xf2f2f2);red.box(0.3,1.1,0.3,0.0,0,0.8);
   for(let i=0;i<6;i++)(i%2?wh:red).box(0.4,0.1,0.06,0.15+i*0.4,1.0,0.8);
@@ -343,7 +347,7 @@ function stop(K,env,r){
   const gl=K.batch('glass',0x9cc4da,{m:{transparent:true,opacity:0.38,roughness:0.05,metalness:0.4}}),metal=K.batch('metal',0x3c4148,{m:{metalness:0.6,roughness:0.4}}),
     roof=K.batch('roof',0x2f6fa5,{m:{roughness:0.5}}),wood=K.batch('wood',0x8a6a3f);
   K.plane(K.mat('asphalt',0x4a4d52),w,d-2.4,0,0.04,d/2-(d-2.4)/2);
-  K.plane(K.tileMat('paving','#cdc7b9','#a9a397'),w,2.4,0,0.1,-d/2+1.2,1);
+  K.plane(K.tileMat('paving','#cdc7b9','#a9a397',0,'paving-grey'),w,2.4,0,0.1,-d/2+1.2,1);
   K.batch('wall-plaster',0xdcd8cc).box(w,0.15,0.2,0,0,-d/2+2.5);
   // площадка и бордюр
   const dash=K.batch('line',0xf2f2f2);for(let x=-w/2+1;x<w/2;x+=3)dash.box(1.6,0.02,0.15,x,0.06,d/2-0.3);
@@ -361,8 +365,9 @@ function stop(K,env,r){
 /* ---------- ограждение, въезд, проезд ---------- */
 const STONE=0xb9b1a2,IRON=0x23272d;
 function fenceMats(K){
-  return{stone:K.batch('wall-stone',STONE,{m:{roughness:0.92}}),cap:K.batch('wall-stone',0x9d9588,{m:{roughness:0.92},k:'cap'}),
-    iron:K.batch('metal',IRON,{m:{metalness:0.65,roughness:0.42}})};}
+  return{stone:K.batch('wall-stone',STONE,{m:{roughness:0.92},photo:['stone-blocks',{sizeM:1.0,tint:0.35}]}),cap:K.batch('wall-stone',0x9d9588,{m:{roughness:0.92},k:'cap'}),
+    iron:K.batch('metal',IRON,{m:{metalness:0.65,roughness:0.42}}),
+    sheet:K.batch('metal-sheet',0x9aa0a6,{m:{metalness:0.5},k:'sheet',photo:['steel-corrugated',{tint:0.3,sizeM:[1.2,0.6]}]})};}
 /** Секция ограждения между осями столбов xa…xb (концы объекта = оси угловых столбов: соседние секции делят столб, зазора нет) (вдоль x, на z): каменные столбы 0,5 × 0,5 × 2,0 через ≤3 м, прутья 1,8 м с планками. */
 function fenceRun(M,xa,xb,z,o){
   o=o||{};const L=xb-xa;if(L<0.3)return;
@@ -382,6 +387,7 @@ function leaf(M,x0,gw,z,top,sliding){
   const nb=Math.round((gw-0.3)/0.14);
   for(let k=0;k<nb;k++){const x=x0+0.15+(gw-0.3)*(k+0.5)/nb;M.iron.box(0.03,H-0.24,0.03,x,0.24,z);}
   M.iron.box(gw-0.2,0.05,0.05,x0+gw/2,H*0.5,z);
+  if(sliding){M.sheet.box(gw-0.3,0.9,0.05,x0+gw/2,0.24,z-0.015);}
   if(sliding){const a=Math.atan2(H-0.5,gw-0.4);M.iron.box(Math.hypot(gw-0.4,H-0.5),0.04,0.04,x0+gw/2,0.12+(H-0.12)/2,z+0.04,0,0,a);}}
 function gateObj(K,env,r){
   const M=fenceMats(K),T=K.T,w=r.w,ow=6.2,gwS=4.5,gwP=1.2;
@@ -437,9 +443,9 @@ function drivewayJoins(env,r,all,catalog){
 }
 function drivewayObj(K,env,r){
   const w=r.w,d=r.d,T=K.T,cw=0.16,rd=d-2*cw,J=K.joins||{cuts:{'-1':[],'1':[]},endJoined:{}};
-  const m=K.tileMat('paving-fire','#cfcfcb','#a4a49f');m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
+  const m=K.tileMat('paving-fire','#cfcfcb','#a4a49f',0,'paving-grey');m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
   K.plane(m,w,rd,0,0.05,0,1.0);
-  const curb=K.batch('wall-stone',0xa7a69f,{m:{roughness:0.9},k:'curb'});
+  const curb=K.batch('wall-stone',0xa7a69f,{m:{roughness:0.9},k:'curb',photo:['concrete-smooth',{tint:0.3}]});
   // бордюр с разрывами в местах примыкания других проездов
   [-1,1].forEach(sd=>{
     const cuts=(J.cuts[sd]||[]).slice().sort((p,q)=>p[0]-q[0]);let x=-w/2;
@@ -465,7 +471,7 @@ function buildPorch(T,porch,opts){
   opts=opts||{};const P=Object.assign({},PORCH_DEF,porch||{}),dir=opts.rampDir===-1?-1:1,K=kit(T,{});
   K.grp.name='porch';
   const H=P.height,pw=P.platformWidth,pd=P.platformDepth,rw=P.rampWidth,L=H/P.rampSlope,tr=0.3,ns=P.steps,ri=H/ns;
-  const conc=K.batch('paving',0xddd6c6,{m:{roughness:0.95}}),curb=K.batch('paving',0xaaa59a,{m:{roughness:0.95},k:'edge'}),
+  const conc=K.batch('paving',0xddd6c6,{m:{roughness:0.95},photo:['tiles-sand',{tint:0.3}]}),curb=K.batch('paving',0xaaa59a,{m:{roughness:0.95},k:'edge',photo:['concrete-smooth',{tint:0.3}]}),
     metal=K.batch('metal',0x9aa1aa,{m:{metalness:0.8,roughness:0.3}}),dark=K.batch('metal',0x2b3036,{m:{metalness:0.6,roughness:0.4},k:'dark'}),
     glass=K.batch('glass',0x9cc4da,{m:{transparent:true,opacity:0.45,roughness:0.05,metalness:0.4}}),
     lamp=K.batch('lamp',0xfff1c4,{m:{emissive:0xffe9a8,emissiveIntensity:0.9}}),

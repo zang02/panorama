@@ -87,6 +87,11 @@ function build(S,active){
   const T=S.three,g=new T.Group(),inf=info(active,S),rs=roads(inf);
   const M=(name,color,r)=>new T.MeshStandardMaterial({name,color,roughness:r==null?0.9:r});
   const mLawn=M('lawn',0x3e6b39,0.95),mPath=M('path',0xb9b0a0),mRoad=M('road',0x2f343b),mMark=M('roadmark',0xe6edf2),mWalk=M('path',0xc4bcae),mApron=M('path',0xaaa292);
+  // фото-текстуры (shared/textures.js): газон, дорожки, тротуары, отмостки; улицы — асфальт с разметкой (ось дороги = вертикаль текстуры)
+  const Z3=window.ZHK3D||{},PH=Z3.photoMat||(m=>m),marks=[];
+  PH(mLawn,'grass',{tint:0.45});PH(mPath,'paving-grey',{tint:0.25});PH(mWalk,'concrete-rough',{tint:0.3,normal:false});PH(mApron,'tiles-sand',{tint:0.3});
+  const roadMat=()=>PH(M('road',0x2f343b),'asphalt-road',{sizeM:[ROAD_W,8],off:[0.5,0],rot:1,tint:0.2}),
+    roadMatZ=()=>PH(M('road',0x2f343b),'asphalt-road',{sizeM:[ROAD_W,8],off:[0.5,0],rot:0,tint:0.2});
   // отверстия в земле под рампы подземного паркинга (мировой прямоугольник; рампа по осям корпуса)
   const holes=[];
   active.buildings.forEach(b=>{const r=b.kind==='parking'&&b.geometry&&b.geometry.type==='underground'&&b.geometry.ramp;if(!r)return;
@@ -111,12 +116,22 @@ function build(S,active){
   const wk=WALK;
   box(lx1-lx0+2*wk,0.18,wk,mWalk,(lx0+lx1)/2,0.09,lz1+wk/2);box(lx1-lx0+2*wk,0.18,wk,mWalk,(lx0+lx1)/2,0.09,lz0-wk/2);
   box(wk,0.18,lz1-lz0,mWalk,lx1+wk/2,0.09,(lz0+lz1)/2);box(wk,0.18,lz1-lz0,mWalk,lx0-wk/2,0.09,(lz0+lz1)/2);
+  // перекрёстки целиком принадлежат дорогам вдоль x: дороги вдоль z режутся на куски между ними (нет наложения разметки)
+  const xRoads=rs.filter(q=>q.dir==='x'),pieces=[];
   rs.forEach(q=>{
-    const w=q.x1-q.x0,d=q.z1-q.z0;box(w,0.16,d,mRoad,(q.x0+q.x1)/2,0.08,(q.z0+q.z1)/2);
-    // разметка по оси
-    if(q.dir==='x'){const zc=(q.z0+q.z1)/2;for(let x=q.x0+4;x<q.x1-2;x+=7)box(3.4,0.18,0.25,mMark,x,0.1,zc);}
-    else{const xc=(q.x0+q.x1)/2;for(let z=q.z0+4;z<q.z1-2;z+=7)box(0.25,0.18,3.4,mMark,xc,0.1,z);}
+    if(q.dir==='x'){pieces.push(q);return;}
+    let segs=[[q.z0,q.z1]];
+    xRoads.forEach(r=>{const n=[];segs.forEach(sg=>{if(r.z1<=sg[0]||r.z0>=sg[1]){n.push(sg);return;}if(r.z0>sg[0])n.push([sg[0],r.z0]);if(r.z1<sg[1])n.push([r.z1,sg[1]]);});segs=n;});
+    segs.forEach(sg=>{if(sg[1]-sg[0]>0.05)pieces.push(Object.assign({},q,{z0:sg[0],z1:sg[1]}));});});
+  const rmX=Z3.photoMat?roadMat():mRoad,rmZ=Z3.photoMat?roadMatZ():mRoad;
+  pieces.forEach(q=>{
+    const w=q.x1-q.x0,d=q.z1-q.z0,rm=q.dir==='x'?rmX:rmZ;
+    const rb=box(w,0.16,d,rm,(q.x0+q.x1)/2,0.08,(q.z0+q.z1)/2);
+    // разметка по оси (процедурная; прячется, когда загрузился фото-асфальт)
+    if(q.dir==='x'){const zc=(q.z0+q.z1)/2;for(let x=q.x0+4;x<q.x1-2;x+=7)marks.push(box(3.4,0.18,0.25,mMark,x,0.1,zc));}
+    else{const xc=(q.x0+q.x1)/2;for(let z=q.z0+4;z<q.z1-2;z+=7)marks.push(box(0.25,0.18,3.4,mMark,xc,0.1,z));}
   });
+  if(Z3.whenTex)Z3.whenTex('asphalt-road',ok=>{if(ok)marks.forEach(m=>{if(m)m.visible=false;});});
   // отмостки у корпусов (кроме подземного паркинга)
   inf.list.forEach(o=>{const a=rotRad(o.b.rot);box(o.w+5,0.2,o.d+5,mApron,o.b.x,0.1,o.b.z,a);});
   // дворовые дорожки: от подъездов к кольцу вокруг центра двора

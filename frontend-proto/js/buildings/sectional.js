@@ -64,6 +64,12 @@ function sectional(b,pivot,active){
   mats.shop=new T.MeshPhysicalMaterial({name:'shopglass',color:0xcfe3ee,emissive:0x6b5a38,emissiveIntensity:0.35,transparent:true,opacity:0.55,roughness:0.08,metalness:0.1});
   mats.awning=stdM('trim',0x2b3138,0.5,0.3);mats.step=stdM('path',0xaaa292,0.9);mats.door=new T.MeshPhysicalMaterial({name:'door',color:0x101722,metalness:0.4,roughness:0.2});
   const signMats=SIGNS.map(c=>stdM('trim',c,0.55));
+  /* фото-текстуры (shared/textures.js): фасад по материалу, цоколь, карнизы и перекрытия, крыльцо; без них — прежние материалы */
+  const Z3=window.ZHK3D||{},PH=Z3.photoMat,fid=PH&&Z3.facadeTexId(b.material);
+  if(PH){
+    const ft=b.material==='clinker'?0.8:0.4; // клинкер: цвет корпуса должен читаться сквозь тёмный кирпич
+    if(fid){secMain.forEach(m=>PH(m,fid,{tint:ft}));secAccent.forEach(m=>PH(m,fid,{tint:ft*0.9}));PH(mGround,b.material==='stone'?'stone-masonry':'stone-blocks',{tint:0.3});}
+    PH(mats.trim,'concrete-smooth',{tint:0.25});PH(mats.cap,'concrete-smooth',{tint:0.15});PH(mats.step,'tiles-sand',{tint:0.3});PH(mats.roof,'concrete-rough',{tint:0.3});}
   const lists=new Map();const B=(mat)=>{if(!lists.has(mat))lists.set(mat,MB());return lists.get(mat);};
 
   /* фасадная система координат: u вдоль фасада, y вверх, o — вынос наружу от плоскости стены */

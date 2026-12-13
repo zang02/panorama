@@ -74,7 +74,7 @@ const Scene=APP.Scene={
   },
   /** Габариты района: квартал + объекты района (по каталожным размерам) — центр и радиус обзора. */
   _districtOf(active,inf){
-    const Z=globalThis.ZHK3D;let x0=inf.minX,x1=inf.maxX,z0=inf.minZ,z1=inf.maxZ;
+    const Z=(globalThis.ZHK3D&&globalThis.ZHK3D.handles)?globalThis.ZHK3D:undefined;let x0=inf.minX,x1=inf.maxX,z0=inf.minZ,z1=inf.maxZ;
     (active.env||[]).forEach(e=>{const f=Z&&Z.handles(e.type)?Z.footprint(e,APP.envCatalog):{w:6,d:6},a=APP.rotRad(e.rot),c=Math.cos(a),s=Math.sin(a);
       [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(k=>{const lx=k[0]*f.w/2,lz=k[1]*f.d/2,X=e.x+lx*c+lz*s,Zz=e.z-lx*s+lz*c;x0=Math.min(x0,X);x1=Math.max(x1,X);z0=Math.min(z0,Zz);z1=Math.max(z1,Zz);});});
     return{cx:(x0+x1)/2,cz:(z0+z1)/2,hw:(x1-x0)/2,hd:(z1-z0)/2,R:Math.hypot(x1-x0,z1-z0)/2};},
@@ -100,7 +100,7 @@ const Scene=APP.Scene={
   /** Promise: все модели GLB, запрошенные при последней перестройке, загружены (или заменены процедурными). */
   ready(){return APP.Models?APP.Models.idle():Promise.resolve();},
   _env(active){
-    const T=this.three,Z=globalThis.ZHK3D;while(this.envGroup.children.length)this.envGroup.remove(this.envGroup.children[0]);
+    const T=this.three,Z=(globalThis.ZHK3D&&globalThis.ZHK3D.handles)?globalThis.ZHK3D:undefined;while(this.envGroup.children.length)this.envGroup.remove(this.envGroup.children[0]);
     if(this._htmlLabels)this._htmlLabels.forEach(h=>h.el.remove());this._htmlLabels=[];
     (active.env||[]).forEach(e=>{
       const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0.2,e.z);grp.rotation.y=APP.rotRad(e.rot);
@@ -117,7 +117,7 @@ const Scene=APP.Scene={
   },
   /** Машины Kenney: у объектов района и вдоль улиц (детерминированно от id ЖК). */
   _cars(active){
-    const Z=globalThis.ZHK3D;if(!this.carGroup){this.carGroup=new this.three.Group();this.scene.add(this.carGroup);}
+    const Z=(globalThis.ZHK3D&&globalThis.ZHK3D.handles)?globalThis.ZHK3D:undefined;if(!this.carGroup){this.carGroup=new this.three.Group();this.scene.add(this.carGroup);}
     while(this.carGroup.children.length)this.carGroup.remove(this.carGroup.children[0]);
     if(!Z||!APP.Cars||!APP.Models)return;const g=this.carGroup;
     APP.Models.track(APP.Cars.catalog().then(cc=>{

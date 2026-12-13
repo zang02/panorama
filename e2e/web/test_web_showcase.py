@@ -588,3 +588,33 @@ def test_parking_plan_shows_lanes_and_ramp(page, parking_geo):
     page.locator('[data-testid=plan-kind-switch]').get_by_role('radio', name='Кладовые').click()
     expect(page.locator('[data-testid=plan-hint]')).to_contain_text('10 кладовых')
     page.screenshot(path=f'{SHOTS6}/web-plan-l2.png')
+
+
+def _texture_requests(page):
+    urls = []
+    page.on('response', lambda r: '/static/textures/' in r.url and urls.append((r.url, r.status)))
+    return urls
+
+
+def test_photo_textures_on_by_default(page):
+    """Фото-режим: CC0-текстуры (газон, асфальт, фасады) грузятся с бэкенда, ошибок консоли нет."""
+    urls = _texture_requests(page)
+    open_showcase(page)
+    page.wait_for_selector('[data-testid=scene] canvas', timeout=OPEN_TIMEOUT)
+    page.wait_for_function("document.querySelector('[data-testid=scene] canvas').getBoundingClientRect().width > 600", timeout=30_000)
+    time.sleep(6)
+    colors = {u.split('/static/textures/')[1].split('/')[0] for u, s in urls if u.endswith('/color.jpg') and s == 200}
+    assert {'grass', 'asphalt-road'} <= colors, colors
+    assert all(s == 200 for _, s in urls), urls
+    assert real_errors(page.errors) == []
+
+
+def test_light_graphics_tex0_skips_photos(page):
+    """?tex=0 («лёгкая графика»): ни одной фото-текстуры, сцена рисуется процедурными материалами."""
+    urls = _texture_requests(page)
+    open_showcase(page, '/?tex=0')
+    page.wait_for_selector('[data-testid=scene] canvas', timeout=OPEN_TIMEOUT)
+    page.wait_for_function("document.querySelector('[data-testid=scene] canvas').getBoundingClientRect().width > 600", timeout=30_000)
+    time.sleep(6)
+    assert urls == []
+    assert real_errors(page.errors) == []

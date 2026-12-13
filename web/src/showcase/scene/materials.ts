@@ -1,12 +1,12 @@
 /* Материалы сцены: стены с PBR-текстурами, обрамление, стекло, окна-ячейки с индивидуальным свечением. */
 import * as THREE from 'three';
 import { MATERIALS, type MaterialKey } from '../../lib/layout';
-import { wallTextures } from '../../lib/textures';
+import { applyPhoto, TILE_M, wallTextures } from '../../lib/textures';
 
 export function wallMaterial(key: MaterialKey, color: number | null | undefined): THREE.MeshStandardMaterial {
   const m = MATERIALS[key] ?? MATERIALS.glass;
   const tex = wallTextures(key);
-  return new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color: color ?? m.core,
     roughness: m.rough,
     metalness: m.metal,
@@ -15,7 +15,12 @@ export function wallMaterial(key: MaterialKey, color: number | null | undefined)
     bumpScale: key === 'glass' ? 0.4 : 1.6,
     envMapIntensity: key === 'glass' ? 1.4 : 0.55,
   });
+  // фото-текстура (CC0) умножается на оттенок lerp(белый, цвет, 0.4); до загрузки и при ?tex=0 — процедурная
+  const photo = PHOTO_OF[key];
+  return photo ? applyPhoto(mat, photo, { uvMeters: TILE_M, tint: 0.4 }) : mat;
 }
+
+const PHOTO_OF: Partial<Record<MaterialKey, string>> = { brick: 'brick-red', clinker: 'brick-dark', stone: 'stone-masonry', concrete: 'concrete-smooth' };
 
 export function trimMaterial(key: MaterialKey): THREE.MeshStandardMaterial {
   const m = MATERIALS[key] ?? MATERIALS.glass;

@@ -21,6 +21,11 @@
 один общий контур видимых участков. Перекрытия проверяются лучами только по крупным объёмам (мелкая фасадная деталь
 помечена `userData.detail`). Новые имена материалов для Blender: `shopglass`, `frame`, `roof`, `interior`.
 
+Фото-текстуры CC0 (этап 6б): если есть `assets/textures/<id>/2k/{color,normal,rough}.jpg` (`RENDER_TEXTURES` — другая папка,
+`RENDER_TEX_RES=1k` — брать 1k), `blender_materials.photo()` строит Image Texture (color × оттенок `lerp(белый, цвет, tint)`) + Roughness + Normal Map,
+проекция BOX по координатам объекта, тайл `sizeM` из `catalog.json`. Фасады brick/clinker/stone/concrete, столбы ограждения (`wall-stone`),
+КПП и тех. объёмы (`wall-cladding`), кровли малых объектов (`roof-tile`), створки ворот (`metal-sheet`), плитка, газон, резина. Нет набора — прежние процедурные материалы.
+
 Пресеты (`presets.py`): `preview` — 12 кадров 640×360, 16 сэмплов, панорамы 2048×1024 (до 5 точек);
 `final` — 2 кольца (28° и 12°) × 36 кадров 1600×900, 24 сэмпла, панорамы 4096×2048 (до 9 точек).
 

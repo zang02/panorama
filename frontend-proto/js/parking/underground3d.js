@@ -75,6 +75,7 @@ function build(S,ctx){
   const root=new T.Group(),under=new T.Group(),surf=new T.Group();root.name='parking-'+b.id;root.position.y=-0.2;under.visible=false;
   root.add(under,surf);pivot.add(root);
   const M=(color,o)=>new T.MeshStandardMaterial(Object.assign({color,roughness:0.9},o||{}));
+  const PH=(m,id,o)=>(window.ZHK3D&&ZHK3D.photoMat)?ZHK3D.photoMat(m,id,o):m; // фото-текстуры, без них — прежний материал
   const glass=(c,op)=>M(c,{transparent:true,opacity:op,depthWrite:false});
   root.userData.skipDim=true;const P={b,root,under,surf,levels:[],hit:[],W,D,g,units:ctx.units};
   const box=(par,mat,w,h,d,x,y0,z,ry)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y0+h/2,z);if(ry)m.rotation.y=ry;par.add(m);return m;};
@@ -87,7 +88,7 @@ function build(S,ctx){
 
   g.levels.forEach((lv,li)=>{
     const fy=lv.floorY,lg=new T.Group();lg.name='level-'+lv.level;under.add(lg);
-    const L={level:lv.level,floorY:fy,group:lg,slabMat:M(0x646a72,{transparent:true,opacity:1}),walls:[]};
+    const L={level:lv.level,floorY:fy,group:lg,slabMat:PH(M(0x646a72,{transparent:true,opacity:1}),'concrete-rough',{tint:0.3,gain:0.95,normal:false}),walls:[]};
     // плита уровня: с проёмом внутренней рампы
     (pend[lv.level]||[]).forEach(q=>{label(lg,q.text,q.x,fy+2.5,q.z,{sx:5.4,sy:1.5,bg:'rgba(180,83,9,0.94)'});});
     const holes=inner.filter(r=>r.from===lv.level);
@@ -96,7 +97,7 @@ function build(S,ctx){
     const sg=new T.ExtrudeGeometry(sh,{depth:0.3,bevelEnabled:false});sg.rotateX(-Math.PI/2);
     const slab=new T.Mesh(sg,L.slabMat);slab.position.y=fy-0.3;lg.add(slab);
     // проезды: тёмное покрытие и осевая разметка
-    const aisleMat=M(0x3d4249),mark=new T.MeshBasicMaterial({color:0xe9e5d2,transparent:true,opacity:0.5});
+    const aisleMat=PH(M(0x3d4249),'concrete-rough',{tint:0.7,gain:0.9,normal:false}),mark=new T.MeshBasicMaterial({color:0xe9e5d2,transparent:true,opacity:0.5});
     g.aisles.forEach(a=>{box(lg,aisleMat,a.x1-a.x0,0.02,a.z1-a.z0,(a.x0+a.x1)/2,fy,(a.z0+a.z1)/2);
       if(hasLanes)return;
       const along=(a.x1-a.x0)>(a.z1-a.z0);if(along){for(let x=a.x0+2;x<a.x1-2;x+=5)box(lg,mark,2.4,0.01,0.12,x,fy+0.025,(a.z0+a.z1)/2);}
@@ -116,7 +117,7 @@ function build(S,ctx){
     [-1,1].forEach(sx=>{const x=sx*(W/2-wall/2),gate=ramp&&lv.level===1&&((ramp.side==='end')===(sx>0));
       if(gate){box(lg,wm,wall,UH,ramp.z0+D/2,x,fy,(-D/2+ramp.z0)/2);box(lg,wm,wall,UH,D/2-ramp.z1,x,fy,(ramp.z1+D/2)/2);}else box(lg,wm,wall,UH,D,x,fy,0);});
     // колонны — одним InstancedMesh
-    const cs=g.columnSize||0.6,cm=new T.InstancedMesh(new T.BoxGeometry(cs,UH,cs),M(0xb9bdc3),g.columns.length),mx=new T.Matrix4();
+    const cs=g.columnSize||0.6,cm=new T.InstancedMesh(new T.BoxGeometry(cs,UH,cs),PH(M(0xb9bdc3),'concrete-smooth',{tint:0.3,gain:1.0,normal:false}),g.columns.length),mx=new T.Matrix4();
     g.columns.forEach((c,i)=>{mx.makeTranslation(c[0],fy+UH/2,c[1]);cm.setMatrixAt(i,mx);});lg.add(cm);
     // лестницы и лифтовые холлы
     g.stairs.forEach(s=>{box(lg,M(0xd8c27a,{transparent:true,opacity:0.55}),s.x1-s.x0,UH,s.z1-s.z0,(s.x0+s.x1)/2,fy,(s.z0+s.z1)/2);});
@@ -131,9 +132,9 @@ function build(S,ctx){
       const rg=new T.Group();rg.name='inner-ramp-'+lv.level+'-'+next.level;rg.position.set(cx,(fy+next.floorY)/2,(h.z0+h.z1)/2);
       rg.rotation.order='YXZ';rg.rotation.y=dirPlus?0:Math.PI;rg.rotation.x=ang; // локальная +z — вниз по спуску
       under.add(rg);(P.ramps=P.ramps||[]).push({grp:rg,from:lv.level,to:next.level,root:rg});
-      const surf=new T.Mesh(new T.BoxGeometry(wd,0.3,Ls),M(0x383d44));surf.position.y=-0.15;rg.add(surf);
+      const surf=new T.Mesh(new T.BoxGeometry(wd,0.3,Ls),PH(M(0x383d44),'concrete-rough',{tint:0.7,gain:0.9,normal:false}));surf.position.y=-0.15;rg.add(surf);
       // боковые стенки с жёлтой кромкой и поперечные полосы
-      const wm=M(0xb9b6ae),cap=new T.MeshBasicMaterial({color:0xf2c230}),stripe=new T.MeshBasicMaterial({color:0xa4aab2});
+      const wm=PH(M(0xb9b6ae),'stone-blocks',{tint:0.3,gain:1.1,sizeM:1.4}),cap=new T.MeshBasicMaterial({color:0xf2c230}),stripe=new T.MeshBasicMaterial({color:0xa4aab2});
       [-1,1].forEach(k=>{const w=new T.Mesh(new T.BoxGeometry(0.3,1.1,Ls),wm);w.position.set(k*(wd/2-0.15),0.55,0);rg.add(w);
         const c=new T.Mesh(new T.BoxGeometry(0.34,0.06,Ls),cap);c.position.set(k*(wd/2-0.15),1.13,0);rg.add(c);});
       for(let t=1.2;t<Ls-0.6;t+=2.4){const st=new T.Mesh(new T.BoxGeometry(wd-0.9,0.012,0.22),stripe);st.position.set(0,0.012,-Ls/2+t);rg.add(st);}
@@ -199,9 +200,9 @@ function build(S,ctx){
       [ramp.z0,ramp.z1].forEach(z=>{pos.push(x,y,z);col.push(c.r,c.g,c.b);});}
     for(let i=0;i<N;i++){const a0=i*2,b0=i*2+1,a1=i*2+2,b1=i*2+3;if(dirU>0)idx.push(a0,b0,a1,b0,b1,a1);else idx.push(a0,a1,b0,b0,a1,b1);}
     const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(pos,3));rg.setAttribute('color',new T.Float32BufferAttribute(col,3));rg.setIndex(idx);rg.computeVertexNormals();
-    const surfm=new T.Mesh(rg,new T.MeshStandardMaterial({vertexColors:true,roughness:0.95,name:'asphalt'}));surfm.receiveShadow=true;trench.add(surfm);
+    const surfm=new T.Mesh(rg,PH(new T.MeshStandardMaterial({vertexColors:true,roughness:0.95,name:'asphalt'}),'concrete-rough',{tint:0,gain:0.9,normal:false}));surfm.receiveShadow=true;trench.add(surfm);
     // подпорные стенки: профиль от дна рампы до бордюра выше земли
-    const wallM=new T.MeshStandardMaterial({color:0xb9b6ae,roughness:0.92,name:'wall-concrete'});
+    const wallM=PH(new T.MeshStandardMaterial({color:0xb9b6ae,roughness:0.92,name:'wall-concrete'}),'stone-blocks',{tint:0.3,gain:1.1,sizeM:1.6});
     const wall=(z)=>{const sh=new T.Shape();sh.moveTo(xDeep,-drop-0.3);sh.lineTo(xUp,TOP-0.3);sh.lineTo(xUp,LIP);sh.lineTo(xDeep,LIP);sh.closePath();
       const e=new T.ExtrudeGeometry(sh,{depth:0.35,bevelEnabled:false}),m=new T.Mesh(e,wallM);m.position.z=z;m.castShadow=m.receiveShadow=true;trench.add(m);
       // жёлто-чёрная кромка по верху стенки
@@ -217,7 +218,7 @@ function build(S,ctx){
     for(let t=0.06;t<0.97;t+=0.075){const x=xDeep+(xUp-xDeep)*t,y=yAt(t)+0.02;const m=new T.Mesh(new T.BoxGeometry(Ls*0.04,0.012,0.14),mk);m.position.set(x,y,zc);m.rotation.z=ang;trench.add(m);}
     for(let t=0.1;t<0.97;t+=0.14){const x=xDeep+(xUp-xDeep)*t,y=yAt(t)+0.02;const m=new T.Mesh(new T.BoxGeometry(0.22,0.012,wd-0.8),new T.MeshBasicMaterial({color:0x6b7077}));m.position.set(x,y,zc);m.rotation.z=ang;trench.add(m);}
     // портал-рама над въездом (габарит 2,5 м), знак P и подпись
-    const po=ramp.portal||{x0:xUp-dirU*8,x1:xUp},px=Math.min(po.x0,po.x1)+0.6+(dirU>0?0:7.2)*0,pcz=zc,dark=new T.MeshStandardMaterial({color:0x2e343b,roughness:0.55,metalness:0.4,name:'metal'}),conc=new T.MeshStandardMaterial({color:0xcfcbc1,roughness:0.9,name:'wall-concrete'});
+    const po=ramp.portal||{x0:xUp-dirU*8,x1:xUp},px=Math.min(po.x0,po.x1)+0.6+(dirU>0?0:7.2)*0,pcz=zc,dark=new T.MeshStandardMaterial({color:0x2e343b,roughness:0.55,metalness:0.4,name:'metal'}),conc=PH(new T.MeshStandardMaterial({color:0xcfcbc1,roughness:0.9,name:'wall-concrete'}),'concrete-smooth',{tint:0.3});
     const px0=dirU>0?po.x0+1.0:po.x1-1.0;
     [ramp.z0-0.35,ramp.z1].forEach(z=>{const m=new T.Mesh(new T.BoxGeometry(0.55,3.9,0.55),conc);m.position.set(px0,yAtX(px0)+0.0,z+0.175);m.position.y=LIP+3.9/2-0.38+0.0;trench.add(m);});
     function yAtX(x){return yAt((x-xDeep)/(xUp-xDeep));}

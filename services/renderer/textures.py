@@ -80,3 +80,42 @@ def pavers(rgb, out: Path) -> tuple[Path, Path]:
         _save(img, c)
         _save(height, h)
     return c, h
+
+
+# ---------- фото-текстуры CC0 (assets/textures, этап 6б) ----------
+import json
+import os
+
+_REPO = Path(os.environ.get('REPO_ROOT') or Path(__file__).resolve().parents[2])
+TEX_ROOT = Path(os.environ.get('RENDER_TEXTURES') or _REPO / 'assets' / 'textures')
+_catalog: dict | None = None
+
+
+def catalog() -> dict[str, dict]:
+    """assets/textures/catalog.json как {id: запись}; пустой словарь, если каталога нет."""
+    global _catalog
+    if _catalog is None:
+        try:
+            data = json.loads((TEX_ROOT / 'catalog.json').read_text(encoding='utf8'))
+            _catalog = {t['id']: t for t in data.get('textures', [])}
+        except (OSError, ValueError):
+            _catalog = {}
+    return _catalog
+
+
+def photo_maps(tid: str, res: str | None = None) -> dict[str, Path] | None:
+    """Карты color/normal/rough набора `tid`: 2k (если есть), иначе 1k; res='1k' (или RENDER_TEX_RES=1k) — принудительно 1k.
+    None — набора нет (останутся процедурные материалы)."""
+    res = (res or os.environ.get('RENDER_TEX_RES') or '2k').lower()
+    dirs = [TEX_ROOT / tid / '2k', TEX_ROOT / tid] if res != '1k' else [TEX_ROOT / tid]
+    for d in dirs:
+        maps = {k: d / f'{k}.jpg' for k in ('color', 'normal', 'rough')}
+        if maps['color'].exists():
+            return {k: v for k, v in maps.items() if v.exists()}
+    return None
+
+
+def photo_size(tid: str) -> tuple[float, float]:
+    """Сторона тайла в метрах (из каталога; запасное значение — 1,5 м)."""
+    s = catalog().get(tid, {}).get('sizeM', 1.5)
+    return (float(s[0]), float(s[1])) if isinstance(s, (list, tuple)) else (float(s), float(s))

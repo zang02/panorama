@@ -63,7 +63,7 @@ def test_price_edit_in_admin_updates_showcase(page, api, all_units, admin_h):
         # витрина узнаёт об изменении по BroadcastChannel без перезагрузки
         shop.wait_for_function(
             "p => document.querySelector('#card').innerText.replace(/\\s/g,'').includes(String(Math.round(p*1e6)))",
-            arg=new_price, timeout=15_000)
+            arg=new_price, timeout=45_000)  # две WebGL-страницы на SwiftShader с фото-текстурами: обновление занимает до ~30 с
         # и после перезагрузки показывает новую цену
         shop.reload()
         shop.wait_for_selector('body[data-ready]', state='attached', timeout=180_000)
