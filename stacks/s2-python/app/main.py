@@ -643,8 +643,9 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
     for col, v in ((Unit.category, category), (Unit.status, status), (Unit.building_id, buildingId)):
         if v is not None:
             w.append(col == v)
-    if rooms is not None:
+    if rooms is not None:  # v1.4: фильтр по комнатам — только квартиры
         w.append(Unit.rooms.in_(parse_rooms(rooms)))
+        w.append(Unit.category == 'apartment')
     for col, lo, hi in ((Unit.floor, floorMin, floorMax), (Unit.price, priceMin, priceMax), (Unit.area, areaMin, areaMax)):
         if lo is not None:
             w.append(col >= lo)

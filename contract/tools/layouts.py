@@ -50,10 +50,10 @@ SPECS = [
         'ground': [(0.0, 15.0), (15.0, 30.0)],
     },
     {
-        'id': 'comfort-4', 'title': 'Комфорт: 4 квартиры на этаже, большие планировки', 'class': 'comfort',
+        'id': 'comfort-4', 'title': 'Комфорт: 4 квартиры на этаже, большие планировки и 4-комнатные', 'class': 'comfort',
         'sectionLength': 21.6, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
         'groundCommercial': True, 'pricePerM2': 0.54,
-        'front': [(0.0, 9.0, 2, 's'), (9.0, 21.6, 3, 'e')],
+        'front': [(0.0, 5.4, 1, 's'), (5.4, 21.6, 4, 'e')],
         'back': [(0.0, 7.8, 2, 's'), (13.8, 21.6, 2, 'e')],
         'core': (7.8, 13.8),
         'ground': [(0.0, 21.6)],

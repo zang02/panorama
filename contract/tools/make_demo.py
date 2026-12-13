@@ -62,9 +62,19 @@ PARKING = dict(id='b_p', name='Подземный паркинг', code='P', kin
 ENV = [
     dict(id='e_court', type='courtyard', name='Двор без машин', x=0.0, z=2.0, rot=0.0),
     dict(id='e_play', type='playground', name='Детская площадка', x=-18.0, z=12.0, rot=0.0),
-    dict(id='e_sport', type='sports', name='Спортплощадка', x=18.0, z=14.0, rot=0.0),
-    dict(id='e_park', type='park', name='Сквер во дворе', x=16.0, z=-14.0, rot=0.0),
-    dict(id='e_guard', type='guard', name='КПП', x=39.0, z=42.0, rot=45.0),
+    dict(id='e_sport', type='sports', name='Спортплощадка', x=16.0, z=13.0, rot=0.0),
+    dict(id='e_park', type='park', name='Сквер во дворе', x=0.0, z=-7.5, rot=0.0, w=56.0, d=20.0),
+    # Пожарный проезд кольцом во дворе: ширина 4,2 м (корпуса 13–46 м), внутренний край в 8 м от фасадов (выше 28 м)
+    dict(id='e_drv_s', type='driveway', name='Проезд вдоль корпуса A', x=-2.0, z=-21.8, rot=0.0, w=79.8, d=4.2),
+    dict(id='e_drv_n', type='driveway', name='Проезд вдоль корпуса C', x=-2.0, z=26.8, rot=0.0, w=79.8, d=4.2),
+    dict(id='e_drv_e', type='driveway', name='Проезд вдоль корпуса B', x=35.8, z=2.5, rot=90.0, w=52.8, d=4.2),
+    dict(id='e_drv_w', type='driveway', name='Проезд вдоль корпуса D', x=-39.8, z=2.5, rot=90.0, w=52.8, d=4.2),
+    dict(id='e_drv_in', type='driveway', name='Въезд от КПП', x=37.5, z=31.0, rot=-68.4, w=11.0, d=4.2),
+    # Ограждение закрывает разрывы между корпусами: главный въезд с КПП (C–B), въезд с калиткой (C–D), секция (D–A)
+    dict(id='e_gate_ne', type='gate', name='Главный въезд', x=39.15, z=35.25, rot=13.7, w=13.9, d=0.6),
+    dict(id='e_gate_nw', type='gate', name='Въезд со стороны школы', x=-41.15, z=23.45, rot=-57.0, w=32.1, d=0.6),
+    dict(id='e_fence_sw', type='fence', name='Ограждение', x=-47.45, z=-25.95, rot=-112.4, w=12.9, d=0.4),
+    dict(id='e_guard', type='guard', name='КПП', x=42.0, z=38.5, rot=13.7),
     dict(id='e_alley', type='alley', name='Аллея Достык', x=0.0, z=-140.0, rot=90.0),
     dict(id='e_stop', type='stop', name='Остановка «ЖК Аврора»', x=24.0, z=-78.0, rot=0.0),
     dict(id='e_clinic', type='clinic', name='Поликлиника № 12', x=-40.0, z=-105.0, rot=0.0),

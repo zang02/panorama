@@ -38004,8 +38004,8 @@
      "number": "C-201",
      "floor": 2,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -38013,7 +38013,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -38027,11 +38027,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -38042,7 +38042,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 33.9,
+     "price": 20.3,
      "id": "u_c_201",
      "buildingId": "b_c",
      "status": "sold",
@@ -38055,9 +38055,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.9,
-      "whitebox": 36.0,
-      "turnkey": 39.1
+      "rough": 20.3,
+      "whitebox": 21.6,
+      "turnkey": 23.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -38074,7 +38074,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -38083,21 +38085,21 @@
      "number": "C-202",
      "floor": 2,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -38109,14 +38111,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.1,
+     "price": 59.2,
      "id": "u_c_202",
      "buildingId": "b_c",
      "status": "free",
@@ -38127,9 +38129,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.1,
-      "whitebox": 49.1,
-      "turnkey": 53.4
+      "rough": 59.2,
+      "whitebox": 63.0,
+      "turnkey": 68.5
      },
      "mortgageByFinish": {
       "rough": [
@@ -38308,8 +38310,8 @@
      "number": "C-205",
      "floor": 2,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -38317,7 +38319,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -38326,11 +38328,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -38341,7 +38343,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 32.9,
+     "price": 19.7,
      "id": "u_c_205",
      "buildingId": "b_c",
      "status": "reserved",
@@ -38354,9 +38356,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 32.9,
-      "whitebox": 35.0,
-      "turnkey": 38.1
+      "rough": 19.7,
+      "whitebox": 21.0,
+      "turnkey": 22.8
      },
      "mortgageByFinish": {
       "rough": [
@@ -38373,7 +38375,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -38382,21 +38386,21 @@
      "number": "C-206",
      "floor": 2,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -38408,14 +38412,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.1,
+     "price": 59.2,
      "id": "u_c_206",
      "buildingId": "b_c",
      "status": "reserved",
@@ -38426,9 +38430,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.1,
-      "whitebox": 49.1,
-      "turnkey": 53.4
+      "rough": 59.2,
+      "whitebox": 63.0,
+      "turnkey": 68.5
      },
      "mortgageByFinish": {
       "rough": [
@@ -38602,8 +38606,8 @@
      "number": "C-209",
      "floor": 2,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -38611,7 +38615,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -38620,11 +38624,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -38635,7 +38639,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 32.9,
+     "price": 19.7,
      "id": "u_c_209",
      "buildingId": "b_c",
      "status": "free",
@@ -38648,9 +38652,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 32.9,
-      "whitebox": 35.0,
-      "turnkey": 38.1
+      "rough": 19.7,
+      "whitebox": 21.0,
+      "turnkey": 22.8
      },
      "mortgageByFinish": {
       "rough": [
@@ -38667,7 +38671,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -38676,15 +38682,15 @@
      "number": "C-210",
      "floor": 2,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -38695,7 +38701,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -38707,14 +38713,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 47.4,
+     "price": 61.0,
      "id": "u_c_210",
      "buildingId": "b_c",
      "status": "reserved",
@@ -38725,9 +38731,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.4,
-      "whitebox": 50.4,
-      "turnkey": 54.7
+      "rough": 61.0,
+      "whitebox": 64.8,
+      "turnkey": 70.3
      },
      "mortgageByFinish": {
       "rough": [
@@ -38906,8 +38912,8 @@
      "number": "C-301",
      "floor": 3,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -38915,7 +38921,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -38929,11 +38935,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -38944,7 +38950,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 34.0,
+     "price": 20.4,
      "id": "u_c_301",
      "buildingId": "b_c",
      "status": "free",
@@ -38957,9 +38963,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.0,
-      "whitebox": 36.1,
-      "turnkey": 39.2
+      "rough": 20.4,
+      "whitebox": 21.7,
+      "turnkey": 23.5
      },
      "mortgageByFinish": {
       "rough": [
@@ -38971,11 +38977,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -38984,21 +38993,21 @@
      "number": "C-302",
      "floor": 3,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -39010,14 +39019,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.2,
+     "price": 59.4,
      "id": "u_c_302",
      "buildingId": "b_c",
      "status": "free",
@@ -39028,9 +39037,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.2,
-      "whitebox": 49.2,
-      "turnkey": 53.5
+      "rough": 59.4,
+      "whitebox": 63.2,
+      "turnkey": 68.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -39209,8 +39218,8 @@
      "number": "C-305",
      "floor": 3,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -39218,7 +39227,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -39227,11 +39236,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -39242,7 +39251,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.0,
+     "price": 19.8,
      "id": "u_c_305",
      "buildingId": "b_c",
      "status": "free",
@@ -39255,9 +39264,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.0,
-      "whitebox": 35.1,
-      "turnkey": 38.2
+      "rough": 19.8,
+      "whitebox": 21.1,
+      "turnkey": 22.9
      },
      "mortgageByFinish": {
       "rough": [
@@ -39274,7 +39283,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -39283,21 +39294,21 @@
      "number": "C-306",
      "floor": 3,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -39309,14 +39320,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.2,
+     "price": 59.4,
      "id": "u_c_306",
      "buildingId": "b_c",
      "status": "reserved",
@@ -39327,9 +39338,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.2,
-      "whitebox": 49.2,
-      "turnkey": 53.5
+      "rough": 59.4,
+      "whitebox": 63.2,
+      "turnkey": 68.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -39503,8 +39514,8 @@
      "number": "C-309",
      "floor": 3,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -39512,7 +39523,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -39521,11 +39532,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -39536,7 +39547,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.0,
+     "price": 19.8,
      "id": "u_c_309",
      "buildingId": "b_c",
      "status": "free",
@@ -39549,9 +39560,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.0,
-      "whitebox": 35.1,
-      "turnkey": 38.2
+      "rough": 19.8,
+      "whitebox": 21.1,
+      "turnkey": 22.9
      },
      "mortgageByFinish": {
       "rough": [
@@ -39568,7 +39579,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -39577,15 +39590,15 @@
      "number": "C-310",
      "floor": 3,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -39596,7 +39609,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -39608,14 +39621,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 47.6,
+     "price": 61.2,
      "id": "u_c_310",
      "buildingId": "b_c",
      "status": "free",
@@ -39626,9 +39639,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.6,
-      "whitebox": 50.6,
-      "turnkey": 54.9
+      "rough": 61.2,
+      "whitebox": 65.0,
+      "turnkey": 70.5
      },
      "mortgageByFinish": {
       "rough": [
@@ -39807,8 +39820,8 @@
      "number": "C-401",
      "floor": 4,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -39816,7 +39829,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -39830,11 +39843,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -39845,7 +39858,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 34.1,
+     "price": 20.5,
      "id": "u_c_401",
      "buildingId": "b_c",
      "status": "reserved",
@@ -39858,9 +39871,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.1,
-      "whitebox": 36.2,
-      "turnkey": 39.3
+      "rough": 20.5,
+      "whitebox": 21.8,
+      "turnkey": 23.6
      },
      "mortgageByFinish": {
       "rough": [
@@ -39872,11 +39885,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -39885,21 +39901,21 @@
      "number": "C-402",
      "floor": 4,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -39911,14 +39927,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.4,
+     "price": 59.7,
      "id": "u_c_402",
      "buildingId": "b_c",
      "status": "free",
@@ -39929,9 +39945,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.4,
-      "whitebox": 49.4,
-      "turnkey": 53.7
+      "rough": 59.7,
+      "whitebox": 63.5,
+      "turnkey": 69.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -40110,8 +40126,8 @@
      "number": "C-405",
      "floor": 4,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -40119,7 +40135,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -40128,11 +40144,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -40143,7 +40159,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.1,
+     "price": 19.9,
      "id": "u_c_405",
      "buildingId": "b_c",
      "status": "free",
@@ -40156,9 +40172,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.1,
-      "whitebox": 35.2,
-      "turnkey": 38.3
+      "rough": 19.9,
+      "whitebox": 21.2,
+      "turnkey": 23.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -40175,7 +40191,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -40184,21 +40202,21 @@
      "number": "C-406",
      "floor": 4,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -40210,14 +40228,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.4,
+     "price": 59.7,
      "id": "u_c_406",
      "buildingId": "b_c",
      "status": "sold",
@@ -40228,9 +40246,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.4,
-      "whitebox": 49.4,
-      "turnkey": 53.7
+      "rough": 59.7,
+      "whitebox": 63.5,
+      "turnkey": 69.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -40404,8 +40422,8 @@
      "number": "C-409",
      "floor": 4,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -40413,7 +40431,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -40422,11 +40440,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -40437,7 +40455,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.1,
+     "price": 19.9,
      "id": "u_c_409",
      "buildingId": "b_c",
      "status": "free",
@@ -40450,9 +40468,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.1,
-      "whitebox": 35.2,
-      "turnkey": 38.3
+      "rough": 19.9,
+      "whitebox": 21.2,
+      "turnkey": 23.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -40469,7 +40487,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -40478,15 +40498,15 @@
      "number": "C-410",
      "floor": 4,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -40497,7 +40517,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -40509,14 +40529,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 47.8,
+     "price": 61.4,
      "id": "u_c_410",
      "buildingId": "b_c",
      "status": "reserved",
@@ -40527,9 +40547,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.8,
-      "whitebox": 50.8,
-      "turnkey": 55.1
+      "rough": 61.4,
+      "whitebox": 65.2,
+      "turnkey": 70.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -40708,8 +40728,8 @@
      "number": "C-501",
      "floor": 5,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -40717,7 +40737,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -40731,11 +40751,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -40746,7 +40766,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 34.3,
+     "price": 20.5,
      "id": "u_c_501",
      "buildingId": "b_c",
      "status": "free",
@@ -40759,9 +40779,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.3,
-      "whitebox": 36.4,
-      "turnkey": 39.5
+      "rough": 20.5,
+      "whitebox": 21.8,
+      "turnkey": 23.6
      },
      "mortgageByFinish": {
       "rough": [
@@ -40773,11 +40793,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -40786,21 +40809,21 @@
      "number": "C-502",
      "floor": 5,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -40812,14 +40835,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.6,
+     "price": 59.9,
      "id": "u_c_502",
      "buildingId": "b_c",
      "status": "sold",
@@ -40830,9 +40853,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.6,
-      "whitebox": 49.6,
-      "turnkey": 53.9
+      "rough": 59.9,
+      "whitebox": 63.7,
+      "turnkey": 69.2
      },
      "mortgageByFinish": {
       "rough": [
@@ -41011,8 +41034,8 @@
      "number": "C-505",
      "floor": 5,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -41020,7 +41043,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -41029,11 +41052,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -41044,7 +41067,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.3,
+     "price": 19.9,
      "id": "u_c_505",
      "buildingId": "b_c",
      "status": "reserved",
@@ -41057,9 +41080,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.3,
-      "whitebox": 35.4,
-      "turnkey": 38.5
+      "rough": 19.9,
+      "whitebox": 21.2,
+      "turnkey": 23.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -41076,7 +41099,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -41085,21 +41110,21 @@
      "number": "C-506",
      "floor": 5,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -41111,14 +41136,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.6,
+     "price": 59.9,
      "id": "u_c_506",
      "buildingId": "b_c",
      "status": "free",
@@ -41129,9 +41154,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.6,
-      "whitebox": 49.6,
-      "turnkey": 53.9
+      "rough": 59.9,
+      "whitebox": 63.7,
+      "turnkey": 69.2
      },
      "mortgageByFinish": {
       "rough": [
@@ -41305,8 +41330,8 @@
      "number": "C-509",
      "floor": 5,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -41314,7 +41339,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -41323,11 +41348,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -41338,7 +41363,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.3,
+     "price": 19.9,
      "id": "u_c_509",
      "buildingId": "b_c",
      "status": "free",
@@ -41351,9 +41376,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.3,
-      "whitebox": 35.4,
-      "turnkey": 38.5
+      "rough": 19.9,
+      "whitebox": 21.2,
+      "turnkey": 23.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -41370,7 +41395,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -41379,15 +41406,15 @@
      "number": "C-510",
      "floor": 5,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -41398,7 +41425,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -41410,14 +41437,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 48.0,
+     "price": 61.7,
      "id": "u_c_510",
      "buildingId": "b_c",
      "status": "free",
@@ -41428,9 +41455,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 48.0,
-      "whitebox": 51.0,
-      "turnkey": 55.3
+      "rough": 61.7,
+      "whitebox": 65.5,
+      "turnkey": 71.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -41609,8 +41636,8 @@
      "number": "C-601",
      "floor": 6,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -41618,7 +41645,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -41632,11 +41659,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -41647,7 +41674,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 34.4,
+     "price": 20.6,
      "id": "u_c_601",
      "buildingId": "b_c",
      "status": "free",
@@ -41660,9 +41687,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.4,
-      "whitebox": 36.5,
-      "turnkey": 39.6
+      "rough": 20.6,
+      "whitebox": 21.9,
+      "turnkey": 23.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -41674,11 +41701,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -41687,21 +41717,21 @@
      "number": "C-602",
      "floor": 6,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -41713,14 +41743,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.8,
+     "price": 60.1,
      "id": "u_c_602",
      "buildingId": "b_c",
      "status": "free",
@@ -41731,9 +41761,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.8,
-      "whitebox": 49.8,
-      "turnkey": 54.1
+      "rough": 60.1,
+      "whitebox": 63.9,
+      "turnkey": 69.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -41912,8 +41942,8 @@
      "number": "C-605",
      "floor": 6,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -41921,7 +41951,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -41930,11 +41960,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -41945,7 +41975,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.4,
+     "price": 20.0,
      "id": "u_c_605",
      "buildingId": "b_c",
      "status": "sold",
@@ -41958,9 +41988,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.4,
-      "whitebox": 35.5,
-      "turnkey": 38.6
+      "rough": 20.0,
+      "whitebox": 21.3,
+      "turnkey": 23.1
      },
      "mortgageByFinish": {
       "rough": [
@@ -41977,7 +42007,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -41986,21 +42018,21 @@
      "number": "C-606",
      "floor": 6,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -42012,14 +42044,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 46.8,
+     "price": 60.1,
      "id": "u_c_606",
      "buildingId": "b_c",
      "status": "reserved",
@@ -42030,9 +42062,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 46.8,
-      "whitebox": 49.8,
-      "turnkey": 54.1
+      "rough": 60.1,
+      "whitebox": 63.9,
+      "turnkey": 69.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -42206,8 +42238,8 @@
      "number": "C-609",
      "floor": 6,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -42215,7 +42247,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -42224,11 +42256,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -42239,7 +42271,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.4,
+     "price": 20.0,
      "id": "u_c_609",
      "buildingId": "b_c",
      "status": "reserved",
@@ -42252,9 +42284,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.4,
-      "whitebox": 35.5,
-      "turnkey": 38.6
+      "rough": 20.0,
+      "whitebox": 21.3,
+      "turnkey": 23.1
      },
      "mortgageByFinish": {
       "rough": [
@@ -42271,7 +42303,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -42280,15 +42314,15 @@
      "number": "C-610",
      "floor": 6,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -42299,7 +42333,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -42311,14 +42345,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 48.2,
+     "price": 61.9,
      "id": "u_c_610",
      "buildingId": "b_c",
      "status": "reserved",
@@ -42329,9 +42363,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 48.2,
-      "whitebox": 51.2,
-      "turnkey": 55.5
+      "rough": 61.9,
+      "whitebox": 65.7,
+      "turnkey": 71.2
      },
      "mortgageByFinish": {
       "rough": [
@@ -42510,8 +42544,8 @@
      "number": "C-701",
      "floor": 7,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -42519,7 +42553,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -42533,11 +42567,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -42548,7 +42582,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 34.6,
+     "price": 20.7,
      "id": "u_c_701",
      "buildingId": "b_c",
      "status": "reserved",
@@ -42561,9 +42595,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.6,
-      "whitebox": 36.7,
-      "turnkey": 39.8
+      "rough": 20.7,
+      "whitebox": 22.0,
+      "turnkey": 23.8
      },
      "mortgageByFinish": {
       "rough": [
@@ -42575,11 +42609,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -42588,21 +42625,21 @@
      "number": "C-702",
      "floor": 7,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -42614,14 +42651,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 47.0,
+     "price": 60.4,
      "id": "u_c_702",
      "buildingId": "b_c",
      "status": "free",
@@ -42632,9 +42669,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.0,
-      "whitebox": 50.0,
-      "turnkey": 54.3
+      "rough": 60.4,
+      "whitebox": 64.2,
+      "turnkey": 69.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -42813,8 +42850,8 @@
      "number": "C-705",
      "floor": 7,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -42822,7 +42859,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -42831,11 +42868,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -42846,7 +42883,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.5,
+     "price": 20.1,
      "id": "u_c_705",
      "buildingId": "b_c",
      "status": "sold",
@@ -42859,9 +42896,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.5,
-      "whitebox": 35.6,
-      "turnkey": 38.7
+      "rough": 20.1,
+      "whitebox": 21.4,
+      "turnkey": 23.2
      },
      "mortgageByFinish": {
       "rough": [
@@ -42878,7 +42915,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -42887,21 +42926,21 @@
      "number": "C-706",
      "floor": 7,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -42913,14 +42952,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 47.0,
+     "price": 60.4,
      "id": "u_c_706",
      "buildingId": "b_c",
      "status": "sold",
@@ -42931,9 +42970,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.0,
-      "whitebox": 50.0,
-      "turnkey": 54.3
+      "rough": 60.4,
+      "whitebox": 64.2,
+      "turnkey": 69.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -43107,8 +43146,8 @@
      "number": "C-709",
      "floor": 7,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -43116,7 +43155,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -43125,11 +43164,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -43140,7 +43179,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.5,
+     "price": 20.1,
      "id": "u_c_709",
      "buildingId": "b_c",
      "status": "reserved",
@@ -43153,9 +43192,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.5,
-      "whitebox": 35.6,
-      "turnkey": 38.7
+      "rough": 20.1,
+      "whitebox": 21.4,
+      "turnkey": 23.2
      },
      "mortgageByFinish": {
       "rough": [
@@ -43172,7 +43211,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -43181,15 +43222,15 @@
      "number": "C-710",
      "floor": 7,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -43200,7 +43241,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -43212,14 +43253,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 48.4,
+     "price": 62.2,
      "id": "u_c_710",
      "buildingId": "b_c",
      "status": "free",
@@ -43230,9 +43271,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 48.4,
-      "whitebox": 51.4,
-      "turnkey": 55.7
+      "rough": 62.2,
+      "whitebox": 66.0,
+      "turnkey": 71.5
      },
      "mortgageByFinish": {
       "rough": [
@@ -43411,8 +43452,8 @@
      "number": "C-801",
      "floor": 8,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -43420,7 +43461,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -43434,11 +43475,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -43449,7 +43490,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 34.7,
+     "price": 20.8,
      "id": "u_c_801",
      "buildingId": "b_c",
      "status": "reserved",
@@ -43462,9 +43503,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.7,
-      "whitebox": 36.8,
-      "turnkey": 39.9
+      "rough": 20.8,
+      "whitebox": 22.1,
+      "turnkey": 23.9
      },
      "mortgageByFinish": {
       "rough": [
@@ -43476,11 +43517,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -43489,21 +43533,21 @@
      "number": "C-802",
      "floor": 8,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -43515,14 +43559,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 47.2,
+     "price": 60.6,
      "id": "u_c_802",
      "buildingId": "b_c",
      "status": "free",
@@ -43533,9 +43577,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.2,
-      "whitebox": 50.2,
-      "turnkey": 54.5
+      "rough": 60.6,
+      "whitebox": 64.4,
+      "turnkey": 69.9
      },
      "mortgageByFinish": {
       "rough": [
@@ -43714,8 +43758,8 @@
      "number": "C-805",
      "floor": 8,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -43723,7 +43767,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -43732,11 +43776,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -43747,7 +43791,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.7,
+     "price": 20.2,
      "id": "u_c_805",
      "buildingId": "b_c",
      "status": "free",
@@ -43760,9 +43804,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.7,
-      "whitebox": 35.8,
-      "turnkey": 38.9
+      "rough": 20.2,
+      "whitebox": 21.5,
+      "turnkey": 23.3
      },
      "mortgageByFinish": {
       "rough": [
@@ -43779,7 +43823,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -43788,21 +43834,21 @@
      "number": "C-806",
      "floor": 8,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -43814,14 +43860,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 47.2,
+     "price": 60.6,
      "id": "u_c_806",
      "buildingId": "b_c",
      "status": "reserved",
@@ -43832,9 +43878,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.2,
-      "whitebox": 50.2,
-      "turnkey": 54.5
+      "rough": 60.6,
+      "whitebox": 64.4,
+      "turnkey": 69.9
      },
      "mortgageByFinish": {
       "rough": [
@@ -44008,8 +44054,8 @@
      "number": "C-809",
      "floor": 8,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -44017,7 +44063,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -44026,11 +44072,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -44041,7 +44087,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.7,
+     "price": 20.2,
      "id": "u_c_809",
      "buildingId": "b_c",
      "status": "free",
@@ -44054,9 +44100,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.7,
-      "whitebox": 35.8,
-      "turnkey": 38.9
+      "rough": 20.2,
+      "whitebox": 21.5,
+      "turnkey": 23.3
      },
      "mortgageByFinish": {
       "rough": [
@@ -44073,7 +44119,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -44082,15 +44130,15 @@
      "number": "C-810",
      "floor": 8,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -44101,7 +44149,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -44113,14 +44161,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 48.6,
+     "price": 62.4,
      "id": "u_c_810",
      "buildingId": "b_c",
      "status": "free",
@@ -44131,9 +44179,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 48.6,
-      "whitebox": 51.6,
-      "turnkey": 55.9
+      "rough": 62.4,
+      "whitebox": 66.2,
+      "turnkey": 71.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -44312,8 +44360,8 @@
      "number": "C-901",
      "floor": 9,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 1,
      "side": "front",
      "corner": true,
@@ -44321,7 +44369,7 @@
       {
        "side": "front",
        "from": -32.4,
-       "to": -23.4
+       "to": -27.0
       },
       {
        "side": "start",
@@ -44335,11 +44383,11 @@
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ],
       [
@@ -44350,7 +44398,7 @@
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 34.8,
+     "price": 20.9,
      "id": "u_c_901",
      "buildingId": "b_c",
      "status": "sold",
@@ -44363,9 +44411,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.8,
-      "whitebox": 36.9,
-      "turnkey": 40.0
+      "rough": 20.9,
+      "whitebox": 22.2,
+      "turnkey": 24.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -44377,11 +44425,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -44390,21 +44441,21 @@
      "number": "C-902",
      "floor": 9,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 1,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -23.4,
+       "from": -27.0,
        "to": -10.8
       }
      ],
      "plan": [
       [
-       -23.4,
+       -27.0,
        0.9
       ],
       [
@@ -44416,14 +44467,14 @@
        8.1
       ],
       [
-       -23.4,
+       -27.0,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 47.4,
+     "price": 60.8,
      "id": "u_c_902",
      "buildingId": "b_c",
      "status": "free",
@@ -44434,9 +44485,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.4,
-      "whitebox": 50.4,
-      "turnkey": 54.7
+      "rough": 60.8,
+      "whitebox": 64.6,
+      "turnkey": 70.1
      },
      "mortgageByFinish": {
       "rough": [
@@ -44615,8 +44666,8 @@
      "number": "C-905",
      "floor": 9,
      "idx": 4,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 2,
      "side": "front",
      "corner": false,
@@ -44624,7 +44675,7 @@
       {
        "side": "front",
        "from": -10.8,
-       "to": -1.8
+       "to": -5.4
       }
      ],
      "plan": [
@@ -44633,11 +44684,11 @@
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ],
       [
@@ -44648,7 +44699,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.8,
+     "price": 20.3,
      "id": "u_c_905",
      "buildingId": "b_c",
      "status": "sold",
@@ -44661,9 +44712,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.8,
-      "whitebox": 35.9,
-      "turnkey": 39.0
+      "rough": 20.3,
+      "whitebox": 21.6,
+      "turnkey": 23.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -44680,7 +44731,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -44689,21 +44742,21 @@
      "number": "C-906",
      "floor": 9,
      "idx": 5,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 2,
      "side": "front",
      "corner": false,
      "facade": [
       {
        "side": "front",
-       "from": -1.8,
+       "from": -5.4,
        "to": 10.8
       }
      ],
      "plan": [
       [
-       -1.8,
+       -5.4,
        0.9
       ],
       [
@@ -44715,14 +44768,14 @@
        8.1
       ],
       [
-       -1.8,
+       -5.4,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 47.4,
+     "price": 60.8,
      "id": "u_c_906",
      "buildingId": "b_c",
      "status": "reserved",
@@ -44733,9 +44786,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 47.4,
-      "whitebox": 50.4,
-      "turnkey": 54.7
+      "rough": 60.8,
+      "whitebox": 64.6,
+      "turnkey": 70.1
      },
      "mortgageByFinish": {
       "rough": [
@@ -44909,8 +44962,8 @@
      "number": "C-909",
      "floor": 9,
      "idx": 8,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -44918,7 +44971,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -44927,11 +44980,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -44942,7 +44995,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.8,
+     "price": 20.3,
      "id": "u_c_909",
      "buildingId": "b_c",
      "status": "free",
@@ -44955,9 +45008,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.8,
-      "whitebox": 35.9,
-      "turnkey": 39.0
+      "rough": 20.3,
+      "whitebox": 21.6,
+      "turnkey": 23.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -44974,7 +45027,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -44983,15 +45038,15 @@
      "number": "C-910",
      "floor": 9,
      "idx": 9,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -45002,7 +45057,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -45014,14 +45069,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 48.8,
+     "price": 62.7,
      "id": "u_c_910",
      "buildingId": "b_c",
      "status": "sold",
@@ -45032,9 +45087,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 48.8,
-      "whitebox": 51.8,
-      "turnkey": 56.1
+      "rough": 62.7,
+      "whitebox": 66.5,
+      "turnkey": 72.0
      },
      "mortgageByFinish": {
       "rough": [
@@ -45213,8 +45268,8 @@
      "number": "C-1001",
      "floor": 10,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -45222,7 +45277,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -45231,11 +45286,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -45246,7 +45301,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 33.9,
+     "price": 20.3,
      "id": "u_c_1001",
      "buildingId": "b_c",
      "status": "free",
@@ -45259,9 +45314,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 33.9,
-      "whitebox": 36.0,
-      "turnkey": 39.1
+      "rough": 20.3,
+      "whitebox": 21.6,
+      "turnkey": 23.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -45278,7 +45333,9 @@
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -45287,15 +45344,15 @@
      "number": "C-1002",
      "floor": 10,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -45306,7 +45363,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -45318,14 +45375,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 49.0,
+     "price": 62.9,
      "id": "u_c_1002",
      "buildingId": "b_c",
      "status": "reserved",
@@ -45336,9 +45393,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 49.0,
-      "whitebox": 52.0,
-      "turnkey": 56.3
+      "rough": 62.9,
+      "whitebox": 66.7,
+      "turnkey": 72.2
      },
      "mortgageByFinish": {
       "rough": [
@@ -45517,8 +45574,8 @@
      "number": "C-1101",
      "floor": 11,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -45526,7 +45583,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -45535,11 +45592,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -45550,7 +45607,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 34.1,
+     "price": 20.4,
      "id": "u_c_1101",
      "buildingId": "b_c",
      "status": "free",
@@ -45563,9 +45620,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.1,
-      "whitebox": 36.2,
-      "turnkey": 39.3
+      "rough": 20.4,
+      "whitebox": 21.7,
+      "turnkey": 23.5
      },
      "mortgageByFinish": {
       "rough": [
@@ -45577,11 +45634,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -45590,15 +45650,15 @@
      "number": "C-1102",
      "floor": 11,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -45609,7 +45669,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -45621,14 +45681,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 49.2,
+     "price": 63.2,
      "id": "u_c_1102",
      "buildingId": "b_c",
      "status": "free",
@@ -45639,9 +45699,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 49.2,
-      "whitebox": 52.2,
-      "turnkey": 56.5
+      "rough": 63.2,
+      "whitebox": 67.0,
+      "turnkey": 72.5
      },
      "mortgageByFinish": {
       "rough": [
@@ -45820,8 +45880,8 @@
      "number": "C-1201",
      "floor": 12,
      "idx": 0,
-     "rooms": 2,
-     "area": 60.9,
+     "rooms": 1,
+     "area": 36.5,
      "section": 3,
      "side": "front",
      "corner": false,
@@ -45829,7 +45889,7 @@
       {
        "side": "front",
        "from": 10.8,
-       "to": 19.8
+       "to": 16.2
       }
      ],
      "plan": [
@@ -45838,11 +45898,11 @@
        0.9
       ],
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
-       19.8,
+       16.2,
        8.1
       ],
       [
@@ -45853,7 +45913,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 34.2,
+     "price": 20.5,
      "id": "u_c_1201",
      "buildingId": "b_c",
      "status": "free",
@@ -45866,9 +45926,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 34.2,
-      "whitebox": 36.3,
-      "turnkey": 39.4
+      "rough": 20.5,
+      "whitebox": 21.8,
+      "turnkey": 23.6
      },
      "mortgageByFinish": {
       "rough": [
@@ -45880,11 +45940,14 @@
       "whitebox": [
        "bank",
        "install",
+       "nauryz",
        "p72025"
       ],
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "nauryz",
+       "p72025"
       ]
      }
     },
@@ -45893,15 +45956,15 @@
      "number": "C-1202",
      "floor": 12,
      "idx": 1,
-     "rooms": 3,
-     "area": 85.3,
+     "rooms": 4,
+     "area": 109.6,
      "section": 3,
      "side": "front",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 19.8,
+       "from": 16.2,
        "to": 32.4
       },
       {
@@ -45912,7 +45975,7 @@
      ],
      "plan": [
       [
-       19.8,
+       16.2,
        0.9
       ],
       [
@@ -45924,14 +45987,14 @@
        8.1
       ],
       [
-       19.8,
+       16.2,
        8.1
       ]
      ],
      "depth": 7.2,
      "view": "угловая, на город",
      "purpose": null,
-     "price": 49.3,
+     "price": 63.4,
      "id": "u_c_1202",
      "buildingId": "b_c",
      "status": "reserved",
@@ -45942,9 +46005,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 49.3,
-      "whitebox": 52.3,
-      "turnkey": 56.6
+      "rough": 63.4,
+      "whitebox": 67.2,
+      "turnkey": 72.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -81962,8 +82025,8 @@
      "id": "e_sport",
      "type": "sports",
      "name": "Спортплощадка",
-     "x": 18.0,
-     "z": 14.0,
+     "x": 16.0,
+     "z": 13.0,
      "rot": 0.0,
      "w": null,
      "d": null,
@@ -81974,11 +82037,107 @@
      "id": "e_park",
      "type": "park",
      "name": "Сквер во дворе",
-     "x": 16.0,
-     "z": -14.0,
+     "x": 0.0,
+     "z": -7.5,
      "rot": 0.0,
-     "w": null,
-     "d": null,
+     "w": 56.0,
+     "d": 20.0,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_drv_s",
+     "type": "driveway",
+     "name": "Проезд вдоль корпуса A",
+     "x": -2.0,
+     "z": -21.8,
+     "rot": 0.0,
+     "w": 79.8,
+     "d": 4.2,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_drv_n",
+     "type": "driveway",
+     "name": "Проезд вдоль корпуса C",
+     "x": -2.0,
+     "z": 26.8,
+     "rot": 0.0,
+     "w": 79.8,
+     "d": 4.2,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_drv_e",
+     "type": "driveway",
+     "name": "Проезд вдоль корпуса B",
+     "x": 35.8,
+     "z": 2.5,
+     "rot": 90.0,
+     "w": 52.8,
+     "d": 4.2,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_drv_w",
+     "type": "driveway",
+     "name": "Проезд вдоль корпуса D",
+     "x": -39.8,
+     "z": 2.5,
+     "rot": 90.0,
+     "w": 52.8,
+     "d": 4.2,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_drv_in",
+     "type": "driveway",
+     "name": "Въезд от КПП",
+     "x": 37.5,
+     "z": 31.0,
+     "rot": -68.4,
+     "w": 11.0,
+     "d": 4.2,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_gate_ne",
+     "type": "gate",
+     "name": "Главный въезд",
+     "x": 39.15,
+     "z": 35.25,
+     "rot": 13.7,
+     "w": 13.9,
+     "d": 0.6,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_gate_nw",
+     "type": "gate",
+     "name": "Въезд со стороны школы",
+     "x": -41.15,
+     "z": 23.45,
+     "rot": -57.0,
+     "w": 32.1,
+     "d": 0.6,
+     "floors": null,
+     "model": null
+    },
+    {
+     "id": "e_fence_sw",
+     "type": "fence",
+     "name": "Ограждение",
+     "x": -47.45,
+     "z": -25.95,
+     "rot": -112.4,
+     "w": 12.9,
+     "d": 0.4,
      "floors": null,
      "model": null
     },
@@ -81986,9 +82145,9 @@
      "id": "e_guard",
      "type": "guard",
      "name": "КПП",
-     "x": 39.0,
-     "z": 42.0,
-     "rot": 45.0,
+     "x": 42.0,
+     "z": 38.5,
+     "rot": 13.7,
      "w": null,
      "d": null,
      "floors": null,

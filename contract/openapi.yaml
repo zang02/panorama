@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.3.0
+  version: 1.4.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₸ (с 1.3; цена квартиры — в первой отделке корпуса), area — м², x/z — метры в сцене, rot — градусы.
+    v1.4: ограждения двора (fence), въезды с воротами (gate), внутридворовые пожарные проезды (driveway), параметры входных групп с пандусами (env-catalog.porch), 4-комнатные в шаблоне comfort-4; фильтр rooms отбирает только квартиры.
     v1.3: подземный паркинг с генерацией мест по нормам (contract/tools/parking.py), отделки (contract/finishes.json), каталог объектов района с габаритами (contract/env-catalog.json), ипотечные программы Казахстана.
     Роли: anonymous (чтение опубликованных данных, создание заявок), editor (правка данных ЖК), admin (всё, включая удаление ЖК, аудит и пользователей).
     Правила, которые обязан соблюдать любой бэкенд:
@@ -177,7 +178,7 @@ paths:
         - {name: category, in: query, schema: {type: string, enum: [apartment, commercial, parking]}}
         - {name: status, in: query, schema: {type: string, enum: [free, reserved, sold]}}
         - {name: buildingId, in: query, schema: {type: string}}
-        - {name: rooms, in: query, description: 'Список через запятую, например 1,2', schema: {type: string}}
+        - {name: rooms, in: query, description: 'Список через запятую, например 1,2 (0 — студия). v1.4: отбирает только квартиры (category=apartment) — коммерция и машино-места под фильтр по комнатам не попадают', schema: {type: string}}
         - {name: floorMin, in: query, schema: {type: integer}}
         - {name: floorMax, in: query, schema: {type: integer}}
         - {name: priceMin, in: query, schema: {type: number}}
@@ -384,7 +385,7 @@ components:
             type: object
             required: [field, op, value]
             properties: {field: {type: string}, op: {type: string, enum: [eq, lte, gte]}, value: {}}
-    EnvType: {type: string, enum: [hospital, clinic, school, kindergarten, shop, house, stop, park, alley, sports, courtyard, guard, playground, installation]}
+    EnvType: {type: string, enum: [hospital, clinic, school, kindergarten, shop, house, stop, park, alley, sports, courtyard, guard, gate, fence, driveway, playground, installation]}
     FinishId: {type: string, enum: [rough, whitebox, turnkey]}
     FinishCatalog:
       type: object
@@ -411,6 +412,21 @@ components:
         v: {type: integer}
         note: {type: string}
         walk: {type: object, required: [speed, factor], properties: {speed: {type: number, description: 'м/мин'}, factor: {type: number, description: 'путь = прямая × factor'}}}
+        porch:
+          type: object
+          description: 'v1.4. Входная группа подъезда с пандусом — рисуется у каждого входа (BuildingGeometry.entrances)'
+          required: [height, steps, platformDepth, platformWidth, rampWidth, rampSlope, landing, handrails, canopy]
+          properties:
+            height: {type: number}
+            steps: {type: integer}
+            platformDepth: {type: number}
+            platformWidth: {type: number}
+            rampWidth: {type: number}
+            rampSlope: {type: number}
+            landing: {type: number}
+            handrails: {type: array, items: {type: number}}
+            canopy: {type: boolean}
+            note: {type: string}
         types:
           type: object
           additionalProperties:

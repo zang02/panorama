@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
 Category = Literal["apartment", "commercial", "parking"]
-EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "playground", "installation"]
+EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation"]
 AssetKind = Literal["render", "model", "pano", "css"]
 
 

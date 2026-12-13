@@ -315,7 +315,7 @@ export async function buildApp() {
       if (q.category) w.push(eq(units.category, q.category));
       if (q.status) w.push(eq(units.status, q.status));
       if (q.buildingId) w.push(eq(units.buildingId, q.buildingId));
-      if (q.rooms) w.push(inArray(units.rooms, q.rooms.split(',').map(Number)));
+      if (q.rooms) { w.push(inArray(units.rooms, q.rooms.split(',').map(Number))); w.push(eq(units.category, 'apartment')); } // v1.4: только квартиры
       if (q.floorMin !== undefined) w.push(gte(units.floor, q.floorMin));
       if (q.floorMax !== undefined) w.push(lte(units.floor, q.floorMax));
       if (q.priceMin !== undefined) w.push(gte(units.price, q.priceMin));
