@@ -5,17 +5,18 @@ import { config, HttpError } from './lib.ts';
 import { firstPrice, FINISH_IDS, defaultFinishes } from './finishes.ts';
 
 export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number };
-export type Ground = { side: 'front'; x0: number; x1: number; z0: number; z1: number; area: number };
+export type Ground = { side: 'front' | 'back'; x0: number; x1: number; z0: number; z1: number; area: number };
 export type Layout = {
   id: string; title: string; class: string; sectionLength: number; depth: number; corridor: number; floorHeight: number;
   groundFloorHeight: number; ceiling: number; groundCommercial: boolean; pricePerM2: number; perFloor: number;
   core: { x0: number; x1: number; z0: number; z1: number }; slots: Slot[]; ground: Ground[];
+  edgeFloorHeight?: number; edgeCeiling?: number; groundCeilings?: { front: number; back: number };
 };
 export type Span = { side: string; from: number; to: number };
-export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null };
+export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null; finishMix?: number | null };
 export type GenUnit = {
   category: 'apartment' | 'commercial'; number: string; floor: number; idx: number; rooms: number; area: number; section: number;
-  side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number;
+  side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number; ceiling: number | null;
 };
 
 const catalog = JSON.parse(readFileSync(config.layoutsPath, 'utf8')) as { layouts: Layout[] } & Record<string, unknown>;
@@ -30,6 +31,25 @@ export function sectionFloors(b: LayoutBuilding): number[] {
   return b.sectionFloors?.length ? b.sectionFloors.map(Number) : Array(n).fill(Number(b.floors));
 }
 
+/** Высоты этажей секции из f этажей (контракт 1.6): этаж 1 — groundFloorHeight; 2-й и последний — edgeFloorHeight, если задан; остальные — floorHeight. */
+export function floorHeights(lay: Layout, f: number): number[] {
+  const hs = [lay.groundFloorHeight];
+  for (let n = 2; n <= f; n++) hs.push(lay.edgeFloorHeight != null && (n === 2 || n === f) ? lay.edgeFloorHeight : lay.floorHeight);
+  return hs.slice(0, f);
+}
+/** Отметки низа этажей секции, длина f + 1. */
+export function floorY(lay: Layout, f: number): number[] {
+  const ys = [0]; let y = 0;
+  for (const h of floorHeights(lay, f)) { y += h; ys.push(r2(y)); }
+  return ys;
+}
+/** Unit.ceiling: квартира — потолок типового или крайнего этажа секции, коммерция — по линии. */
+export function unitCeiling(lay: Layout, category: string, floor: number, sectionFloorsN: number, side = 'front'): number | null {
+  if (category === 'apartment') return lay.edgeCeiling != null && (floor === 2 || floor === sectionFloorsN) ? lay.edgeCeiling : lay.ceiling;
+  if (category === 'commercial') return lay.groundCeilings ? lay.groundCeilings[side === 'back' ? 'back' : 'front'] : null;
+  return null;
+}
+
 export function buildingGeometry(b: LayoutBuilding) {
   const lay = b.layout ? LAYOUTS.get(b.layout) : undefined;
   if (b.kind !== 'residential' || !lay) return null;
@@ -39,14 +59,17 @@ export function buildingGeometry(b: LayoutBuilding) {
   const sections: any[] = [], cores: any[] = [], entrances: any[] = [];
   floors.forEach((f, i) => {
     const x0 = -L / 2 + i * lay.sectionLength;
-    sections.push({ index: i + 1, x0: r2(x0), x1: r2(x0 + lay.sectionLength), floors: f, height: r2(g + (f - 1) * h) });
+    const fy = floorY(lay, f);
+    sections.push({ index: i + 1, x0: r2(x0), x1: r2(x0 + lay.sectionLength), floors: f, height: fy[fy.length - 1], floorY: fy });
     const c = lay.core;
     cores.push({ section: i + 1, x0: r2(x0 + c.x0), x1: r2(x0 + c.x1), z0: c.z0, z1: c.z1 });
     entrances.push({ section: i + 1, side: 'back', from: r2(x0 + c.x0), to: r2(x0 + c.x1) });
   });
   return {
     layout: lay.id, length: r2(L), depth: lay.depth, floorHeight: h, groundFloorHeight: g, ceiling: lay.ceiling,
-    groundCommercial: lay.groundCommercial, corridor: lay.corridor, sections, cores, entrances,
+    groundCommercial: lay.groundCommercial, corridor: lay.corridor,
+    ...(lay.edgeFloorHeight != null ? { edgeFloorHeight: lay.edgeFloorHeight, edgeCeiling: lay.edgeCeiling } : {}),
+    sections, cores, entrances,
   };
 }
 
@@ -73,14 +96,16 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
   const shift = (i: number) => geo.sections[i].x0;
   if (lay.groundCommercial) {
     let n = 0;
-    for (let si = 0; si < floors.length; si++) for (const g of lay.ground) {
+    for (let si = 0; si < floors.length; si++) for (const g of [...lay.ground].sort((a, c) => (a.side === 'back' ? 1 : 0) - (c.side === 'back' ? 1 : 0))) {
       n++;
       const x0 = shift(si) + g.x0, x1 = shift(si) + g.x1;
+      const back = g.side === 'back';
       out.push({
-        category: 'commercial', number: `${b.code}-К${n}`, floor: 1, idx: n - 1, rooms: 0, area: g.area, section: si + 1, side: 'front', corner: false,
-        facade: [{ side: 'front', from: r2(x0), to: r2(x1) }],
+        category: 'commercial', number: `${b.code}-К${n}`, floor: 1, idx: n - 1, rooms: 0, area: g.area, section: si + 1, side: g.side, corner: false,
+        facade: [{ side: g.side, from: r2(x0), to: r2(x1) }],
         plan: [[r2(x0), g.z0], [r2(x1), g.z0], [r2(x1), g.z1], [r2(x0), g.z1]],
-        depth: r2(g.z1 - g.z0), view: 'на город', purpose: null, price: r1(g.area * lay.pricePerM2 * 0.9),
+        depth: r2(g.z1 - g.z0), view: back ? 'во двор' : 'на город', purpose: null, price: r1(g.area * lay.pricePerM2 * (back ? 0.75 : 0.9)),
+        ceiling: unitCeiling(lay, 'commercial', 1, floors[si], g.side),
       });
     }
   }
@@ -103,7 +128,8 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
           category: 'apartment', number: `${b.code}-${floor}${String(n).padStart(2, '0')}`, floor, idx: n - 1, rooms: sl.rooms, area: sl.area,
           section: si + 1, side: sl.side, corner: !!corner, facade: spans,
           plan: [[r2(x0), sl.z0], [r2(x1), sl.z0], [r2(x1), sl.z1], [r2(x0), sl.z1]],
-          depth: sl.depth, view: view(sl.side, !!corner), purpose: null, price: firstPrice(b, price(lay, sl.area, sl.rooms, floor, sl.side, !!corner), sl.area),
+          depth: sl.depth, view: view(sl.side, !!corner), purpose: null, price: firstPrice(b, price(lay, sl.area, sl.rooms, floor, sl.side, !!corner), sl.area, floor, n - 1),
+          ceiling: unitCeiling(lay, 'apartment', floor, f, sl.side),
         });
       }
     });
@@ -111,6 +137,7 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
   return out;
 }
 
+export const MATERIALS = ['glass', 'clinker', 'stone', 'brick', 'concrete', 'acp', 'granite', 'plaster'];
 const bad = (m: string): never => { throw new HttpError(422, 'validation', m); };
 
 function normalizeFinishes(b: any): string[] {
@@ -126,6 +153,10 @@ function normalizeFinishes(b: any): string[] {
 export function normalizeBuilding(b: any) {
   const layout: string | null = b.layout ?? null;
   const finishes = normalizeFinishes(b);
+  if (b.material != null && !MATERIALS.includes(b.material)) bad('material: из перечня контракта');
+  if (b.groundMaterial != null && !MATERIALS.includes(b.groundMaterial)) bad('groundMaterial: из перечня контракта');
+  if (b.finishMix != null && !(typeof b.finishMix === 'number' && b.finishMix >= 0 && b.finishMix <= 1)) bad('finishMix: 0..1');
+  const gm = { groundMaterial: (b.groundMaterial ?? null) as string | null, finishMix: (b.finishMix ?? null) as number | null };
   const hasW = b.w != null, hasD = b.d != null;
   if (hasW || hasD) {
     if (b.kind !== 'parking' || b.ptype !== 'underground') bad('w и d допустимы только для подземного паркинга');
@@ -134,10 +165,10 @@ export function normalizeBuilding(b: any) {
     if (layout) bad('layout не бывает у паркинга');
     if (!Number.isInteger(b.floors) || b.floors < 1 || b.floors > 3) bad('Уровней подземного паркинга: 1..3');
     if (b.rampSide != null && b.rampSide !== 'start' && b.rampSide !== 'end') bad('rampSide: start | end');
-    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: 0, finishes,
+    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: 0, ...gm, finishes,
       w: b.w as number | null, d: b.d as number | null, rampSide: (b.rampSide ?? 'end') as string | null, rampAt: (b.rampAt ?? 0) as number | null, generated: true };
   }
-  const base = { finishes, w: null as number | null, d: null as number | null, rampSide: null as string | null, rampAt: null as number | null, generated: false };
+  const base = { ...gm, finishes, w: null as number | null, d: null as number | null, rampSide: null as string | null, rampAt: null as number | null, generated: false };
   if (!layout) {
     if (!Number.isInteger(b.perFloor) || b.perFloor < 1 || b.perFloor > 60) bad('perFloor обязателен для корпуса без layout (1..60)');
     return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: b.perFloor as number, ...base };

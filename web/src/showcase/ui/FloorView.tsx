@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import clsx from 'clsx';
 import type { Building, Unit } from '../../api/client';
-import { GFH, SLOT, dims, geoOf, shrinkAt, type BuildingGeometry } from '../../lib/layout';
+import { GFH, SLOT, dims, geoOf, sFloor, shrinkAt, type BuildingGeometry } from '../../lib/layout';
 import { loggiaIndex, windowLayout } from '../../lib/sections';
 import { SELECT_COLOR, STATUS } from '../../lib/status';
 import { formatNumber, plural } from '../../lib/format';
@@ -123,6 +123,8 @@ function SectionPlan({ geo: g, floor, units, sec }: PlanProps & { geo: BuildingG
   const here = g.sections.filter((s) => s.floors >= floor);
   const one = sec ? g.sections.find((s) => s.index === sec) : null;
   const shown = one ? units.filter((u) => u.section === one.index) : units;
+  const backShops = units.some((u) => u.category === 'commercial' && u.facade?.[0]?.side === 'back');
+  const fh = sFloor(g, floor, (one ?? here[0] ?? g.sections[0]).index).h;
   const vx0 = one ? one.x0 - pad : -L - pad;
   const vx1 = one ? one.x1 + pad : L + pad;
   return (
@@ -160,7 +162,7 @@ function SectionPlan({ geo: g, floor, units, sec }: PlanProps & { geo: BuildingG
                 <text x={(c.x0 ?? 0) + 3} y={-D + 6.3} textAnchor="middle" fontSize={0.62} fill="#94a3b8" stroke="none">лестница · лифты</text>
               </g>
             )}
-            {on && floor === 1 && g.groundCommercial && (
+            {on && floor === 1 && g.groundCommercial && !backShops && (
               <g>
                 <rect x={s.x0 + 0.2} y={-D + 0.2} width={(c?.x0 ?? s.x0) - s.x0 - 0.2} height={D - cor / 2 - 0.2} fill="#16203f" stroke="#475569" strokeWidth={0.08} />
                 <rect x={c?.x1 ?? s.x1} y={-D + 0.2} width={s.x1 - (c?.x1 ?? s.x1) - 0.2} height={D - cor / 2 - 0.2} fill="#16203f" stroke="#475569" strokeWidth={0.08} />
@@ -178,7 +180,7 @@ function SectionPlan({ geo: g, floor, units, sec }: PlanProps & { geo: BuildingG
       {shown.map((u) => <UnitPoly key={u.id} u={u} />)}
       {shown.map((u) => <UnitOpenings key={`o${u.id}`} g={g} u={u} />)}
       <text x={(vx0 + vx1) / 2} y={-D - pad + 0.5} textAnchor="middle" fontSize={0.75} fill="#64748b">двор · входы в подъезды</text>
-      <text x={(vx0 + vx1) / 2} y={D + 3.4} textAnchor="middle" fontSize={0.75} fill="#64748b">город · {here.length} из {g.sections.length} секций на этом этаже · этаж {floor}{floor === 1 ? ` · высота ${g.groundFloorHeight} м` : ` · высота ${g.floorHeight} м`}</text>
+      <text x={(vx0 + vx1) / 2} y={D + 3.4} textAnchor="middle" fontSize={0.75} fill="#64748b">город · {here.length} из {g.sections.length} секций на этом этаже · этаж {floor}{` · высота ${Math.round(fh * 100) / 100} м`}</text>
     </svg>
   );
 }

@@ -36,6 +36,7 @@ services:
       <<: *api-env
       DATABASE_URL: postgresql+psycopg://zhk:${DB_PASSWORD:-zhk}@db:5432/zhk
       FORWARDED_ALLOW_IPS: "*"          # за nginx: реальный IP клиента для лимита заявок
+      SEED_PATH: /srv/contract/seed/showcase.json   # витрина из пяти ЖК (Аврора и четыре Arena City); demo-project.json — одна Аврора
     volumes: [assets:/data/assets]
     depends_on: {db: {condition: service_healthy}}
     networks: {default: {aliases: [api]}}
@@ -48,6 +49,7 @@ services:
       <<: *api-env
       DATABASE_URL: postgres://zhk:${DB_PASSWORD:-zhk}@db:5432/zhk
       TRUST_PROXY: "true"
+      SEED_PATH: /app/contract/seed/showcase.json   # витрина из пяти ЖК (Аврора и четыре Arena City); demo-project.json — одна Аврора
     volumes: [assets:/data/assets]
     depends_on: {db: {condition: service_healthy}}
     networks: {default: {aliases: [api]}}

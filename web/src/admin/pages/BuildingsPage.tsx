@@ -10,7 +10,9 @@ import { countUnits, SectionPlan, useLayouts, roomLabel, type LayoutT } from '..
 
 const KIND = [{ value: 'residential', label: 'Жилой корпус' }, { value: 'parking', label: 'Паркинг' }];
 const FRAME = [{ value: 'tower', label: 'Башня' }, { value: 'slab', label: 'Пластина' }, { value: 'terraced', label: 'Террасный' }, { value: 'lshape', label: 'Г-образный' }];
-const MATERIAL = [{ value: 'glass', label: 'Стекло' }, { value: 'clinker', label: 'Клинкер' }, { value: 'stone', label: 'Камень' }, { value: 'brick', label: 'Кирпич' }, { value: 'concrete', label: 'Бетон' }];
+const MATERIAL = [{ value: 'glass', label: 'Стекло' }, { value: 'clinker', label: 'Клинкер' }, { value: 'stone', label: 'Камень' }, { value: 'brick', label: 'Кирпич' }, { value: 'concrete', label: 'Бетон' },
+  { value: 'acp', label: 'АКП (композитные панели)' }, { value: 'granite', label: 'Гранит' }, { value: 'plaster', label: 'Декоративная штукатурка' }];
+const GROUND_MATERIAL = [{ value: '', label: 'Как у корпуса' }, ...MATERIAL];
 const PTYPE = [{ value: 'above', label: 'Наземный' }, { value: 'underground', label: 'Подземный' }, { value: 'guest', label: 'Гостевой' }];
 const PALETTE: { value: number; label: string }[] = [
   { value: 0xe8e4dc, label: 'Светлый' }, { value: 0xb0643c, label: 'Терракота' }, { value: 0x8b5e3c, label: 'Коричневый' },
@@ -22,6 +24,8 @@ type Form = {
   name: string; code: string; kind: 'residential' | 'parking'; frame: NonNullable<BuildingInput['frame']>; material: NonNullable<BuildingInput['material']>;
   color: number | null; floors: number | null; perFloor: number | null; layout: string; sections: number | null; sectionFloors: (number | null)[]; x: number | null; z: number | null; rot: number | null; ptype: 'above' | 'underground' | 'guest';
   w: number | null; d: number | null; rampSide: 'start' | 'end'; rampAt: number | null; finishes: FinishId[];
+  /** Материал первого этажа ('' — как у корпуса) и доля чистовых квартир, % (null — покупатель выбирает любую отделку). */
+  groundMaterial: '' | NonNullable<BuildingInput['material']>; finishMix: number | null;
 };
 
 const fromBuilding = (b?: Building): Form => ({
@@ -31,6 +35,7 @@ const fromBuilding = (b?: Building): Form => ({
   ptype: (b?.ptype as Form['ptype'] | null | undefined) ?? 'above',
   w: b?.w ?? null, d: b?.d ?? null, rampSide: b?.rampSide ?? 'end', rampAt: b?.rampAt ?? 0,
   finishes: b ? (b.finishes ?? []) : ['rough', 'whitebox', 'turnkey'],
+  groundMaterial: b?.groundMaterial ?? '', finishMix: b?.finishMix != null ? Math.round(b.finishMix * 1000) / 10 : null,
 });
 
 const gen = (f: Pick<Form, 'kind' | 'ptype'>) => f.kind === 'parking' && f.ptype === 'underground';
@@ -54,6 +59,7 @@ export function validate(f: Form): Partial<Record<keyof Form, string>> {
     if (!int(f.floors)) e.floors = 'Целое число от 1 до 60';
     if (!int(f.perFloor)) e.perFloor = 'Целое число от 1 до 60';
   }
+  if (f.finishMix !== null && (f.finishMix < 0 || f.finishMix > 100)) e.finishMix = 'От 0 до 100 %';
   if (f.x === null) e.x = 'Введите число';
   if (f.z === null) e.z = 'Введите число';
   if (f.rot === null) e.rot = 'Введите число';
@@ -65,7 +71,9 @@ const useLayout = (f: Form) => f.kind === 'residential' && !!f.layout;
 const toInput = (f: Form): BuildingInput => {
   const base = { name: f.name.trim(), code: f.code.trim(), kind: f.kind, frame: f.frame, material: f.material, color: f.color, x: f.x!, z: f.z!, rot: f.rot!, ptype: f.kind === 'parking' ? f.ptype : null,
     w: gen(f) ? f.w : null, d: gen(f) ? f.d : null, rampSide: gen(f) && f.w !== null ? f.rampSide : null, rampAt: gen(f) && f.w !== null ? f.rampAt : null,
-    finishes: f.kind === 'residential' ? f.finishes : [] };
+    finishes: f.kind === 'residential' ? f.finishes : [],
+    groundMaterial: f.kind === 'residential' && f.groundMaterial ? f.groundMaterial : null,
+    finishMix: f.kind === 'residential' && f.finishMix !== null ? Math.round(f.finishMix * 10) / 1000 : null };
   if (gen(f) && f.w !== null) return { ...base, layout: null, sections: 1, sectionFloors: null, floors: f.floors!, perFloor: 1 };
   if (useLayout(f)) {
     const sf = f.sectionFloors as number[];
@@ -179,6 +187,8 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
   );
 }
 
+const LAYOUT_CLASS: Record<string, string> = { comfort: 'Комфорт', premium: 'Премиум', business: 'Бизнес', 'comfort-plus': 'Комфорт+', 'comfort-lite': 'Комфорт lite' };
+
 function LayoutPicker({ layouts, value, onChange }: { layouts: LayoutT[]; value: string; onChange: (id: string) => void }) {
   const card = (active: boolean) => 'rounded-xl border p-3 text-left text-xs focus-visible:outline-2 focus-visible:outline-indigo-400 ' + (active ? 'border-indigo-400 bg-indigo-500/20' : 'border-white/10 hover:bg-white/5');
   return (
@@ -193,6 +203,8 @@ function LayoutPicker({ layouts, value, onChange }: { layouts: LayoutT[]; value:
           <button key={l.id} type="button" role="radio" aria-checked={value === l.id} data-layout={l.id} onClick={() => onChange(l.id)} className={card(value === l.id)}>
             <b className="block text-sm">{l.title}</b>
             <span className="block text-slate-300">{l.sectionLength} × {l.depth} м · {l.perFloor} кв. на этаже</span>
+            {l.class && <span className="block text-indigo-300" data-testid="layout-class">{LAYOUT_CLASS[l.class] ?? l.class}</span>}
+            <span className="block text-slate-300">потолок {l.ceiling} м{l.edgeCeiling != null ? ` (крайние ${l.edgeCeiling})` : ''} · этаж {l.floorHeight} м{l.edgeFloorHeight != null ? ` (крайние ${l.edgeFloorHeight})` : ''}{l.groundCeilings ? ` · коммерция ${l.groundCeilings.front}/${l.groundCeilings.back} м` : ''}</span>
             <span className="block text-slate-400">{Object.entries(l.mix ?? {}).sort((a, b) => +a[0] - +b[0]).map(([r, n]) => `${n}×${roomLabel(+r)}`).join(', ')}</span>
           </button>
         ))}
@@ -307,6 +319,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
           {f.kind === 'parking' && <Field label="Вид паркинга"><Select options={PTYPE} value={f.ptype} onChange={(e) => set('ptype', e.target.value as Form['ptype'])} /></Field>}
           <Field label="Каркас"><Select options={FRAME} value={f.frame} onChange={(e) => set('frame', e.target.value as Form['frame'])} /></Field>
           <Field label="Материал"><Select options={MATERIAL} value={f.material} onChange={(e) => set('material', e.target.value as Form['material'])} /></Field>
+          {f.kind === 'residential' && <Field label="Материал первого этажа" hint="облицовка коммерции и цоколя"><Select aria-label="Материал первого этажа" options={GROUND_MATERIAL} value={f.groundMaterial} onChange={(e) => set('groundMaterial', e.target.value as Form['groundMaterial'])} /></Field>}
           <fieldset className="sm:col-span-2">
             <legend className="mb-1.5 text-xs font-semibold tracking-wide text-slate-400">Цвет</legend>
             <div className="flex flex-wrap items-center gap-2">
@@ -331,6 +344,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
             </fieldset>
           )}
           {f.kind === 'residential' && <FinishPicker value={f.finishes} onChange={(v) => set('finishes', v)} />}
+          {f.kind === 'residential' && <Field label="Доля чистовых квартир, %" error={errors.finishMix} hint="остальные продаются предчистовыми; пусто — покупатель выбирает любую отделку"><NumberInput aria-label="Доля чистовых квартир, %" value={f.finishMix} onChange={(v) => set('finishMix', v)} /></Field>}
           {f.kind === 'residential' && (
             <LayoutPicker layouts={layouts} value={f.layout} onChange={setLayout} />
           )}
@@ -354,7 +368,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
                 <SectionPlan layout={lay} sections={Math.min(f.sections ?? 1, 12)} selectedFloors={sf} />
                 {count && (
                   <p className="mt-1.5 text-xs text-slate-400" data-testid="unit-count">
-                    Будет создано: {count.apartments} квартир и {count.commercial} помещений первого этажа, всего {count.total}. Высота: {lay.groundFloorHeight} м первый этаж, далее {lay.floorHeight} м.
+                    Будет создано: {count.apartments} квартир и {count.commercial} помещений первого этажа, всего {count.total}. Высота этажа: первый {lay.groundFloorHeight} м, далее {lay.floorHeight} м{lay.edgeFloorHeight != null ? `, второй и последний ${lay.edgeFloorHeight} м` : ''}; потолок {lay.ceiling} м{lay.edgeCeiling != null ? ` (крайние ${lay.edgeCeiling} м)` : ''}.
                   </p>
                 )}
               </div>

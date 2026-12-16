@@ -37,6 +37,8 @@ class Building(Base):
     kind: Mapped[str] = mapped_column(String(16))
     frame: Mapped[str] = mapped_column(String(16), default="slab")
     material: Mapped[str] = mapped_column(String(16), default="glass")
+    ground_material: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    finish_mix: Mapped[float | None] = mapped_column(Float, nullable=True)
     color: Mapped[int | None] = mapped_column(Integer, nullable=True)
     floors: Mapped[int] = mapped_column(Integer)
     per_floor: Mapped[int] = mapped_column(Integer)

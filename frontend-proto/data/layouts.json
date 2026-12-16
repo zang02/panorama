@@ -459,6 +459,1146 @@
     }
    ],
    "ground": []
+  },
+  {
+   "id": "arena-biz-4",
+   "title": "Бизнес: 4 квартир на этаже, потолки 3 м (крайние этажи 3.3 м)",
+   "class": "business",
+   "sectionLength": 21.6,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.3,
+   "groundFloorHeight": 4.5,
+   "ceiling": 3.0,
+   "groundCommercial": true,
+   "pricePerM2": 0.7,
+   "edgeFloorHeight": 3.6,
+   "edgeCeiling": 3.3,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 4,
+   "mix": {
+    "2": 3,
+    "3": 1
+   },
+   "core": {
+    "x0": 7.8,
+    "x1": 13.8,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 8.4,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 13.2,
+     "depth": 7.2,
+     "area": 89.3
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 7.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    },
+    {
+     "side": "back",
+     "x0": 13.8,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 10.8,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 73.1
+    },
+    {
+     "side": "front",
+     "x0": 10.8,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 73.1
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 7.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 52.8
+    },
+    {
+     "side": "back",
+     "x0": 13.8,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 52.8
+    }
+   ]
+  },
+  {
+   "id": "arena-plus-4",
+   "title": "Комфорт+: 4 квартир на этаже, потолки 3 м (крайние этажи 3.3 м)",
+   "class": "comfort-plus",
+   "sectionLength": 21.6,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.3,
+   "groundFloorHeight": 4.5,
+   "ceiling": 3.0,
+   "groundCommercial": true,
+   "pricePerM2": 0.58,
+   "edgeFloorHeight": 3.6,
+   "edgeCeiling": 3.3,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 4,
+   "mix": {
+    "2": 3,
+    "3": 1
+   },
+   "core": {
+    "x0": 7.8,
+    "x1": 13.8,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 8.4,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 13.2,
+     "depth": 7.2,
+     "area": 89.3
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 7.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    },
+    {
+     "side": "back",
+     "x0": 13.8,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 10.8,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 73.1
+    },
+    {
+     "side": "front",
+     "x0": 10.8,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 73.1
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 7.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 52.8
+    },
+    {
+     "side": "back",
+     "x0": 13.8,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 52.8
+    }
+   ]
+  },
+  {
+   "id": "arena-lite-4",
+   "title": "Комфорт lite: 4 квартир на этаже, потолки 2.7 м (крайние этажи 3 м)",
+   "class": "comfort-lite",
+   "sectionLength": 21.6,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.0,
+   "groundFloorHeight": 4.5,
+   "ceiling": 2.7,
+   "groundCommercial": true,
+   "pricePerM2": 0.47,
+   "edgeFloorHeight": 3.3,
+   "edgeCeiling": 3.0,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 4,
+   "mix": {
+    "2": 3,
+    "3": 1
+   },
+   "core": {
+    "x0": 7.8,
+    "x1": 13.8,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 8.4,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 13.2,
+     "depth": 7.2,
+     "area": 89.3
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 7.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    },
+    {
+     "side": "back",
+     "x0": 13.8,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 7.8,
+     "depth": 7.2,
+     "area": 52.8
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 10.8,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 73.1
+    },
+    {
+     "side": "front",
+     "x0": 10.8,
+     "x1": 21.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 73.1
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 7.8,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 52.8
+    },
+    {
+     "side": "back",
+     "x0": 13.8,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 52.8
+    }
+   ]
+  },
+  {
+   "id": "arena-biz-5",
+   "title": "Бизнес: 5 квартир на этаже, потолки 3 м (крайние этажи 3.3 м)",
+   "class": "business",
+   "sectionLength": 26.4,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.3,
+   "groundFloorHeight": 4.5,
+   "ceiling": 3.0,
+   "groundCommercial": true,
+   "pricePerM2": 0.7,
+   "edgeFloorHeight": 3.6,
+   "edgeCeiling": 3.3,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 5,
+   "mix": {
+    "1": 1,
+    "2": 3,
+    "3": 1
+   },
+   "core": {
+    "x0": 9.6,
+    "x1": 15.6,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 6.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 1,
+     "corner": "start",
+     "width": 6.6,
+     "depth": 7.2,
+     "area": 44.7
+    },
+    {
+     "side": "front",
+     "x0": 6.6,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": null,
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 26.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 11.4,
+     "depth": 7.2,
+     "area": 77.2
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 9.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 9.6,
+     "depth": 7.2,
+     "area": 65.0
+    },
+    {
+     "side": "back",
+     "x0": 15.6,
+     "x1": 26.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 13.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 89.3
+    },
+    {
+     "side": "front",
+     "x0": 13.2,
+     "x1": 26.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 89.3
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 9.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 65.0
+    },
+    {
+     "side": "back",
+     "x0": 15.6,
+     "x1": 26.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 73.1
+    }
+   ]
+  },
+  {
+   "id": "arena-plus-5",
+   "title": "Комфорт+: 5 квартир на этаже, потолки 3 м (крайние этажи 3.3 м)",
+   "class": "comfort-plus",
+   "sectionLength": 26.4,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.3,
+   "groundFloorHeight": 4.5,
+   "ceiling": 3.0,
+   "groundCommercial": true,
+   "pricePerM2": 0.58,
+   "edgeFloorHeight": 3.6,
+   "edgeCeiling": 3.3,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 5,
+   "mix": {
+    "1": 1,
+    "2": 3,
+    "3": 1
+   },
+   "core": {
+    "x0": 9.6,
+    "x1": 15.6,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 6.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 1,
+     "corner": "start",
+     "width": 6.6,
+     "depth": 7.2,
+     "area": 44.7
+    },
+    {
+     "side": "front",
+     "x0": 6.6,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": null,
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 26.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 11.4,
+     "depth": 7.2,
+     "area": 77.2
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 9.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 9.6,
+     "depth": 7.2,
+     "area": 65.0
+    },
+    {
+     "side": "back",
+     "x0": 15.6,
+     "x1": 26.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 13.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 89.3
+    },
+    {
+     "side": "front",
+     "x0": 13.2,
+     "x1": 26.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 89.3
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 9.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 65.0
+    },
+    {
+     "side": "back",
+     "x0": 15.6,
+     "x1": 26.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 73.1
+    }
+   ]
+  },
+  {
+   "id": "arena-lite-5",
+   "title": "Комфорт lite: 5 квартир на этаже, потолки 2.7 м (крайние этажи 3 м)",
+   "class": "comfort-lite",
+   "sectionLength": 26.4,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.0,
+   "groundFloorHeight": 4.5,
+   "ceiling": 2.7,
+   "groundCommercial": true,
+   "pricePerM2": 0.47,
+   "edgeFloorHeight": 3.3,
+   "edgeCeiling": 3.0,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 5,
+   "mix": {
+    "1": 1,
+    "2": 3,
+    "3": 1
+   },
+   "core": {
+    "x0": 9.6,
+    "x1": 15.6,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 6.6,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 1,
+     "corner": "start",
+     "width": 6.6,
+     "depth": 7.2,
+     "area": 44.7
+    },
+    {
+     "side": "front",
+     "x0": 6.6,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": null,
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 26.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 11.4,
+     "depth": 7.2,
+     "area": 77.2
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 9.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 9.6,
+     "depth": 7.2,
+     "area": 65.0
+    },
+    {
+     "side": "back",
+     "x0": 15.6,
+     "x1": 26.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 13.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 89.3
+    },
+    {
+     "side": "front",
+     "x0": 13.2,
+     "x1": 26.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 89.3
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 9.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 65.0
+    },
+    {
+     "side": "back",
+     "x0": 15.6,
+     "x1": 26.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 73.1
+    }
+   ]
+  },
+  {
+   "id": "arena-biz-6",
+   "title": "Бизнес: 6 квартир на этаже, потолки 3 м (крайние этажи 3.3 м)",
+   "class": "business",
+   "sectionLength": 30.0,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.3,
+   "groundFloorHeight": 4.5,
+   "ceiling": 3.0,
+   "groundCommercial": true,
+   "pricePerM2": 0.7,
+   "edgeFloorHeight": 3.6,
+   "edgeCeiling": 3.3,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 6,
+   "mix": {
+    "2": 3,
+    "3": 2,
+    "1": 1
+   },
+   "core": {
+    "x0": 8.4,
+    "x1": 14.4,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 8.4,
+     "x1": 19.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": null,
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    },
+    {
+     "side": "front",
+     "x0": 19.2,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 14.4,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 1,
+     "corner": null,
+     "width": 7.2,
+     "depth": 7.2,
+     "area": 48.7
+    },
+    {
+     "side": "back",
+     "x0": 21.6,
+     "x1": 30.0,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 14.4,
+     "x1": 30.0,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 105.6
+    }
+   ]
+  },
+  {
+   "id": "arena-plus-6",
+   "title": "Комфорт+: 6 квартир на этаже, потолки 3 м (крайние этажи 3.3 м)",
+   "class": "comfort-plus",
+   "sectionLength": 30.0,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.3,
+   "groundFloorHeight": 4.5,
+   "ceiling": 3.0,
+   "groundCommercial": true,
+   "pricePerM2": 0.58,
+   "edgeFloorHeight": 3.6,
+   "edgeCeiling": 3.3,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 6,
+   "mix": {
+    "2": 3,
+    "3": 2,
+    "1": 1
+   },
+   "core": {
+    "x0": 8.4,
+    "x1": 14.4,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 8.4,
+     "x1": 19.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": null,
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    },
+    {
+     "side": "front",
+     "x0": 19.2,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 14.4,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 1,
+     "corner": null,
+     "width": 7.2,
+     "depth": 7.2,
+     "area": 48.7
+    },
+    {
+     "side": "back",
+     "x0": 21.6,
+     "x1": 30.0,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 14.4,
+     "x1": 30.0,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 105.6
+    }
+   ]
+  },
+  {
+   "id": "arena-lite-6",
+   "title": "Комфорт lite: 6 квартир на этаже, потолки 2.7 м (крайние этажи 3 м)",
+   "class": "comfort-lite",
+   "sectionLength": 30.0,
+   "depth": 16.2,
+   "corridor": 1.8,
+   "floorHeight": 3.0,
+   "groundFloorHeight": 4.5,
+   "ceiling": 2.7,
+   "groundCommercial": true,
+   "pricePerM2": 0.47,
+   "edgeFloorHeight": 3.3,
+   "edgeCeiling": 3.0,
+   "groundCeilings": {
+    "front": 4.2,
+    "back": 3.9
+   },
+   "perFloor": 6,
+   "mix": {
+    "2": 3,
+    "3": 2,
+    "1": 1
+   },
+   "core": {
+    "x0": 8.4,
+    "x1": 14.4,
+    "z0": -8.1,
+    "z1": 0.9
+   },
+   "slots": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "front",
+     "x0": 8.4,
+     "x1": 19.2,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": null,
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    },
+    {
+     "side": "front",
+     "x0": 19.2,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "rooms": 3,
+     "corner": "end",
+     "width": 10.8,
+     "depth": 7.2,
+     "area": 73.1
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "start",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 14.4,
+     "x1": 21.6,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 1,
+     "corner": null,
+     "width": 7.2,
+     "depth": 7.2,
+     "area": 48.7
+    },
+    {
+     "side": "back",
+     "x0": 21.6,
+     "x1": 30.0,
+     "z0": -8.1,
+     "z1": -0.9,
+     "rooms": 2,
+     "corner": "end",
+     "width": 8.4,
+     "depth": 7.2,
+     "area": 56.9
+    }
+   ],
+   "ground": [
+    {
+     "side": "front",
+     "x0": 0.0,
+     "x1": 15.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    },
+    {
+     "side": "front",
+     "x0": 15.0,
+     "x1": 30.0,
+     "z0": 0.9,
+     "z1": 8.1,
+     "area": 101.5
+    },
+    {
+     "side": "back",
+     "x0": 0.0,
+     "x1": 8.4,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 56.9
+    },
+    {
+     "side": "back",
+     "x0": 14.4,
+     "x1": 30.0,
+     "z0": -8.1,
+     "z1": -0.9,
+     "area": 105.6
+    }
+   ]
   }
  ]
 }

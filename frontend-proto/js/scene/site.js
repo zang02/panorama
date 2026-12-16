@@ -19,11 +19,13 @@ function geometryOf(b){
   const fl=sectionFloors(b),L=lay.sectionLength*fl.length,h=lay.floorHeight,g=lay.groundFloorHeight;
   const sections=[],cores=[],entrances=[];
   fl.forEach((f,i)=>{const x0=-L/2+i*lay.sectionLength,c=lay.core;
-    sections.push({index:i+1,x0:rnd1(x0),x1:rnd1(x0+lay.sectionLength),floors:f,height:rnd1(g+(f-1)*h)});
+    const fy=[0];let y=0;for(let n=1;n<=f;n++){y+=n===1?g:(lay.edgeFloorHeight!=null&&(n===2||n===f)?lay.edgeFloorHeight:h);fy.push(Math.round(y*100)/100);} // отметки этажей (контракт 1.6)
+    sections.push({index:i+1,x0:rnd1(x0),x1:rnd1(x0+lay.sectionLength),floors:f,height:fy[f],floorY:fy});
     cores.push({section:i+1,x0:rnd1(x0+c.x0),x1:rnd1(x0+c.x1),z0:c.z0,z1:c.z1});
     entrances.push({section:i+1,side:'back',from:rnd1(x0+c.x0),to:rnd1(x0+c.x1)});});
   const geo={layout:lay.id,length:rnd1(L),depth:lay.depth,floorHeight:h,groundFloorHeight:g,ceiling:lay.ceiling,
     groundCommercial:lay.groundCommercial,corridor:lay.corridor,sections,cores,entrances};
+  if(lay.edgeFloorHeight!=null){geo.edgeFloorHeight=lay.edgeFloorHeight;geo.edgeCeiling=lay.edgeCeiling;}
   Object.defineProperty(b,'_geo',{value:geo,enumerable:false,configurable:true,writable:true});
   Object.defineProperty(b,'_geoKey',{value:key,enumerable:false,configurable:true,writable:true});
   return geo;

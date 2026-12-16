@@ -5,7 +5,7 @@ import type { Building, Unit } from '../../api/client';
 import { MATERIALS, PIVOT_Y, rotAngle, type BuildingGeometry } from '../../lib/layout';
 import { Cells, type CellPlacement } from './Cells';
 import { applyPhoto, TILE_M } from '../../lib/textures';
-import { glassMaterial, wallMaterial } from './materials';
+import { glassMaterial, groundCladding, wallMaterial } from './materials';
 import { buildSectional } from './sectional';
 import { ZHK3D } from '../../lib/zhk3d';
 import { useShowcase } from '../store';
@@ -48,6 +48,7 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
     const col = new THREE.Color(b.color ?? m.core).lerp(new THREE.Color(m.trim), 0.5);
     return applyPhoto(new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }), 'stone-masonry', { uvMeters: TILE_M, tint: 0.4 });
   }, [b.material, b.color, m.trim]);
+  const plinth = useMemo(() => groundCladding(b), [b.material, b.groundMaterial, b.color]);
   const trim = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color: new THREE.Color(m.trim).lerp(new THREE.Color(0xf2efe8), 0.62), roughness: 0.6, metalness: 0.05 }), 'concrete-smooth', { uvMeters: TILE_M, tint: 0.5, normal: false }), [m.trim]);
   const dark = useMemo(() => new THREE.MeshStandardMaterial({ color: 0x151c27, roughness: 0.35, metalness: 0.3 }), []);
   const glass = useMemo(() => glassMaterial(b.material, 0.55), [b.material]);
@@ -62,6 +63,7 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
       {/* оболочки перекрывают лучи к окнам за корпусом, чтобы клик не «проваливался» сквозь здание */}
       <mesh geometry={model.wall} material={wall} castShadow receiveShadow onPointerMove={stop} onClick={stop} />
       <mesh geometry={model.base} material={base} castShadow receiveShadow onPointerMove={stop} onClick={stop} />
+      <mesh geometry={model.plinth} material={plinth} castShadow receiveShadow onPointerMove={stop} onClick={stop} />
       <mesh geometry={model.trim} material={trim} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={model.roof} material={roof} receiveShadow raycast={() => null} />
       <mesh geometry={model.dark} material={dark} raycast={() => null} />

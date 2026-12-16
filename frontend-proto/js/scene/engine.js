@@ -84,7 +84,7 @@ const Scene=APP.Scene={
     const T=this.three;
     [this.buildingGroup,this.labelGroup].forEach(grp=>{while(grp.children.length)grp.remove(grp.children[0]);});
     if(this.parkingMode&&APP.Parking3D)APP.Parking3D.setMode(this,false);
-    this.unitMeshes.clear();this.hitboxes=[];this.occluders=[];this.parkings=[];this._site(active);
+    this.unitMeshes.clear();this.hitboxes=[];this.occluders=[];this.parkings=[];this.buildStats={};this._site(active);
     active.buildings.forEach(b=>{
       const pivot=new T.Group();pivot.position.set(b.x,0.2,b.z);pivot.rotation.y=APP.rotRad(b.rot);
       const bf=APP.buildingBuilders[b.kind==='parking'?'parking':'residential'];bf.call(this,b,pivot,active);
@@ -95,6 +95,8 @@ const Scene=APP.Scene={
       const k=this._labelK(),lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6)*k,sy:1.4*k,fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
     });
     this._env(active);this._cars(active);this._context(active);this.refresh();
+    const zz=window.__zhk=window.__zhk||{};zz.scene={complex:active.id,buildings:this.buildStats,env:this.envGroup.children.map(g=>({type:(g.children[0]&&g.children[0].name||'').replace(/^env-/,''),id:g.userData.envId||null}))};
+    try{document.body.dataset.sceneComplex=active.id;document.body.dataset.sceneEnv=String(this.envGroup.children.length);}catch(e){}
     if(this.camera&&this._frameKey!==active.id){this._frameKey=active.id;this.cam('overview',true);} // новый ЖК — сразу общий вид по габаритам квартала
   },
   /** Promise: все модели GLB, запрошенные при последней перестройке, загружены (или заменены процедурными). */
@@ -103,7 +105,7 @@ const Scene=APP.Scene={
     const T=this.three,Z=(globalThis.ZHK3D&&globalThis.ZHK3D.handles)?globalThis.ZHK3D:undefined;while(this.envGroup.children.length)this.envGroup.remove(this.envGroup.children[0]);
     if(this._htmlLabels)this._htmlLabels.forEach(h=>h.el.remove());this._htmlLabels=[];
     (active.env||[]).forEach(e=>{
-      const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.position.set(e.x,0.2,e.z);grp.rotation.y=APP.rotRad(e.rot);
+      const cfg=Object.assign({},ENV_TYPES[e.type]||ENV_TYPES.house);const grp=new T.Group();grp.userData.envId=e.id;grp.position.set(e.x,0.2,e.z);grp.rotation.y=APP.rotRad(e.rot);
       let top=cfg.h||2;
       if(Z&&Z.handles(e.type)){ // общий модуль: реальные габариты по каталогу
         const m=Z.buildEnv(T,e,APP.envCatalog,{all:active.env});grp.add(m);top=new T.Box3().setFromObject(m).max.y;

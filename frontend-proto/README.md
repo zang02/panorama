@@ -53,3 +53,15 @@ tools/                vendor.sh, конфиг Tailwind, test_core.js
 ## Тесты
 Браузерные: `ZHK_SITE=http://127.0.0.1:8102 python3 -m pytest -q e2e/proto` (против S2; для S3 — порт 8103). Подробности — `e2e/README.md`.
 Прежние проверки движка без браузера — `tools/test_core.js` (нужен three@0.128 в `THREE_PATH`) и `RESULTS.md`.
+
+## Линейка Arena City (контракт 1.6)
+- Витрина `contract/seed/showcase.json` (Аврора + Arena City Park / Balance / Sport / Life) подаётся бэкендом через `SEED_PATH`; переключатель ЖК в шапке, камеры «Обзор» и «Сверху» считаются по габаритам квартала (`Scene._view`).
+  Демо-режим без сервера остаётся на «Авроре» (`data/demo-project.json` → `js/core/demo-data.js`, `tools/gen_demo_js.py`).
+- Высоты этажей — только по `geometry.sections[i].floorY` (`buildings/sectional.js`: `fyOf/fhOf`); без поля — прежняя формула. Для корпусов без `geometry` `site.js` считает `floorY` по шаблону (`edgeFloorHeight`).
+- Материалы фасада `acp`, `granite`, `plaster` и облицовка первого этажа `groundMaterial` (`clinker` — процедурный `proc-clinker`, `stone` — фото `stone-masonry`, `granite`). Процедурные наборы
+  (`shared/textures.js`: `proc-acp`, `proc-granite`, `proc-plaster`, `proc-clinker`) рисуются на canvas и работают и при `?tex=0`.
+- Объекты двора `ev_charger`, `amphitheater`, `bbq`, `lounge` — в `shared/env3d.js` по габаритам `data/env-catalog.json`.
+- Карточка квартиры: «Потолок 3,0 м» (`Unit.ceiling`); при одной отделке в `finishPrices` выбор отделки заменён строкой «Отделка: чистовая / предчистовая».
+- Админка: материал, облицовка первого этажа, доля чистовых (`finishMix`, %), шаблоны сгруппированы по классам (`business`, `comfort-plus`, `comfort-lite`).
+- Отладка и тесты: `window.__zhk.scene` ({complex, buildings: {id → материалы, текстуры, floorY}, env}) и `body[data-scene-complex]` обновляются при каждой перестройке сцены.
+- Копии контракта в `data/` (`env-catalog.json`, `layouts.json`, `demo-project.json`) обновляются копированием из `contract/`; после — `tools/gen_layouts_js.py` и `tools/gen_demo_js.py`.

@@ -129,7 +129,7 @@ export const useShowcase = create<State>((set) => ({
   viewAz: 35,
   insets: { left: 0, right: 0, bottom: 0 },
 
-  setComplexId: (id) => set({ complexId: id, selectedId: null, previewId: null, hoverId: null, floorBuildingId: null, parkingPlan: null, parkingLevel: 'all', camera: null, viewAz: 35 }),
+  setComplexId: (id) => set((s) => ({ complexId: id, ...(s.complexId && s.complexId !== id ? { filters: DEFAULT_FILTERS, mode: 'scene' as Mode } : {}), selectedId: null, previewId: null, hoverId: null, hoverPos: null, floorBuildingId: null, floorN: 2, focusEnvId: null, parkingPlan: null, parkingLevel: 'all', parkingExplode: false, autoRotate: false, camera: null, viewAz: 35 })),
   setData: ({ complex, units, catalogs }) => {
     detectRotUnits(complex?.buildings ?? []);
     set({

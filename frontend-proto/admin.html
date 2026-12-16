@@ -73,6 +73,12 @@
         <select id="d-bld" onchange="pickDesignBuilding(this.value)" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-amber-400"></select></div>
       <div><label class="block text-[11px] text-slate-400 mb-1.5">Каркас (форма)</label><div class="grid grid-cols-3 gap-1.5" id="d-frame"></div></div>
       <div><label class="block text-[11px] text-slate-400 mb-1.5">Материал фасада</label><div class="space-y-1.5" id="d-material"></div></div>
+      <div><label class="block text-[11px] text-slate-400 mb-1.5">Облицовка первого этажа и цоколя</label><div class="grid grid-cols-2 gap-1.5" id="d-ground"></div></div>
+      <div id="d-finish-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Доля квартир с чистовой отделкой</label>
+        <div class="flex items-center gap-2"><input type="range" id="d-finishmix" min="0" max="100" step="1" oninput="$('d-finishmix-v').textContent=this.value+' %'" onchange="setFinishMix(+this.value)" class="flex-1 accent-amber-400">
+          <span id="d-finishmix-v" class="w-12 text-right text-xs font-bold">0 %</span></div>
+        <button id="d-finishmix-off" onclick="setFinishMix(null)" class="mt-1.5 w-full py-1.5 rounded-xl bg-ink-800 hover:bg-ink-800/60 border border-white/10 text-[11px] font-semibold">Свободный выбор отделки</button>
+        <p class="text-[10px] text-slate-500 mt-1">Каждая квартира продаётся в одной отделке: чистовая — последняя из отделок корпуса, остальные — предчистовая (первая). Распределение по формуле контракта.</p></div>
       <div><label class="block text-[11px] text-slate-400 mb-1.5">Цвет корпуса</label>
         <div class="flex items-center gap-2">
           <input type="color" id="d-color" oninput="updateColorPrev()" onchange="setColor(this.value)" class="w-12 h-9 rounded-lg bg-ink-800 border border-white/10 cursor-pointer">
@@ -251,18 +257,25 @@ const cxCounts=c=>c.loaded===false?[c.buildingCount,c.unitCount]:[c.buildings.le
 /* ---------- Шаблоны секций (контракт 1.2) ---------- */
 let LAYOUTS=[];
 const layoutOf=id=>LAYOUTS.find(l=>l.id===id);
+const LAYOUT_CLASSES={comfort:'Комфорт','comfort-plus':'Комфорт+','comfort-lite':'Комфорт lite',business:'Бизнес',premium:'Премиум',compact:'Компакт'};
+const classTitle=c=>LAYOUT_CLASSES[c]||c||'Прочие';
+/** Список шаблонов, сгруппированный по классу (v1.6: business, comfort-plus, comfort-lite). */
+function layoutOptions(sel){
+  const groups=new Map();LAYOUTS.forEach(l=>{const k=l.class||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(l);});
+  return `<option value="">Без шаблона (сетка)</option>`+[...groups].map(([k,ls])=>`<optgroup label="${esc(classTitle(k))}">${ls.map(l=>`<option value="${esc(l.id)}" data-class="${esc(l.class||'')}" ${sel===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</optgroup>`).join('');
+}
 const MAX_FLOORS=60;
 /** Блок формы корпуса: шаблон, число секций, этажность каждой секции (только для жилых). */
 function layoutBlock(b){
   if(b.kind==='parking')return '';
   const cell='bg-ink-900 border border-white/10 rounded-lg px-2 py-1';
-  const opts=`<option value="">Без шаблона (сетка)</option>`+LAYOUTS.map(l=>`<option value="${esc(l.id)}" ${b.layout===l.id?'selected':''}>${esc(l.title)}</option>`).join('');
+  const opts=layoutOptions(b.layout);
   const sel=`<label class="col-span-3 flex items-center gap-1 ${cell}">Шаблон<select data-f="layout" onchange="setLayout('${b.id}',this.value)" class="flex-1 min-w-0 bg-transparent focus:outline-none">${opts}</select></label>`;
   const lay=b.layout&&layoutOf(b.layout);
   if(!lay)return sel;
   const secs=b.sections||1,sf=secFloors(b);
   const g=b.geometry,size=g?`${g.length} × ${g.depth} м`:`${+(secs*lay.sectionLength).toFixed(1)} × ${lay.depth} м`;
-  return sel+`<div class="col-span-3 text-[11px] text-slate-400" data-f="layout-info">${esc(lay.title)} · секция ${lay.sectionLength} × ${lay.depth} м · ${lay.perFloor} кв./этаж · корпус ${size}</div>
+  return sel+`<div class="col-span-3 text-[11px] text-slate-400" data-f="layout-info">${esc(lay.title)} · класс «${esc(classTitle(lay.class))}» · секция ${lay.sectionLength} × ${lay.depth} м · ${lay.perFloor} кв./этаж · корпус ${size}</div>
     <label class="flex items-center gap-1 ${cell}">Секций<input data-f="sections" type="number" min="1" max="12" value="${secs}" onchange="setSections('${b.id}',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
     <div class="col-span-2 flex flex-wrap items-center gap-1 ${cell}" data-f="section-floors"><span class="text-slate-400">Эт. секций</span>${sf.map((v,i)=>`<input data-sec="${i}" type="number" min="1" max="${MAX_FLOORS}" value="${v}" title="Секция ${i+1}" onchange="setSecFloors('${b.id}',${i},+this.value)" class="w-9 bg-ink-800 rounded text-center focus:outline-none">`).join('')}</div>`;
 }
@@ -348,7 +361,7 @@ function renderBuild(){
         ${state.complexes.length>1?`<button onclick="delCx('${c.id}')" aria-label="Удалить ЖК" class="w-7 h-7 rounded-lg bg-ink-800 hover:bg-rose-600/80 grid place-items-center"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}
       </div></div>`;}).join('');
   const nl=$('new-layout'),keep=nl.value;
-  nl.innerHTML=`<option value="">Без шаблона (сетка)</option>`+LAYOUTS.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join('');nl.value=LAYOUTS.some(l=>l.id===keep)?keep:'';
+  nl.innerHTML=layoutOptions('');nl.value=LAYOUTS.some(l=>l.id===keep)?keep:'';
   $('new-bld-opts').classList.toggle('hidden',!LAYOUTS.length);
   if(!active){$('bld-list').innerHTML='<div class="text-xs text-slate-500">Нет жилых комплексов — создайте первый кнопкой «ЖК».</div>';return;}
   $('bld-list').innerHTML=active.buildings.map(b=>{
@@ -416,7 +429,7 @@ async function delBld(id){
 }
 /** Тело запроса корпуса (BuildingInput) из локального объекта */
 function bldBody(b){
-  return {name:b.name,code:b.code,kind:b.kind,frame:b.frame,material:b.material,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
+  return {name:b.name,code:b.code,kind:b.kind,frame:b.frame,material:b.material,groundMaterial:b.groundMaterial||null,finishMix:b.finishMix==null?null:b.finishMix,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
     x:b.x,z:b.z,rot:b.rot||0,ptype:b.kind==='parking'?(b.ptype||'above'):null,model:b.model||null,
     w:isUG(b)?(b.w||null):null,d:isUG(b)?(b.d||null):null,rampSide:isUG(b)&&b.w?(b.rampSide||'end'):null,rampAt:isUG(b)&&b.w?(b.rampAt||0):null,finishes:b.kind==='residential'?(b.finishes||null):[]};
 }
@@ -448,7 +461,7 @@ window.setLayout=setLayout;window.setSections=setSections;window.setSecFloors=se
 /* ---------- Дизайн ---------- */
 function renderDesign(){
   if(!active.buildings.find(b=>b.id===designBld))designBld=active.buildings[0]&&active.buildings[0].id;
-  if(!designBld){$('d-bld').innerHTML='';$('d-frame').innerHTML='';$('d-material').innerHTML='';return;}
+  if(!designBld){$('d-bld').innerHTML='';$('d-frame').innerHTML='';$('d-material').innerHTML='';$('d-ground').innerHTML='';return;}
   $('d-bld').innerHTML=active.buildings.map(b=>`<option value="${b.id}" ${b.id===designBld?'selected':''}>${esc(b.name)}</option>`).join('');
   const b=active.buildings.find(x=>x.id===designBld);
   $('d-frame').innerHTML=Object.entries(FRAMES).map(([k,f])=>`<button onclick="setFrame('${k}')" class="py-2 rounded-xl text-xs font-semibold ${b.frame===k?'bg-amber-500 text-ink-900':'bg-ink-800 text-slate-300'}">${f.name}</button>`).join('');
@@ -456,6 +469,12 @@ function renderDesign(){
     <button onclick="setMaterial('${k}')" class="w-full text-left p-2.5 rounded-xl border flex items-center justify-between ${b.material===k?'bg-amber-500/15 border-amber-400':'bg-ink-850 border-white/10 hover:border-white/25'}">
       <span class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg border border-white/15 shrink-0" style="${texCss(k,m.core,0.4)}"></span><span class="text-xs font-bold">${m.name}</span></span>
       <span class="flex gap-1">${['core','trim','glass'].map(c=>`<span class="w-3.5 h-3.5 rounded-full border border-white/20" style="background:#${m[c].toString(16).padStart(6,'0')}"></span>`).join('')}</span></button>`).join('');
+  const gm=b.groundMaterial||'';
+  $('d-ground').innerHTML=[['','Как фасад']].concat(Object.entries(MATERIALS).map(([k,m])=>[k,m.name])).map(([k,t])=>`
+    <button onclick="setGround('${k}')" data-ground="${k}" class="text-left px-2 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 ${gm===k?'bg-amber-500/15 border-amber-400':'bg-ink-850 border-white/10 hover:border-white/25'}">${k?`<span class="w-4 h-4 rounded border border-white/15 shrink-0" style="${texCss(k,MATERIALS[k].core,0.6)}"></span>`:''}${t}</button>`).join('');
+  const fm=b.finishMix==null?null:Math.round(b.finishMix*100),wrap=$('d-finish-wrap');
+  wrap.classList.toggle('hidden',b.kind!=='residential');
+  $('d-finishmix').value=fm==null?0:fm;$('d-finishmix-v').textContent=fm==null?'—':fm+' %';$('d-finishmix').classList.toggle('opacity-40',fm==null);
   $('d-color').value='#'+(b.color!=null?b.color:MATERIALS[b.material].core).toString(16).padStart(6,'0');
   updateColorPrev();
 }
@@ -465,6 +484,7 @@ function texCss(mk,color,tint){
   if(mk==='clinker')tint=0.8;
   const mix=c=>{const f=s=>Math.round(255*(1-tint)+((c>>s)&255)*tint);return f(16)<<16|f(8)<<8|f(0);};
   if(!id)return `background:${hex(color)}`;
+  if(/^proc-/.test(id)&&Z.procDataURL)return `background-color:${hex(mix(color))};background-image:url(${Z.procDataURL(id)});background-size:56px;background-blend-mode:multiply`;
   const base=(Z.texStats().base||'/static/textures/');
   return `background-color:${hex(mix(color))};background-image:url(${base}${id}/color.jpg);background-size:56px;background-blend-mode:multiply`;
 }
@@ -475,9 +495,11 @@ function updateColorPrev(){
 window.updateColorPrev=updateColorPrev;
 function pickDesignBuilding(id){designBld=id;renderDesign();}
 function setFrame(k){patchBuilding(designBld,{frame:k},'Каркас: '+FRAMES[k].name);}
+function setGround(k){patchBuilding(designBld,{groundMaterial:k||null},k?'Первый этаж: '+MATERIALS[k].name:'Первый этаж: как фасад');}
+function setFinishMix(v){patchBuilding(designBld,{finishMix:v==null?null:Math.round(v)/100},v==null?'Отделка: свободный выбор':'Доля чистовых: '+v+' %');}
 function setMaterial(k){patchBuilding(designBld,{material:k},'Материал: '+MATERIALS[k].name);}
 function setColor(hex){patchBuilding(designBld,{color:hex==null?null:parseInt(hex.slice(1),16)},hex==null?'Цвет: авто':'Цвет обновлён');}
-window.pickDesignBuilding=pickDesignBuilding;window.setFrame=setFrame;window.setMaterial=setMaterial;window.setColor=setColor;
+window.setGround=setGround;window.setFinishMix=setFinishMix;window.pickDesignBuilding=pickDesignBuilding;window.setFrame=setFrame;window.setMaterial=setMaterial;window.setColor=setColor;
 
 /* ---------- Район (окружение) ---------- */
 let PRESETS=[{id:'installation',name:'Инсталляция',css:'css/objects/installation.css'}];

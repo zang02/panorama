@@ -16,6 +16,12 @@ API контракта v1.3 (`contract/openapi.yaml`). Документация:
 и пересобирается при создании/изменении паркинга (лифты — из жилых корпусов на этот момент). Отделки и цены по ним —
 `contract/tools/finishes.py`; `GET /finishes`, `GET /env-catalog` читают `contract/*.json`. Миграция `0004_v13_parking_finishes`.
 
+## Arena City (1.6)
+
+Миграция `0005_v16_arena` (`buildings.ground_material`, `buildings.finish_mix`). `Unit.ceiling` вычисляется, не хранится.
+`SEED_PATH` — файл сида (по умолчанию `contract/seed/demo-project.json`; многопроектный `showcase.json` грузится за ~5 с).
+Тесты стека: `python3 -m pytest tests -q` (сервер на `S2_BASE_URL`).
+
 ## Запуск
 
     pip install -r requirements.txt

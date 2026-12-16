@@ -35,7 +35,8 @@ async function setup(complex,opts){
   cam=new T.PerspectiveCamera(FOV,W/H,0.5,1500);ray=new T.Raycaster();
   const bs=active.buildings;
   return{units:active.units.length,buildings:bs.length,hitboxes:S.hitboxes.length,context:S.contextGroup.children.length,
-    models:S.envGroup.children.filter(g=>g.children.some(c=>c.userData&&c.userData.model)).length};
+    models:S.envGroup.children.filter(g=>g.children.some(c=>c.userData&&c.userData.model)).length,
+    buildStats:S.buildStats||{},envTypes:S.envGroup.children.map(g=>(g.children[0]&&g.children[0].name||'').replace(/^env-/,''))};
 }
 
 function center(){
@@ -223,7 +224,7 @@ function panos(o){
     const lowH=geo?Math.min(...geo.sections.map(x=>x.floors)):b.floors;
     [...new Set(fl)].filter(x=>x>=2&&x<=(geo?lowH:b.floors)).forEach(fv=>{
       let w,y;
-      if(geo){y=geo.groundFloorHeight+(fv-2)*geo.floorHeight+1.6+0.2;w=facadePoint(b,2.4,y,-1,ent?(ent.from+ent.to)/2-6:0);}
+      if(geo){const s0=geo.sections[0],fy=s0.floorY&&s0.floorY[fv-1]!=null?s0.floorY[fv-1]:geo.groundFloorHeight+(fv-2)*geo.floorHeight;y=fy+1.6+0.2;w=facadePoint(b,2.4,y,-1,ent?(ent.from+ent.to)/2-6:0);}
       else{y=0.5+APP.GFH+(fv-2)*APP.FH+APP.FH/2;w=facadePoint(b,0.7+0.27,y);}
       windows.push({id:'win-'+i+'-'+fv,name:'Вид из окна, '+b.name+', '+fv+' этаж',pos:w.pos,view:dirYawPitch(w.face)});
     });

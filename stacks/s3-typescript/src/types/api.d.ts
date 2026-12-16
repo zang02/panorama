@@ -1264,7 +1264,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation";
+        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation" | "ev_charger" | "amphitheater" | "bbq" | "lounge";
         /** @enum {string} */
         FinishId: "rough" | "whitebox" | "turnkey";
         FinishCatalog: {
@@ -1349,10 +1349,18 @@ export interface components {
              */
             frame: "tower" | "slab" | "terraced" | "lshape";
             /**
+             * @description v1.6: acp — алюминиевые композитные панели (АКП), granite — гранит, plaster — декоративная штукатурка
              * @default glass
              * @enum {string}
              */
-            material: "glass" | "clinker" | "stone" | "brick" | "concrete";
+            material: "glass" | "clinker" | "stone" | "brick" | "concrete" | "acp" | "granite" | "plaster";
+            /**
+             * @description v1.6. Материал облицовки первого (коммерческого) этажа; null — как material
+             * @enum {string|null}
+             */
+            groundMaterial?: "glass" | "clinker" | "stone" | "brick" | "concrete" | "acp" | "granite" | "plaster" | null;
+            /** @description v1.6. Доля квартир корпуса, которые продаются только в последней из Building.finishes (чистовой), остальные — только в первой (предчистовой). Выбор по формуле contract/tools/finishes.py unit_finish: (idx + 5·этаж) mod 12 < round(finishMix·12). Unit.finishPrices тогда содержит одну отделку, Unit.price — цена в ней. null — покупатель выбирает любую отделку */
+            finishMix?: number | null;
             /** @description RGB как число 0xRRGGBB; null — цвет материала */
             color?: number | null;
             floors: number;
@@ -1411,6 +1419,9 @@ export interface components {
             floorHeight: number;
             groundFloorHeight: number;
             ceiling?: number;
+            /** @description v1.6. Высота этажей 2 и последнего (если отличается от floorHeight) */
+            edgeFloorHeight?: number;
+            edgeCeiling?: number;
             groundCommercial?: boolean;
             corridor?: number;
             sections: {
@@ -1419,6 +1430,8 @@ export interface components {
                 x1: number;
                 floors: number;
                 height: number;
+                /** @description v1.6. Отметки низа этажей секции от земли, длина floors + 1 (последний — верх); если нет — этаж 1 высотой groundFloorHeight, остальные floorHeight */
+                floorY?: number[];
             }[];
             /** @description Лестнично-лифтовые узлы (окна лестницы — на фасаде back) */
             cores?: {
@@ -1504,7 +1517,16 @@ export interface components {
             id: string;
             title: string;
             /** @enum {string} */
-            class: "comfort" | "premium";
+            class: "comfort" | "premium" | "business" | "comfort-plus" | "comfort-lite";
+            /** @description v1.6. Высота первого жилого (2) и последнего этажа секции; null — как floorHeight */
+            edgeFloorHeight?: number | null;
+            /** @description v1.6. Потолок на этих этажах */
+            edgeCeiling?: number | null;
+            /** @description v1.6. Потолок коммерции первого этажа: первая линия (front) и вторая (back, двор) */
+            groundCeilings?: {
+                front?: number;
+                back?: number;
+            } | null;
             sectionLength: number;
             depth: number;
             corridor?: number;
@@ -1608,6 +1630,8 @@ export interface components {
             readonly finishPrices?: {
                 [key: string]: number;
             } | null;
+            /** @description v1.6. Высота потолка помещения, м: квартира — по шаблону (крайние этажи выше), коммерция — первая линия 4,2 м и вторая 3,9 м (шаблоны Arena); null — паркинг, корпус без шаблона */
+            readonly ceiling?: number | null;
             /** @description v1.3. Программы ипотеки по цене в каждой отделке */
             readonly mortgageByFinish?: {
                 [key: string]: string[];

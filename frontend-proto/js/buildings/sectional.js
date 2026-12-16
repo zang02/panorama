@@ -38,7 +38,8 @@ function mixc(a,b,t){const ch=s=>Math.round((a>>s&255)*(1-t)+(b>>s&255)*t);retur
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
 const SIGNS=[0xe8e4dc,0x2b3a4a,0x0f766e,0xb45309,0x7c2d12,0x1e40af,0xf2f2ef];
 /* профили окон по материалу: доля ширины пролёта, высота и подоконник — доли высоты этажа */
-const PROF={glass:{ww:0.84,h:0.62,s:0.18},clinker:{ww:0.56,h:0.5,s:0.3},stone:{ww:0.6,h:0.52,s:0.28},brick:{ww:0.56,h:0.5,s:0.3},concrete:{ww:0.62,h:0.54,s:0.26}};
+const PROF={glass:{ww:0.84,h:0.62,s:0.18},clinker:{ww:0.56,h:0.5,s:0.3},stone:{ww:0.6,h:0.52,s:0.28},brick:{ww:0.56,h:0.5,s:0.3},concrete:{ww:0.62,h:0.54,s:0.26},
+  acp:{ww:0.66,h:0.58,s:0.24},granite:{ww:0.58,h:0.52,s:0.28},plaster:{ww:0.6,h:0.52,s:0.28}};
 
 function sectional(b,pivot,active){
   const T=this.three,S=this,geo=APP.geometryOf(b);
@@ -46,7 +47,10 @@ function sectional(b,pivot,active){
   const core0=(b.color!=null)?b.color:matInfo.core,trim0=matInfo.trim;
   const L=geo.length,D=geo.depth,H=geo.floorHeight,G=geo.groundFloorHeight,secs=geo.sections,n=secs.length;
   const units=active.units.filter(u=>u.buildingId===b.id);
-  const fb=f=>f<=1?0:G+(f-2)*H,fh=f=>f<=1?G:H;
+  /* высоты этажей секции: по floorY (контракт 1.6); без поля — прежняя формула */
+  const fyOf=(sec,f)=>sec.floorY&&sec.floorY[f-1]!=null?sec.floorY[f-1]:(f<=1?0:G+(f-2)*H);
+  const fhOf=(sec,f)=>sec.floorY&&sec.floorY[f]!=null&&sec.floorY[f-1]!=null?sec.floorY[f]-sec.floorY[f-1]:(f<=1?G:H);
+  const gOf=sec=>fhOf(sec,1);
   const rng0=hash(b.code+'|'+b.id);
   const bySec=secs.map(()=>[]);units.forEach(u=>{if(bySec[u.section-1])bySec[u.section-1].push(u);});
 
@@ -56,7 +60,10 @@ function sectional(b,pivot,active){
   const wallName='wall_'+(MATERIALS[b.material]?b.material:'glass');
   const secMain=secs.map((s,i)=>stdM(wallName,shade(core0,[1,0.95,1.05,0.98][i%4]),matInfo.rough,matInfo.metal));
   const secAccent=secs.map((s,i)=>stdM(wallName,shade(mixc(core0,trim0,0.55),[1,1.08,0.94,1.03][i%4]),matInfo.rough,matInfo.metal));
-  const mGround=stdM(wallName,mixc(core0,trim0,0.82),matInfo.rough,matInfo.metal);
+  const gKey=b.groundMaterial&&MATERIALS[b.groundMaterial]?b.groundMaterial:null,gInfo=gKey?MATERIALS[gKey]:matInfo;
+  // облицовка первого этажа: свой материал (клинкер, камень, гранит…) со своим цветом; без groundMaterial — тёмный вариант материала корпуса
+  const gColor=gKey?(gKey==='acp'||gKey==='plaster'?shade(core0,0.8):gInfo.core):mixc(core0,trim0,0.82);
+  const mGround=stdM(gKey?'wall_'+gKey:wallName,gColor,gInfo.rough,gInfo.metal);
   mats.trim=stdM('trim',mixc(trim0,0xd8d6d0,0.5),0.6);mats.cap=stdM('trim',0xe4e2dc,0.6);
   mats.frame=stdM('frame',0xeceae4,0.5);mats.dark=stdM('frame',0x20262e,0.5,0.4);mats.roof=stdM('roof',0x555a60,0.95);
   mats.interior=stdM('interior',0x141a24,1);mats.glass=new T.MeshPhysicalMaterial({name:'glass',color:matInfo.glass,transparent:true,opacity:0.4,roughness:0.08,metalness:0.1});
@@ -67,9 +74,14 @@ function sectional(b,pivot,active){
   /* фото-текстуры (shared/textures.js): фасад по материалу, цоколь, карнизы и перекрытия, крыльцо; без них — прежние материалы */
   const Z3=window.ZHK3D||{},PH=Z3.photoMat,fid=PH&&Z3.facadeTexId(b.material);
   if(PH){
-    const ft=b.material==='clinker'?0.8:0.4; // клинкер: цвет корпуса должен читаться сквозь тёмный кирпич
-    if(fid){secMain.forEach(m=>PH(m,fid,{tint:ft}));secAccent.forEach(m=>PH(m,fid,{tint:ft*0.9}));PH(mGround,b.material==='stone'?'stone-masonry':'stone-blocks',{tint:0.3});}
+    const ft=b.material==='clinker'?0.8:b.material==='acp'?1:b.material==='plaster'?0.9:b.material==='granite'?0.6:0.4; // клинкер: цвет корпуса должен читаться сквозь тёмный кирпич; АКП — цвет панелей из color
+    if(fid){secMain.forEach(m=>PH(m,fid,{tint:ft}));secAccent.forEach(m=>PH(m,fid,{tint:ft*0.9}));}
+    const gid=gKey?(gKey==='clinker'?'proc-clinker':Z3.facadeTexId(gKey)):(fid?(b.material==='stone'?'stone-masonry':'stone-blocks'):null);
+    if(gid)PH(mGround,gid,{tint:gKey?({clinker:0.85,granite:0.6,acp:1,plaster:0.9,stone:0.5}[gKey]||0.5):0.3});
     PH(mats.trim,'concrete-smooth',{tint:0.25});PH(mats.cap,'concrete-smooth',{tint:0.15});PH(mats.step,'tiles-sand',{tint:0.3});PH(mats.roof,'concrete-rough',{tint:0.3});}
+  // сводка для тестов и отладки (window.__zhk.scene): материал фасада и первого этажа, текстуры, отметки этажей по секциям
+  (this.buildStats=this.buildStats||{})[b.id]={code:b.code,material:b.material,groundMaterial:b.groundMaterial||null,facadeTex:secMain[0].userData.photo||null,groundTex:mGround.userData.photo||null,
+    wallName:wallName,groundName:mGround.name,floorY:secs.map(sc=>sc.floorY||null),heights:secs.map(sc=>sc.height)};
   const lists=new Map();const B=(mat)=>{if(!lists.has(mat))lists.set(mat,MB());return lists.get(mat);};
 
   /* фасадная система координат: u вдоль фасада, y вверх, o — вынос наружу от плоскости стены */
@@ -119,23 +131,27 @@ function sectional(b,pivot,active){
   /* ---------- квартиры ---------- */
   units.forEach(u=>{
     const sec=secs[u.section-1];if(!sec)return;
-    const f=u.floor,y0=fb(f),FH=fh(f);
+    const f=u.floor,y0=fyOf(sec,f),FH=fhOf(sec,f);
     (u.facade||[]).forEach(sp=>{
       const side=sp.side,a=Math.min(sp.from,sp.to),c=Math.max(sp.from,sp.to),w=c-a;
       const holesTarget=side==='front'||side==='back'?secHoles[u.section-1][side]:endHoles[side];
       if(!holesTarget)return;
       const gm=ugm(u);
       if(u.category==='commercial'){
-        // витрина: стеклянные ячейки между узкими простенками, у одной — дверь
-        const nb=Math.max(1,Math.round(w/2.7)),bay=w/nb,pier=0.28,doorBay=hash(u.number)%nb;let lo=1e9,hi=-1e9;
+        // витрина на всю высоту помещения (потолок: первая линия 4,2 м, вторая 3,9 м; без Unit.ceiling — прежние 3,55 м): ячейки между узкими простенками, импосты ~1,5 м, у одной — дверь
+        const Gs=gOf(sec),top=u.ceiling!=null?Math.min(u.ceiling,Gs-0.1):3.55,tall=u.ceiling!=null;
+        const nb=Math.max(1,Math.round(w/(tall?3.0:2.7))),bay=w/nb,pier=0.28,doorBay=hash(u.number)%nb;let lo=1e9,hi=-1e9;
         for(let i=0;i<nb;i++){
-          const h={u0:a+i*bay+(i===0?0.35:pier/2),u1:a+(i+1)*bay-(i===nb-1?0.35:pier/2),v0:0.14,v1:3.55};
+          const h={u0:a+i*bay+(i===0?0.35:pier/2),u1:a+(i+1)*bay-(i===nb-1?0.35:pier/2),v0:0.14,v1:top};
           holesTarget.push(h);lo=Math.min(lo,h.u0);hi=Math.max(hi,h.u1);
-          glaze(gm,side,h,{frame:i===doorBay?mats.dark:mats.frame,bar:i===doorBay?0.1:0.07,mull:[(h.u0+h.u1)/2],trans:[2.6],sill:false});
-          if(i===doorBay)fbox(B(mats.awning),side,h.u0-0.5,h.u1+0.5,3.5,3.66,0,1.5);
+          const nm=tall?Math.max(1,Math.round((h.u1-h.u0)/1.5)):2,mull=[];for(let k=1;k<nm;k++)mull.push(h.u0+(h.u1-h.u0)*k/nm);
+          if(!tall)mull.splice(0,mull.length,(h.u0+h.u1)/2);
+          glaze(gm,side,h,{frame:i===doorBay?mats.dark:mats.frame,bar:i===doorBay?0.1:0.07,mull,trans:tall?[2.6,top-0.7]:[2.6],sill:false});
+          if(i===doorBay)fbox(B(mats.awning),side,h.u0-0.5,h.u1+0.5,tall?3.2:3.5,tall?3.36:3.66,0,1.5);
         }
-        fbox(B(signMats[hash(u.number+'s')%signMats.length]),side,a+0.5,c-0.5,3.72,4.32,0,0.14);
-        addUnitBox(u,side,lo,hi,0.14,3.55);
+        const sy0=top+(tall?0.04:0.17),sy1=tall?Math.min(top+0.6,Gs-0.05):top+0.77;
+        if(sy1>sy0+0.1)fbox(B(signMats[hash(u.number+'s')%signMats.length]),side,a+0.5,c-0.5,sy0,sy1,0,0.14);
+        addUnitBox(u,side,lo,hi,0.14,top);
         return;
       }
       // квартира: окна по ширине пролёта, ~1 окно на 2,9 м
@@ -177,6 +193,7 @@ function sectional(b,pivot,active){
   const pivotMeshes=[];
   const entranceOf=si=>(geo.entrances||[]).find(e=>e.section===si+1);
   secs.forEach((sec,si)=>{
+    const G=gOf(sec),fb=f=>fyOf(sec,f); // отметки этажей этой секции (floorY)
     const hS=sec.height,first=si===0,last=si===n-1,main=secMain[si],acc=secAccent[si];
     const m=B(main),ma=B(acc),mg=B(mGround),mt=B(mats.trim),mc=B(mats.cap);
     // тёмный объём за окнами (он же перекрывает лучи наведения)
@@ -193,7 +210,7 @@ function sectional(b,pivot,active){
       if(stairHere){
         const g0=G+0.4,g1=hS-1.0;
         if(g1>g0+2){const h={u0:cx-0.95,u1:cx+0.95,v0:g0,v1:g1};holes.push(h);
-          const trans=[];for(let f=2;f<=sec.floors;f++)if(fb(f)>g0+0.3&&fb(f)<g1)trans.push(fb(f),fb(f)+H/2);
+          const trans=[];for(let f=2;f<=sec.floors;f++)if(fb(f)>g0+0.3&&fb(f)<g1)trans.push(fb(f),fb(f)+fhOf(sec,f)/2);
           glaze(B(mats.stair),side,h,{trans,bar:0.07,sill:false,mull:[cx]});}
       }
       // вход в подъезд со двора (по данным geometry.entrances)
@@ -218,6 +235,7 @@ function sectional(b,pivot,active){
       if(side==='back'&&geo.groundCommercial){
         for(let x=sec.x0+2.4;x<sec.x1-1.4;x+=3.6){
           if(ent&&Math.abs(x-(ent.from+ent.to)/2)<3.4)continue;
+          if(holes.some(o=>o.v0<1&&o.u0<x+0.6&&o.u1>x-0.6))continue; // со стороны двора уже есть витрина второй линии
           const h={u0:x-0.6,u1:x+0.6,v0:2.35,v1:3.15};holes.push(h);glaze(B(mats.stair),side,h,{sill:false,mull:[x]});}
       }
       const gh=holes.filter(h=>h.v1<=G+0.01),uh=holes.filter(h=>h.v1>G+0.01);

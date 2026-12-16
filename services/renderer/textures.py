@@ -82,6 +82,81 @@ def pavers(rgb, out: Path) -> tuple[Path, Path]:
     return c, h
 
 
+# ---------- v1.6: АКП, гранит, «короед» (тайл не квадратный: размеры в метрах — ACP_TILE, GRANITE_TILE, PLASTER_TILE) ----------
+ACP_TILE = (1.2, 3.0)       # кассета: ширина × высота
+GRANITE_TILE = (2.4, 1.2)   # четыре вертикальные плиты 0,6 × 1,2 м
+PLASTER_TILE = (2.0, 2.0)
+
+
+def _keyed(kind: str, rgb) -> str:
+    return hashlib.md5(repr((kind, tuple(round(c, 3) for c in rgb))).encode()).hexdigest()[:8]
+
+
+def acp(rgb, out: Path) -> tuple[Path, Path]:
+    """АКП: кассета 1,2 × 3 м, швы 15 мм (тёмные, утоплены), лёгкий градиент и зерно металла. Возвращает (цвет, высота)."""
+    c, h = out / f'acp_{_keyed("acp", rgb)}_c.png', out / f'acp_{_keyed("acp", rgb)}_h.png'
+    if not c.exists():
+        W, H = 512, 1280
+        rng = _rng('acp', rgb)
+        yy, xx = np.mgrid[0:H, 0:W]
+        base = np.array(rgb) * 255
+        grad = 1.0 + 0.07 * np.sin((xx / W) * np.pi) - 0.05 * (yy / H)
+        img = base[None, None, :] * grad[..., None] + rng.normal(0, 2.5, (H, W, 1))
+        sw = max(3, round(0.015 / ACP_TILE[0] * W))
+        sh = max(3, round(0.015 / ACP_TILE[1] * H))
+        seam = (xx < sw) | (yy < sh)
+        img = np.where(seam[..., None], np.array([30.0, 34.0, 40.0])[None, None, :], img)
+        height = np.where(seam, 0.0, 200.0) + rng.normal(0, 2, (H, W))
+        _save(img, c)
+        _save(height, h)
+    return c, h
+
+
+def granite(rgb, out: Path) -> tuple[Path, Path]:
+    """Полированный гранит: плиты 0,6 × 1,2 м, крапчатость, шов 4 мм."""
+    c, h = out / f'granite_{_keyed("granite", rgb)}_c.png', out / f'granite_{_keyed("granite", rgb)}_h.png'
+    if not c.exists():
+        W, H = 1024, 512
+        rng = _rng('granite', rgb)
+        base = np.array(rgb) * 255
+        img = np.zeros((H, W, 3))
+        pw = W // 4
+        for k in range(4):
+            tone = 0.82 + rng.random() * 0.2
+            img[:, k * pw:(k + 1) * pw, :] = base * tone
+        speck = rng.random((H, W))
+        img += np.where(speck > 0.985, -0.6, 0.0)[..., None] * base[None, None, :] + np.where(speck < 0.012, 90.0, 0.0)[..., None]
+        img += rng.normal(0, 3, (H, W, 1))
+        seam = np.zeros((H, W), bool)
+        t = max(2, round(0.004 / GRANITE_TILE[0] * W))
+        for k in range(4):
+            seam[:, k * pw:k * pw + t] = True
+        seam[:t, :] = True
+        img = np.where(seam[..., None], 15.0, img)
+        _save(img, c)
+        _save(np.where(seam, 0.0, 200.0), h)
+    return c, h
+
+
+def plaster(rgb, out: Path) -> tuple[Path, Path]:
+    """«Короед»: мелкая фактура и тонкие вертикальные борозды."""
+    c, h = out / f'plaster_{_keyed("plaster", rgb)}_c.png', out / f'plaster_{_keyed("plaster", rgb)}_h.png'
+    if not c.exists():
+        S = 1024
+        rng = _rng('plaster', rgb)
+        base = np.array(rgb) * 255
+        height = rng.normal(128, 18, (S, S))
+        for _ in range(2600):  # борозды
+            x, y, ln = rng.integers(0, S), rng.integers(0, S), rng.integers(16, 110)
+            w = rng.integers(1, 4)
+            height[y:y + ln, x:x + w] -= rng.integers(40, 90)
+        height = np.clip(height, 0, 255)
+        img = base[None, None, :] * (0.88 + 0.24 * height[..., None] / 255)
+        _save(img, c)
+        _save(height, h)
+    return c, h
+
+
 # ---------- фото-текстуры CC0 (assets/textures, этап 6б) ----------
 import json
 import os

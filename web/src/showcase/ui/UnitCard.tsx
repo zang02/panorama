@@ -151,6 +151,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         <Fact label={isSpot ? 'Уровень' : 'Этаж'} value={isSpot ? levelLabel(unit.floor) : building ? `${unit.floor} из ${building.floors}` : unit.floor} />
         {unit.section != null && <Fact label="Секция" value={unit.section} testId="card-section" />}
         {unit.depth != null && <Fact label="Глубина" value={`${formatNumber(unit.depth, 1)} м`} testId="card-depth" />}
+        {unit.ceiling != null && !isSpot && <Fact label="Потолок" value={`${formatNumber(unit.ceiling, 1)} м`} testId="card-ceiling" />}
       </div>
       <div className="-mt-2 text-xs text-slate-500">{formatRub(price)}{unit.category === 'apartment' ? ` · ${formatNumber(unit.area / Math.max(1, unit.rooms || 1), 1)} м² на комнату` : ''}</div>
 
@@ -164,6 +165,14 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
       {finish && offered.length > 0 && (
         <section data-testid="card-finish">
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Отделка</h3>
+          {offered.length === 1 ? (
+            // контракт 1.6: квартира продаётся в одной отделке (finishMix) — вместо переключателя строка
+            <div className="rounded-xl bg-ink-950/60 px-3 py-2.5 ring-1 ring-white/5" data-testid="card-finish-single" data-finish={finish}>
+              <span className="text-[13px] text-slate-400">Отделка: </span>
+              <span className="text-[14px] font-bold text-white" data-testid="finish-single-label">{finish === 'turnkey' ? 'чистовая' : 'предчистовая'}</span>
+              <span className="ml-2 text-[12px] tabular-nums text-slate-400" data-testid={`finish-price-${finish}`}>{formatPriceShort(unit.finishPrices![finish]!)}</span>
+            </div>
+          ) : (
           <div role="radiogroup" aria-label="Отделка" className="grid gap-1 rounded-xl bg-ink-950/60 p-1 ring-1 ring-white/5" style={{ gridTemplateColumns: `repeat(${offered.length}, 1fr)` }}>
             {offered.map((f) => (
               <button key={f} type="button" role="radio" aria-checked={finish === f} data-testid={`finish-${f}`} onClick={() => setFinish(f)}
@@ -173,6 +182,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
               </button>
             ))}
           </div>
+          )}
           {finInfo && (
             <ul className="mt-2 space-y-0.5 text-[13px] text-slate-300" data-testid="finish-includes">
               {finInfo.includes.map((t) => <li key={t} className="flex gap-2"><span className="text-emerald-400">✓</span>{t}</li>)}

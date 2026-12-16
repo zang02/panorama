@@ -68,6 +68,8 @@ export interface Pane {
 export interface SectionalModel {
   wall: THREE.BufferGeometry;
   base: THREE.BufferGeometry;
+  /** Облицовка первого этажа (groundMaterial). */
+  plinth: THREE.BufferGeometry;
   trim: THREE.BufferGeometry;
   dark: THREE.BufferGeometry;
   glass: THREE.BufferGeometry;
@@ -108,6 +110,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
   const entrances = g.entrances ?? [];
   const wall = new BoxBuf();
   const base = new BoxBuf();
+  const plinth = new BoxBuf();
   const trim = new BoxBuf();
   const dark = new BoxBuf();
   const glass = new BoxBuf();
@@ -124,11 +127,11 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
     const xc = (s.x0 + s.x1) / 2;
     wall.add(xc, s.height / 2, 0, len, s.height, D);
     // цокольный облицованный этаж (на фасадах front/back)
-    base.add(xc, gh / 2, D / 2 + 0.03, len, gh, 0.06);
-    base.add(xc, gh / 2, -D / 2 - 0.03, len, gh, 0.06);
+    plinth.add(xc, gh / 2, D / 2 + 0.03, len, gh, 0.06);
+    plinth.add(xc, gh / 2, -D / 2 - 0.03, len, gh, 0.06);
     // межэтажные пояса
     for (let n = 2; n <= s.floors; n++) {
-      const y = sFloor(g, n).y0;
+      const y = sFloor(g, n, s.index).y0;
       trim.add(xc, y, D / 2 + 0.04, len, 0.22, 0.09);
       trim.add(xc, y, -D / 2 - 0.04, len, 0.22, 0.09);
     }
@@ -177,7 +180,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
     base.add(cx, s.height / 2, -D / 2 - 0.1, w, s.height, 0.2);
     // окна лестницы (по одному на межэтажной площадке)
     for (let n = 2; n <= s.floors; n++) {
-      const f = sFloor(g, n);
+      const f = sFloor(g, n, c.section);
       signs.add(cx, f.y0 + 1.55, -D / 2 - 0.2 - 0.01, 1.7, 1.3, 0.04, STAIR_GLASS);
       trim.add(cx, f.y0 + 1.55, -D / 2 - 0.2 + 0.0, 1.9, 1.5, 0.04);
     }
@@ -196,8 +199,9 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
     trim.add(cx, 0.05, -D / 2 - 1.8, 4.2, 0.1, 0.6);
     // входные окна тыла между подъездами (кладовые, колясочные)
   }
-  // тыл первого этажа вне входов: небольшие окна
-  for (const s of secs) {
+  // тыл первого этажа вне входов: небольшие окна (если на дворе нет коммерции второй линии с витражами)
+  const backShops = units.some((u) => u.category === 'commercial' && u.facade?.[0]?.side === 'back');
+  for (const s of backShops ? [] : secs) {
     for (let x = s.x0 + 1.8; x < s.x1 - 1.0; x += 3.6) {
       if (entrances.some((e) => x > e.from - 1.4 && x < e.to + 1.4)) continue;
       if (units.some((u) => u.floor === 1 && u.category === 'commercial')) {
@@ -210,12 +214,36 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
   // ---- квартиры и коммерция: окна по участкам facade ----
   units.forEach((u, ui) => {
     if (!u.facade?.length || u.category === 'parking') return;
-    const f = sFloor(g, u.floor);
+    const f = sFloor(g, u.floor, u.section);
     if (u.category === 'commercial') {
       const sp = u.facade[0];
-      const fr = frame(g, 'front');
+      const side = (sp.side === 'back' ? 'back' : 'front') as FacadeSide;
+      const fr = frame(g, side);
       const w = sp.to - sp.from;
       const tc = (sp.from + sp.to) / 2;
+      const colr = SIGN_COLORS[Math.floor(hash01(u.id) * SIGN_COLORS.length)];
+      if (u.ceiling != null) {
+        // контракт 1.6: витраж на всю высоту помещения — от цоколя 0,3 м до потолка; над ним перекрытие с вывеской
+        const gTop = u.ceiling - 0.3;
+        const gl = gTop - 0.35;
+        const y = 0.35 + gl / 2;
+        const [px, pz] = fr.point(tc, 0.1);
+        panes.push({ unit: ui, position: [px, y, pz], scale: [w - 0.5, gl, 0.16] });
+        fr.put(trim, tc, 0.3, 0.07, w - 0.3, 0.2, 0.14);
+        fr.put(trim, tc, gTop + 0.05, 0.07, w - 0.3, 0.16, 0.14);
+        // импосты через ~1,5 м
+        const bays = Math.max(2, Math.round((w - 0.5) / 1.5));
+        for (let k = 0; k <= bays; k++) fr.put(trim, sp.from + 0.25 + ((w - 0.5) * k) / bays, y, 0.11, 0.08, gl, 0.2);
+        // горизонтальный импост-ригель на 2,4 м
+        fr.put(trim, tc, 2.4, 0.1, w - 0.5, 0.06, 0.14);
+        const gh1 = gh - u.ceiling;
+        fr.put(signs, tc, gTop + 0.3 + gh1 / 2 - 0.05, 0.14, w - 1.4, Math.max(0.35, gh1 + 0.1), 0.16, colr);
+        // вход: дверь шириной одного пролёта между импостами
+        const bw = (w - 0.5) / bays;
+        const dk = Math.floor(bays / 2);
+        fr.put(dark, sp.from + 0.25 + bw * (dk + 0.5), 1.15, 0.17, bw * 0.78, 2.3, 0.05);
+        return;
+      }
       const gl = 3.0;
       const y = 0.5 + gl / 2;
       // витрина: стекло-панель (интерактивная), рама, импосты по ~3 м, вывеска, дверь
@@ -225,7 +253,6 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
       fr.put(trim, tc, 0.5 + gl + 0.1, 0.07, w - 0.6, 0.2, 0.14);
       const bays = Math.max(2, Math.round((w - 0.8) / 3));
       for (let k = 0; k <= bays; k++) fr.put(trim, sp.from + 0.4 + ((w - 0.8) * k) / bays, y, 0.11, 0.1, gl, 0.2);
-      const colr = SIGN_COLORS[Math.floor(hash01(u.id) * SIGN_COLORS.length)];
       fr.put(signs, tc, gh - 0.55, 0.14, w - 1.4, 0.7, 0.16, colr);
       fr.put(dark, sp.from + 0.4 + ((w - 0.8) * 0.5) / bays, 1.3, 0.17, ((w - 0.8) / bays) * 0.6, 2.2, 0.05);
       return;
@@ -267,6 +294,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
   return {
     wall: wall.build(),
     base: base.build(),
+    plinth: plinth.build(),
     trim: trim.build(),
     dark: dark.build(),
     glass: glass.build(),
@@ -278,7 +306,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
 
 /** Рамки подсветки квартиры: по одному боксу на участок фасада (угловая — на двух фасадах). */
 export function unitSpanBoxes(g: BuildingGeometry, u: Unit): { pos: [number, number, number]; size: [number, number, number] }[] {
-  const f = sFloor(g, u.floor);
+  const f = sFloor(g, u.floor, u.section);
   const out: { pos: [number, number, number]; size: [number, number, number] }[] = [];
   for (const sp of u.facade ?? []) {
     const side = sp.side as FacadeSide;

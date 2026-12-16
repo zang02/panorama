@@ -112,6 +112,26 @@ def wall(key: str, color, tex_dir: Path, use_photo: bool = True):
         nt.links.new(t.outputs['Color'], bsdf.inputs['Base Color'])
         _bump(nt, bsdf, th.outputs['Color'], 0.5, 0.008)
         _set(bsdf, Roughness=0.7)
+    elif key in ('acp', 'granite', 'plaster'):  # v1.6: непрямоугольные тайлы — масштаб по осям Blender (x, y — горизонталь, z — вертикаль)
+        gen, tile = {'acp': (textures.acp, textures.ACP_TILE), 'granite': (textures.granite, textures.GRANITE_TILE),
+                     'plaster': (textures.plaster, textures.PLASTER_TILE)}[key]
+        c, h = gen(srgb, tex_dir)
+        tc = nt.nodes.new('ShaderNodeTexCoord')
+        mp = nt.nodes.new('ShaderNodeMapping')
+        mp.inputs['Scale'].default_value = (1 / tile[0], 1 / tile[0], 1 / tile[1])
+        nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+        t = _image(nt, c, mp)
+        th = _image(nt, h, mp, colorspace='Non-Color')
+        nt.links.new(t.outputs['Color'], bsdf.inputs['Base Color'])
+        if key == 'acp':
+            _bump(nt, bsdf, th.outputs['Color'], 0.6, 0.004)
+            _set(bsdf, Roughness=0.32, Metallic=0.55, Specular_IOR_Level=0.6)
+        elif key == 'granite':
+            _bump(nt, bsdf, th.outputs['Color'], 0.4, 0.002)
+            _set(bsdf, Roughness=0.16, Metallic=0.0, Specular_IOR_Level=0.9)
+        else:
+            _bump(nt, bsdf, th.outputs['Color'], 0.9, 0.012)
+            _set(bsdf, Roughness=0.95)
     elif key == 'concrete':
         c1 = tuple(x * 0.82 for x in color)
         ramp, n = _noise_color(nt, 6.0, c1, color, 12.0, 0.7)
@@ -373,6 +393,7 @@ PHOTO_BY_NAME = {
     'roof-tile': ('roof-tiles', 'roof-tile', {'tint': 0.3}),                              # кровли малых объектов
     'metal-sheet': ('steel-corrugated', 'metal-sheet', {'tint': 0.3, 'size': (1.2, 0.6)}),  # створки ворот
     'rubber': ('rubber-play', 'rubber', {'tint': 0.75, 'gain': 1.0}),
+    'wall-brick': ('brick-red', 'wall-brick', {'tint': 0.5}),                             # мангалы зоны барбекю
 }
 
 
@@ -414,6 +435,8 @@ def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
                     cache[key] = m
                 elif name == 'wall_env':
                     cache[key] = wall('concrete', tuple(0.55 * c + 0.45 * 0.6 for c in col), tex_dir, False)
+                elif name == 'wall-ev':  # корпус зарядной стойки (env3d.js): белый глянцевый пластик
+                    cache[key] = solid('wall-ev', col, 0.4, 0.15)
                 elif name.startswith('wall-'):  # объекты района (общий модуль env3d.js): штукатурка, панели, акцент
                     cache[key] = wall('concrete', col, tex_dir, False)
                 elif name == 'asphalt':

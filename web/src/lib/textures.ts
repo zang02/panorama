@@ -129,6 +129,87 @@ function curtain(seed: number): [HTMLCanvasElement, HTMLCanvasElement] {
   return [c, h];
 }
 
+/** АКП: кассеты 1,2 × 3 м со швами 15 мм. Тайл — 6 × 6 м (5 × 2 кассеты), canvas 512 px, поэтому у текстуры repeat = 1/3. */
+function acp(seed: number): [HTMLCanvasElement, HTMLCanvasElement] {
+  const rand = rng(seed);
+  const S = 512;
+  const mk = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    return [c, c.getContext('2d')!];
+  };
+  const [c, g] = mk();
+  const [h, hg] = mk();
+  const cw = S / 5;
+  const ch = S / 2;
+  hg.fillStyle = gray(0.85);
+  hg.fillRect(0, 0, S, S);
+  for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < 2; j++) {
+      // лёгкая разница тона кассет и продольный блик
+      const tone = 0.9 + rand() * 0.08;
+      const gr = g.createLinearGradient(i * cw, 0, (i + 1) * cw, 0);
+      gr.addColorStop(0, gray(tone - 0.04));
+      gr.addColorStop(0.5, gray(tone + 0.03));
+      gr.addColorStop(1, gray(tone - 0.05));
+      g.fillStyle = gr;
+      g.fillRect(i * cw, j * ch, cw, ch);
+    }
+  }
+  // швы 15 мм = 1,3 px при 85 px/м: рисуем 2 px тёмной линии
+  g.fillStyle = gray(0.42);
+  hg.fillStyle = gray(0.05);
+  for (let i = 0; i <= 5; i++) { g.fillRect(i * cw - 1, 0, 2, S); hg.fillRect(i * cw - 1, 0, 2, S); }
+  for (let j = 0; j <= 2; j++) { g.fillRect(0, j * ch - 1, S, 2); hg.fillRect(0, j * ch - 1, S, 2); }
+  return [c, h];
+}
+
+/** Полированный гранит: мелкая крапчатость. */
+function granite(seed: number): [HTMLCanvasElement, HTMLCanvasElement] {
+  const rand = rng(seed);
+  const [c, g] = canvas();
+  const [h, hg] = canvas();
+  g.fillStyle = gray(0.86);
+  g.fillRect(0, 0, SIZE, SIZE);
+  hg.fillStyle = gray(0.5);
+  hg.fillRect(0, 0, SIZE, SIZE);
+  for (let i = 0; i < 5200; i++) {
+    const dark = rand() > 0.45;
+    const v = dark ? 0.35 + rand() * 0.3 : 0.98;
+    g.fillStyle = `rgba(${Math.round(v * 255)},${Math.round(v * 255)},${Math.round(v * 255)},${0.35 + rand() * 0.5})`;
+    const r = 0.6 + rand() * 1.4;
+    g.fillRect(rand() * SIZE, rand() * SIZE, r, r);
+  }
+  // плиты 1 × 1 м по 2-метровому тайлу: тонкие швы
+  g.fillStyle = gray(0.55);
+  hg.fillStyle = gray(0.25);
+  for (const [x, y, w, hh] of [[0, 0, SIZE, 2], [0, SIZE / 2, SIZE, 2], [0, 0, 2, SIZE], [SIZE / 2, 0, 2, SIZE]]) { g.fillRect(x, y, w, hh); hg.fillRect(x, y, w, hh); }
+  return [c, h];
+}
+
+/** Декоративная штукатурка «короед»: мелкая фактура и вертикальные борозды. */
+function plaster(seed: number): [HTMLCanvasElement, HTMLCanvasElement] {
+  const rand = rng(seed);
+  const [c, g] = canvas();
+  const [h, hg] = canvas();
+  g.fillStyle = gray(0.88);
+  g.fillRect(0, 0, SIZE, SIZE);
+  hg.fillStyle = gray(0.5);
+  hg.fillRect(0, 0, SIZE, SIZE);
+  noise(g, rand, 0.14, 3000);
+  for (let i = 0; i < 520; i++) {
+    const x = rand() * SIZE;
+    const y = rand() * SIZE;
+    const len = 6 + rand() * 26;
+    const dark = rand() > 0.4;
+    g.strokeStyle = dark ? `rgba(60,50,40,${0.12 + rand() * 0.14})` : `rgba(255,255,255,${0.14 + rand() * 0.14})`;
+    hg.strokeStyle = dark ? `rgba(0,0,0,${0.4 + rand() * 0.3})` : `rgba(255,255,255,${0.4 + rand() * 0.3})`;
+    g.lineWidth = hg.lineWidth = 1 + rand() * 1.4;
+    for (const ctx of [g, hg]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rand() - 0.5) * 2, y + len); ctx.stroke(); }
+  }
+  return [c, h];
+}
+
 export interface WallTextures {
   map: THREE.CanvasTexture;
   bump: THREE.CanvasTexture;
@@ -152,8 +233,13 @@ export function wallTextures(key: MaterialKey): WallTextures {
     : key === 'clinker' ? masonry(10, 3, 3, 0.22, 23)
     : key === 'stone' ? stone(31)
     : key === 'concrete' ? concrete(47)
+    : key === 'acp' ? acp(61)
+    : key === 'granite' ? granite(67)
+    : key === 'plaster' ? plaster(73)
     : curtain(59);
   const tex = { map: toTex(c, true), bump: toTex(h, false) };
+  // АКП: тайл 6 м при UV 2 м на единицу
+  if (key === 'acp') { tex.map.repeat.set(1 / 3, 1 / 3); tex.bump.repeat.set(1 / 3, 1 / 3); }
   cache.set(key, tex);
   return tex;
 }

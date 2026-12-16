@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
 Category = Literal["apartment", "commercial", "parking", "storage"]
-EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation"]
+EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation", "ev_charger", "amphitheater", "bbq", "lounge"]
 AssetKind = Literal["render", "model", "pano", "css"]
 
 
@@ -22,7 +22,9 @@ class BuildingIn(BaseModel):
     code: str = Field(min_length=1, max_length=3)
     kind: Literal["residential", "parking"]
     frame: Literal["tower", "slab", "terraced", "lshape"] = "slab"
-    material: Literal["glass", "clinker", "stone", "brick", "concrete"] = "glass"
+    material: Literal["glass", "clinker", "stone", "brick", "concrete", "acp", "granite", "plaster"] = "glass"
+    groundMaterial: Literal["glass", "clinker", "stone", "brick", "concrete", "acp", "granite", "plaster"] | None = None
+    finishMix: float | None = Field(None, ge=0, le=1)
     color: int | None = None
     floors: int | None = Field(None, ge=1, le=60)
     perFloor: int | None = Field(None, ge=0, le=2000)  # для сетки 1…60 проверяет normalize_building

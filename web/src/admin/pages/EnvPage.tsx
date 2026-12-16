@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Armchair, Flame, Pencil, Plus, PlugZap, Theater, Trash2, type LucideIcon } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { api, type Building, type EnvInput, type EnvObject, type EnvType } from '../../api/client';
 import { Badge, Button, ConfirmDialog, EmptyState, Field, Input, Modal, NumberInput, Select, Table, TBody, Td, Textarea, Th, THead, Tr, useToast } from '../../ui';
@@ -11,7 +11,17 @@ const TYPES: { value: EnvType; label: string }[] = [
   { value: 'shop', label: 'Магазин' }, { value: 'house', label: 'Жилой дом' }, { value: 'school', label: 'Школа' }, { value: 'hospital', label: 'Больница' }, { value: 'clinic', label: 'Поликлиника' }, { value: 'kindergarten', label: 'Детский сад' }, { value: 'alley', label: 'Аллея' }, { value: 'sports', label: 'Спортплощадка' },
   { value: 'stop', label: 'Остановка' }, { value: 'park', label: 'Парк' }, { value: 'courtyard', label: 'Двор' }, { value: 'guard', label: 'КПП' }, { value: 'fence', label: 'Ограждение' }, { value: 'gate', label: 'Въезд во двор' }, { value: 'driveway', label: 'Проезд во дворе' },
   { value: 'playground', label: 'Площадка' }, { value: 'installation', label: 'Инсталляция (CSS)' },
+  { value: 'ev_charger', label: 'Электрозарядная станция' }, { value: 'amphitheater', label: 'Амфитеатр' }, { value: 'bbq', label: 'Барбекю-зона' }, { value: 'lounge', label: 'Зона отдыха' },
 ];
+/** Превью-иконки новых типов двора (контракт 1.6). */
+const TYPE_ICON: Partial<Record<EnvType, { Icon: LucideIcon; color: string }>> = {
+  ev_charger: { Icon: PlugZap, color: '#0ea5e9' }, amphitheater: { Icon: Theater, color: '#d97706' }, bbq: { Icon: Flame, color: '#ef4444' }, lounge: { Icon: Armchair, color: '#22c55e' },
+};
+function TypeIcon({ type, size = 16 }: { type: EnvType; size?: number }) {
+  const t = TYPE_ICON[type];
+  if (!t) return null;
+  return <span className="inline-grid shrink-0 place-items-center rounded-md" style={{ width: size + 8, height: size + 8, background: t.color + '33', color: t.color }} data-testid={`type-icon-${type}`}><t.Icon size={size} aria-hidden="true" /></span>;
+}
 const TYPE_LABEL = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));
 /** Типы, для которых доступна готовая 3D-модель. */
 const MODEL_TYPES: EnvType[] = ['shop', 'house', 'school', 'hospital'];
@@ -106,7 +116,7 @@ function Content({ complexId, env, buildings }: { complexId: string; env: EnvObj
               {env.map((e) => (
                 <Tr key={e.id} aria-selected={selected?.id === e.id} onClick={() => setSelected({ kind: 'env', id: e.id })}>
                   <Td className="font-semibold">{e.name}</Td>
-                  <Td>{TYPE_LABEL[e.type] ?? e.type}</Td>
+                  <Td><span className="inline-flex items-center gap-2"><TypeIcon type={e.type} size={14} />{TYPE_LABEL[e.type] ?? e.type}</span></Td>
                   <Td>{e.model ? <Badge tone="info">{e.model.split('/')[1]}</Badge> : <span className="text-slate-500">процедурная</span>}</Td>
                   <Td className="whitespace-nowrap text-right tabular-nums" data-testid="env-size">{dims(e, envCat)}</Td>
                   <Td className="text-right tabular-nums">{e.x} / {e.z}</Td>
@@ -205,7 +215,7 @@ function EnvDialog({ complexId, target, onClose }: { complexId: string; target: 
     <Modal open onClose={onClose} title={e0 ? `Объект «${e0.name}»` : 'Новый объект района'} width="lg"
       footer={<><Button onClick={onClose}>Отмена</Button><Button variant="primary" type="submit" form="env-form" loading={busy}>Сохранить</Button></>}>
       <form id="env-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Field label="Тип"><Select options={TYPES} value={type} onChange={(e) => setType(e.target.value as EnvType)} /></Field>
+        <Field label="Тип" hint={TYPE_ICON[type] ? <span className="inline-flex items-center gap-2"><TypeIcon type={type} size={18} />{cat ? `${cat.w} × ${cat.d} м, высота ${cat.h ?? '—'} м` : ''}</span> : undefined}><Select options={TYPES} value={type} onChange={(e) => setType(e.target.value as EnvType)} /></Field>
         <Field label="Название" error={errors.name}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="x, м" error={errors.x}><NumberInput value={x} onChange={setX} /></Field>
         <Field label="z, м" error={errors.z}><NumberInput value={z} onChange={setZ} /></Field>

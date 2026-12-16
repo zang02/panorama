@@ -22,6 +22,8 @@ export const buildings = pgTable('buildings', {
   kind: text('kind').notNull(),
   frame: text('frame').notNull().default('slab'),
   material: text('material').notNull().default('glass'),
+  groundMaterial: text('ground_material'),
+  finishMix: doublePrecision('finish_mix'),
   color: integer('color'),
   floors: integer('floors').notNull(),
   perFloor: integer('per_floor').notNull(),

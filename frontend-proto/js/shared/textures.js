@@ -15,7 +15,7 @@ const ENABLED=!(tp==='0'||tp==='off'||tp==='false'||tp==='no'||!root.THREE);
 const NORMALS=ENABLED&&tp!=='nonormal';
 /** Размеры тайла (м), если каталог не загрузился. */
 const DEF={'stone-masonry':[1.6,1.6],'stone-blocks':[2,2],'brick-red':[1.8,1.8],'brick-dark':[2,2],'cladding-grey':[1,1],'concrete-smooth':[2,1],
-  'concrete-rough':[1.5,1.5],'asphalt-road':[6,6],'paving-grey':[1.2,1.2],'tiles-sand':[1.5,1.5],'roof-tiles':[1,1],'steel-corrugated':[2,1],'grass':[2,2],'rubber-play':[1,1]};
+  'concrete-rough':[1.5,1.5],'asphalt-road':[6,6],'paving-grey':[1.2,1.2],'tiles-sand':[1.5,1.5],'roof-tiles':[1,1],'steel-corrugated':[2,1],'grass':[2,2],'rubber-play':[1,1],'proc-acp':[1.2,3],'proc-granite':[2.4,1.2],'proc-plaster':[2,2],'proc-clinker':[1,0.6]};
 /** Усиление albedo: сцена без sRGB-вывода (outputEncoding = Linear), поэтому JPEG берётся как есть, а гейном выравнивается яркость с прежними материалами. */
 const GAIN={'stone-masonry':1.45,'stone-blocks':1.5,'brick-red':1.6,'brick-dark':1.6,'cladding-grey':1.3,'concrete-smooth':1.0,'concrete-rough':1.3,'asphalt-road':1.3,
   'paving-grey':1.25,'tiles-sand':1.0,'roof-tiles':1.4,'steel-corrugated':1.2,'grass':0.75,'rubber-play':1.6};
@@ -44,10 +44,60 @@ function resolveBase(){
 Z.texReady=()=>resolveBase();
 
 const cache={};
+
+/* ---------- процедурные фасады v1.6: АКП, гранит, штукатурка «короед» (рисуются на canvas, без файлов; работают и при ?tex=0) ---------- */
+function prng(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const PROC={
+  /** Клинкер: кирпич 250 × 65 мм со швом 10 мм, тёмно-коричневые тона и обжиговые пятна; тайл 1 × 0,6 м (8 рядов вразбежку). */
+  'proc-clinker':{size:[1,0.6],px:[512,308],gain:1,draw(g,W,H){
+    const r=prng(97);g.fillStyle='#bfb6a8';g.fillRect(0,0,W,H);
+    const bw=W/4,bh=H/8,j=Math.max(2,Math.round(0.01/1*W));
+    for(let row=0;row<8;row++)for(let c=-1;c<4;c++){
+      const x=c*bw+(row%2?bw/2:0),y=row*bh,v=0.62+r()*0.38;
+      g.fillStyle='rgb('+Math.round(120*v+26)+','+Math.round(66*v+14)+','+Math.round(46*v+10)+')';g.fillRect(x+j/2,y+j/2,bw-j,bh-j);
+      for(let i=0;i<10;i++){g.fillStyle='rgba('+(r()<0.5?'30,12,6':'200,140,90')+','+(0.08+r()*0.18)+')';g.fillRect(x+j+r()*(bw-2*j),y+j+r()*(bh-2*j),1+r()*3,1+r()*2);}}
+  }},
+  /** АКП: кассеты 1,2 × 3 м, тёмные швы 15 мм, лёгкий градиент и блик по вертикали; тайл = одна кассета. */
+  'proc-acp':{size:[1.2,3],px:[256,640],gain:1,draw(g,W,H){
+    const r=prng(7);g.fillStyle='#f4f4f4';g.fillRect(0,0,W,H);
+    const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgba(255,255,255,0.0)');gr.addColorStop(0.35,'rgba(255,255,255,0.28)');gr.addColorStop(0.62,'rgba(0,0,0,0.0)');gr.addColorStop(1,'rgba(0,0,0,0.10)');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    const gv=g.createLinearGradient(0,0,0,H);gv.addColorStop(0,'rgba(255,255,255,0.10)');gv.addColorStop(0.5,'rgba(0,0,0,0.0)');gv.addColorStop(1,'rgba(0,0,0,0.08)');g.fillStyle=gv;g.fillRect(0,0,W,H);
+    for(let i=0;i<900;i++){g.fillStyle='rgba(0,0,0,'+(r()*0.025)+')';g.fillRect(r()*W,r()*H,1.5,1.5);} // зерно металла
+    const sw=Math.max(3,Math.round(0.015/1.2*W)),sh=Math.max(3,Math.round(0.015/3*H)); // шов 15 мм
+    g.fillStyle='#222831';g.fillRect(0,0,sw,H);g.fillRect(0,0,W,sh);
+    g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(sw,0,1,H);g.fillRect(0,sh,W,1); // грань кассеты
+  }},
+  /** Гранит: полированные плиты 0,6 × 1,2 м (стоят вертикально, 4 плиты в тайле 2,4 × 1,2 м), шов 4 мм, мелкая крапчатость и блик. */
+  'proc-granite':{size:[2.4,1.2],px:[1024,512],gain:1,draw(g,W,H){
+    const r=prng(31);g.fillStyle='#d6d6d6';g.fillRect(0,0,W,H);const pw=W/4;
+    for(let k=0;k<4;k++){const x=k*pw,sh=0.8+r()*0.2;g.fillStyle='rgb('+Math.round(214*sh)+','+Math.round(212*sh)+','+Math.round(210*sh)+')';g.fillRect(x,0,pw,H);
+      for(let i=0;i<420;i++){const d=r()<0.55;g.fillStyle=d?'rgba(30,26,24,'+(0.18+r()*0.35)+')':'rgba(255,255,255,'+(0.2+r()*0.4)+')';const sz=0.8+r()*2.2;g.fillRect(x+r()*pw,r()*H,sz,sz);}
+      const gl=g.createLinearGradient(x,0,x+pw,H);gl.addColorStop(0,'rgba(255,255,255,'+(0.08+r()*0.14)+')');gl.addColorStop(1,'rgba(0,0,0,0.08)');g.fillStyle=gl;g.fillRect(x,0,pw,H);}
+    g.fillStyle='rgba(20,20,20,0.9)';const t=Math.max(2,Math.round(0.004/2.4*W));
+    for(let k=0;k<4;k++)g.fillRect(k*pw,0,t,H);g.fillRect(0,0,W,t);
+  }},
+  /** «Короед»: мелкая фактура и тонкие вертикальные борозды; тайл 2 × 2 м. */
+  'proc-plaster':{size:[2,2],px:[512,512],gain:1,draw(g,W,H){
+    const r=prng(53);g.fillStyle='#ececec';g.fillRect(0,0,W,H);
+    for(let i=0;i<5200;i++){const l=r()<0.5;g.fillStyle=l?'rgba(255,255,255,'+(0.1+r()*0.25)+')':'rgba(70,60,50,'+(0.05+r()*0.12)+')';g.fillRect(r()*W,r()*H,1+r()*2.2,1+r()*2.2);} // зерно
+    for(let i=0;i<1700;i++){const x=r()*W,y=r()*H,L=8+r()*48,w=0.8+r()*1.4;                                                 // борозды
+      g.fillStyle='rgba(60,50,40,'+(0.10+r()*0.16)+')';g.fillRect(x,y,w,L);g.fillStyle='rgba(255,255,255,'+(0.10+r()*0.2)+')';g.fillRect(x+w,y,0.8,L*0.9);}
+  }}
+};
+Z.PROC_TEX=PROC;
+/** data-URL превью процедурного набора (для CSS-образцов в админке). */
+const _pdu={};
+Z.procDataURL=id=>{const P=PROC[id];if(!P||typeof document==='undefined')return '';if(_pdu[id])return _pdu[id];const c=document.createElement('canvas');c.width=P.px[0];c.height=P.px[1];P.draw(c.getContext('2d'),c.width,c.height);return _pdu[id]=c.toDataURL('image/png');};
+function procTex(id){const key=id+'/color';if(cache[key])return cache[key];
+  const t=T(),P=PROC[id],c=document.createElement('canvas');c.width=P.px[0];c.height=P.px[1];P.draw(c.getContext('2d'),c.width,c.height);
+  const tex=new t.Texture(c);tex.needsUpdate=true;tex.wrapS=tex.wrapT=t.RepeatWrapping;tex.anisotropy=8;tex.userData={id,map:'color',ready:true,proc:true};
+  cache[key]=tex;(stats.proc=stats.proc||[]).indexOf(id)<0&&stats.proc.push(id);return tex;} // процедурные наборы — отдельно от фото (stats.loaded/requested только для файлов)
 /** Текстура карты `map` (color|normal|rough) набора `id`; null, если фото-режим выключен или набор неизвестен.
     Возвращается сразу (1×1-заглушка), реальное изображение подставляется после загрузки. */
 function photoTex(id,o){
   o=o||{};const map=o.map||'color';
+  if(PROC[id]&&root.THREE)return map==='color'?procTex(id):null; // процедурные наборы — всегда, без файлов
   if(!ENABLED||!DEF[id])return null;
   if(map==='normal'&&!NORMALS)return null;
   const key=id+'/'+map;if(cache[key])return cache[key];
@@ -80,7 +130,7 @@ const VERT=`
        normal (false — без нормалей), rot (1 — повернуть горизонтальные грани на 90°), off ([u,v] смещение в тайлах). */
 function photoMat(mat,id,o){
   o=o||{};
-  if(!ENABLED||!mat||!DEF[id]||mat.userData&&mat.userData.photo)return mat;
+  if((!ENABLED&&!PROC[id])||!mat||!DEF[id]||mat.userData&&mat.userData.photo)return mat;
   const t=T(),color=photoTex(id,{map:'color'});if(!color)return mat;
   const sz=o.sizeM!=null?(Array.isArray(o.sizeM)?o.sizeM:[o.sizeM,o.sizeM]):(sizes[id]||DEF[id]);
   const U={tpSize:{value:new t.Vector2(sz[0],sz[1])},tpOff:{value:new t.Vector2((o.off||[0,0])[0],(o.off||[0,0])[1])},tpRot:{value:o.rot?1:0}};
@@ -117,8 +167,8 @@ Z.whenTex=function(id,cb){
   let n=0;const iv=setInterval(()=>{if(tex.userData.ready){clearInterval(iv);cb(true);}else if(stats.failed.indexOf(id)>=0||++n>400){clearInterval(iv);cb(false);}},150);
 };
 /** Фото-набор фасада по материалу корпуса (brick|clinker|stone|concrete; glass и неизвестные — null). */
-const FACADE={brick:'brick-red',clinker:'brick-dark',stone:'stone-masonry',concrete:'concrete-smooth'};
-Z.facadeTexId=key=>ENABLED&&FACADE[key]||null;
+const FACADE={brick:'brick-red',clinker:'brick-dark',stone:'stone-masonry',concrete:'concrete-smooth',acp:'proc-acp',granite:'proc-granite',plaster:'proc-plaster'};
+Z.facadeTexId=key=>(FACADE[key]&&(PROC[FACADE[key]]||ENABLED))?FACADE[key]:null;
 Z.FACADE_TEX=FACADE;
 /** Опережающая загрузка наборов (кэш браузера). */
 Z.preloadTex=function(ids){(ids||[]).forEach(id=>photoTex(id,{map:'color'}));};

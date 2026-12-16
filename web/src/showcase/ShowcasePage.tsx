@@ -199,6 +199,10 @@ export default function ShowcasePage() {
 
   // режим «Паркинг»: фильтры переключаются на места, камера уходит в наклонный вид на контур
   const savedFilters = useRef<typeof filters | null>(null);
+  // смена ЖК сбрасывает сохранённые фильтры режима «Паркинг» (сам стор уже вернул фильтры по умолчанию и режим «Сцена»)
+  useEffect(() => {
+    savedFilters.current = null;
+  }, [complexId]);
   useEffect(() => {
     const st = useShowcase.getState();
     if (mode === 'parking') {

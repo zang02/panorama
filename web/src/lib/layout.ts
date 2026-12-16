@@ -46,6 +46,9 @@ export const MATERIALS: Record<MaterialKey, { name: string; core: number; trim: 
   stone: { name: 'Светлый камень', core: 0xc9c1b2, trim: 0x7a6f5d, glass: 0xdfeaf0, rough: 0.62, metal: 0.06 },
   brick: { name: 'Красный кирпич', core: 0xa9553c, trim: 0x5a2d22, glass: 0xe7eef0, rough: 0.86, metal: 0.03 },
   concrete: { name: 'Бетон и дерево', core: 0x9a9a92, trim: 0x7a5230, glass: 0xcfe3ea, rough: 0.7, metal: 0.05 },
+  acp: { name: 'АКП (композитные панели)', core: 0x8d97a3, trim: 0x2b3440, glass: 0xb5d6e6, rough: 0.38, metal: 0.55 },
+  granite: { name: 'Гранит', core: 0x6c6a68, trim: 0x2f2e2e, glass: 0xcfe0e6, rough: 0.28, metal: 0.12 },
+  plaster: { name: 'Декоративная штукатурка', core: 0xd8cfc0, trim: 0x8a7e6b, glass: 0xdfeaf0, rough: 0.92, metal: 0.02 },
 };
 
 export const PARKING_TYPES: Record<ParkingType, { name: string }> = {
@@ -73,6 +76,10 @@ export const ENV_TYPES: Record<EnvType, { name: string; color: number; h: number
   gate: { name: 'Въезд во двор', color: 0x64748b, h: 2.2, w: 14, d: 0.6 },
   fence: { name: 'Ограждение', color: 0x64748b, h: 1.8, w: 30, d: 0.4 },
   driveway: { name: 'Проезд во дворе', color: 0xb45309, h: 0, w: 40, d: 4.2 },
+  ev_charger: { name: 'Электрозарядная станция', color: 0x0ea5e9, h: 1.6, w: 7.5, d: 5.3 },
+  amphitheater: { name: 'Амфитеатр', color: 0xa16207, h: 3.2, w: 20, d: 16 },
+  bbq: { name: 'Барбекю-зона', color: 0xdc2626, h: 3, w: 10, d: 8 },
+  lounge: { name: 'Зона отдыха', color: 0x16a34a, h: 2.8, w: 14, d: 10 },
 };
 
 /** Габариты корпуса как в прототипе (Scene._dims): ширина bw по X, глубина bd по Z. */
@@ -199,14 +206,21 @@ export function sideNormal(side: FacadeSide): [number, number] {
   return side === 'front' ? [0, 1] : side === 'back' ? [0, -1] : side === 'start' ? [-1, 0] : [1, 0];
 }
 
-/** Низ и высота этажа корпуса с секциями (этаж 1 — groundFloorHeight, остальные — floorHeight), в системе корпуса от отметки 0. */
-export function sFloor(g: BuildingGeometry, n: number): { y0: number; h: number } {
+/** Секция корпуса для этажа n: по номеру секции (Unit.section), иначе первая, где этаж есть. */
+export function sectionFor(g: BuildingGeometry, n: number, section?: number | null) {
+  return (section != null ? g.sections.find((s) => s.index === section) : undefined) ?? g.sections.find((s) => s.floors >= n) ?? g.sections[0];
+}
+
+/** Низ и высота этажа секции корпуса в системе корпуса от отметки 0 (контракт 1.6: по sections[].floorY, иначе этаж 1 — groundFloorHeight, остальные — floorHeight). */
+export function sFloor(g: BuildingGeometry, n: number, section?: number | null): { y0: number; h: number } {
+  const ys = sectionFor(g, n, section)?.floorY;
+  if (ys && ys.length > n && n >= 1) return { y0: ys[n - 1], h: ys[n] - ys[n - 1] };
   return n <= 1 ? { y0: 0, h: g.groundFloorHeight } : { y0: g.groundFloorHeight + (n - 2) * g.floorHeight, h: g.floorHeight };
 }
 
 /** Центр квартиры на её основном фасаде (локальные координаты корпуса) и нормаль. */
-export function sUnitAnchor(g: BuildingGeometry, u: Pick<Unit, 'floor' | 'facade' | 'plan'>): { local: Vec3; side: FacadeSide } {
-  const f = sFloor(g, u.floor);
+export function sUnitAnchor(g: BuildingGeometry, u: Pick<Unit, 'floor' | 'facade' | 'plan' | 'section'>): { local: Vec3; side: FacadeSide } {
+  const f = sFloor(g, u.floor, u.section);
   const span = u.facade?.[0];
   if (!span) {
     const p = u.plan ?? [[0, 0]];

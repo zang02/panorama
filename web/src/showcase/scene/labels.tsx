@@ -73,6 +73,7 @@ export function LabelProjector() {
   const size = useThree((s) => s.size);
   useFrame(() => {
     if (!layerEl) return;
+    const pills: { el: HTMLElement; x: number; y: number; dist: number }[] = [];
     for (const el of Array.from(layerEl.children) as HTMLElement[]) {
       v.set(Number(el.dataset.x), Number(el.dataset.y), Number(el.dataset.z));
       const dist = v.distanceTo(camera.position);
@@ -80,7 +81,26 @@ export function LabelProjector() {
       v.project(camera);
       const visible = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && dist < max;
       el.style.display = visible ? 'block' : 'none';
-      if (visible) el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px) translate(-50%, -100%)`;
+      if (!visible) continue;
+      const x = ((v.x + 1) / 2) * size.width;
+      const y = ((1 - v.y) / 2) * size.height;
+      if (el.dataset.label?.startsWith('b-')) pills.push({ el, x, y, dist });
+      else el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    }
+    // подписи корпусов не слипаются: ближние остаются на месте, дальние поднимаются над соседями (7 очередей, 12 этажей)
+    pills.sort((a, b) => a.dist - b.dist);
+    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    for (const p of pills) {
+      const w = p.el.offsetWidth || 80;
+      const h = p.el.offsetHeight || 26;
+      let y = p.y;
+      for (let guard = 0; guard < 12; guard++) {
+        const hit = placed.find((r) => p.x - w / 2 < r.x1 && p.x + w / 2 > r.x0 && y - h < r.y1 && y > r.y0);
+        if (!hit) break;
+        y = hit.y0 - 3;
+      }
+      placed.push({ x0: p.x - w / 2, x1: p.x + w / 2, y0: y - h, y1: y });
+      p.el.style.transform = `translate(${p.x}px, ${y}px) translate(-50%, -100%)`;
     }
   });
   return null;

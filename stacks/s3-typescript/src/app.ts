@@ -12,7 +12,7 @@ import { createRenderJob, onComplexDeleted, startRenderPoller, stopRenderPoller 
 import { db, sql, config, newId, filesUrl, ASSET_EXT, programs, computeMortgage, slots, defaults, geometryHash, HttpError, ENV_MODEL_PATTERN, ENV_MODEL_MAX } from './lib.ts';
 import { users, complexes, buildings, units, env, leads, assets, audit, renderJobs } from './db/schema.ts';
 import { importExport } from './importer.ts';
-import { layoutsCatalog, buildingGeometry, normalizeBuilding, layoutUnitRows } from './layouts.ts';
+import { layoutsCatalog, buildingGeometry, normalizeBuilding, layoutUnitRows, MATERIALS, LAYOUTS, sectionFloors, unitCeiling } from './layouts.ts';
 import { parkingUnitRows } from './parking.ts';
 import { finishesCatalog, envCatalog, finishFields, FINISH_IDS, ENV_TYPES } from './finishes.ts';
 import type { components } from './types/api.d.ts';
@@ -29,7 +29,7 @@ const BUILDING_BODY = {
   properties: {
     name: { type: 'string', minLength: 1 }, code: { type: 'string', minLength: 1, maxLength: 3 },
     kind: { enum: ['residential', 'parking'] }, frame: { enum: ['tower', 'slab', 'terraced', 'lshape'], default: 'slab' },
-    material: { enum: ['glass', 'clinker', 'stone', 'brick', 'concrete'], default: 'glass' }, color: nul('integer'),
+    material: { enum: MATERIALS, default: 'glass' }, groundMaterial: { type: ['string', 'null'], enum: [...MATERIALS, null] }, finishMix: nul('number', { minimum: 0, maximum: 1 }), color: nul('integer'),
     floors: { type: 'integer', minimum: 1, maximum: 60 }, perFloor: { type: 'integer', minimum: 0, maximum: 2000 },
     w: nul('number', { minimum: 20, maximum: 300 }), d: nul('number', { minimum: 20, maximum: 300 }),
     rampSide: { type: ['string', 'null'], enum: ['start', 'end', null] }, rampAt: nul('number'),
@@ -84,18 +84,25 @@ const bOut = (b: typeof buildings.$inferSelect): S['Building'] => ({
   id: b.id, complexId: b.complexId, name: b.name, code: b.code, kind: b.kind as any, frame: b.frame as any, material: b.material as any,
   color: b.color, floors: b.floors, perFloor: b.perFloor, x: b.x, z: b.z, rot: b.rot, ptype: b.ptype as any, model: b.model,
   layout: b.layout, sections: b.sections, sectionFloors: b.sectionFloors ?? null, w: b.w, d: b.d, rampSide: b.rampSide as any, rampAt: b.rampAt,
-  finishes: b.finishes as any, geometry: (b.geometry ?? buildingGeometry(b)) as any,
+  finishes: b.finishes as any, groundMaterial: b.groundMaterial as any, finishMix: b.finishMix, geometry: (b.geometry ?? buildingGeometry(b)) as any,
 });
 const eOut = (e: typeof env.$inferSelect): S['EnvObject'] => ({
   id: e.id, complexId: e.complexId, type: e.type as any, name: e.name, x: e.x, z: e.z, rot: e.rot, css: e.css, customCss: e.customCss, model: e.model, w: e.w, d: e.d, floors: e.floors,
 });
-type BInfo = Map<string, { kind: string; finishes: string[] }>;
+type BI = { kind: string; finishes: string[]; finishMix: number | null; layout: string | null; sections: number; sectionFloors: number[] | null; floors: number };
+type BInfo = Map<string, BI>;
+const ceilingOf = (u: typeof units.$inferSelect, b: BI | undefined): number | null => {
+  const lay = b?.layout ? LAYOUTS.get(b.layout) : undefined;
+  if (!b || !lay) return null;
+  const sf = sectionFloors({ ...b, code: "" })[(u.section ?? 1) - 1] ?? b.floors;
+  return unitCeiling(lay, u.category, u.floor, sf, u.side ?? 'front');
+};
 const uOut = (u: typeof units.$inferSelect, bi: BInfo): S['Unit'] => ({
   id: u.id, complexId: u.complexId, buildingId: u.buildingId, category: u.category as any, number: u.number, floor: u.floor, idx: u.idx,
   rooms: u.rooms, area: u.area, price: u.price, status: u.status as any, view: u.view, purpose: u.purpose,
   mortgageOverride: u.mortgageOverride ?? null, mortgage: u.mortgage,
   section: u.section, side: u.side as any, corner: u.corner, facade: u.facade as any, plan: u.plan, depth: u.depth,
-  spotType: u.spotType as any, nearLift: u.nearLift, ...finishFields(u, bi.get(u.buildingId)),
+  spotType: u.spotType as any, nearLift: u.nearLift, ceiling: ceilingOf(u, bi.get(u.buildingId)), ...finishFields(u, bi.get(u.buildingId)),
 });
 
 export async function buildApp() {
@@ -145,7 +152,7 @@ export async function buildApp() {
     await db.insert(audit).values({ id: newId('a'), user: who(req), action, entity, entityId, complexId });
   };
   const binfo = async (where: SQL | undefined): Promise<BInfo> =>
-    new Map((await db.select({ id: buildings.id, kind: buildings.kind, finishes: buildings.finishes }).from(buildings).where(where)).map((b) => [b.id, b]));
+    new Map((await db.select({ id: buildings.id, kind: buildings.kind, finishes: buildings.finishes, finishMix: buildings.finishMix, layout: buildings.layout, sections: buildings.sections, sectionFloors: buildings.sectionFloors, floors: buildings.floors }).from(buildings).where(where)).map((b) => [b.id, b]));
   const touch = (cid: string) => db.update(complexes).set({ updatedAt: new Date() }).where(eq(complexes.id, cid));
   const needComplex = async (id: string) => {
     const [c] = await db.select().from(complexes).where(eq(complexes.id, id));
@@ -164,7 +171,7 @@ export async function buildApp() {
   const exportComplex = async (id: string) => {
     const c = await fullComplex(id);
     const us = await db.select().from(units).where(eq(units.complexId, id)).orderBy(asc(units.seq));
-    const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { kind: b.kind, finishes: (b.finishes ?? []) as string[] }]));
+    const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { kind: b.kind, finishes: (b.finishes ?? []) as string[], finishMix: b.finishMix ?? null, layout: b.layout ?? null, sections: b.sections ?? 1, sectionFloors: b.sectionFloors ?? null, floors: b.floors }]));
     return { complex: c, item: { id, name: c.name, buildings: c.buildings, units: us.map((u) => uOut(u, bi)), env: c.env } };
   };
   /** Внешний адрес сайта: PUBLIC_URL, иначе схема и хост запроса (X-Forwarded-*, если прокси доверенный). */
@@ -173,7 +180,7 @@ export async function buildApp() {
 
   await app.register(async (r) => {
     // ---- служебное, вход ----
-    r.get('/health', async () => ({ status: 'ok', version: '1.3.0' }));
+    r.get('/health', async () => ({ status: 'ok', version: '1.6.0' }));
     r.post('/auth/login', { schema: { body: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } }, async (req) => {
       const { email, password } = req.body as any;
       const [u] = await db.select().from(users).where(eq(users.email, email));

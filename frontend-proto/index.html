@@ -224,7 +224,10 @@ function finishOf(u){const keys=u.finishPrices?Object.keys(u.finishPrices):[];if
 function priceBlock(u){
   const F=finishOf(u),price=F?u.finishPrices[F.cur]:u.price;
   const mort=(F&&u.mortgageByFinish&&u.mortgageByFinish[F.cur])||u.mortgage||[];
-  const fin=F?`<div class="space-y-2"><div class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-paint-roller text-indigo-400"></i>Отделка</div>
+  const FIN_ONE={rough:'черновая',whitebox:'предчистовая',turnkey:'чистовая'};
+  const fin=F&&F.keys.length===1?`<div class="flex items-center justify-between text-xs" data-finish-fixed="${F.cur}"><span class="text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-paint-roller text-indigo-400"></i>Отделка</span><span class="font-semibold text-slate-100">${FIN_ONE[F.cur]||(((APP.finishes||{})[F.cur]||{}).title||F.cur).toLowerCase()}</span></div>
+    <ul class="text-[11px] text-slate-300 space-y-0.5 list-disc pl-4" data-includes>${(((APP.finishes||{})[F.cur]||{}).includes||[]).map(t=>`<li>${t}</li>`).join('')}</ul>`
+    :F?`<div class="space-y-2"><div class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-paint-roller text-indigo-400"></i>Отделка</div>
     <div class="grid grid-cols-${Math.min(3,F.keys.length)} gap-1.5">${F.keys.map(k=>{const f=(APP.finishes||{})[k]||{title:k,short:k};
       return `<button type="button" onclick="setFinish('${u.id}','${k}')" data-fin="${k}" class="py-2 px-1.5 rounded-xl text-center border ${k===F.cur?'bg-indigo-600 border-indigo-400 text-white':'bg-ink-800 border-white/10 text-slate-300'}"><div class="text-[11px] font-semibold leading-tight">${f.short||f.title}</div><div class="text-[11px] ${k===F.cur?'text-indigo-100':'text-slate-400'} mt-0.5">${fmtMln(u.finishPrices[k])}</div></button>`;}).join('')}</div>
     <ul class="text-[11px] text-slate-300 space-y-0.5 list-disc pl-4" data-includes>${(((APP.finishes||{})[F.cur]||{}).includes||[]).map(t=>`<li>${t}</li>`).join('')}</ul></div>`:'';
@@ -260,7 +263,7 @@ function renderCard(u){
       <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',isStore(u)?'Кладовая':(SPOT_T[u.spotType]||''))}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>`
     :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
       <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
-      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}</div>`;
+      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}${u.ceiling!=null?`<div class="col-span-2 bg-ink-800/60 border border-white/10 rounded-xl p-2.5 flex items-center justify-between" data-ceiling="${u.ceiling}"><span class="text-[11px] text-slate-400">Высота помещения</span><b class="text-sm">Потолок ${String(Number(u.ceiling).toFixed(1)).replace('.',',')} м</b></div>`:''}</div>`;
   $('card').firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-3">
       <div><div class="flex items-center gap-2"><span class="text-lg font-bold">${u.number}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>

@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { db, newId, computeMortgage, isEnvModel, HttpError } from './lib.ts';
 import { complexes, buildings, units, env } from './db/schema.ts';
-import { normalizeBuilding, layoutUnitRows, type Keep } from './layouts.ts';
+import { MATERIALS, normalizeBuilding, layoutUnitRows, type Keep } from './layouts.ts';
 import { parkingUnitRows } from './parking.ts';
 import { FINISH_IDS, ENV_TYPES } from './finishes.ts';
 
-const BKINDS = ['residential', 'parking'], FRAMES = ['tower', 'slab', 'terraced', 'lshape'], MATS = ['glass', 'clinker', 'stone', 'brick', 'concrete'];
+const BKINDS = ['residential', 'parking'], FRAMES = ['tower', 'slab', 'terraced', 'lshape'], MATS = MATERIALS;
 const STATUS = ['free', 'reserved', 'sold'], CATS = ['apartment', 'commercial', 'parking', 'storage'];
 const ENVT = ENV_TYPES;
 const bad = (m: string): never => { throw new HttpError(422, 'validation', m); };

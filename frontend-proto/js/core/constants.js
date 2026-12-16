@@ -16,7 +16,10 @@ const MATERIALS={
   clinker:{name:'Клинкер и бронза',core:0x9a4a2f,trim:0x3b1d12,glass:0xdfe9ec,rough:0.82,metal:0.05},
   stone:{name:'Светлый камень',core:0xc9c1b2,trim:0x7a6f5d,glass:0xdfeaf0,rough:0.62,metal:0.06},
   brick:{name:'Красный кирпич',core:0xa9553c,trim:0x5a2d22,glass:0xe7eef0,rough:0.86,metal:0.03},
-  concrete:{name:'Бетон и дерево',core:0x9a9a92,trim:0x7a5230,glass:0xcfe3ea,rough:0.7,metal:0.05}
+  concrete:{name:'Бетон и дерево',core:0x9a9a92,trim:0x7a5230,glass:0xcfe3ea,rough:0.7,metal:0.05},
+  acp:{name:'АКП (композитные панели)',core:0x8a97a6,trim:0x2b323a,glass:0xcfe3ea,rough:0.38,metal:0.55},
+  granite:{name:'Гранит',core:0x6e6a66,trim:0x2f2d2c,glass:0xdfe9ec,rough:0.28,metal:0.1},
+  plaster:{name:'Декоративная штукатурка',core:0xd9cdb6,trim:0x8a7a62,glass:0xdfeaf0,rough:0.95,metal:0.0}
 };
 // Каркас (форма корпуса)
 const FRAMES={
@@ -49,6 +52,10 @@ const ENV_TYPES={
   fence:{name:'Ограждение',color:0x23272d,icon:'🚧',h:1.8,w:30,d:0.4,noLabel:true},
   gate:{name:'Въезд с КПП',color:0xf2c230,icon:'🚪',h:2.2,w:14,d:0.6,noLabel:true},
   driveway:{name:'Проезд (пожарный)',color:0xb9b9b4,icon:'🚒',h:0,w:40,d:4.2,noLabel:true},
+  ev_charger:{name:'Электрозарядная станция',color:0x2f9e55,icon:'⚡',h:1.6,w:7.5,d:5.3},
+  amphitheater:{name:'Амфитеатр',color:0x9a6a3a,icon:'🎭',h:3.2,w:20,d:16},
+  bbq:{name:'Барбекю-зона',color:0xb5503a,icon:'🍖',h:3,w:10,d:8},
+  lounge:{name:'Зона отдыха',color:0x6aa86a,icon:'⛱',h:2.8,w:14,d:10},
   installation:{name:'Инсталляция (свой CSS)',color:0xa855f7,icon:'✨',h:4,css:'css/objects/installation.css',shape:'box',w:2,d:2}
 };
 const GFH=3.4, FH=3.0;

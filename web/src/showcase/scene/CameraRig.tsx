@@ -30,6 +30,7 @@ export function CameraRig() {
   const complexId = useShowcase((s) => s.complexId);
   const command = useShowcase((s) => s.camera);
   const autoRotate = useShowcase((s) => s.autoRotate);
+  const buildingsKey = buildings.map((b) => b.id).join(',');
   const bounds = siteBounds(buildings, env);
   const rig = flybyRig(buildings);
 
@@ -65,7 +66,7 @@ export function CameraRig() {
     c.target.set(...far.target);
     start(v.pos, v.target, 2.2);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complexId, buildings.length]);
+  }, [complexId, buildingsKey]);
 
   useEffect(() => {
     if (command) start(command.pos, command.target);

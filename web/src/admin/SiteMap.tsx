@@ -9,7 +9,7 @@ export type MapRef = { kind: 'building' | 'env'; id: string };
 export type MapItem = { kind: 'building' | 'env'; id: string; label: string; x: number; z: number; rot: number; w: number; d: number; fill: string; round?: boolean; geo?: { sections: { x0: number; x1: number; floors: number }[]; cores: { x0: number; x1: number; z0: number; z1: number }[] }; parking?: ParkingGeometry; sub?: string; yard?: 'fence' | 'gate' | 'driveway' };
 
 const FRAME_DIM: Record<string, { w: number; d: number }> = { tower: { w: 0.78, d: 0.85 }, slab: { w: 1.3, d: 0.78 }, terraced: { w: 1.08, d: 0.92 }, lshape: { w: 1.1, d: 1 } };
-const ENV_COLOR: Record<string, string> = { clinic: '#f87171', kindergarten: '#fb923c', alley: '#4ade80', sports: '#f472b6', hospital: '#ef4444', school: '#f59e0b', shop: '#a855f7', house: '#64748b', stop: '#0ea5e9', park: '#16a34a', courtyard: '#22c55e', guard: '#eab308', playground: '#ec4899', installation: '#06b6d4', fence: '#cbd5e1', gate: '#f59e0b', driveway: '#b45309' };
+const ENV_COLOR: Record<string, string> = { clinic: '#f87171', kindergarten: '#fb923c', alley: '#4ade80', sports: '#f472b6', hospital: '#ef4444', school: '#f59e0b', shop: '#a855f7', house: '#64748b', stop: '#0ea5e9', park: '#16a34a', courtyard: '#22c55e', guard: '#eab308', playground: '#ec4899', installation: '#06b6d4', fence: '#cbd5e1', gate: '#f59e0b', driveway: '#b45309', ev_charger: '#0ea5e9', amphitheater: '#d97706', bbq: '#ef4444', lounge: '#22c55e' };
 const HALF = 50; // минимальная видимая область: от −50 до 50 м; растёт, если объекты дальше (не больше 230 м)
 
 export function toItems(buildings: Building[], env: EnvObject[], catalog?: EnvCatalog): MapItem[] {
