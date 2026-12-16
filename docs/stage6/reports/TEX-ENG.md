@@ -13,4 +13,4 @@ anisotropy 6, ленивая загрузка с кэшем. Сцена выво
 улицы остались процедурными (разметка — отдельные меши). Dockerfile копирует `assets/textures`. Превью демо (12 кадров, 2k): **209 с** (лимит 240; 1k не потребовалось).
 
 **Тесты.** `e2e/proto`: 44 зелёных + 1 пропуск; новые `test_tex.py` (3: загрузка 14 наборов и применение, `?tex=0`, откат при 404). В `test_admin` ожидание обновления витрины
-увеличено 15 → 45 с (фото-режим на SwiftShader ~на 25% медленнее). Рендер: pytest tests — см. ниже. Скриншоты: `/home/claude/shots/s6/t*-*.png`, `tex-admin.png`, `tex-eng-render.jpg`.
+увеличено 15 → 45 с (фото-режим на SwiftShader ~на 25% медленнее). Рендер: `services/renderer/tests` 14/14. Скриншоты: `/home/claude/shots/s6/t*-*.png`, `tex-admin.png`, `tex-eng-render.jpg`.
