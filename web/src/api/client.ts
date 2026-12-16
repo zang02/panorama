@@ -3,6 +3,7 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { components, paths } from './schema';
 import { useAuth } from '../auth/store';
+import { SERVER_ORIGIN } from '../lib/base';
 
 export type Schemas = components['schemas'];
 export type ComplexSummary = Schemas['ComplexSummary'];
@@ -31,7 +32,7 @@ export type AuditEntry = Schemas['AuditEntry'];
 export type ComplexExport = Schemas['ComplexExport'];
 export type User = Schemas['User'];
 
-export const API_BASE = '/api/v1';
+export const API_BASE = `${SERVER_ORIGIN}/api/v1`;
 
 /** Ошибка API в формате Error контракта: { code, message } */
 export class ApiError extends Error {
@@ -72,4 +73,4 @@ export function unwrap<T>(r: { data?: T; error?: unknown; response: Response }):
 }
 
 /** Абсолютный URL ассета/манифеста: сервер отдаёт абсолютные, но поддерживаем и путь от корня. */
-export const absUrl = (url: string) => (/^https?:\/\//.test(url) ? url : new URL(url, window.location.origin).toString());
+export const absUrl = (url: string) => (/^https?:\/\//.test(url) ? url : new URL(url, SERVER_ORIGIN || window.location.origin).toString());

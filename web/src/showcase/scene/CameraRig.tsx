@@ -36,9 +36,9 @@ export function CameraRig() {
   // центр кадра смещается в свободную от панелей область
   useEffect(() => {
     const shift = (insets.left - insets.right) / 2;
-    camera.setViewOffset(size.width, size.height, -shift, 0, size.width, size.height);
+    camera.setViewOffset(size.width, size.height, -shift, insets.bottom / 2, size.width, size.height);
     invalidate();
-  }, [camera, size.width, size.height, insets.left, insets.right]);
+  }, [camera, size.width, size.height, insets.left, insets.right, insets.bottom]);
 
   const start = (pos: [number, number, number], target: [number, number, number], dur = 1.3) => {
     const c = controls.current;

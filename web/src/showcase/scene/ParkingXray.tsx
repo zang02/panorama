@@ -13,8 +13,10 @@ import { plural } from '../../lib/format';
 import { applyPhoto, planeMetersUV, scaleBoxUV, type PhotoOpts } from '../../lib/textures';
 import { STATUS } from '../../lib/status';
 import { useShowcase } from '../store';
+import { isTouchEvent, markUnitTap } from '../../lib/input';
 import { PILL_SMALL, useLabel } from './labels';
 import { useCarCatalog } from './Fleet';
+import { serverUrl } from '../../lib/base';
 
 export const LEVEL_GAP = 8;
 const CARS_SET = 'kenney-car-kit';
@@ -605,7 +607,7 @@ function Spots({ site, spots, explode }: { site: ParkingSite; spots: Unit[]; exp
   const hoverId = useShowcase((s) => s.hoverId);
   const selectedId = useShowcase((s) => s.selectedId);
   const setHover = useShowcase((s) => s.setHover);
-  const select = useShowcase((s) => s.select);
+  const tapUnit = useShowcase((s) => s.tapUnit);
   const openPlan = useShowcase((s) => s.openParkingPlan);
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.88, toneMapped: false }), []);
   useLayoutEffect(() => {
@@ -640,18 +642,19 @@ function Spots({ site, spots, explode }: { site: ParkingSite; spots: Unit[]; exp
       frustumCulled={false}
       renderOrder={7}
       onPointerMove={(e) => {
+        if (isTouchEvent(e)) return;
         const u = idOf(e);
         if (!u) return;
         e.stopPropagation();
         setHover(u.id, { x: e.clientX, y: e.clientY });
       }}
-      onPointerOut={() => setHover(null)}
+      onPointerOut={(e) => !isTouchEvent(e) && setHover(null)}
       onClick={(e) => {
         const u = idOf(e);
         if (!u || e.delta > 5) return;
         e.stopPropagation();
-        select(u.id);
-        openPlan(u.floor, u.id);
+        markUnitTap();
+        if (tapUnit(u.id)) openPlan(u.floor, u.id);
       }}
     >
       <boxGeometry args={[1, 1, 1]} />
@@ -694,7 +697,7 @@ interface CarItem {
 }
 
 function CarGroup({ file, scale, items, site, explode }: { file: string; scale: [number, number, number]; items: CarItem[]; site: ParkingSite; explode: boolean }) {
-  const gltf = useGLTF(`/static/models/${CARS_SET}/${file}`);
+  const gltf = useGLTF(serverUrl(`/static/models/${CARS_SET}/${file}`));
   const part = useMemo(() => mergeCarScene(gltf.scene), [gltf.scene]);
   const ref = useRef<THREE.InstancedMesh>(null);
   const matchIds = useShowcase((s) => s.matchIds);

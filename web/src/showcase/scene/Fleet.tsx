@@ -9,6 +9,8 @@ import { CAR_TINTS, hashStr } from '../../lib/parking';
 import { siteStreets } from '../../lib/context';
 import { useShowcase } from '../store';
 import { mergeCarScene } from './ParkingXray';
+import { serverUrl } from '../../lib/base';
+import { useProfile } from '../../lib/quality';
 
 export interface CarCatalog {
   use: Record<string, string[]>;
@@ -21,7 +23,7 @@ export function useCarCatalog() {
     staleTime: Infinity,
     queryFn: async (): Promise<CarCatalog | null> => {
       try {
-        const r = await fetch('/static/models/kenney-car-kit/catalog.json');
+        const r = await fetch(serverUrl('/static/models/kenney-car-kit/catalog.json'));
         return r.ok ? ((await r.json()) as CarCatalog) : null;
       } catch {
         return null;
@@ -34,7 +36,7 @@ const dummy = new THREE.Object3D();
 const tmp = new THREE.Color();
 
 function Group({ file, scale, items }: { file: string; scale: [number, number, number]; items: CarPlacement[] }) {
-  const gltf = useGLTF(`/static/models/kenney-car-kit/${file}`);
+  const gltf = useGLTF(serverUrl(`/static/models/kenney-car-kit/${file}`));
   const part = useMemo(() => mergeCarScene(gltf.scene), [gltf.scene]);
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -65,6 +67,7 @@ function FleetImpl() {
   const env = useShowcase((s) => s.env);
   const envCatalog = useShowcase((s) => s.envCatalog);
   const complexId = useShowcase((s) => s.complexId);
+  const density = useProfile().density;
   const groups = useMemo(() => {
     if (!cat || !ZHK3D || !complexId) return [];
     const st = siteStreets(buildings, env);
@@ -74,7 +77,7 @@ function FleetImpl() {
       ...st.roads.xs.map((x) => ({ x0: x - 4.5, x1: x + 4.5, z0: st.bounds.cz - half, z1: st.bounds.cz + half, dir: 'z' as const })),
     ];
     const avoid = env.filter((e) => e.type === 'stop').map((e) => ({ x: e.x, z: e.z, r: 8 }));
-    const all: CarPlacement[] = [...ZHK3D.streetCars(streets, hashStr(complexId), cat, { avoid, max: 60 })];
+    const all: CarPlacement[] = [...ZHK3D.streetCars(streets, hashStr(complexId), cat, { avoid, max: Math.max(16, Math.round(60 * density)) })];
     for (const e of env) if (ZHK3D.handles(e.type)) all.push(...ZHK3D.envCars(e, envCatalog, cat));
     const by = new Map<string, CarPlacement[]>();
     for (const c of all) {
@@ -84,7 +87,7 @@ function FleetImpl() {
       else by.set(c.model, [c]);
     }
     return [...by.entries()].map(([k, items]) => ({ k, items, model: cat.models[k] }));
-  }, [cat, buildings, env, envCatalog, complexId]);
+  }, [cat, buildings, env, envCatalog, complexId, density]);
   return (
     <>
       {groups.map((g) => (

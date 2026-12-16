@@ -8,6 +8,7 @@ import { loggiaIndex, windowLayout } from '../../lib/sections';
 import { SELECT_COLOR, STATUS } from '../../lib/status';
 import { formatNumber, plural } from '../../lib/format';
 import { useShowcase } from '../store';
+import { isTouchEvent } from '../../lib/input';
 import { IconButton } from './common';
 
 interface PlanProps {
@@ -21,7 +22,7 @@ function UnitShape({ u, x, y, w, h, label }: { u: Unit; x: number; y: number; w:
   const hovered = useShowcase((s) => s.hoverId === u.id);
   const selected = useShowcase((s) => s.selectedId === u.id);
   const setHover = useShowcase((s) => s.setHover);
-  const select = useShowcase((s) => s.select);
+  const tapUnit = useShowcase((s) => s.tapUnit);
   const color = selected ? SELECT_COLOR : STATUS[u.status].color;
   const fs = Math.min(w, h) * 0.17;
   return (
@@ -31,10 +32,10 @@ function UnitShape({ u, x, y, w, h, label }: { u: Unit; x: number; y: number; w:
       data-status={u.status}
       data-match={matched ? '1' : '0'}
       className="cursor-pointer"
-      onPointerEnter={(e) => setHover(u.id, { x: e.clientX, y: e.clientY })}
-      onPointerMove={(e) => setHover(u.id, { x: e.clientX, y: e.clientY })}
-      onPointerLeave={() => setHover(null)}
-      onClick={() => select(u.id)}
+      onPointerEnter={(e) => !isTouchEvent(e) && setHover(u.id, { x: e.clientX, y: e.clientY })}
+      onPointerMove={(e) => !isTouchEvent(e) && setHover(u.id, { x: e.clientX, y: e.clientY })}
+      onPointerLeave={(e) => !isTouchEvent(e) && setHover(null)}
+      onClick={() => tapUnit(u.id)}
     >
       <rect x={x} y={y} width={w} height={h} rx={0.25} fill={color} fillOpacity={selected ? 0.7 : hovered ? 0.62 : matched ? 0.42 : 0.12} stroke={hovered || selected ? '#fff' : color} strokeOpacity={matched || hovered || selected ? 0.95 : 0.3} strokeWidth={hovered || selected ? 0.22 : 0.12} />
       {label && (
@@ -58,7 +59,7 @@ function UnitPoly({ u }: { u: Unit }) {
   const hovered = useShowcase((s) => s.hoverId === u.id);
   const selected = useShowcase((s) => s.selectedId === u.id);
   const setHover = useShowcase((s) => s.setHover);
-  const select = useShowcase((s) => s.select);
+  const tapUnit = useShowcase((s) => s.tapUnit);
   const p = u.plan ?? [];
   if (p.length < 3) return null;
   const xs = p.map((q) => q[0]);
@@ -77,10 +78,10 @@ function UnitPoly({ u }: { u: Unit }) {
       data-match={matched ? '1' : '0'}
       data-side={u.side ?? ''}
       className="cursor-pointer"
-      onPointerEnter={(e) => setHover(u.id, { x: e.clientX, y: e.clientY })}
-      onPointerMove={(e) => setHover(u.id, { x: e.clientX, y: e.clientY })}
-      onPointerLeave={() => setHover(null)}
-      onClick={() => select(u.id)}
+      onPointerEnter={(e) => !isTouchEvent(e) && setHover(u.id, { x: e.clientX, y: e.clientY })}
+      onPointerMove={(e) => !isTouchEvent(e) && setHover(u.id, { x: e.clientX, y: e.clientY })}
+      onPointerLeave={(e) => !isTouchEvent(e) && setHover(null)}
+      onClick={() => tapUnit(u.id)}
     >
       <polygon points={poly(p)} fill={color} fillOpacity={selected ? 0.72 : hovered ? 0.62 : matched ? 0.42 : 0.12} stroke={hovered || selected ? '#fff' : color} strokeOpacity={matched || hovered || selected ? 0.95 : 0.35} strokeWidth={hovered || selected ? 0.3 : 0.16} strokeLinejoin="round" />
       <text x={x0 + w / 2} y={z0 + h / 2 - fs * 0.15} textAnchor="middle" fontSize={fs} fontWeight={800} fill="#fff" fillOpacity={matched ? 1 : 0.5} style={{ pointerEvents: 'none' }}>{u.number.replace(/^[^-]+-/, '')}</text>
@@ -242,7 +243,7 @@ function ParkingPlan({ building: b, floor, units }: PlanProps) {
   );
 }
 
-export function FloorView({ className }: { className?: string }) {
+export function FloorView({ className, style }: { className?: string; style?: React.CSSProperties }) {
   const buildings = useShowcase((s) => s.buildings);
   const allUnits = useShowcase((s) => s.units);
   const matchIds = useShowcase((s) => s.matchIds);
@@ -284,7 +285,7 @@ export function FloorView({ className }: { className?: string }) {
   const unitWord = building.kind === 'parking' ? ['место', 'места', 'мест'] : ['объект', 'объекта', 'объектов'];
 
   return (
-    <div className={clsx('flex flex-col gap-3', className)} data-testid="floor-view">
+    <div className={clsx('flex flex-col gap-3', className)} style={style} data-testid="floor-view">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="Корпус" className="flex gap-1 rounded-xl bg-ink-950/60 p-0.5 ring-1 ring-white/5">
           {buildings.map((b) => (
@@ -300,7 +301,7 @@ export function FloorView({ className }: { className?: string }) {
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-1 rounded-xl bg-ink-950/60 p-0.5 ring-1 ring-white/5">
+        <div className="ml-auto flex items-center gap-1 rounded-xl bg-ink-950/60 p-0.5 ring-1 ring-white/5" data-testid="floor-stepper">
           <IconButton label="Этаж выше" onClick={() => set({ floorBuildingId: building.id, floorN: Math.min(building.floors, floor + 1) })} testId="floor-up" className="!size-9"><ChevronUp className="size-5" /></IconButton>
           <div className="min-w-24 text-center text-sm font-bold text-white" data-testid="floor-label">{building.kind === 'parking' ? 'Уровень' : 'Этаж'} {floor}</div>
           <IconButton label="Этаж ниже" onClick={() => set({ floorBuildingId: building.id, floorN: Math.max(1, floor - 1) })} testId="floor-down" className="!size-9"><ChevronDown className="size-5" /></IconButton>

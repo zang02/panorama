@@ -8,3 +8,8 @@ __pycache__/
 web/dist/
 web/node_modules/.vite*/
 services/renderer/work/
+web/dist-native/
+mobile/node_modules/
+mobile/android/
+mobile/ios/
+mobile/.cap-tmp/

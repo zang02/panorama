@@ -54,7 +54,7 @@ export function Results({ onPick, hideCount }: { onPick: (u: Unit) => void; hide
           aria-label="Сортировка"
           value={sort}
           onChange={(e) => setSort(e.target.value as Sort)}
-          className="rounded-lg bg-ink-950/70 px-2 py-1 text-xs font-semibold text-slate-300 ring-1 ring-white/10 focus:outline-none"
+          className="ml-auto rounded-lg bg-ink-950/70 px-2 py-1 text-xs font-semibold text-slate-300 ring-1 ring-white/10 focus:outline-none"
         >
           {SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
         </select>

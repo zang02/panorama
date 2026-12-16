@@ -2,14 +2,14 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Box, Building2, Camera, Layers, ParkingSquare, SlidersHorizontal } from 'lucide-react';
+import { Box, Building2, SlidersHorizontal } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../api/client';
 import { matchUnit } from '../lib/filters';
 import { fetchCatalog, useAllUnits, useComplex, useComplexes, useEnvCatalog } from './data';
 import { InfraPanel } from './ui/Infra';
 import { focusOn } from './scene/views';
-import { useShowcase, type Mode, type ModelCatalog } from './store';
+import { useShowcase, type ModelCatalog } from './store';
 import { Filters } from './ui/Filters';
 import { FloorView } from './ui/FloorView';
 import { ParkingControls } from './ui/ParkingOverlay';
@@ -20,7 +20,9 @@ import { PhotoView, usePhotoSource } from './ui/PhotoView';
 import { Results, useResults } from './ui/Results';
 import { Sheet, type SheetState } from './ui/Sheet';
 import { UnitCard } from './ui/UnitCard';
-import { useIsMobile } from './ui/common';
+import { useIsMobile, useIsTouch } from './ui/common';
+import { CardScreen, FilterSheet, MODES, TabBar, TapPreview } from './ui/Mobile';
+import { hideSplash } from '../lib/native';
 
 const Scene3D = lazy(() => import('./scene/Scene3D'));
 
@@ -42,13 +44,6 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
     );
   }
 }
-
-const MODES: { id: Mode; label: string; icon: typeof Box }[] = [
-  { id: 'scene', label: '3D', icon: Box },
-  { id: 'photo', label: 'Фото', icon: Camera },
-  { id: 'floor', label: 'Этаж', icon: Layers },
-  { id: 'parking', label: 'Паркинг', icon: ParkingSquare },
-];
 
 function ModeSwitch({ compact }: { compact?: boolean }) {
   const mode = useShowcase((s) => s.mode);
@@ -108,10 +103,9 @@ function ComplexSelect() {
   );
 }
 
-function Browse({ onPick, showFilters }: { onPick: (u: Unit) => void; showFilters: boolean }) {
+function Browse({ onPick }: { onPick: (u: Unit) => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {showFilters && <Filters />}
       <Results onPick={onPick} hideCount />
     </div>
   );
@@ -134,9 +128,12 @@ export default function ShowcasePage() {
   const set = useShowcase((s) => s.set);
   const flyTo = useShowcase((s) => s.flyTo);
   const results = useResults();
+  const isTouch = useIsTouch();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetState>('peek');
   const [sheetH, setSheetH] = useState(136);
+  /** Мобильная карточка на весь экран; «Показать в 3D» прячет её, не снимая выбор. */
+  const [cardHidden, setCardHidden] = useState(false);
   const photo = usePhotoSource(complexId, complexQ.data?.geometryHash, dev);
 
   // выбор ЖК: из адреса или первый в списке
@@ -179,6 +176,20 @@ export default function ShowcasePage() {
   useEffect(() => {
     if (ready) useShowcase.getState().setData({ complex: complexQ.data!, units: unitsQ.data!, catalogs: catalogsQ.data ?? {} });
   }, [ready, complexQ.data, unitsQ.data, catalogsQ.data]);
+
+  // оболочка Capacitor: заставка снимается, когда данные ЖК загружены
+  useEffect(() => {
+    if (ready) hideSplash();
+  }, [ready]);
+
+  // ссылка из «Поделиться»: ?unit=<id> открывает карточку объекта
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    const id = params.get('unit');
+    if (!ready || deepLinked.current || !id) return;
+    deepLinked.current = true;
+    if (useShowcase.getState().unitById.has(id)) select(id);
+  }, [ready, params, select]);
 
   // результаты фильтров: единый набор для списка, 3D, плана этажа и кадров
   const units = useShowcase((s) => s.units);
@@ -246,34 +257,43 @@ export default function ShowcasePage() {
 
   const pick = useCallback((u: Unit) => {
     select(u.id);
-    locate(u);
-    if (isMobile) setSheet('half');
+    setCardHidden(false);
+    // телефон: карточка открывается на весь экран, камера летит по кнопке «Показать в 3D»; на этаже переключаем план сразу
+    if (!isMobile || (!isParkingUnit(u) && useShowcase.getState().mode === 'floor')) locate(u);
   }, [select, locate, isMobile]);
+  useEffect(() => setCardHidden(false), [selectedId]);
+  // режим меняется — незавершённый предпросмотр по касанию не нужен
+  useEffect(() => useShowcase.getState().clearPreview(), [mode]);
 
   const loading = !ready;
   const card = selected ? <UnitCard unit={selected} onClose={() => select(null)} onLocate={() => locate(selected)} /> : null;
   const rightInset = !isMobile && card ? 'right-[432px]' : 'right-4';
   const setInsets = useShowcase((s) => s.setInsets);
   useEffect(() => {
-    setInsets(isMobile ? 0 : 396, !isMobile && card ? 432 : 0);
-  }, [isMobile, card, setInsets]);
+    // телефон: сцена центрируется над свёрнутой шторкой и таб-панелью (по высоте, не зависящей от положения шторки)
+    setInsets(isMobile ? 0 : 396, !isMobile && card ? 432 : 0, isMobile ? (mode === 'scene' ? 104 + 56 + 48 : 0) : 0);
+  }, [isMobile, card, mode, setInsets]);
+
+  // над шторкой и таб-панелью: CSS-калк с безопасной зоной (на iPhone с «подбородком» — --sab)
+  const above = (extra: number) => `calc(var(--tab-h) + var(--sab) + ${sheetH + extra}px)`;
+  const showCard = isMobile && selected && !cardHidden;
 
   const header = isMobile && (
-    <div className="flex items-center justify-between gap-3 pb-2">
-      <div className="text-sm font-bold text-white" data-testid="sheet-count">
+    <div className="flex items-center justify-between gap-3 pb-1.5">
+      <div className="min-w-0 text-sm font-bold text-white" data-testid="sheet-count">
         {selected ? `Объект №${selected.number}` : <>Найдено: {results.length}</>}
         {!selected && <span className="font-medium text-slate-500"> из {units.length}</span>}
       </div>
       {selected ? (
-        <button type="button" onClick={() => select(null)} className="rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-indigo-300">К списку</button>
+        <div className="flex shrink-0 gap-1.5">
+          <button type="button" onClick={() => setCardHidden(false)} className="h-11 rounded-xl bg-indigo-500 px-3.5 text-[13px] font-bold text-white" data-testid="sheet-open-card">Карточка</button>
+          <button type="button" onClick={() => select(null)} className="h-11 rounded-xl px-3 text-[13px] font-semibold text-indigo-300" data-testid="sheet-deselect">К списку</button>
+        </div>
       ) : (
         <button
           type="button"
-          onClick={() => {
-            setFiltersOpen((o) => !o);
-            setSheet('full');
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-[13px] font-semibold text-white"
+          onClick={() => setFiltersOpen(true)}
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-[13px] font-semibold text-white"
           data-testid="filters-toggle"
         >
           <SlidersHorizontal className="size-4" />
@@ -284,7 +304,7 @@ export default function ShowcasePage() {
   );
 
   return (
-    <div className="relative h-full overflow-hidden bg-ink-950 text-slate-100" data-testid="showcase" data-mode={mode} data-ready={loading ? '0' : '1'}>
+    <div className={clsx('relative h-full overflow-hidden bg-ink-950 text-slate-100', isMobile && 'touch-ui')} data-testid="showcase" data-mode={mode} data-ready={loading ? '0' : '1'} data-layout={isMobile ? 'mobile' : 'desktop'}>
       <SceneBoundary>
         <Suspense fallback={<div className="absolute inset-0 bg-gradient-to-b from-sky-300 to-slate-200" />}>
           <Scene3D />
@@ -299,20 +319,25 @@ export default function ShowcasePage() {
         <PhotoView
           sourceUrl={photo.url}
           dev={dev}
-          className={clsx('absolute', isMobile ? 'inset-x-2 top-14' : `bottom-2 left-[396px] top-16 ${rightInset}`)}
+          className={clsx('absolute', isMobile ? 'inset-x-2' : `bottom-2 left-[396px] top-16 ${rightInset}`)}
+          style={isMobile ? { top: 'calc(var(--sat) + 60px)', bottom: above(4) } : undefined}
           key={photo.url ?? 'none'}
         />
       )}
-      {mode === 'photo' && isMobile && <style>{`[data-testid="photo-view"]{bottom:${sheetH + 4}px}`}</style>}
       {mode === 'floor' && (
-        <FloorView className={clsx('absolute', isMobile ? 'inset-x-3 top-16' : `bottom-4 left-[396px] top-16 ${rightInset}`)} />
+        <FloorView
+          className={clsx('absolute', isMobile ? 'inset-x-3' : `bottom-4 left-[396px] top-16 ${rightInset}`)}
+          style={isMobile ? { top: 'calc(var(--sat) + 64px)', bottom: above(8) } : undefined}
+        />
       )}
-      {mode === 'floor' && isMobile && <style>{`[data-testid="floor-view"]{bottom:${sheetH + 8}px}`}</style>}
 
-      {/* верхняя панель режимов */}
-      <div className={clsx('absolute z-20 flex items-center gap-2', isMobile ? 'left-3 right-3 top-3 justify-between' : `top-4 ${rightInset}`)}>
-        {isMobile && <div className="glass min-w-0 max-w-[45%] rounded-2xl px-3 py-2.5 shadow-xl"><ComplexSelect /></div>}
-        <ModeSwitch compact={isMobile} />
+      {/* верхняя панель: на десктопе — режимы, на телефоне режимы уходят в нижнюю таб-панель */}
+      <div
+        className={clsx('absolute z-20 flex items-center gap-2', isMobile ? 'justify-between' : `top-4 ${rightInset}`)}
+        style={isMobile ? { top: 'calc(var(--sat) + 10px)', left: 'max(12px, var(--sal))', right: 'max(12px, var(--sar))' } : undefined}
+      >
+        {isMobile && <div className="glass flex min-h-11 min-w-0 max-w-[70%] items-center rounded-2xl px-3 shadow-xl"><ComplexSelect /></div>}
+        {!isMobile && <ModeSwitch />}
         <SettingsMenu />
       </div>
 
@@ -336,8 +361,16 @@ export default function ShowcasePage() {
       )}
 
       {!isMobile && mode === 'scene' && <InfraPanel className={clsx('absolute top-[72px] z-10', rightInset)} />}
+      {isMobile && mode === 'scene' && (
+        <InfraPanel
+          defaultOpen={false}
+          collapseOnPick
+          compact
+          className="absolute left-3 top-[calc(var(--sat)+68px)] z-10 !w-auto min-w-[170px] max-w-[min(290px,calc(100vw-24px))]"
+        />
+      )}
       {!isMobile && mode === 'parking' && <div className={clsx('absolute bottom-4 left-[396px] z-10', rightInset.replace('right-', 'right-'))}><ParkingControls /></div>}
-      {isMobile && mode === 'parking' && <div className="absolute inset-x-2 z-10" style={{ bottom: sheetH + 10 }}><ParkingControls /></div>}
+      {isMobile && mode === 'parking' && <div className="absolute inset-x-2 z-10" style={{ bottom: above(10) }}><ParkingControls /></div>}
 
       {!isMobile && mode === 'scene' && (
         <div className={clsx('pointer-events-none absolute bottom-4 left-[396px] z-10 flex items-end justify-between gap-3', rightInset)}>
@@ -348,24 +381,37 @@ export default function ShowcasePage() {
       )}
 
       {isMobile && mode === 'scene' && (
-        <div className="absolute inset-x-0 z-10 flex justify-center transition-[bottom] duration-300" style={{ bottom: sheetH + 10 }}>
-          <CameraNav />
+        <div className="absolute inset-x-0 z-10 flex justify-center transition-[bottom] duration-300" style={{ bottom: above(10) }}>
+          <CameraNav compact />
         </div>
       )}
 
       {isMobile && (
-        <Sheet state={sheet} onState={setSheet} onHeight={setSheetH} header={header}>
-          {selected ? card : <Browse onPick={pick} showFilters={filtersOpen} />}
-        </Sheet>
+        <>
+          <Sheet state={sheet} onState={setSheet} onHeight={setSheetH} header={header}>
+            <Browse onPick={pick} />
+          </Sheet>
+          <TabBar />
+        </>
       )}
+
+      {/* касание по квартире: план и цена, второе касание открывает карточку (без hover) */}
+      {(isMobile || isTouch) && <TapPreview bottom={isMobile ? above(12) : '96px'} />}
+
+      {showCard && selected && (
+        <CardScreen unit={selected} onBack={() => select(null)}>
+          <UnitCard unit={selected} onClose={() => select(null)} onLocate={() => { setCardHidden(true); locate(selected); }} />
+        </CardScreen>
+      )}
+      {isMobile && <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} count={results.length} />}
 
       {!isMobile && <HoverCard />}
       <ParkingPlanWindow />
 
       {loading && (
-        <div className="absolute inset-0 z-40 grid place-items-center bg-ink-950/80 backdrop-blur-sm" role="status" data-testid="loading">
-          <div className="flex items-center gap-3 text-slate-300">
-            <span className="size-3 animate-pulse rounded-full bg-indigo-500" />
+        <div className="absolute inset-0 z-50 grid place-items-center bg-ink-950/80 backdrop-blur-sm" role="status" data-testid="loading">
+          <div className="flex items-center gap-3 px-6 text-center text-slate-300">
+            <span className="size-3 shrink-0 animate-pulse rounded-full bg-indigo-500" />
             {complexes.isError ? 'Не удалось загрузить данные. Попробуйте обновить страницу.' : 'Загружаем жилой комплекс…'}
           </div>
         </div>

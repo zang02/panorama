@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { invalidate } from '@react-three/fiber';
 import type { MaterialKey } from './layout';
+import { serverUrl } from './base';
+import { currentProfile, useQuality } from './quality';
 
 /** Размер одного тайла текстуры в метрах. */
 export const TILE_M = 2;
@@ -208,16 +210,19 @@ interface PhotoSet { map: THREE.Texture; normalMap?: THREE.Texture; roughnessMap
 const photoSets = new Map<string, Promise<PhotoSet | null>>();
 const clones = new Map<string, PhotoSet>();
 const loader = new THREE.TextureLoader();
-const BASE = '/static/textures';
+const BASE = serverUrl('/static/textures');
 
 function loadTex(id: string, name: string, srgb: boolean): Promise<THREE.Texture | undefined> {
+  // таймаут: на плохой сети текстура не должна навсегда оставлять сцену без фото-материалов (остаётся процедурный вариант)
   return new Promise((res) => {
+    const timer = window.setTimeout(() => res(undefined), 25_000);
     loader.load(`${BASE}/${id}/${name}.jpg`, (t) => {
+      window.clearTimeout(timer);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = 8;
+      t.anisotropy = currentProfile().dpr > 1.3 ? 8 : 2;
       t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       res(t);
-    }, undefined, () => res(undefined));
+    }, undefined, () => { window.clearTimeout(timer); res(undefined); });
   });
 }
 
@@ -249,6 +254,29 @@ function withRepeat(id: string, set: PhotoSet, rx: number, ry: number): PhotoSet
   return hit;
 }
 
+/** Материалы с картой нормалей: при смене качества («экономия», авто-снижение) нормали включаются и выключаются на лету. */
+const normalized = new Set<WeakRef<{ mat: THREE.MeshStandardMaterial; map: THREE.Texture }>>();
+function syncNormals(on: boolean) {
+  for (const ref of normalized) {
+    const it = ref.deref();
+    if (!it) { normalized.delete(ref); continue; }
+    const next = on ? it.map : null;
+    if (it.mat.normalMap !== next) {
+      it.mat.normalMap = next;
+      it.mat.needsUpdate = true;
+    }
+  }
+  invalidate();
+}
+let normalsOn = currentProfile().normals;
+useQuality.subscribe((s) => {
+  const on = currentProfile(s).normals;
+  if (on !== normalsOn) {
+    normalsOn = on;
+    syncNormals(on);
+  }
+});
+
 export interface PhotoOpts {
   /** Метров на единицу UV (по умолчанию 1 — UV уже в метрах); для граней со scaleBoxUV — TILE_M. */
   uvMeters?: number;
@@ -273,8 +301,9 @@ export function applyPhoto<M extends THREE.MeshStandardMaterial>(mat: M, id: str
     mat.map = s.map;
     mat.bumpMap = null;
     if (o.normal !== false && s.normalMap) {
-      mat.normalMap = s.normalMap;
+      mat.normalMap = currentProfile().normals ? s.normalMap : null;
       mat.normalScale.set(o.normalScale ?? 1, o.normalScale ?? 1);
+      normalized.add(new WeakRef({ mat, map: s.normalMap }));
     }
     if (s.roughnessMap) {
       mat.roughnessMap = s.roughnessMap;

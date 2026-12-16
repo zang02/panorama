@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0f1e" />
+    <title>ЖК Панорама — нет соединения</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: grid; place-items: center; background: #0a0f1e; color: #e2e8f0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+      main { max-width: 360px; text-align: center; }
+      svg { width: 84px; height: 84px; margin-bottom: 16px; }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { color: #94a3b8; line-height: 1.5; margin: 0 0 20px; }
+      button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 14px; background: #6366f1; color: #fff; font-size: 16px; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#18213f"/><path d="M12 46V30l8-6v22M22 46V20l10-8 10 8v26M44 46V28l8 5v13" fill="none" stroke="#818cf8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 50h44" stroke="#475569" stroke-width="3" stroke-linecap="round"/></svg>
+      <h1>Нет соединения</h1>
+      <p>Каталог квартир загружается с сервера. Проверьте интернет и попробуйте снова. Уже открытые экраны и текстуры сохранены на устройстве.</p>
+      <button type="button" onclick="location.reload()">Повторить</button>
+    </main>
+  </body>
+</html>

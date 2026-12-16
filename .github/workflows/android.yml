@@ -1,0 +1,66 @@
+# Сборка отладочного APK «ЖК Панорама» (Capacitor). Бесплатно: GitHub Actions + Android SDK на ubuntu-latest, без секретов.
+# Запуск: вручную (Actions → android → Run workflow, можно указать адрес API) или по тегу вида mobile-v*.
+name: android
+on:
+  workflow_dispatch:
+    inputs:
+      api_base:
+        description: "Адрес сервера для встроенной сборки (VITE_API_BASE), например https://zhk.example.kz; пусто — тот же origin"
+        required: false
+        default: ""
+  push:
+    tags: ["mobile-v*"]
+
+permissions: {contents: read}
+
+jobs:
+  apk:
+    name: APK (debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VITE_NATIVE: "1"
+      VITE_API_BASE: ${{ github.event.inputs.api_base || vars.ZHK_API_BASE || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Сборка web для оболочки (hash-роутер, относительные пути)
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Установка Capacitor
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+
+      - name: Платформа Android (android/ не хранится в репозитории)
+        working-directory: mobile
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Gradle assembleDebug
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: APK как артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhk-panorama-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { invalidate, type ThreeEvent } from '@react-three/fiber';
 import type { Building, Unit } from '../../api/client';
 import { useShowcase } from '../store';
+import { isTouchEvent, markUnitTap } from '../../lib/input';
 import { emitAttribute, windowMaterial } from './materials';
 import { paintUnit, type Paint } from './appearance';
 
@@ -112,7 +113,7 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
   }, [hoverId, selectedId]);
 
   const setHover = useShowcase((s) => s.setHover);
-  const select = useShowcase((s) => s.select);
+  const tapUnit = useShowcase((s) => s.tapUnit);
   const idOf = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : units[ownerOf(e.instanceId)]?.id);
 
   return (
@@ -122,17 +123,19 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
       frustumCulled={false}
       castShadow={!noShadow}
       onPointerMove={(e) => {
+        if (isTouchEvent(e)) return; // палец: подсветка и план только по касанию (tapUnit), без hover
         const id = idOf(e);
         if (!id) return;
         e.stopPropagation();
         setHover(id, { x: e.clientX, y: e.clientY });
       }}
-      onPointerOut={() => setHover(null)}
+      onPointerOut={(e) => !isTouchEvent(e) && setHover(null)}
       onClick={(e) => {
         const id = idOf(e);
         if (!id || e.delta > 5) return;
         e.stopPropagation();
-        select(id);
+        markUnitTap();
+        tapUnit(id);
       }}
     />
   );

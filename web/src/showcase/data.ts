@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, unwrap, type ComplexSummary, type EnvCatalog, type FinishCatalog, type MortgageProgram, type RenderJob, type Unit } from '../api/client';
 import type { ModelCatalog } from './store';
+import { serverUrl } from '../lib/base';
 
 export const useComplexes = () =>
   useQuery({ queryKey: ['complexes'], queryFn: async (): Promise<ComplexSummary[]> => unwrap(await api.GET('/complexes')) });
@@ -50,7 +51,7 @@ export const useRenderJobs = (id: string | null) =>
 /** Каталог набора моделей: /static/models/<набор>/catalog.json. */
 export async function fetchCatalog(set: string): Promise<ModelCatalog | null> {
   try {
-    const r = await fetch(`/static/models/${set}/catalog.json`);
+    const r = await fetch(serverUrl(`/static/models/${set}/catalog.json`));
     return r.ok ? ((await r.json()) as ModelCatalog) : null;
   } catch {
     return null;
@@ -58,7 +59,7 @@ export async function fetchCatalog(set: string): Promise<ModelCatalog | null> {
 }
 
 /** Ключ модели «набор/модель» → адрес GLB. */
-export const modelUrl = (key: string) => `/static/models/${key}.glb`;
+export const modelUrl = (key: string) => serverUrl(`/static/models/${key}.glb`);
 
 export const useEnvCatalog = () =>
   useQuery({ queryKey: ['env-catalog'], staleTime: 600_000, queryFn: async (): Promise<EnvCatalog> => unwrap(await api.GET('/env-catalog')) });

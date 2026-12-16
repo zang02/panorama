@@ -7,6 +7,7 @@ import type { Building } from '../../api/client';
 import { PIVOT_Y, geoOf, rotAngle, rotY, toWorld, siteBounds } from '../../lib/layout';
 import { hash01 } from './appearance';
 import { Tree } from './Env';
+import { useProfile } from '../../lib/quality';
 import { useShowcase } from '../store';
 
 const PATH = '#cfc9bb';
@@ -83,6 +84,7 @@ function CourtyardImpl() {
     return out;
   }, [geoB, hub[0], hub[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const density = useProfile().density; // на слабых устройствах деревьев меньше
   const trees = useMemo(() => {
     const out: [number, number, number][] = [];
     const step = 9;
@@ -110,7 +112,7 @@ function CourtyardImpl() {
         <primitive object={hubGeo} attach="geometry" />
         <primitive object={mats().hub} attach="material" />
       </mesh>
-      {trees.map((p, i) => <Tree key={i} position={p} scale={0.9 + hash01(`s${i}`) * 0.45} seed={i + 3} />)}
+      {trees.map((p, i) => hash01(`d${i}`) < density && <Tree key={i} position={p} scale={0.9 + hash01(`s${i}`) * 0.45} seed={i + 3} />)}
     </group>
   );
 }

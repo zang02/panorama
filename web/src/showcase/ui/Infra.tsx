@@ -32,19 +32,20 @@ export function infraRows(env: EnvObject[], catalog: EnvCatalog | null, center: 
     .sort((a, b) => a.meters - b.meters);
 }
 
-export function InfraPanel({ className }: { className?: string }) {
+export function InfraPanel({ className, defaultOpen = true, collapseOnPick, compact }: { className?: string; defaultOpen?: boolean; collapseOnPick?: boolean; compact?: boolean }) {
   const env = useShowcase((s) => s.env);
   const buildings = useShowcase((s) => s.buildings);
   const catalog = useShowcase((s) => s.envCatalog);
   const focusId = useShowcase((s) => s.focusEnvId);
   const focusEnv = useShowcase((s) => s.focusEnv);
   const flyTo = useShowcase((s) => s.flyTo);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
   const center = useMemo(() => siteBounds(buildings, []), [buildings]);
   const rows = useMemo(() => infraRows(env, catalog, center), [env, catalog, center]);
   if (!rows.length) return null;
   const go = (e: EnvObject) => {
     focusEnv(e.id);
+    if (collapseOnPick) setOpen(false);
     const r = ZHK3D ? ZHK3D.resolve(e, catalog) : { w: 20, d: 20, h: 8, floors: 2, floorHeight: 3.3 };
     const h = r.floors ? r.floors * r.floorHeight : (r.h ?? 4);
     const size = Math.max(r.w, r.d, 20);
@@ -56,13 +57,13 @@ export function InfraPanel({ className }: { className?: string }) {
     flyTo([e.x + Math.sin(a) * dist, h + dist * 0.55 + 6, e.z + Math.cos(a) * dist], [e.x, h * 0.35, e.z]);
   };
   return (
-    <section className={clsx('glass w-[290px] rounded-2xl p-3 shadow-xl', className)} data-testid="infra-panel" aria-label="Инфраструктура">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
+    <section className={clsx('glass w-[290px] rounded-2xl shadow-xl', compact ? 'p-1' : 'p-3', className)} data-testid="infra-panel" aria-label="Инфраструктура">
+      <button type="button" onClick={() => setOpen((o) => !o)} className={clsx('flex min-h-6 w-full items-center justify-between gap-3 text-left', compact && 'px-3')} aria-expanded={open} data-testid="infra-toggle">
         <span className="text-sm font-extrabold text-white">Инфраструктура</span>
         {open ? <ChevronUp className="size-4 text-slate-400" /> : <ChevronDown className="size-4 text-slate-400" />}
       </button>
       {open && (
-        <ul className="mt-2 max-h-[46vh] space-y-0.5 overflow-y-auto" data-testid="infra-list">
+        <ul className={clsx('mt-2 max-h-[46vh] space-y-0.5 overflow-y-auto', compact && 'max-h-[40vh] p-1')} data-testid="infra-list">
           {rows.map((r) => {
             const Icon = ICONS[r.env.type] ?? Footprints;
             return (

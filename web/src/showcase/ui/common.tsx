@@ -16,7 +16,10 @@ export function useMediaQuery(q: string): boolean {
   return m;
 }
 
-export const useIsMobile = () => useMediaQuery('(max-width: 767px)');
+/** Телефон и планшет: узкое окно либо низкое ландшафтное сенсорное (телефон на боку). Десктоп ≥1024 px остаётся прежним. */
+export const useIsMobile = () => useMediaQuery('(max-width: 1023px), (max-height: 500px) and (pointer: coarse)');
+/** Основной ввод — палец (подсказки без hover). */
+export const useIsTouch = () => useMediaQuery('(pointer: coarse)');
 
 export function StatusDot({ status, className }: { status: UnitStatus; className?: string }) {
   return <span className={clsx('inline-block size-2.5 shrink-0 rounded-full', className)} style={{ background: STATUS[status].color }} />;

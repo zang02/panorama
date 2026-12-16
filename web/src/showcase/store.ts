@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { Building, Complex, EnvCatalog, EnvObject, Unit } from '../api/client';
 import { DEFAULT_FILTERS, type Filters } from '../lib/filters';
 import { detectRotUnits, type Vec3 } from '../lib/layout';
+import { lastInputIsTouch } from '../lib/input';
 
 export type Mode = 'scene' | 'photo' | 'floor' | 'parking';
 export type ColorMode = 'status' | 'plain';
@@ -50,6 +51,8 @@ interface State {
   /** Координаты курсора (px), если наведение пришло из 3D или фото; из списка — null. */
   hoverPos: { x: number; y: number } | null;
   selectedId: string | null;
+  /** Касание: объект, у которого показан план (второе касание открывает карточку). */
+  previewId: string | null;
 
   mode: Mode;
   colorMode: ColorMode;
@@ -71,7 +74,7 @@ interface State {
   camera: CameraCommand | null;
   viewAz: number;
   /** Занятые панелями поля экрана (px): сцена центрируется в свободной области. */
-  insets: { left: number; right: number };
+  insets: { left: number; right: number; bottom: number };
 
   setEnvCatalog: (c: EnvCatalog | null) => void;
   focusEnv: (id: string | null) => void;
@@ -82,9 +85,12 @@ interface State {
   resetFilters: () => void;
   setHover: (id: string | null, pos?: { x: number; y: number } | null) => void;
   select: (id: string | null) => void;
+  /** Нажатие на объект в 3D, на этаже или кадре: мышь — сразу выбор; палец — первое касание показывает план, второе выбирает. Возвращает true, если объект выбран. */
+  tapUnit: (id: string) => boolean;
+  clearPreview: () => void;
   set: (patch: Partial<Pick<State, 'mode' | 'colorMode' | 'cityStyle' | 'autoRotate' | 'envModels' | 'floorBuildingId' | 'floorN' | 'viewAz' | 'parkingLevel' | 'parkingExplode'>>) => void;
   flyTo: (pos: Vec3, target: Vec3) => void;
-  setInsets: (left: number, right: number) => void;
+  setInsets: (left: number, right: number, bottom?: number) => void;
   openParkingPlan: (level: number, spotId?: string | null) => void;
   closeParkingPlan: () => void;
   setLaneArrows: (level: number, n: number) => void;
@@ -107,6 +113,7 @@ export const useShowcase = create<State>((set) => ({
   hoverId: null,
   hoverPos: null,
   selectedId: null,
+  previewId: null,
   mode: 'scene',
   colorMode: 'status',
   cityStyle: 'matte',
@@ -120,9 +127,9 @@ export const useShowcase = create<State>((set) => ({
   parkingPlan: null,
   camera: null,
   viewAz: 35,
-  insets: { left: 0, right: 0 },
+  insets: { left: 0, right: 0, bottom: 0 },
 
-  setComplexId: (id) => set({ complexId: id, selectedId: null, hoverId: null, floorBuildingId: null, parkingPlan: null, parkingLevel: 'all', camera: null, viewAz: 35 }),
+  setComplexId: (id) => set({ complexId: id, selectedId: null, previewId: null, hoverId: null, floorBuildingId: null, parkingPlan: null, parkingLevel: 'all', camera: null, viewAz: 35 }),
   setData: ({ complex, units, catalogs }) => {
     detectRotUnits(complex?.buildings ?? []);
     set({
@@ -141,13 +148,26 @@ export const useShowcase = create<State>((set) => ({
   resetFilters: () => set({ filters: DEFAULT_FILTERS }),
   setHover: (hoverId, hoverPos = null) =>
     set((s) => (s.hoverId === hoverId && (hoverPos === null || (s.hoverPos?.x === hoverPos.x && s.hoverPos?.y === hoverPos.y)) ? s : { hoverId, hoverPos })),
-  select: (selectedId) => set({ selectedId }),
+  select: (selectedId) => set({ selectedId, previewId: null }),
+  tapUnit: (id) => {
+    if (!lastInputIsTouch()) {
+      set({ selectedId: id, previewId: null });
+      return true;
+    }
+    if (useShowcase.getState().previewId === id) {
+      set({ selectedId: id, previewId: null });
+      return true;
+    }
+    set({ previewId: id, hoverId: id, hoverPos: null });
+    return false;
+  },
+  clearPreview: () => set((s) => (s.previewId ? { previewId: null, hoverId: null, hoverPos: null } : s)),
   set: (patch) => set(patch),
   flyTo: (pos, target) => set({ camera: { id: ++camId, pos, target } }),
   openParkingPlan: (level, spotId = null) => set({ parkingPlan: { level, spotId } }),
   closeParkingPlan: () => set({ parkingPlan: null }),
   setLaneArrows: (level, n) => set((s) => (s.laneArrows[level] === n ? s : { laneArrows: { ...s.laneArrows, [level]: n } })),
-  setInsets: (left, right) => set((s) => (s.insets.left === left && s.insets.right === right ? s : { insets: { left, right } })),
+  setInsets: (left, right, bottom = 0) => set((s) => (s.insets.left === left && s.insets.right === right && s.insets.bottom === bottom ? s : { insets: { left, right, bottom } })),
 }));
 
 // Хук для e2e и отладки витрины (только чтение состояния из консоли и тестов)

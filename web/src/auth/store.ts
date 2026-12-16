@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { components } from '../api/schema';
+import { serverUrl } from '../lib/base';
 
 type User = components['schemas']['User'];
 
@@ -20,7 +21,7 @@ export const useAuth = create<AuthState>()(
       user: null,
       async login(email, password) {
         // fetch напрямую, без клиента API: клиент сам зависит от этого стора
-        const res = await fetch('/api/v1/auth/login', {
+        const res = await fetch(serverUrl('/api/v1/auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),

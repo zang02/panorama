@@ -2,6 +2,8 @@
 import type { Building } from '../../api/client';
 import { FH, GFH, buildingTop, flybyCamera, flybyRig, geoOf, unitAnchor, type Vec3 } from '../../lib/layout';
 import type { Unit } from '../../api/client';
+import { findParking } from '../../lib/parking';
+import { useShowcase } from '../store';
 
 export const VIEW_STEP = 45;
 
@@ -41,4 +43,20 @@ export function focusOn(b: Building, u: Unit): { pos: Vec3; target: Vec3 } {
     pos: [pos[0] + normal[0] * dist + normal[2] * side, pos[1] + dist * 0.45, pos[2] + normal[2] * dist - normal[0] * side],
     target: pos,
   };
+}
+
+/** Сброс камеры (двойной тап, кнопка «Обзор»): общий вид ЖК или, в режиме «Паркинг», наклонный вид на контур паркинга. */
+export function resetView(): void {
+  const st = useShowcase.getState();
+  st.set({ viewAz: PRESETS[0].az, autoRotate: false });
+  const site = st.mode === 'parking' ? findParking(st.buildings) : null;
+  if (site) {
+    const b = site.building;
+    const R = Math.max(site.geo.width, site.geo.depth);
+    st.flyTo([b.x + R * 0.45, R * 1.3, b.z + R * 1.2], [b.x + 10, -4, b.z]);
+    return;
+  }
+  const o = PRESETS[0];
+  const v = viewAt(st.buildings, o.az, o.el, o.k);
+  st.flyTo(v.pos, v.target);
 }

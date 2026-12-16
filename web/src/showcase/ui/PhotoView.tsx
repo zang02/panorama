@@ -8,6 +8,7 @@ import { absUrl, type RenderJob } from '../../api/client';
 import { STATUS, SELECT_COLOR } from '../../lib/status';
 import { useRenderJobs } from '../data';
 import { useShowcase } from '../store';
+import { isTouchEvent } from '../../lib/input';
 import { IconButton } from './common';
 
 interface FrameInfo {
@@ -61,7 +62,7 @@ function useManifest(url: string | null) {
   });
 }
 
-export function PhotoView({ sourceUrl, dev, className }: { sourceUrl: string | null; dev: boolean; className?: string }) {
+export function PhotoView({ sourceUrl, dev, className, style }: { sourceUrl: string | null; dev: boolean; className?: string; style?: React.CSSProperties }) {
   const complex = useShowcase((s) => s.complex);
   const unitById = useShowcase((s) => s.unitById);
   const units = useShowcase((s) => s.units);
@@ -69,7 +70,7 @@ export function PhotoView({ sourceUrl, dev, className }: { sourceUrl: string | n
   const hoverId = useShowcase((s) => s.hoverId);
   const selectedId = useShowcase((s) => s.selectedId);
   const setHover = useShowcase((s) => s.setHover);
-  const select = useShowcase((s) => s.select);
+  const tapUnit = useShowcase((s) => s.tapUnit);
   const manifestQ = useManifest(sourceUrl);
   const man = manifestQ.data;
 
@@ -153,7 +154,7 @@ export function PhotoView({ sourceUrl, dev, className }: { sourceUrl: string | n
 
   if (!sourceUrl) {
     return (
-      <div className={clsx('grid place-items-center p-8 text-center', className)} data-testid="photo-empty">
+      <div className={clsx('grid place-items-center p-8 text-center', className)} style={style} data-testid="photo-empty">
         <div className="max-w-sm">
           <ImageOff className="mx-auto mb-3 size-10 text-slate-500" />
           <h2 className="text-lg font-bold text-white">Фотооблёт ещё не готов</h2>
@@ -168,7 +169,7 @@ export function PhotoView({ sourceUrl, dev, className }: { sourceUrl: string | n
   const ready = !!man && loaded >= Math.min(man.frames, man.list.length);
 
   return (
-    <div className={clsx('flex flex-col', className)} data-testid="photo-view">
+    <div className={clsx('flex flex-col', className)} style={style} data-testid="photo-view">
       {stale && (
         <div className="absolute inset-x-3 top-3 z-10 flex items-start gap-2.5 rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-100 ring-1 ring-amber-400/40 backdrop-blur" role="status" data-testid="photo-stale">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
@@ -227,11 +228,11 @@ export function PhotoView({ sourceUrl, dev, className }: { sourceUrl: string | n
                       strokeWidth={sel || hov ? 2.4 : 1.1}
                       strokeLinejoin="round"
                       className="cursor-pointer transition-[fill-opacity] duration-100"
-                      onPointerEnter={(e) => setHover(id, { x: e.clientX, y: e.clientY })}
-                      onPointerMove={(e) => setHover(id, { x: e.clientX, y: e.clientY })}
-                      onPointerLeave={() => setHover(null)}
+                      onPointerEnter={(e) => !isTouchEvent(e) && setHover(id, { x: e.clientX, y: e.clientY })}
+                      onPointerMove={(e) => !isTouchEvent(e) && setHover(id, { x: e.clientX, y: e.clientY })}
+                      onPointerLeave={(e) => !isTouchEvent(e) && setHover(null)}
                       onClick={() => {
-                        if (!drag.current?.moved) select(id);
+                        if (!drag.current?.moved) tapUnit(id);
                       }}
                     />
                   );

@@ -1,9 +1,10 @@
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, Link, RouterProvider } from 'react-router';
+import { createBrowserRouter, createHashRouter, Link, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@fontsource-variable/manrope';
 import './styles.css';
+import { IS_NATIVE_BUILD } from './lib/base';
 
 // Витрина и админка — отдельные чанки: покупатель не скачивает код админки
 const ShowcasePage = lazy(() => import('./showcase/ShowcasePage'));
@@ -38,14 +39,16 @@ function NotFound() {
   );
 }
 
-const router = createBrowserRouter(
-  [
+const routes = [
     { path: '/', element: <Suspense fallback={<Splash />}><ShowcasePage /></Suspense> },
     { path: '/admin/*', element: <Suspense fallback={<Splash />}><AdminApp /></Suspense> },
     { path: '*', element: <NotFound /> },
-  ],
-  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') },
-);
+  ];
+
+// Оболочка Capacitor открывает страницу с https://localhost без серверных маршрутов: там hash-роутер и относительные пути
+const router = IS_NATIVE_BUILD
+  ? createHashRouter(routes)
+  : createBrowserRouter(routes, { basename: import.meta.env.BASE_URL.replace(/\/$/, '') });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -54,3 +57,12 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// PWA: service worker только в продакшен-сборке веб-версии (в dev он мешает горячей перезагрузке, в оболочке Capacitor не нужен)
+if ('serviceWorker' in navigator && import.meta.env.PROD && !IS_NATIVE_BUILD && import.meta.env.VITE_PWA !== '0') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {
+      /* без service worker приложение работает как обычный сайт */
+    });
+  });
+}

@@ -1,5 +1,6 @@
 /* Всплывающие элементы поверх сцены: карточка при наведении, навигация камеры, легенда, настройки. */
 import { useState } from 'react';
+import { useQuality, type Pref } from '../../lib/quality';
 import { ChevronLeft, ChevronRight, Pause, Play, Settings2 } from 'lucide-react';
 import clsx from 'clsx';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
@@ -47,7 +48,7 @@ export function HoverCard() {
 }
 
 /** Точки обзора 360°: стрелки перехода, пресеты, автооблёт. */
-export function CameraNav({ className }: { className?: string }) {
+export function CameraNav({ className, compact }: { className?: string; compact?: boolean }) {
   const buildings = useShowcase((s) => s.buildings);
   const flyTo = useShowcase((s) => s.flyTo);
   const viewAz = useShowcase((s) => s.viewAz);
@@ -67,7 +68,7 @@ export function CameraNav({ className }: { className?: string }) {
   };
   return (
     <div className={clsx('glass flex items-center gap-1 rounded-2xl p-1.5 shadow-xl', className)} data-testid="camera-nav">
-      <IconButton label="Повернуть влево" onClick={() => turn(-1)} testId="cam-prev"><ChevronLeft className="size-5" /></IconButton>
+      {!compact && <IconButton label="Повернуть влево" onClick={() => turn(-1)} testId="cam-prev"><ChevronLeft className="size-5" /></IconButton>}
       <div className="flex gap-0.5">
         {PRESETS.map((p) => (
           <button
@@ -78,13 +79,13 @@ export function CameraNav({ className }: { className?: string }) {
               set({ viewAz: p.az, autoRotate: false });
               go(p.az, p.el, p.k);
             }}
-            className={clsx('min-h-10 rounded-xl px-3 text-[13px] font-semibold transition-colors', preset === p.id ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white')}
+            className={clsx('min-h-10 rounded-xl text-[13px] font-semibold transition-colors', compact ? 'px-2.5' : 'px-3', preset === p.id ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white')}
           >
             {p.label}
           </button>
         ))}
       </div>
-      <IconButton label="Повернуть вправо" onClick={() => turn(1)} testId="cam-next"><ChevronRight className="size-5" /></IconButton>
+      {!compact && <IconButton label="Повернуть вправо" onClick={() => turn(1)} testId="cam-next"><ChevronRight className="size-5" /></IconButton>}
       <div className="mx-0.5 h-6 w-px bg-white/10" />
       <IconButton label={autoRotate ? 'Остановить облёт' : 'Автооблёт'} onClick={() => set({ autoRotate: !autoRotate })} testId="cam-auto" className={autoRotate ? 'bg-indigo-500/30 text-indigo-100' : ''}>
         {autoRotate ? <Pause className="size-5" /> : <Play className="size-5" />}
@@ -118,6 +119,12 @@ export function SettingsMenu() {
   const colorMode = useShowcase((s) => s.colorMode);
   const cityStyle = useShowcase((s) => s.cityStyle);
   const set = useShowcase((s) => s.set);
+  const pref = useQuality((s) => s.pref);
+  const level = useQuality((s) => s.level);
+  const eco = useQuality((s) => s.eco);
+  const forced = useQuality((s) => s.forced);
+  const setPref = useQuality((s) => s.setPref);
+  const setEco = useQuality((s) => s.setEco);
   return (
     <div className="relative">
       <IconButton label="Настройки вида" onClick={() => setOpen((o) => !o)} testId="settings-toggle" className={clsx('glass', open && 'ring-2 ring-indigo-400')}>
@@ -133,8 +140,38 @@ export function SettingsMenu() {
             <div className="mb-1.5 text-xs font-semibold text-slate-400">Город вокруг</div>
             <Segmented label="Стиль города" testId="set-city" value={cityStyle} onChange={(v) => set({ cityStyle: v })} options={[{ value: 'matte', label: 'Макет' }, { value: 'kenney', label: 'Текстуры' }]} />
           </div>
+          <div>
+            <div className="mb-1.5 text-xs font-semibold text-slate-400">
+              Графика{pref === 'auto' && <span className="font-medium text-slate-500"> · сейчас {LEVEL_LABEL[level].toLowerCase()}</span>}{forced && <span className="font-medium text-slate-500"> · задана адресом</span>}
+            </div>
+            <Segmented<Pref>
+              label="Качество графики"
+              testId="set-quality"
+              value={pref}
+              onChange={setPref}
+              options={[{ value: 'auto', label: 'Авто' }, { value: 'low', label: 'Низ.' }, { value: 'mid', label: 'Сред.' }, { value: 'high', label: 'Выс.' }]}
+            />
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={eco}
+            onClick={() => setEco(!eco)}
+            data-testid="set-eco"
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-ink-950/60 px-3 text-left ring-1 ring-white/10"
+          >
+            <span>
+              <span className="block text-[13px] font-bold text-white">Экономия</span>
+              <span className="block text-[11px] leading-tight text-slate-400">Текстуры 1k без нормалей, меньше теней и деревьев</span>
+            </span>
+            <span className={clsx('relative h-6 w-10 shrink-0 rounded-full transition-colors', eco ? 'bg-indigo-500' : 'bg-white/15')}>
+              <span className={clsx('absolute top-0.5 size-5 rounded-full bg-white transition-all', eco ? 'left-[18px]' : 'left-0.5')} />
+            </span>
+          </button>
         </div>
       )}
     </div>
   );
 }
+
+const LEVEL_LABEL = { low: 'Низкая', mid: 'Средняя', high: 'Высокая' } as const;
