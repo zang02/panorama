@@ -78,6 +78,37 @@ SPECS = [
 ]
 
 
+# --- Arena City (контракт 1.6): секции на 4, 5 и 6 квартир на этаже в трёх классах ---------------------------------------
+# Высота потолка: типовые этажи 3,0 м (бизнес, комфорт+) или 2,7 м (комфорт lite), первый жилой и последний этажи — на 0,3 м выше;
+# перекрытие 0,3 м; коммерция первого этажа: первая линия (фасад front) 4,2 м, вторая линия (двор) 3,9 м. Этаж 1 высотой 4,5 м.
+_ARENA_SLOTS = {
+    4: dict(sectionLength=21.6, core=(7.8, 13.8),
+            front=[(0.0, 8.4, 2, 's'), (8.4, 21.6, 3, 'e')], back=[(0.0, 7.8, 2, 's'), (13.8, 21.6, 2, 'e')],
+            ground=[(0.0, 10.8), (10.8, 21.6)], groundBack=[(0.0, 7.8), (13.8, 21.6)]),
+    5: dict(sectionLength=26.4, core=(9.6, 15.6),
+            front=[(0.0, 6.6, 1, 's'), (6.6, 15.0, 2, ''), (15.0, 26.4, 3, 'e')], back=[(0.0, 9.6, 2, 's'), (15.6, 26.4, 2, 'e')],
+            ground=[(0.0, 13.2), (13.2, 26.4)], groundBack=[(0.0, 9.6), (15.6, 26.4)]),
+    6: dict(sectionLength=30.0, core=(8.4, 14.4),
+            front=[(0.0, 8.4, 2, 's'), (8.4, 19.2, 3, ''), (19.2, 30.0, 3, 'e')],
+            back=[(0.0, 8.4, 2, 's'), (14.4, 21.6, 1, ''), (21.6, 30.0, 2, 'e')],
+            ground=[(0.0, 15.0), (15.0, 30.0)], groundBack=[(0.0, 8.4), (14.4, 30.0)]),
+}
+_ARENA_CLASSES = {
+    'biz': dict(cls='business', title='Бизнес', price=0.70, ceiling=3.0, edge=3.3),
+    'plus': dict(cls='comfort-plus', title='Комфорт+', price=0.58, ceiling=3.0, edge=3.3),
+    'lite': dict(cls='comfort-lite', title='Комфорт lite', price=0.47, ceiling=2.7, edge=3.0),
+}
+for _k, _slots in _ARENA_SLOTS.items():
+    for _c, _cl in _ARENA_CLASSES.items():
+        SPECS.append({
+            'id': f'arena-{_c}-{_k}', 'title': f"{_cl['title']}: {_k} квартир на этаже, потолки {_cl['ceiling']:g} м (крайние этажи {_cl['edge']:g} м)",
+            'class': _cl['cls'], 'depth': 16.2, 'corridor': 1.8,
+            'floorHeight': round(_cl['ceiling'] + 0.3, 2), 'groundFloorHeight': 4.5, 'ceiling': _cl['ceiling'],
+            'edgeFloorHeight': round(_cl['edge'] + 0.3, 2), 'edgeCeiling': _cl['edge'], 'groundCeilings': {'front': 4.2, 'back': 3.9},
+            'groundCommercial': True, 'pricePerM2': _cl['price'], **_slots,
+        })
+
+
 def _r(v: float) -> float:
     return round(v + 0.0, 2)
 
@@ -105,6 +136,8 @@ def build_catalog() -> dict:
                 })
         ground = [{'side': 'front', 'x0': a, 'x1': b, 'z0': _r(inner), 'z1': _r(half), 'area': round((b - a) * (half - inner) * NET, 1)}
                   for a, b in s['ground']]
+        ground += [{'side': 'back', 'x0': a, 'x1': b, 'z0': _r(-half), 'z1': _r(-inner), 'area': round((b - a) * (half - inner) * NET, 1)}
+                   for a, b in s.get('groundBack', [])]
         mix: dict[str, int] = {}
         for sl in slots:
             mix[str(sl['rooms'])] = mix.get(str(sl['rooms']), 0) + 1
@@ -113,6 +146,8 @@ def build_catalog() -> dict:
             'sectionLength': s['sectionLength'], 'depth': d, 'corridor': c,
             'floorHeight': s['floorHeight'], 'groundFloorHeight': s['groundFloorHeight'], 'ceiling': s['ceiling'],
             'groundCommercial': s['groundCommercial'], 'pricePerM2': s['pricePerM2'],
+            **({'edgeFloorHeight': s['edgeFloorHeight'], 'edgeCeiling': s['edgeCeiling'], 'groundCeilings': s['groundCeilings']}
+               if 'edgeFloorHeight' in s else {}),
             'perFloor': len(slots), 'mix': mix,
             'core': {'x0': s['core'][0], 'x1': s['core'][1], 'z0': _r(-half), 'z1': _r(inner if c else half)},
             'slots': slots, 'ground': ground,
@@ -138,6 +173,36 @@ def section_floors(b: dict) -> list[int]:
     return [int(x) for x in sf] if sf else [int(b['floors'])] * n
 
 
+def floor_heights(lay: dict, f: int) -> list[float]:
+    """Высоты этажей секции из f этажей (контракт 1.6): этаж 1 — groundFloorHeight; первый жилой (2) и последний этаж —
+    edgeFloorHeight, если шаблон его задаёт; остальные — floorHeight."""
+    h, g, e = lay['floorHeight'], lay['groundFloorHeight'], lay.get('edgeFloorHeight')
+    hs = [g]
+    for n in range(2, f + 1):
+        hs.append(e if (e is not None and (n == 2 or n == f)) else h)
+    return hs[:f]
+
+
+def floor_y(lay: dict, f: int) -> list[float]:
+    """Отметки низа этажей секции от земли, длина f + 1: последний элемент — верх секции."""
+    ys, y = [0.0], 0.0
+    for hh in floor_heights(lay, f):
+        y += hh
+        ys.append(_r(y))
+    return ys
+
+
+def unit_ceiling(lay: dict, category: str, floor: int, section_floors: int, side: str = 'front') -> float | None:
+    """Высота потолка помещения, м (Unit.ceiling): квартира — потолок типового или крайнего этажа, коммерция — по линии."""
+    if category == 'apartment':
+        e = lay.get('edgeCeiling')
+        return e if (e is not None and (floor == 2 or floor == section_floors)) else lay['ceiling']
+    if category == 'commercial':
+        gc = lay.get('groundCeilings')
+        return gc['back' if side == 'back' else 'front'] if gc else None
+    return None
+
+
 def building_geometry(b: dict, layouts: dict[str, dict]) -> dict | None:
     """Геометрия корпуса для клиентов (поле Building.geometry). None — корпус без шаблона (сетка прототипа)."""
     lay = layouts.get(b.get('layout') or '')
@@ -149,13 +214,15 @@ def building_geometry(b: dict, layouts: dict[str, dict]) -> dict | None:
     secs, cores, entrances = [], [], []
     for i, f in enumerate(floors):
         x0 = -L / 2 + i * lay['sectionLength']
-        secs.append({'index': i + 1, 'x0': _r(x0), 'x1': _r(x0 + lay['sectionLength']), 'floors': f, 'height': _r(g + (f - 1) * h)})
+        fy = floor_y(lay, f)
+        secs.append({'index': i + 1, 'x0': _r(x0), 'x1': _r(x0 + lay['sectionLength']), 'floors': f, 'height': fy[-1], 'floorY': fy})
         c = lay['core']
         cores.append({'section': i + 1, 'x0': _r(x0 + c['x0']), 'x1': _r(x0 + c['x1']), 'z0': c['z0'], 'z1': c['z1']})
         entrances.append({'section': i + 1, 'side': 'back', 'from': _r(x0 + c['x0']), 'to': _r(x0 + c['x1'])})
     return {
         'layout': lay['id'], 'length': _r(L), 'depth': lay['depth'], 'floorHeight': h, 'groundFloorHeight': g,
         'ceiling': lay['ceiling'], 'groundCommercial': lay['groundCommercial'], 'corridor': lay['corridor'],
+        **({'edgeFloorHeight': lay['edgeFloorHeight'], 'edgeCeiling': lay['edgeCeiling']} if lay.get('edgeFloorHeight') is not None else {}),
         'sections': secs, 'cores': cores, 'entrances': entrances,
     }
 
@@ -197,13 +264,15 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
             for gsl in lay['ground']:
                 n += 1
                 x0, x1 = shift(si) + gsl['x0'], shift(si) + gsl['x1']
+                back = gsl['side'] == 'back'
                 out.append({
                     'category': 'commercial', 'number': f'{code}-К{n}', 'floor': 1, 'idx': n - 1, 'rooms': 0,
-                    'area': gsl['area'], 'section': si + 1, 'side': 'front', 'corner': False,
-                    'facade': [{'side': 'front', 'from': _r(x0), 'to': _r(x1)}],
+                    'area': gsl['area'], 'section': si + 1, 'side': gsl['side'], 'corner': False,
+                    'facade': [{'side': gsl['side'], 'from': _r(x0), 'to': _r(x1)}],
                     'plan': [[_r(x0), gsl['z0']], [_r(x1), gsl['z0']], [_r(x1), gsl['z1']], [_r(x0), gsl['z1']]],
-                    'depth': _r(gsl['z1'] - gsl['z0']), 'view': 'на город', 'purpose': None,
-                    'price': round(gsl['area'] * lay['pricePerM2'] * 0.9, 1),
+                    'depth': _r(gsl['z1'] - gsl['z0']), 'view': 'во двор' if back else 'на город', 'purpose': None,
+                    'price': round(gsl['area'] * lay['pricePerM2'] * (0.75 if back else 0.9), 1),
+                    'ceiling': unit_ceiling(lay, 'commercial', 1, floors[si], gsl['side']),
                 })
     order = sorted(lay['slots'], key=lambda s: ({'front': 0, 'through': 0, 'back': 1}[s['side']], s['x0']))
     top = max(floors)
@@ -229,7 +298,8 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'rooms': sl['rooms'], 'area': sl['area'], 'section': si + 1, 'side': sl['side'], 'corner': bool(corner),
                     'facade': spans, 'plan': [[_r(x0), sl['z0']], [_r(x1), sl['z0']], [_r(x1), sl['z1']], [_r(x0), sl['z1']]],
                     'depth': sl['depth'], 'view': _view(sl['side'], corner), 'purpose': None,
-                    'price': FIN.first_price(b, _price(lay, sl['area'], sl['rooms'], floor, sl['side'], corner), sl['area']),
+                    'price': FIN.first_price(b, _price(lay, sl['area'], sl['rooms'], floor, sl['side'], corner), sl['area'], floor, n - 1),
+                    'ceiling': unit_ceiling(lay, 'apartment', floor, f, sl['side']),
                 })
     return out
 

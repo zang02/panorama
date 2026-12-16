@@ -32,12 +32,25 @@ def offered(b: dict) -> list[str]:
     return list(f) if f is not None else default_finishes(b.get('kind') or 'residential')
 
 
-def first_price(b: dict, rough_price: float, area: float) -> float:
-    """Цена по умолчанию в первой отделке корпуса: цена «в черновой» + доплата первой отделки × площадь."""
+def unit_finish(b: dict, floor: int, idx: int) -> str | None:
+    """Контракт 1.6, Building.finishMix: доля квартир, которые продаются только в последней из отделок корпуса (чистовой);
+    остальные — только в первой (предчистовой). Выбор детерминирован: (idx + 5·этаж) mod 12 < round(finishMix·12).
+    None — корпус без finishMix: покупатель выбирает любую из Building.finishes."""
+    mix, fs = b.get('finishMix'), offered(b)
+    if mix is None or len(fs) < 2:
+        return None
+    return fs[-1] if (idx + 5 * floor) % 12 < round(float(mix) * 12) else fs[0]
+
+
+def first_price(b: dict, rough_price: float, area: float, floor: int | None = None, idx: int | None = None) -> float:
+    """Цена по умолчанию в первой отделке корпуса: цена «в черновой» + доплата первой отделки × площадь.
+    С finishMix квартира продаётся в одной отделке (unit_finish), цена — в ней."""
     fs = offered(b)
-    if not fs or SUR[fs[0]] == 0:
+    uf = unit_finish(b, floor, idx) if floor is not None and idx is not None else None
+    f0 = uf or (fs[0] if fs else None)
+    if not f0 or SUR[f0] == 0:
         return rough_price
-    return r1(rough_price + SUR[fs[0]] * area)
+    return r1(rough_price + SUR[f0] * area)
 
 
 def eligible(u: dict, rules: dict) -> list[str]:
@@ -48,6 +61,9 @@ def finish_prices(u: dict, b: dict) -> dict | None:
     fs = offered(b)
     if u.get('category') != 'apartment' or not fs:
         return None
+    uf = unit_finish(b, u['floor'], u['idx'])
+    if uf:  # finishMix: квартира продаётся в одной отделке, Unit.price — цена в ней
+        return {uf: u['price']}
     s0 = SUR[fs[0]]
     return {f: r1(u['price'] + (SUR[f] - s0) * u['area']) for f in fs}
 
