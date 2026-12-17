@@ -1267,7 +1267,7 @@ export interface components {
          * @description v1.7: lane — малая улица района (w — длина вдоль оси, d — ширина между фасадами), promenade — прогулочная аллея с проездом для служебного транспорта (w — длина, d — ширина)
          * @enum {string}
          */
-        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation" | "ev_charger" | "amphitheater" | "bbq" | "lounge" | "lane" | "promenade";
+        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation" | "ev_charger" | "amphitheater" | "bbq" | "lounge" | "lane" | "promenade" | "guest_parking";
         /** @enum {string} */
         FinishId: "rough" | "whitebox" | "turnkey";
         FinishCatalog: {
@@ -1323,7 +1323,19 @@ export interface components {
         ComplexInput: {
             name: string;
             district?: components["schemas"]["District"];
+            geo?: components["schemas"]["Geo"];
         };
+        /** @description v1.8. Где стоит ЖК — для солнца (эталон contract/tools/sun.py). null — Алматы (43,238; 76,889), север = −z, UTC+5 */
+        Geo: {
+            /** @description Широта, ° */
+            lat: number;
+            /** @description Долгота, ° */
+            lon: number;
+            /** @description На сколько градусов по часовой (вид сверху) направление на север отклонено от −z сцены */
+            northDeg: number;
+            /** @description Часовой пояс местного времени, ч (Казахстан — 5) */
+            utcOffset: number;
+        } | null;
         /** @description v1.7. Район: ЖК с одинаковым district стоят в одной системе координат (x, z корпусов и объектов — районные). Витрина показывает соседние ЖК района в сцене (без квартир), внешние улицы считает по всему району, общие объекты района (одинаковые type, x, z, rot, w, d у нескольких ЖК) рисует один раз. null — ЖК сам по себе */
         District: string | null;
         ComplexSummary: {
@@ -1338,6 +1350,7 @@ export interface components {
             id: string;
             name: string;
             district?: components["schemas"]["District"];
+            geo?: components["schemas"]["Geo"];
             buildings: components["schemas"]["Building"][];
             env: components["schemas"]["EnvObject"][];
             /** @description Хэш корпусов и объектов района; меняется при любой правке геометрии. Кадры и панорамы привязаны к нему. */
@@ -1688,6 +1701,7 @@ export interface components {
                 id?: string;
                 name: string;
                 district?: components["schemas"]["District"];
+                geo?: components["schemas"]["Geo"];
                 buildings: Record<string, never>[];
                 units: Record<string, never>[];
                 env: Record<string, never>[];

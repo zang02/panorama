@@ -25,6 +25,7 @@ class Complex(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     district: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    geo: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

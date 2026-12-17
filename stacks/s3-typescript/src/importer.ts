@@ -18,6 +18,10 @@ export async function importExport(data: any): Promise<string[]> {
   for (const c of data.complexes) {
     if (typeof c.name !== 'string' || !c.name) bad('name');
     if (c.district != null && !(typeof c.district === 'string' && c.district.length <= 40 && /^[a-z0-9][a-z0-9-]*$/.test(c.district))) bad('district');
+    if (c.geo != null) {
+      const g = c.geo; const inR = (v: any, a: number, b: number, ex = false) => typeof v === 'number' && isFinite(v) && v >= a && (ex ? v < b : v <= b);
+      if (!(typeof g === 'object' && inR(g.lat, -90, 90) && inR(g.lon, -180, 180) && inR(g.northDeg, 0, 360, true) && inR(g.utcOffset, -12, 14))) bad('geo');
+    }
     if (!Array.isArray(c.buildings) || !Array.isArray(c.units) || !Array.isArray(c.env)) bad('buildings/units/env');
     for (const b of c.buildings) {
       if (typeof b.name !== 'string' || typeof b.code !== 'string' || !BKINDS.includes(b.kind)) bad('building');
@@ -42,7 +46,7 @@ export async function importExport(data: any): Promise<string[]> {
   await db.transaction(async (tx) => {
     for (const c of data.complexes) {
       const cid = newId('c');
-      await tx.insert(complexes).values({ id: cid, name: c.name, district: c.district ?? null });
+      await tx.insert(complexes).values({ id: cid, name: c.name, district: c.district ?? null, geo: c.geo ?? null });
       const bmap = new Map<string, string>();
       const layoutRows: any[] = [];
       const parkings: { brow: typeof buildings.$inferSelect; srcId: string }[] = [];

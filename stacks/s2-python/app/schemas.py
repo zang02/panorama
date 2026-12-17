@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
 Category = Literal["apartment", "commercial", "parking", "storage"]
-EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation", "ev_charger", "amphitheater", "bbq", "lounge", "lane", "promenade"]
+EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation", "ev_charger", "amphitheater", "bbq", "lounge", "lane", "promenade", "guest_parking"]
 AssetKind = Literal["render", "model", "pano", "css"]
 
 
@@ -15,9 +15,18 @@ class LoginIn(BaseModel):
 District = Annotated[str, Field(max_length=40, pattern=r"^[a-z0-9][a-z0-9-]*$")] | None
 
 
+class Geo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    northDeg: float = Field(ge=0, lt=360)
+    utcOffset: float = Field(ge=-12, le=14)
+
+
 class ComplexIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     district: District = None
+    geo: Geo | None = None
 
 
 class BuildingIn(BaseModel):
@@ -97,6 +106,7 @@ class ImportComplex(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str = Field(min_length=1, max_length=120)
     district: District = None
+    geo: Geo | None = None
     buildings: list[dict]
     units: list[dict]
     env: list[dict]

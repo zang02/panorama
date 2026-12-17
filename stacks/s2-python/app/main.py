@@ -254,7 +254,7 @@ def env_of(db, cid):
 def ser_complex(db, c: Complex):
     bs = [ser_building(b) for b in buildings_of(db, c.id)]
     es = [ser_env(e) for e in env_of(db, c.id)]
-    return {"id": c.id, "name": c.name, "district": c.district, "buildings": bs, "env": es, "geometryHash": geometry_hash(bs, es),
+    return {"id": c.id, "name": c.name, "district": c.district, "geo": c.geo, "buildings": bs, "env": es, "geometryHash": geometry_hash(bs, es),
             "updatedAt": c.updated_at.isoformat()}
 
 
@@ -480,7 +480,7 @@ def list_complexes(db: Session = Depends(get_db)):
 
 @api.post("/complexes", status_code=201)
 def create_complex(body: ComplexIn, u=Depends(editor_user), db: Session = Depends(get_db)):
-    c = Complex(id=uid("c"), name=body.name, district=body.district, updated_at=now())
+    c = Complex(id=uid("c"), name=body.name, district=body.district, geo=body.geo.model_dump() if body.geo else None, updated_at=now())
     db.add(c)
     audit(db, u, "create", "complex", c.id, c.id)
     db.commit()
@@ -490,7 +490,7 @@ def create_complex(body: ComplexIn, u=Depends(editor_user), db: Session = Depend
 def do_import(db, user, data: ImportIn):
     result = []
     for ic in data.complexes:
-        c = Complex(id=uid("c"), name=ic.name, district=ic.district, updated_at=now())
+        c = Complex(id=uid("c"), name=ic.name, district=ic.district, geo=ic.geo.model_dump() if ic.geo else None, updated_at=now())
         db.add(c)
         db.flush()
         bmap, raw_b = {}, []
@@ -563,6 +563,8 @@ def put_complex(cid: str, body: ComplexIn, u=Depends(editor_user), db: Session =
     c.name, c.updated_at = body.name, now()
     if "district" in body.model_fields_set:  # не передан — не меняется; null — снимает район
         c.district = body.district
+    if "geo" in body.model_fields_set:
+        c.geo = body.geo.model_dump() if body.geo else None
     audit(db, u, "update", "complex", cid, cid)
     db.commit()
     return ser_complex(db, c)
@@ -582,7 +584,7 @@ def export_of(db, c: Complex):
     us = db.execute(select(Unit).join(Building, Building.id == Unit.building_id).where(Unit.complex_id == c.id)
                     .order_by(Building.seq, Unit.floor, Unit.idx)).scalars().all()
     bm = {b.id: fin_of(b) for b in bs}
-    return {"id": c.id, "name": c.name, "district": c.district, "buildings": [ser_building(b) for b in bs], "units": [ser_unit(x, bm[x.building_id]) for x in us],
+    return {"id": c.id, "name": c.name, "district": c.district, "geo": c.geo, "buildings": [ser_building(b) for b in bs], "units": [ser_unit(x, bm[x.building_id]) for x in us],
             "env": [ser_env(e) for e in env_of(db, c.id)]}
 
 

@@ -11,6 +11,7 @@ export const complexes = pgTable('complexes', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   district: text('district'),
+  geo: jsonb('geo'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

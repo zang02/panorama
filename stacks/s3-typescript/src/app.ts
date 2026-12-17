@@ -64,7 +64,10 @@ const RENDER_JOB_BODY = {
   properties: { kind: { enum: ['frames', 'panos'] }, quality: { enum: ['preview', 'final'], default: 'preview' } },
 };
 const DISTRICT = nul('string', { maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$' });
-const COMPLEX_BODY = { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1, maxLength: 120 }, district: DISTRICT } };
+const GEO = { type: ['object', 'null'], required: ['lat', 'lon', 'northDeg', 'utcOffset'], additionalProperties: false, properties: {
+  lat: { type: 'number', minimum: -90, maximum: 90 }, lon: { type: 'number', minimum: -180, maximum: 180 },
+  northDeg: { type: 'number', minimum: 0, maximum: 360, exclusiveMaximum: 360 }, utcOffset: { type: 'number', minimum: -12, maximum: 14 } } };
+const COMPLEX_BODY = { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1, maxLength: 120 }, district: DISTRICT, geo: GEO } };
 const LEAD_BODY = {
   type: 'object', required: ['unitId', 'name', 'phone'],
   properties: { unitId: { type: 'string' }, name: { type: 'string', minLength: 1, maxLength: 120 }, phone: { type: 'string', minLength: 5, maxLength: 30 }, comment: nul('string', { maxLength: 1000 }), finish: { enum: [...FINISH_IDS, null] } },
@@ -166,14 +169,14 @@ export async function buildApp() {
       db.select().from(buildings).where(eq(buildings.complexId, id)).orderBy(asc(buildings.seq)),
       db.select().from(env).where(eq(env.complexId, id)).orderBy(asc(env.seq)),
     ]);
-    return { id: c.id, name: c.name, district: c.district ?? null, buildings: bs.map(bOut), env: es.map(eOut), geometryHash: geometryHash(bs, es), updatedAt: iso(c.updatedAt) };
+    return { id: c.id, name: c.name, district: c.district ?? null, geo: (c.geo as any) ?? null, buildings: bs.map(bOut), env: es.map(eOut), geometryHash: geometryHash(bs, es), updatedAt: iso(c.updatedAt) };
   };
   /** Элемент ComplexExport.complexes: экспорт и снимок для сервиса рендера. */
   const exportComplex = async (id: string) => {
     const c = await fullComplex(id);
     const us = await db.select().from(units).where(eq(units.complexId, id)).orderBy(asc(units.seq));
     const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { kind: b.kind, finishes: (b.finishes ?? []) as string[], finishMix: b.finishMix ?? null, layout: b.layout ?? null, sections: b.sections ?? 1, sectionFloors: b.sectionFloors ?? null, floors: b.floors }]));
-    return { complex: c, item: { id, name: c.name, district: c.district ?? null, buildings: c.buildings, units: us.map((u) => uOut(u, bi)), env: c.env } };
+    return { complex: c, item: { id, name: c.name, district: c.district ?? null, geo: c.geo ?? null, buildings: c.buildings, units: us.map((u) => uOut(u, bi)), env: c.env } };
   };
   /** Внешний адрес сайта: PUBLIC_URL, иначе схема и хост запроса (X-Forwarded-*, если прокси доверенный). */
   const publicBase = (req: FastifyRequest) => config.publicUrl ?? `${req.protocol}://${req.host}`;
@@ -181,7 +184,7 @@ export async function buildApp() {
 
   await app.register(async (r) => {
     // ---- служебное, вход ----
-    r.get('/health', async () => ({ status: 'ok', version: '1.7.0' }));
+    r.get('/health', async () => ({ status: 'ok', version: '1.8.0' }));
     r.post('/auth/login', { schema: { body: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } }, async (req) => {
       const { email, password } = req.body as any;
       const [u] = await db.select().from(users).where(eq(users.email, email));
@@ -208,7 +211,7 @@ export async function buildApp() {
     });
     r.post('/complexes', { ...editor, schema: { body: COMPLEX_BODY } }, async (req, reply) => {
       const id = newId('c');
-      await db.insert(complexes).values({ id, name: (req.body as any).name, district: (req.body as any).district ?? null });
+      await db.insert(complexes).values({ id, name: (req.body as any).name, district: (req.body as any).district ?? null, geo: (req.body as any).geo ?? null });
       await log(req, 'create', 'complex', id, id);
       return reply.status(201).send(await fullComplex(id));
     });
@@ -220,7 +223,7 @@ export async function buildApp() {
     r.get('/complexes/:cid', async (req) => fullComplex((req.params as any).cid));
     r.put('/complexes/:cid', { ...editor, schema: { body: COMPLEX_BODY } }, async (req) => {
       const { cid } = req.params as any; await needComplex(cid);
-      await db.update(complexes).set({ name: (req.body as any).name, district: (req.body as any).district ?? null, updatedAt: new Date() }).where(eq(complexes.id, cid));
+      await db.update(complexes).set({ name: (req.body as any).name, district: (req.body as any).district ?? null, ...((req.body as any).geo !== undefined ? { geo: (req.body as any).geo } : {}), updatedAt: new Date() }).where(eq(complexes.id, cid));
       await log(req, 'update', 'complex', cid, cid);
       return fullComplex(cid);
     });
