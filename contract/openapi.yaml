@@ -705,8 +705,8 @@ components:
         x: {type: number}
         z: {type: number}
         rot: {type: number, default: 0}
-        w: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 400, description: 'v1.3. Габарит вдоль локальной x, м; null — по каталогу GET /env-catalog. Входит в geometryHash'}
-        d: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 400, description: 'v1.3. Габарит вдоль локальной z, м; null — по каталогу'}
+        w: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000, description: 'v1.3 (v1.7: до 1000 м — улицы и бульвары района). Габарит вдоль локальной x, м; null — по каталогу GET /env-catalog. Входит в geometryHash'}
+        d: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000, description: 'v1.3. Габарит вдоль локальной z, м; null — по каталогу'}
         floors: {type: [integer, 'null'], minimum: 1, maximum: 40, description: 'v1.3. Этажность здания; null — по каталогу'}
         css: {type: [string, 'null'], description: 'Только для installation: путь к CSS-пресету'}
         customCss: {type: [string, 'null'], description: 'Только для installation: свой CSS объекта (максимум 8000 символов)', maxLength: 8000}
