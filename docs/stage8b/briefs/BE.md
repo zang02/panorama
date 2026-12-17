@@ -1,9 +1,11 @@
 # Бриф BE2 (S2 Python) и BE3 (S3 TypeScript) — контракт 1.7
 
-Каждый — только свой стек, по эталону `contract/tools/*.py` (S3 — порт):
-1. `Complex.district`: колонка (S2 — миграция alembic, S3 — миграция/DDL как принято), валидация по схеме `District` (pattern, 40 символов, null), POST/PUT `/complexes` (ComplexInput), ответы `GET /complexes` (summary), `GET /complexes/{id}`, экспорт и импорт (`complexes[].district`), сид (многопроектный `showcase.json`).
-2. `Building.storageBays`: колонка, вход/выход, валидация 0..60 или null, только для underground (для остальных — null); генерация мест и кладовых — `storage_bays`, `_is_store` (первый ряд, остаток — последний ряд, кладовая у проезда, `tech` за ними; сортировка кладовых по (row, x0) — нумерация `P1-К01…`). Пересборка паркинга при PATCH, как для других полей паркинга. Для Авроры результат не меняется (`storageBays = null`).
-3. `EnvType` + `lane`, `promenade` (валидация, `GET /env-catalog` из `contract/env-catalog.json`).
-4. Тесты: старые + `test_v16.py` + `test_v17.py` зелёные на пустой базе с обоими сидами; свои тесты стека на district и storageBays. Время старта с showcase.json — в отчёт.
-5. Только BE2, после зелёных тестов: `/home/claude/sandbox/update-snap.sh 1.7` (снимок для фронтов).
+Предыдущий агент начал 1.7 в твоём стеке (незакоммиченные изменения: `git diff -- stacks/<твой стек>`, новые миграции/тесты) и был остановлен — проверь, доведи и дополни. Каждый — только свой стек, по эталону `contract/tools/*.py` (S3 — порт):
+1. `Complex.district`: колонка, валидация по схеме `District`, POST/PUT `/complexes`, ответы `GET /complexes` (summary) и `GET /complexes/{id}`, экспорт/импорт, сид.
+2. `Building.phase`: колонка, вход/выход, валидация (`^[A-Z0-9]+$`, ≤ 8, null), экспорт/импорт.
+3. `Building.storageBays`: колонка, валидация 0..60 или null (только underground), генерация — `storage_bays`, `_is_store` (первый ряд, остаток — последний ряд, кладовая у проезда, `tech` за ними; кладовые по (row, x0) → `P1-К01…`); пересборка паркинга при PATCH. Аврора не меняется.
+4. `EnvType` + `lane`, `promenade`; `GET /env-catalog` из `contract/env-catalog.json`.
+5. Сид `showcase.json` (~8 900 помещений): время старта на пустой базе — в отчёт; если > 20 с — массовая вставка.
+6. Тесты: всё в `contract/tests` (с `test_v16.py`, `test_v17.py`) зелёное на пустой базе с обоими сидами; свои тесты стека на district, phase, storageBays.
+7. Только BE2, после зелёных тестов: `/home/claude/sandbox/update-snap.sh 1.7` (снимок для фронтов).
 Отчёт `docs/stage8b/reports/BE2.md` / `BE3.md`.

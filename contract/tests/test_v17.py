@@ -1,6 +1,8 @@
-"""Контракт 1.7: район Arena City (Complex.district, общая система координат), замкнутые квадраты очередей,
-объекты района lane / promenade, электрозарядные станции снаружи дворов, одноуровневые паркинги с кладовыми
-(Building.storageBays: первый и последний ряд), у Arena City Sport паркинга нет."""
+"""Контракт 1.7: район Arena City. Очередь (Building.phase) — отдельный замкнутый квадрат корпусов вокруг своего двора
+с одним проездом и воротами на сторону улицы; квадраты ЖК стоят сеткой, между ними малые улицы (lane) и прогулочные
+аллеи (promenade); четыре ЖК — в одном районе (Complex.district, общая система координат). Подземный паркинг у каждой
+очереди (кроме Arena City Sport) — одноуровневый, с кладовыми в первом и последнем ряду (Building.storageBays),
+рампа в проезде очереди. Электрозарядные станции — снаружи дворов."""
 import json
 import sys
 
@@ -33,6 +35,12 @@ def erect(e):
     return (e['x'] - w / 2, e['x'] + w / 2, e['z'] - d / 2, e['z'] + d / 2)
 
 
+def ramp_rect(p):
+    r = p['geometry']['ramp']  # паркинги района без поворота (rot = 0)
+    assert p['rot'] == 0
+    return (p['x'] + r['x0'], p['x'] + r['x1'], p['z'] + r['z0'], p['z'] + r['z1'])
+
+
 def bbox(rs):
     return (min(r[0] for r in rs), max(r[1] for r in rs), min(r[2] for r in rs), max(r[3] for r in rs))
 
@@ -41,8 +49,11 @@ def ov(a, b, m=0.05):
     return a[0] < b[1] - m and b[0] < a[1] - m and a[2] < b[3] - m and b[2] < a[3] - m
 
 
+def inside(a, b, m=0.05):
+    return a[0] >= b[0] - m and a[1] <= b[1] + m and a[2] >= b[2] - m and a[3] <= b[3] + m
+
+
 def uncovered(lo, hi, iv):
-    """Непокрытые отрезки [lo, hi] интервалами iv."""
     out, cur = [], lo
     for a, b in sorted(iv):
         if a > cur + 0.01:
@@ -57,98 +68,122 @@ def residential(c):
     return [b for b in c['buildings'] if b['kind'] == 'residential']
 
 
-def test_district_data():
+def phases(c):
+    out = {}
+    for b in residential(c):
+        out.setdefault(b['phase'], []).append(b)
+    return out
+
+
+def squares():
+    for cid, c in ARENA.items():
+        for ph, bs in phases(c).items():
+            yield cid, ph, bs, bbox([frect(b) for b in bs])
+
+
+def test_district_and_streets():
     assert SHOW['complexes'][0].get('district') is None
     assert {c['district'] for c in ARENA.values()} == {'arena-city'}
-    boxes = {cid: bbox([frect(b) for b in residential(c)]) for cid, c in ARENA.items()}
-    ids = sorted(boxes)
-    for i in range(len(ids)):
-        for j in range(i + 1, len(ids)):
-            a, b = boxes[ids[i]], boxes[ids[j]]
-            gx = max(b[0] - a[1], a[0] - b[1])
-            gz = max(b[2] - a[3], a[2] - b[3])
-            assert max(gx, gz) >= 19.9, (ids[i], ids[j])  # между ЖК — улица 20 м или аллея 24 м
     shared = None
     for c in ARENA.values():
-        s = {(e['type'], e['x'], e['z'], e['rot'], e['w'], e['d']) for e in c['env'] if e['type'] in ('lane', 'promenade')}
-        assert {t[0] for t in s} == {'lane', 'promenade'}
+        s = {(e['id'], e['type'], e['x'], e['z'], e['rot'], e['w'], e['d']) for e in c['env'] if e['id'] in ('e_lane_main', 'e_blvd')}
+        assert len(s) == 2
         shared = s if shared is None else shared
         assert s == shared  # общие объекты района — одинаковые копии у всех ЖК
+        assert sum(e['type'] == 'promenade' and e['id'] != 'e_blvd' for e in c['env']) == 1  # своя прогулочная аллея ЖК
+    allres = [b for c in ARENA.values() for b in residential(c)]
     for c in ARENA.values():
         for e in c['env']:
             if e['type'] in ('lane', 'promenade'):
-                assert not any(ov(erect(e), frect(b)) for cc in ARENA.values() for b in residential(cc))
+                assert not any(ov(erect(e), frect(b)) for b in allres), e['name']
 
 
-def test_phases_form_closed_square_with_gate():
-    for cid, c in ARENA.items():
-        res = residential(c)
-        rs = [frect(b) for b in res]
-        x0, x1, z0, z1 = bbox(rs)
-        gates = [e for e in c['env'] if e['type'] == 'gate']
-        assert len(gates) == 1
-        g = gates[0]
+def test_squares_separated_by_streets():
+    sq = list(squares())
+    for i in range(len(sq)):
+        for j in range(i + 1, len(sq)):
+            a, b = sq[i][3], sq[j][3]
+            gx = max(b[0] - a[1], a[0] - b[1])
+            gz = max(b[2] - a[3], a[2] - b[3])
+            assert max(gx, gz) >= 19.9, (sq[i][:2], sq[j][:2])  # между очередями — улица 20 м или аллея 24 м
+
+
+def test_each_phase_is_closed_square_with_gate_to_lane():
+    lanes = [erect(e) for c in ARENA.values() for e in c['env'] if e['type'] == 'lane']
+    for cid, ph, bs, (x0, x1, z0, z1) in squares():
+        c = ARENA[cid]
+        rs = [frect(b) for b in bs]
+        assert abs((x1 - x0) - (z1 - z0)) <= 16.0, (cid, ph)  # близко к квадрату
         gaps = []
-        for name, lo, hi, line, ax in (('N', x0, x1, z0, 'x'), ('S', x0, x1, z1, 'x'), ('W', z0, z1, x0, 'z'), ('E', z0, z1, x1, 'z')):
-            if ax == 'x':
+        for name, lo, hi, line in (('N', x0, x1, z0), ('S', x0, x1, z1), ('W', z0, z1, x0), ('E', z0, z1, x1)):
+            if name in 'NS':
                 iv = [(r[0], r[1]) for r in rs if abs((r[2] if name == 'N' else r[3]) - line) < 0.05]
             else:
                 iv = [(r[2], r[3]) for r in rs if abs((r[0] if name == 'W' else r[1]) - line) < 0.05]
-            for a, b in uncovered(lo, hi, iv):
-                gaps.append((name, a, b, line))
-        assert len(gaps) == 1, (cid, gaps)  # квадрат замкнут, кроме проезда с воротами
+            gaps += [(name, a, b, line) for a, b in uncovered(lo, hi, iv)]
+        assert len(gaps) == 1, (cid, ph, gaps)  # квадрат замкнут, кроме проезда
         name, a, b, line = gaps[0]
-        assert 8.0 <= b - a <= 16.0
-        assert name in ('E', 'W') and abs(g['x'] - line) < 0.05 and a < g['z'] < b
-        # проезд смотрит на улицу района (к оси x = 0)
-        assert abs(line) < abs(x0 if name == 'E' else x1) or abs(line) <= 10.01
-        # корпуса не пересекаются
+        assert name in ('E', 'W') and 8.0 <= b - a <= 16.0
+        gate = [e for e in c['env'] if e['type'] == 'gate' and abs(e['x'] - line) < 0.05 and a < e['z'] < b]
+        assert len(gate) == 1, (cid, ph)
+        # проезд выходит на улицу: полоса улицы примыкает к линии фасада
+        assert any(abs((l[0] if name == 'E' else l[1]) - line) < 0.1 and l[2] <= a and l[3] >= b for l in lanes), (cid, ph)
         for i in range(len(rs)):
             for j in range(i + 1, len(rs)):
-                assert not ov(rs[i], rs[j]), (cid, res[i]['name'], res[j]['name'])
+                assert not ov(rs[i], rs[j])
+        court = [e for e in c['env'] if e['type'] == 'courtyard' and x0 < e['x'] < x1 and z0 < e['z'] < z1]
+        assert len(court) == 1
 
 
 def test_ev_chargers_outside_courtyards():
-    c = ARENA['cx_arena_park']
-    box = bbox([frect(b) for b in residential(c)])
-    ev = [e for e in c['env'] if e['type'] == 'ev_charger']
+    boxes = [s[3] for s in squares()]
+    ev = [e for e in ARENA['cx_arena_park']['env'] if e['type'] == 'ev_charger']
     assert len(ev) >= 2
     for e in ev:
         r = erect(e)
-        assert not ov(r, box), e['name']  # не во дворе и не в квадрате корпусов
-        dist = max(box[0] - r[1], r[0] - box[1], box[2] - r[3], r[2] - box[3])
+        assert not any(ov(r, bx) for bx in boxes), e['name']
+        dist = min(max(bx[0] - r[1], r[0] - bx[1], bx[2] - r[3], r[2] - bx[3]) for bx in boxes)
         assert 0 < dist <= 15.0, e['name']  # у самого ЖК
-    for cid, cc in ARENA.items():
-        inner = bbox([frect(b) for b in residential(cc)])
-        assert not any(e['type'] == 'ev_charger' and ov(erect(e), inner) for e in cc['env']), cid
+    for cid, c in ARENA.items():
+        assert not any(e['type'] == 'ev_charger' and any(ov(erect(e), bx) for bx in boxes) for e in c['env']), cid
 
 
-def test_parking_single_level_with_storages_except_sport():
+def test_parking_per_phase_single_level_with_storages_except_sport():
     for cid, c in ARENA.items():
         parks = [b for b in c['buildings'] if b['kind'] == 'parking']
         if cid == 'cx_arena_sport':
             assert not parks and not [u for u in c['units'] if u['category'] in ('parking', 'storage')]
             continue
-        assert len(parks) == 1 and parks[0]['ptype'] == 'underground' and parks[0]['floors'] == 1
-        p = parks[0]
-        st = [u for u in c['units'] if u['category'] == 'storage']
-        assert len(st) >= 20 and {u['floor'] for u in st} == {1}  # уровень −1 (floor = номер уровня)
-        geo = PK.parking_geometry(p, residential(c), LAYS)
-        assert geo == p['geometry']
-        rows = {s['row'] for s in PK._plan(p, residential(c), LAYS)['storages'][1]}
-        assert len(rows) == 2  # первый и последний ряд
-        assert len(geo['levels']) == 1 and geo['levels'][0]['storages'] == len(st)
+        assert sorted(p['phase'] for p in parks) == sorted(phases(c))
+        byph = phases(c)
+        streets = [erect(e) for e in c['env'] if e['type'] in ('lane', 'promenade')]
+        for p in parks:
+            res = byph[p['phase']]
+            assert p['ptype'] == 'underground' and p['floors'] == 1 and p['storageBays'] and p['code'] == f"P{p['phase']}"
+            geo = PK.parking_geometry(p, res, LAYS)
+            assert geo == p['geometry']
+            st = [u for u in c['units'] if u['category'] == 'storage' and u['buildingId'] == p['id']]
+            assert len(st) >= 12 and {u['floor'] for u in st} == {1} and len(geo['levels']) == 1
+            assert geo['levels'][0]['storages'] == len(st)
+            # рампа — внутри квадрата очереди (во дворе и проезде), не на улицах и не под корпусами
+            rr = ramp_rect(p)
+            sqb = bbox([frect(b) for b in res])
+            assert inside(rr, sqb) and not any(ov(rr, s) for s in streets)
+            assert not any(ov(rr, frect(b)) for b in res)
 
 
 def test_storages_two_rows_no_overlap():
     for cid, c in ARENA.items():
+        byph = phases(c)
         for p in [b for b in c['buildings'] if b['kind'] == 'parking']:
-            plan = PK._plan(p, residential(c), LAYS)
+            plan = PK._plan(p, byph[p['phase']], LAYS)
             geo = plan['geometry']
+            stores = plan['storages'][1]
+            assert len({s['row'] for s in stores}) == 2  # первый и последний ряд
             obst = geo['stairs'] + geo['lifts']
-            for st in plan['storages'][1]:
-                assert not any(PK._hit(st, o, 0.0) for o in obst)
-                assert not any(PK._hit(st, sp, 0.0) for sp in plan['spots'][1])
+            for s in stores:
+                assert not any(PK._hit(s, o, 0.0) for o in obst)
+                assert not any(PK._hit(s, sp, 0.0) for sp in plan['spots'][1])
 
 
 @pytest.fixture(scope='module')
@@ -163,7 +198,7 @@ def district_ids(api, editor_h, admin_h):
         api.delete(f'/complexes/{v}', headers=admin_h)
 
 
-def test_api_district_and_storage_bays(api, editor_h, district_ids):
+def test_api_district_phase_storage_bays(api, editor_h, district_ids):
     lst = {c['id']: c for c in api.get('/complexes').json()}
     for cid, nid in district_ids.items():
         schema_ok('ComplexSummary', lst[nid])
@@ -171,19 +206,22 @@ def test_api_district_and_storage_bays(api, editor_h, district_ids):
         full = api.get(f'/complexes/{nid}').json()
         schema_ok('Complex', full)
         assert full['district'] == 'arena-city'
+        assert {b['phase'] for b in full['buildings']} == {b['phase'] for b in ARENA[cid]['buildings']}
         exp = api.get(f'/complexes/{nid}/export', headers=editor_h).json()
         assert exp['complexes'][0]['district'] == 'arena-city'
+        assert {b['phase'] for b in exp['complexes'][0]['buildings']} == {b['phase'] for b in ARENA[cid]['buildings']}
         assert {e['type'] for e in full['env']} >= {'lane', 'promenade'}
     full = api.get(f"/complexes/{district_ids['cx_arena_park']}").json()
-    p = [b for b in full['buildings'] if b['kind'] == 'parking'][0]
-    assert p['storageBays'] == 18 and p['floors'] == 1
-    assert p['geometry']['levels'] == ARENA['cx_arena_park']['buildings'][-1]['geometry']['levels']
+    ref = {b['code']: b for b in ARENA['cx_arena_park']['buildings']}
+    for p in [b for b in full['buildings'] if b['kind'] == 'parking']:
+        assert p['storageBays'] == ref[p['code']]['storageBays'] and p['floors'] == 1
+        assert p['geometry']['levels'] == ref[p['code']]['geometry']['levels']
     st = units(api, district_ids['cx_arena_park'], category='storage')
     assert len(st) == len([u for u in ARENA['cx_arena_park']['units'] if u['category'] == 'storage'])
     assert not units(api, district_ids['cx_arena_sport'], category='parking')
 
 
-def test_api_complex_district_put_and_validation(api, editor_h, admin_h):
+def test_api_complex_district_phase_validation(api, editor_h, admin_h):
     r = api.post('/complexes', json={'name': 'ЖК «Проба района»', 'district': 'test-district'}, headers=editor_h)
     assert r.status_code == 201, r.text
     cid = r.json()['id']
@@ -193,16 +231,23 @@ def test_api_complex_district_put_and_validation(api, editor_h, admin_h):
         assert r.status_code == 200 and r.json()['district'] is None
         r = api.put(f'/complexes/{cid}', json={'name': 'ЖК «Проба района»', 'district': 'Плохой район'}, headers=editor_h)
         assert r.status_code == 422
-        r = api.post(f'/complexes/{cid}/env', json={'type': 'lane', 'name': 'Улица', 'x': 0, 'z': 0, 'rot': 90, 'w': 120, 'd': 20}, headers=editor_h)
+        for t, z, d in (('lane', 0, 20), ('promenade', 30, 24)):
+            r = api.post(f'/complexes/{cid}/env', json={'type': t, 'name': t, 'x': 0, 'z': z, 'rot': 0, 'w': 120, 'd': d}, headers=editor_h)
+            assert r.status_code == 201, r.text
+        r = api.post(f'/complexes/{cid}/buildings', json={'name': 'Корпус A1', 'code': 'A1', 'phase': 'A', 'kind': 'residential', 'floors': 6,
+                                                          'layout': 'arena-biz-5', 'sections': 2}, headers=editor_h)
         assert r.status_code == 201, r.text
-        r = api.post(f'/complexes/{cid}/env', json={'type': 'promenade', 'name': 'Аллея', 'x': 0, 'z': 30, 'rot': 0, 'w': 120, 'd': 24}, headers=editor_h)
-        assert r.status_code == 201, r.text
-        r = api.post(f'/complexes/{cid}/buildings', json={'name': 'Паркинг', 'code': 'P', 'kind': 'parking', 'floors': 1, 'ptype': 'underground',
-                                                          'w': 90, 'd': 90, 'storageBays': 18}, headers=editor_h)
+        assert r.json()['phase'] == 'A'
+        r = api.post(f'/complexes/{cid}/buildings', json={'name': 'Корпус Б', 'code': 'B1', 'phase': 'очередь Б', 'kind': 'residential',
+                                                          'floors': 6, 'layout': 'arena-biz-5'}, headers=editor_h)
+        assert r.status_code == 422
+        r = api.post(f'/complexes/{cid}/buildings', json={'name': 'Паркинг', 'code': 'PA', 'phase': 'A', 'kind': 'parking', 'floors': 1,
+                                                          'ptype': 'underground', 'w': 90, 'd': 90, 'storageBays': 18}, headers=editor_h)
         assert r.status_code == 201, r.text
         b = r.json()
-        assert b['storageBays'] == 18
-        ref = PK.parking_geometry(b, [], LAYS)
+        assert b['storageBays'] == 18 and b['phase'] == 'A'
+        res = [x for x in api.get(f'/complexes/{cid}').json()['buildings'] if x['kind'] == 'residential']
+        ref = PK.parking_geometry(b, res, LAYS)
         assert b['geometry']['levels'] == ref['levels'] and ref['levels'][0]['storages'] > 3 * PK.STORAGE_BAYS
         r = api.post(f'/complexes/{cid}/buildings', json={'name': 'Паркинг 2', 'code': 'P2', 'kind': 'parking', 'floors': 1, 'ptype': 'underground',
                                                           'w': 60, 'd': 60, 'storageBays': -1}, headers=editor_h)

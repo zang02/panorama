@@ -14,10 +14,11 @@ import finishes as FIN  # noqa: E402
 LAYS = LAY.load_layouts()
 SHOW = json.loads((ROOT / 'seed/showcase.json').read_text(encoding='utf8'))
 ARENA = {c['id']: c for c in SHOW['complexes'] if c['id'].startswith('cx_arena')}
-EXPECT = {  # id: (квартир, очередей, класс шаблона, потолок типового, крайнего)
-    'cx_arena_park': (274, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (274, 5, 'plus', 3.0, 3.3),
-    'cx_arena_sport': (274, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (339, 5, 'biz', 3.0, 3.3),
+EXPECT = {  # id: (квартир, очередей, класс шаблона, потолок типового, крайнего); v1.7: очередь — квадрат на 274 (Life — 339) квартиры
+    'cx_arena_park': (1370, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (1370, 5, 'plus', 3.0, 3.3),
+    'cx_arena_sport': (1918, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (1695, 5, 'biz', 3.0, 3.3),
 }
+PER_PHASE = {'cx_arena_park': 274, 'cx_arena_balance': 274, 'cx_arena_sport': 274, 'cx_arena_life': 339}
 AMEN = {'cx_arena_park': {'ev_charger', 'amphitheater', 'promenade'}, 'cx_arena_balance': {'playground', 'installation'},
         'cx_arena_sport': {'sports', 'playground'}, 'cx_arena_life': {'bbq', 'lounge', 'promenade'}}
 
@@ -41,10 +42,15 @@ def test_showcase_data_counts_and_features():
         n_apt, n_phase, cls, ceil, edge = EXPECT[cid]
         res = [b for b in c['buildings'] if b['kind'] == 'residential']
         apts = [u for u in c['units'] if u['category'] == 'apartment']
-        assert len(apts) == n_apt and len(res) == n_phase
-        short = c['name'][4:-1]  # v1.7: очереди — «<ЖК> A», «<ЖК> B», …
-        assert [b['name'] for b in res] == [f'{short} {chr(65 + i)}' for i in range(n_phase)]
-        assert [b['code'] for b in res] == [chr(65 + i) for i in range(n_phase)]
+        phases = sorted({b['phase'] for b in res})
+        assert len(apts) == n_apt and phases == [chr(65 + i) for i in range(n_phase)]
+        short = c['name'][4:-1]  # v1.7: корпус — «<ЖК> A, корпус 1», код «A1»
+        byid = {b['id']: b for b in res}
+        for ph in phases:
+            bs = [b for b in res if b['phase'] == ph]
+            assert [b['code'] for b in bs] == [f'{ph}{i + 1}' for i in range(len(bs))]
+            assert [b['name'] for b in bs] == [f'{short} {ph}, корпус {i + 1}' for i in range(len(bs))]
+            assert sum(1 for u in apts if byid[u['buildingId']]['phase'] == ph) == PER_PHASE[cid]
         assert all(b['layout'].startswith(f'arena-{cls}-') and b['finishMix'] and b['groundMaterial'] for b in res)
         assert {u['ceiling'] for u in apts} == {ceil, edge}
         com = [u for u in c['units'] if u['category'] == 'commercial']
@@ -52,7 +58,7 @@ def test_showcase_data_counts_and_features():
         turnkey = sum(1 for u in apts if list(u['finishPrices']) == ['turnkey'])
         assert 0.30 <= turnkey / n_apt <= 0.37 and all(len(u['finishPrices']) == 1 for u in apts)
         assert AMEN[cid] <= {e['type'] for e in c['env']}
-        assert any(e['type'] == 'gate' for e in c['env']) and any(e['type'] == 'fence' for e in c['env'])
+        assert sum(e['type'] == 'gate' for e in c['env']) == n_phase  # v1.7: ворота у каждой очереди
         assert {e['rot'] % 90 for e in c['env'] if e['type'] in ('fence', 'gate', 'driveway')} == {0.0}
 
 

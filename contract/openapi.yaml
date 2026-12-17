@@ -5,7 +5,7 @@ info:
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₸ (с 1.3; цена квартиры — в первой отделке корпуса), area — м², x/z — метры в сцене, rot — градусы.
-    v1.7: район — ЖК с одинаковым Complex.district стоят в одной системе координат (соседние ЖК видны в сцене, улицы считаются по всему району); число кладовых паркинга Building.storageBays (остаток сверх ряда — у противоположной стены); объекты района lane (малая улица) и promenade (прогулочная аллея). Эталон — contract/tools/make_arena.py (район Arena City), parking.py.
+    v1.7: очереди — Building.phase (квадрат корпусов вокруг своего двора); район — ЖК с одинаковым Complex.district стоят в одной системе координат (соседние ЖК видны в сцене, улицы считаются по всему району); число кладовых паркинга Building.storageBays (остаток сверх ряда — у противоположной стены); объекты района lane (малая улица) и promenade (прогулочная аллея). Эталон — contract/tools/make_arena.py (район Arena City), parking.py.
     v1.6: линейка Arena City — шаблоны секций arena-{biz,plus,lite}-{4,5,6} (классы business, comfort-plus, comfort-lite), высота этажей по этажам (BuildingGeometry.sections[].floorY, edgeFloorHeight), потолок помещения (Unit.ceiling), коммерция второй линии на дворовой стороне (LayoutSlot.side=back в ground), материалы acp, granite, plaster и отдельный материал первого этажа (Building.groundMaterial), доля чистовых квартир (Building.finishMix), объекты двора ev_charger, amphitheater, bbq, lounge. Эталон — contract/tools/layouts.py, finishes.py, make_arena.py; витрина из пяти ЖК — contract/seed/showcase.json.
     v1.5: кладовые при подземном паркинге (Unit.category=storage), полосы движения паркинга по уровням (ParkingGeometry.lanes: въезд, проезды, звено между уровнями), ограждение двора в демо — только вдоль осей (rot кратен 90°).
     v1.4: ограждения двора (fence), въезды с воротами (gate), внутридворовые пожарные проезды (driveway), параметры входных групп с пандусами (env-catalog.porch), 4-комнатные в шаблоне comfort-4; фильтр rooms отбирает только квартиры.
@@ -480,6 +480,7 @@ components:
       properties:
         name: {type: string, minLength: 1}
         code: {type: string, minLength: 1, maxLength: 3}
+        phase: {type: [string, 'null'], maxLength: 8, pattern: '^[A-Z0-9]+$', description: 'v1.7. Очередь ЖК (буква: A, B, …). Корпуса одной очереди образуют её квадрат; паркинг очереди несёт ту же букву. Витрина подписывает очередь «<название ЖК без «ЖК» и кавычек> <phase>» и фильтрует квартиры по очереди. null — без очереди'}
         kind: {type: string, enum: [residential, parking]}
         frame: {type: string, enum: [tower, slab, terraced, lshape], default: slab}
         material: {type: string, enum: [glass, clinker, stone, brick, concrete, acp, granite, plaster], default: glass, description: 'v1.6: acp — алюминиевые композитные панели (АКП), granite — гранит, plaster — декоративная штукатурка'}
