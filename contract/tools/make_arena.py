@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
-"""Демо-ЖК линейки Arena City (контракт 1.6) → contract/seed/showcase.json (вместе с «Авророй»).
+"""Район Arena City (контракт 1.7) → contract/seed/showcase.json (вместе с «Авророй»).
 
 Четыре ЖК по описаниям заказчика: Park (бизнес), Balance (комфорт+), Sport (комфорт lite), Life (бизнес, 7–12 этажей).
-Все — квартал с закрытым двором: корпуса (очереди) по сторонам N, S, W, восточная сторона открыта под въезд с воротами;
-двор ограждён по границам стыков корпусов, пожарный проезд кольцом, подземный паркинг под двором, въезд-рампа на восток.
-Каждая очередь — отдельный корпус, этажность и шаблон секции заданы так, чтобы число квартир сошлось с заданием
-(274 / 274 / 274 / 339). Квартиры — эталонный layouts.py, паркинг — parking.py, отделки — finishes.py (треть квартир — чистовые).
+Все четыре стоят в одном районе (Complex.district = 'arena-city', общая система координат) сеткой 2 × 2:
+
+        Park    | улица |  Balance          север = −z
+     -----------+-------+-----------        между рядами — прогулочная аллея (promenade, 24 м)
+        Life    | улица |  Sport            между столбцами — малая улица (lane, 20 м между фасадами)
+
+Каждый ЖК — замкнутый квадрат: очереди (корпуса A, B, C, …) стоят вплотную по периметру двора, северный и южный ряды
+идут на всю ширину квадрата, западный и восточный — между ними. На стороне улицы в квадрате оставлен проезд с воротами
+и КПП (пожарный и служебный въезд); двор без машин, пожарный проезд кольцом. Коммерция первого этажа: первая линия — на
+улицы района, вторая — во двор. Подземный паркинг одноуровневый под всем кварталом, с кладовыми; рампа выходит на внешнюю
+улицу района. У Arena City Sport паркинга нет. Очереди называются «<ЖК> A», «<ЖК> B», … по часовой стрелке от северо-западного угла.
+
+Составы очередей подобраны так, чтобы квадрат замыкался, а число квартир совпало с заданием (274 / 274 / 274 / 339).
+Квартиры — эталон layouts.py, паркинг — parking.py, отделки — finishes.py (треть квартир — чистовые).
 
     python3 contract/tools/make_arena.py
 """
 import json
+import math
 import pathlib
+import string
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -23,209 +35,272 @@ import make_demo as D  # noqa: E402
 R = HERE.parent
 lays = L.load_layouts()
 rules = D.rules
-LEN = {4: 21.6, 5: 26.4, 6: 30.0}
-DEPTH = 16.2
-GAP = 6.0       # проход между корпусами одной стороны
-GATE = 8.0
-RING_IN = 8.0   # внутренний край пожарного проезда от стены корпуса
-DRV = 4.2
-
-# сторона → список очередей: (класс, k квартир на этаже, этажность секций, материал фасада, цвет, материал 1 этажа)
-CONFIGS = [
-    dict(id='cx_arena_park', name='ЖК «Arena City Park»', cls='biz', pk=1, mix=1 / 3, mirror=False,
-         sides={'N': [(5, (6, 6), 'acp', 0xD7D8D4, 'clinker'), (5, (6, 6), 'acp', 0xC9CBC6, 'clinker')],
-                'S': [(6, (6, 6), 'acp', 0xCFD0CB, 'clinker'), (6, (6, 5), 'acp', 0xD7D8D4, 'clinker')],
-                'W': [(6, (6, 6), 'acp', 0xC4C6C1, 'clinker')]},
-         amen=[('park', 'Сквер во дворе', -0.05, -0.55, 44, 12), ('amphitheater', 'Амфитеатр', 0.62, -0.1, 20, 16),
-               ('alley', 'Прогулочная аллея', -0.2, 0.62, 66, 8), ('playground', 'Детская площадка', -0.72, -0.3, None, None),
-               ('installation', 'Арт-объект «Парк»', 0.0, 0.2, None, None), ('ev_charger', 'Электрозарядная станция 1', 0.95, -0.55, None, None),
-               ('ev_charger', 'Электрозарядная станция 2', 0.95, 0.15, None, None)]),
-    dict(id='cx_arena_balance', name='ЖК «Arena City Balance»', cls='plus', pk=1, mix=1 / 3, mirror=False,
-         sides={'N': [(4, (6, 6), 'acp', 0xCDD2D9, 'granite'), (6, (6, 6), 'acp', 0xDADDE2, 'granite')],
-                'S': [(6, (6, 6), 'acp', 0xC3C9D1, 'granite'), (6, (6, 5), 'acp', 0xCDD2D9, 'granite')],
-                'W': [(6, (6, 6), 'acp', 0xBFC6CF, 'granite')]},
-         amen=[('playground', 'Детская площадка 1', -0.6, -0.35, None, None), ('playground', 'Детская площадка 2', -0.1, -0.45, None, None),
-               ('park', 'Сквер во дворе', 0.62, -0.4, 36, 14), ('installation', 'Инсталляция «Баланс»', 0.2, 0.45, None, None),
-               ('installation', 'Инсталляция «Круг»', -0.35, 0.45, None, None), ('installation', 'Инсталляция «Волна»', 0.7, 0.45, None, None)]),
-    dict(id='cx_arena_sport', name='ЖК «Arena City Sport»', cls='lite', pk=1, mix=1 / 3, mirror=False,
-         sides={'N': [(6, (6, 5), 'plaster', 0xE6DAC4, 'clinker'), (4, (6,), 'plaster', 0xD8C9AE, 'clinker'), (4, (6,), 'plaster', 0xE6DAC4, 'clinker')],
-                'S': [(5, (6, 6), 'plaster', 0xDCCFB6, 'clinker'), (6, (6, 6), 'plaster', 0xE6DAC4, 'clinker')],
-                'W': [(5, (6, 6), 'plaster', 0xD3C4A8, 'clinker'), (4, (6,), 'plaster', 0xD8C9AE, 'clinker')]},
-         amen=[('sports', 'Спортплощадка', -0.65, -0.2, None, None), ('sports', 'Воркаут-зона', 0.0, -0.4, 22, 14),
-               ('playground', 'Детская площадка', 0.5, -0.35, None, None), ('park', 'Сквер во дворе', 0.0, 0.5, 40, 12)]),
-    dict(id='cx_arena_life', name='ЖК «Arena City Life»', cls='biz', pk=2, mix=1 / 3, mirror=False,
-         sides={'N': [(5, (8, 8), 'acp', 0xCFCBC2, 'stone'), (5, (7,), 'acp', 0xBDB8AD, 'clinker')],
-                'S': [(5, (11, 10), 'acp', 0xC6C1B7, 'clinker'), (5, (7,), 'acp', 0xCFCBC2, 'stone')],
-                'W': [(6, (12, 9), 'acp', 0xB9B4A9, 'stone')]},
-         amen=[('alley', 'Прогулочная аллея', 0.0, 0.6, 60, 8), ('bbq', 'Барбекю-зона', 0.6, -0.45, None, None),
-               ('lounge', 'Зона отдыха', 0.1, -0.6, None, None), ('playground', 'Детская площадка', -0.7, -0.5, None, None),
-               ('installation', 'Арт-объект', 0.9, 0.0, None, None)]),
-]
 CATALOG = json.loads((R / 'env-catalog.json').read_text(encoding='utf-8'))['types']
 
+DISTRICT = 'arena-city'
+LEN = {4: 21.6, 5: 26.4, 6: 30.0}
+DEPTH = 16.2
+LANE = 20.0       # малая улица между столбцами (между фасадами)
+PROM = 24.0       # прогулочная аллея между рядами
+GATE = 8.0        # створ ворот
+RING_IN = 5.0     # пожарный проезд: расстояние от внутреннего фасада
+DRV = 4.2         # ширина проезда
+ROAD_PAD = 17.5   # от фасадов до края внешней улицы (газон 12 + тротуар 3 + обочина 2,5)
+RAMP_PAD = 3.0    # от конца рампы до края внешней улицы
+STORAGE_BAYS = 18  # блоков под кладовые: весь первый и весь последний ряд (контракт 1.7)
 
-def size(t, w, d):
-    c = CATALOG[t]
-    return (w or c['w'], d or c['d'])
+# Стороны квадрата: N и S — на всю ширину (углы), W — полная сторона между ними, G — сторона ворот (к улице района),
+# у неё проезд шириной gap в конце, ближнем к центру района. Элемент: (k квартир на этаже, этажность секций, цвет, материал 1 этажа).
+CONFIGS = [
+    dict(id='cx_arena_park', name='ЖК «Arena City Park»', short='Arena City Park', cls='biz', cell='NW', parking=True, material='acp',
+         N=[(6, (6, 6, 6), 0xD7D8D4, 'clinker')], S=[(6, (6, 6, 6), 0xCFD0CB, 'clinker')],
+         W=[(6, (6, 5), 0xC4C6C1, 'clinker')], G=[(4, (6,), 0xD7D8D4, 'clinker'), (5, (5,), 0xC9CBC6, 'clinker')],
+         amen=[('amphitheater', 'Амфитеатр', -9.6, -12.8, None, None), ('playground', 'Детская площадка', 10.6, -13.8, 18, 14),
+               ('park', 'Сквер во дворе', 0.0, 11.8, 39, 18), ('installation', 'Арт-объект «Парк»', 0.0, -1.0, None, None)],
+         ev=2),
+    dict(id='cx_arena_balance', name='ЖК «Arena City Balance»', short='Arena City Balance', cls='plus', cell='NE', parking=True, material='acp',
+         N=[(6, (6, 6, 5), 0xCDD2D9, 'granite')], S=[(6, (6, 6, 6), 0xC3C9D1, 'granite')],
+         W=[(6, (6, 6), 0xBFC6CF, 'granite')], G=[(4, (6,), 0xDADDE2, 'granite'), (5, (5,), 0xCDD2D9, 'granite')],
+         amen=[('playground', 'Детская площадка 1', -10.6, -13.8, 18, 14), ('playground', 'Детская площадка 2', 10.6, -13.8, 18, 14),
+               ('park', 'Сквер во дворе', -9.6, 12.8, 20, 16), ('installation', 'Инсталляция «Баланс»', 8.0, 4.0, None, None),
+               ('installation', 'Инсталляция «Круг»', 15.0, 14.0, None, None), ('installation', 'Инсталляция «Волна»', 4.0, 16.0, None, None)]),
+    dict(id='cx_arena_sport', name='ЖК «Arena City Sport»', short='Arena City Sport', cls='lite', cell='SE', parking=False, material='plaster',
+         N=[(6, (6, 6, 6), 0xE6DAC4, 'clinker')], S=[(6, (6,), 0xD8C9AE, 'clinker'), (6, (6, 6), 0xE6DAC4, 'clinker')],
+         W=[(5, (6,), 0xDCCFB6, 'clinker'), (6, (5,), 0xD3C4A8, 'clinker')], G=[(4, (6,), 0xD8C9AE, 'clinker'), (5, (6,), 0xE6DAC4, 'clinker')],
+         amen=[('sports', 'Спортплощадка', -7.6, -11.5, 24, 15), ('sports', 'Воркаут-зона', 12.0, -13.0, 15, 12),
+               ('playground', 'Детская площадка', -10.6, 11.0, 18, 14), ('park', 'Сквер во дворе', 10.1, 11.0, 19, 16)]),
+    dict(id='cx_arena_life', name='ЖК «Arena City Life»', short='Arena City Life', cls='biz', cell='SW', parking=True, material='acp',
+         N=[(5, (11, 7, 7), 0xCFCBC2, 'stone')], S=[(5, (8, 7, 7), 0xC6C1B7, 'clinker')],
+         W=[(4, (12,), 0xB9B4A9, 'stone'), (4, (10,), 0xBDB8AD, 'clinker')], G=[(6, (10,), 0xCFCBC2, 'stone')],
+         amen=[('lounge', 'Зона отдыха', -7.2, -7.4, None, None), ('bbq', 'Барбекю-зона', 9.2, -8.4, None, None),
+               ('playground', 'Детская площадка', -7.2, 7.4, 14, 10), ('installation', 'Арт-объект', 9.0, 8.0, None, None)]),
+]
 
 
-def build(cfg):
-    items = []  # (side, spec)
-    for side, lst in cfg['sides'].items():
-        for sp in lst:
-            items.append((side, sp))
-    rows = {s: [sp for sd, sp in items if sd == s] for s in 'NSWE'}
-    length = {s: sum(LEN[sp[0]] * len(sp[1]) for sp in rows[s]) + GAP * max(0, len(rows[s]) - 1) for s in rows}
-    Wc = max(length['N'], length['S'], 70.0)
-    Dc = max(length['W'], length['E'], 46.0)
-    Wc, Dc = round(Wc, 1), round(Dc, 1)
-    blds, phase = [], 0
-    rects = {}
-    order = [('W', 0), ('N', 0), ('N', 1), ('S', 0), ('S', 1), ('N', 2), ('S', 2)]
-    placed = {}
-    for side in 'NSW':
-        n = len(rows[side])
-        span = Wc if side in 'NS' else Dc
-        cur = -span / 2 + (span - length[side]) / 2
-        for i, sp in enumerate(rows[side]):
-            k, sf, mat, col, gmat = sp
+def side_len(lst):
+    return round(sum(LEN[k] * len(sf) for k, sf, *_ in lst), 2)
+
+
+def block(cfg):
+    """Квадрат ЖК в локальных координатах (центр двора — 0, 0; сторона ворот — восточная, +x).
+    Возвращает размеры и список корпусов {k, sf, color, gmat, x, z, rot}."""
+    Wo = side_len(cfg['N'])
+    assert abs(Wo - side_len(cfg['S'])) < 0.01, cfg['id']
+    Di = side_len(cfg['W'])
+    Do = round(Di + 2 * DEPTH, 2)
+    gap = round(Di - side_len(cfg['G']), 2)
+    assert 8.0 <= gap <= 16.0, (cfg['id'], gap)
+    top = cfg['cell'][0] == 'N'  # верхний ряд района: центр района к югу (+z)
+    out = []
+    for row, z, rot in (('N', -(Do / 2 - DEPTH / 2), 180.0), ('S', Do / 2 - DEPTH / 2, 0.0)):
+        x = -Wo / 2
+        for k, sf, col, gm in cfg[row]:
             ln = LEN[k] * len(sf)
-            c = cur + ln / 2
-            cur += ln + GAP
-            if side == 'N':
-                x, z, rot = c, -(Dc / 2 + DEPTH / 2), 180.0
-            elif side == 'S':
-                x, z, rot = c, Dc / 2 + DEPTH / 2, 0.0
-            else:
-                x, z, rot = -(Wc / 2 + DEPTH / 2), c, -90.0
-            placed.setdefault(side, []).append((c - ln / 2, c + ln / 2))
-            blds.append(dict(side=side, k=k, sf=sf, mat=mat, col=col, gmat=gmat, x=round(x, 2), z=round(z, 2), rot=rot))
-    # номера очередей: по часовой стрелке от запада: W, N (слева направо), S (слева направо)
-    blds.sort(key=lambda b: ({'W': 0, 'N': 1, 'S': 2}[b['side']], b['x'] if b['side'] != 'W' else b['z']))
-    buildings = []
-    for n, b in enumerate(blds, 1):
-        sf = list(b['sf'])
-        bd = dict(id=f"b_{cfg['id'][3:]}_{n}", name=f'{n} очередь', code=str(n), kind='residential', frame='slab', material=b['mat'], color=b['col'],
-                  groundMaterial=b['gmat'], layout=f"arena-{cfg['cls']}-{b['k']}", sections=len(sf), sectionFloors=sf, x=b['x'], z=b['z'], rot=b['rot'],
-                  finishes=['whitebox', 'turnkey'], finishMix=round(cfg['mix'], 4), floors=max(sf))
-        buildings.append(bd)
-    return dict(Wc=Wc, Dc=Dc, buildings=buildings, placed=placed)
+            out.append(dict(k=k, sf=sf, color=col, gmat=gm, x=x + ln / 2, z=z, rot=rot))
+            x += ln
+    z = -Di / 2
+    for k, sf, col, gm in cfg['W']:
+        ln = LEN[k] * len(sf)
+        out.append(dict(k=k, sf=sf, color=col, gmat=gm, x=-(Wo / 2 - DEPTH / 2), z=z + ln / 2, rot=-90.0))
+        z += ln
+    # сторона ворот: корпуса от дальнего от центра района конца, проезд — в ближнем
+    lst = cfg['G'] if top else list(reversed(cfg['G']))
+    z = -Di / 2 if top else -Di / 2 + gap
+    for k, sf, col, gm in lst:
+        ln = LEN[k] * len(sf)
+        out.append(dict(k=k, sf=sf, color=col, gmat=gm, x=Wo / 2 - DEPTH / 2, z=z + ln / 2, rot=90.0))
+        z += ln
+    gz = Di / 2 - gap / 2 if top else -Di / 2 + gap / 2
+    return dict(Wo=Wo, Do=Do, Di=Di, gap=gap, gz=gz, top=top, buildings=out)
 
 
-def fences(Wc, Dc, placed, gz):
-    """Ограждение по границам двора там, где не стоят корпуса; на восточной стороне — ворота (въезд) в точке z = gz."""
-    segs, fid = [], 0
-    for side in 'NSWE':
-        span = Wc if side in 'NS' else Dc
-        cov = sorted(placed.get(side, []))
-        gaps, cur = [], -span / 2
-        for a, b in cov:
-            if a > cur + 0.01:
-                gaps.append((cur, a))
-            cur = b
-        if cur < span / 2 - 0.01:
-            gaps.append((cur, span / 2))
-        if side == 'E':
-            gaps = [(-span / 2, gz - GATE / 2), (gz + GATE / 2, span / 2)]
-        for a, b in gaps:
-            if b - a < 0.2:
-                continue
-            c = (a + b) / 2
-            fid += 1
-            if side == 'N':
-                segs.append(dict(id=f'e_fence_{fid}', type='fence', name=f'Ограждение двора {fid}', x=round(c, 2), z=-Dc / 2, rot=0.0, w=round(b - a, 2), d=0.4))
-            elif side == 'S':
-                segs.append(dict(id=f'e_fence_{fid}', type='fence', name=f'Ограждение двора {fid}', x=round(c, 2), z=Dc / 2, rot=0.0, w=round(b - a, 2), d=0.4))
-            elif side == 'W':
-                segs.append(dict(id=f'e_fence_{fid}', type='fence', name=f'Ограждение двора {fid}', x=-Wc / 2, z=round(c, 2), rot=90.0, w=round(b - a, 2), d=0.4))
-            else:
-                segs.append(dict(id=f'e_fence_{fid}', type='fence', name=f'Ограждение двора {fid}', x=Wc / 2, z=round(c, 2), rot=90.0, w=round(b - a, 2), d=0.4))
-    return segs
+def placement(cfg, blk):
+    """Смещение квадрата в районе и зеркалирование: правый столбец зеркален (ворота смотрят на улицу, на запад)."""
+    mirror = cfg['cell'][1] == 'E'
+    sx = 1 if mirror else -1
+    ox = sx * (LANE / 2 + blk['Wo'] / 2)
+    oz = (-1 if blk['top'] else 1) * (PROM / 2 + blk['Do'] / 2)
+    return mirror, round(ox, 2), round(oz, 2)
 
 
-def env_for(cfg, site, buildings):
-    Wc, Dc = site['Wc'], site['Dc']
-    gz, rz = round(Dc / 4, 2), round(-Dc / 4, 2)
-    xi, zi = Wc / 2 - RING_IN - DRV - 0.5, Dc / 2 - RING_IN - DRV - 0.5  # внутренний прямоугольник
-    env = [dict(id='e_court', type='courtyard', name='Двор без машин', x=0.0, z=0.0, rot=0.0)]
-    for t, name, fx, fz, w, d in cfg['amen']:
-        ww, dd = size(t, w, d)
-        x = max(-xi + ww / 2, min(xi - ww / 2, fx * xi))
-        z = max(-zi + dd / 2, min(zi - dd / 2, fz * zi))
-        env.append(dict(id=f"e_{t}_{len(env)}", type=t, name=name, x=round(x, 2), z=round(z, 2), rot=0.0, w=w, d=d))
-    c0 = RING_IN + DRV / 2
-    env += [
-        dict(id='e_drv_n', type='driveway', name='Проезд вдоль северных корпусов', x=0.0, z=round(-Dc / 2 + c0, 2), rot=0.0, w=round(Wc - 2 * RING_IN, 2), d=DRV),
-        dict(id='e_drv_s', type='driveway', name='Проезд вдоль южных корпусов', x=0.0, z=round(Dc / 2 - c0, 2), rot=0.0, w=round(Wc - 2 * RING_IN, 2), d=DRV),
-        dict(id='e_drv_w', type='driveway', name='Проезд вдоль западного корпуса', x=round(-Wc / 2 + c0, 2), z=0.0, rot=90.0, w=round(Dc - 2 * RING_IN - 2 * DRV, 2), d=DRV),
-        dict(id='e_drv_e', type='driveway', name='Проезд вдоль восточной границы', x=round(Wc / 2 - c0, 2), z=0.0, rot=90.0, w=round(Dc - 2 * RING_IN - 2 * DRV, 2), d=DRV),
-        dict(id='e_drv_in', type='driveway', name='Въезд от ворот', x=round(Wc / 2 - RING_IN / 2, 2), z=gz, rot=0.0, w=RING_IN, d=DRV),
-        dict(id='e_gate', type='gate', name='Главный въезд', x=round(Wc / 2, 2), z=gz, rot=90.0, w=GATE, d=0.6),
-        dict(id='e_guard', type='guard', name='КПП', x=round(Wc / 2 - 3.5, 2), z=round(gz - 7.0, 2), rot=0.0),
+def to_world(x, z, rot, mirror, ox, oz):
+    if mirror:
+        x, rot = -x, -rot
+    rot = 180.0 if rot in (180.0, -180.0) else rot
+    return round(x + ox, 2), round(z + oz, 2), rot
+
+
+def letter_order(blds, cx, cz):
+    """Порядок очередей: по часовой стрелке (вид сверху, север = −z) от северо-западного угла."""
+    def key(b):
+        th = math.degrees(math.atan2(b['x'] - cx, -(b['z'] - cz)))  # 0 — север, по часовой
+        return (th + 45.0) % 360.0
+    return sorted(blds, key=key)
+
+
+def env_item(id_, t, name, x, z, rot=0.0, w=None, d=None):
+    return dict(id=id_, type=t, name=name, x=round(x, 2), z=round(z, 2), rot=rot, w=w, d=d, floors=None, model=None)
+
+
+def court_env(cfg, blk, mirror, ox, oz):
+    """Двор и ворота квадрата (локально, затем в мир)."""
+    Wo, Do, gap, gz = blk['Wo'], blk['Do'], blk['gap'], blk['gz']
+    hx, hz = Wo / 2 - DEPTH, Do / 2 - DEPTH          # полуразмеры двора по внутренним фасадам
+    rx, rz = hx - RING_IN - DRV / 2, hz - RING_IN - DRV / 2   # ось кольца пожарного проезда
+    loc = [
+        ('e_court', 'courtyard', 'Двор без машин', 0, 0, 0.0, None, None),
+        ('e_ring_n', 'driveway', 'Пожарный проезд (север)', 0, -rz, 0.0, round(2 * rx + DRV, 2), DRV),
+        ('e_ring_s', 'driveway', 'Пожарный проезд (юг)', 0, rz, 0.0, round(2 * rx + DRV, 2), DRV),
+        ('e_ring_w', 'driveway', 'Пожарный проезд (запад)', -rx, 0, 90.0, round(2 * rz - DRV, 2), DRV),
+        ('e_ring_e', 'driveway', 'Пожарный проезд (восток)', rx, 0, 90.0, round(2 * rz - DRV, 2), DRV),
+        ('e_drv_in', 'driveway', 'Въезд во двор', (Wo / 2 + rx - DRV / 2) / 2, gz, 0.0, round(Wo / 2 - rx + DRV / 2, 2), DRV),
+        ('e_gate', 'gate', 'Ворота и калитка', Wo / 2, gz, 90.0, GATE, 0.6),
     ]
-    env += fences(Wc, Dc, site['placed'], gz)
-    xs = [b['x'] for b in buildings]
-    minz, maxz = -(Dc / 2 + DEPTH), Dc / 2 + DEPTH
-    minx, maxx = -(Wc / 2 + DEPTH), Wc / 2
-    cx, cz = (minx + maxx) / 2, 0.0
-    env += [
-        dict(id='e_alley', type='alley', name='Аллея Достык', x=round(cx, 1), z=round(minz - 92, 1), rot=90.0),
-        dict(id='e_stop', type='stop', name=f"Остановка «{cfg['name'][4:-1]}»", x=round(cx + 24, 1), z=round(minz - 30, 1), rot=0.0),
-        dict(id='e_clinic', type='clinic', name='Поликлиника № 12', x=round(cx - 40, 1), z=round(minz - 57, 1), rot=0.0),
-        dict(id='e_shop', type='shop', name='Супермаркет', x=round(cx + 40, 1), z=round(minz - 54, 1), rot=0.0),
-        dict(id='e_hosp', type='hospital', name='Городская больница', x=round(minx - 62, 1), z=round(cz - 10, 1), rot=90.0),
-        dict(id='e_school', type='school', name='Школа-лицей № 7', x=round(cx - 20, 1), z=round(maxz + 125, 1), rot=180.0),
-        dict(id='e_kinder', type='kindergarten', name='Детский сад «Балапан»', x=round(maxx + 110, 1), z=round(cz + 20, 1), rot=-90.0),
-    ]
-    for e in env:
-        e.setdefault('w', None)
-        e.setdefault('d', None)
-        e.setdefault('floors', None)
-        e.setdefault('model', None)
-    return env
+    side = (gap - GATE) / 2
+    if side > 0.2:
+        loc += [('e_fence_1', 'fence', 'Ограждение у ворот', Wo / 2, gz - GATE / 2 - side / 2, 90.0, round(side, 2), 0.4),
+                ('e_fence_2', 'fence', 'Ограждение у ворот', Wo / 2, gz + GATE / 2 + side / 2, 90.0, round(side, 2), 0.4)]
+    # КПП — во дворе у выхода из проезда, со стороны корпуса
+    gsign = 1 if blk['top'] else -1
+    loc.append(('e_guard', 'guard', 'КПП', hx - 2.0, gz - gsign * (gap / 2 + 2.5), 0.0, None, None))
+    for i, (t, name, x, z, w, d) in enumerate(cfg['amen']):
+        loc.append((f'e_{t}_{i + 1}', t, name, x, z, 0.0, w, d))
+    out = []
+    for id_, t, name, x, z, rot, w, d in loc:
+        wx, wz, wr = to_world(x, z, rot, mirror, ox, oz)
+        out.append(env_item(id_, t, name, wx, wz, wr, w, d))
+    return out
+
+
+def ev_env(cfg, blk, mirror, ox, oz):
+    """Электрозарядные станции — снаружи квартала, на газоне вдоль внешнего (северного) фасада у угла со стороны улицы."""
+    n = cfg.get('ev') or 0
+    if not n:
+        return []
+    Wo, Do = blk['Wo'], blk['Do']
+    out = []
+    zc = -Do / 2 - 2.5 - 1.0 - CATALOG['ev_charger']['d'] / 2     # отмостка 2,5 + отступ 1 м
+    for i in range(n):
+        x = Wo / 2 - 12.0 - i * (CATALOG['ev_charger']['w'] + 1.5)
+        wx, wz, wr = to_world(x, zc, 0.0, mirror, ox, oz)
+        out.append(env_item(f'e_ev_{i + 1}', 'ev_charger', f'Электрозарядная станция {i + 1}', wx, wz, wr))
+    # заезд к станциям с внешней улицы
+    x = Wo / 2 - 12.0 - (n - 1) * (CATALOG['ev_charger']['w'] + 1.5) / 2
+    z0, z1 = -Do / 2 - 3.5 - CATALOG['ev_charger']['d'], -Do / 2 - ROAD_PAD
+    wx, wz, wr = to_world(x, (z0 + z1) / 2, 90.0, mirror, ox, oz)
+    out.append(env_item('e_ev_drv', 'driveway', 'Заезд к зарядным станциям', wx, wz, wr, round(z0 - z1, 2), 6.0))
+    return out
 
 
 def complex_for(cfg):
-    site = build(cfg)
-    blds = []
-    for b in site['buildings']:
-        b = dict(b)
-        b['perFloor'] = L.per_floor(b, lays)
-        b.update(ptype=None, model=None, w=None, d=None, rampSide=None, rampAt=None)
-        b['geometry'] = L.building_geometry(b, lays)
-        blds.append(b)
-    Wc, Dc = site['Wc'], site['Dc']
-    park = dict(id=f"b_{cfg['id'][3:]}_p", name='Подземный паркинг', code='P', kind='parking', frame='slab', material='concrete', color=None, groundMaterial=None,
-                floors=cfg['pk'], perFloor=0, x=-6.0, z=0.0, rot=0.0, ptype='underground', layout=None, sections=1, sectionFloors=None,
-                w=round(Wc + 12, 1), d=round(Dc + 24, 1), rampSide='end', rampAt=round(-Dc / 4, 2), finishes=[], finishMix=None)
+    blk = block(cfg)
+    mirror, ox, oz = placement(cfg, blk)
+    raw = []
+    for b in blk['buildings']:
+        x, z, rot = to_world(b['x'], b['z'], b['rot'], mirror, ox, oz)
+        raw.append(dict(b, x=x, z=z, rot=rot))
+    slug = cfg['id'][3:]
+    buildings = []
+    for i, b in enumerate(letter_order(raw, ox, oz)):
+        let = string.ascii_uppercase[i]
+        sf = list(b['sf'])
+        bd = dict(id=f'b_{slug}_{let.lower()}', name=f"{cfg['short']} {let}", code=let, kind='residential', frame='slab',
+                  material=cfg['material'], color=b['color'], groundMaterial=b['gmat'], layout=f"arena-{cfg['cls']}-{b['k']}",
+                  sections=len(sf), sectionFloors=sf, floors=max(sf), x=b['x'], z=b['z'], rot=b['rot'],
+                  finishes=['whitebox', 'turnkey'], finishMix=round(1 / 3, 4),
+                  ptype=None, model=None, w=None, d=None, rampSide=None, rampAt=None, storageBays=None)
+        bd['perFloor'] = L.per_floor(bd, lays)
+        bd['geometry'] = L.building_geometry(bd, lays)
+        buildings.append(bd)
     units = []
-    for b in blds:
+    for b in buildings:
         for u in L.generate_units(b, lays):
             u.update(id=f"u_{b['id'][2:]}_{u['number'].split('-', 1)[1].lower()}", buildingId=b['id'], status=D.status(f"{cfg['id']}{u['number']}"))
             u.update(spotType=None, nearLift=None)
             FIN.annotate(u, b, rules)
             units.append(u)
-    park['perFloor'] = PK.per_floor(park, blds, lays)
-    park['geometry'] = PK.parking_geometry(park, blds, lays)
-    for u in PK.generate_parking_units(park, blds, lays):
-        u.update(id=f"u_{park['id'][2:]}_{u['number'].lower().replace('-', '_')}", buildingId=park['id'], status=D.status(f"{cfg['id']}{u['number']}"))
-        FIN.annotate(u, park, rules)
-        units.append(u)
-    blds.append(park)
-    return {'id': cfg['id'], 'name': cfg['name'], 'buildings': blds, 'units': units, 'env': env_for(cfg, site, blds)}
+    park = None
+    if cfg['parking']:
+        side = 'end' if mirror else 'start'   # рампа — на внешнюю сторону района
+        at = (-1 if blk['top'] else 1) * (blk['Do'] / 2 - 22.0)  # ближе к внешнему углу
+        park = dict(id=f'b_{slug}_p', name='Подземный паркинг', code='P', kind='parking', frame='slab', material='concrete', color=None,
+                    groundMaterial=None, floors=1, perFloor=0, x=ox, z=oz, rot=0.0, ptype='underground', layout=None, sections=1,
+                    sectionFloors=None, w=blk['Wo'], d=blk['Do'], rampSide=side, rampAt=round(at, 2), finishes=[], finishMix=None,
+                    storageBays=STORAGE_BAYS, model=None)
+        park['perFloor'] = PK.per_floor(park, buildings, lays)
+        park['geometry'] = PK.parking_geometry(park, buildings, lays)
+        for u in PK.generate_parking_units(park, buildings, lays):
+            u.update(id=f"u_{slug}_p_{u['number'].lower().replace('-', '_')}", buildingId=park['id'], status=D.status(f"{cfg['id']}{u['number']}"))
+            FIN.annotate(u, park, rules)
+            units.append(u)
+    env = court_env(cfg, blk, mirror, ox, oz) + ev_env(cfg, blk, mirror, ox, oz)
+    return dict(id=cfg['id'], name=cfg['name'], district=DISTRICT, buildings=buildings + ([park] if park else []), units=units, env=env), blk
+
+
+def ramp_world(park):
+    """Прямоугольник наружной рампы паркинга в мире (minx, maxx, minz, maxz)."""
+    r = park['geometry']['ramp']
+    pts = [PK._rot(x, z, park['rot']) for x in (r['x0'], r['x1']) for z in (r['z0'], r['z1'])]
+    xs = [p[0] + park['x'] for p in pts]
+    zs = [p[1] + park['z'] for p in pts]
+    return min(xs), max(xs), min(zs), max(zs)
+
+
+def district_env(cxs):
+    """Общие объекты района: улица между столбцами, прогулочная аллея между рядами, городская инфраструктура вокруг.
+    Копия у каждого ЖК района (одинаковые id, координаты и размеры): витрины рисуют их один раз."""
+    fx0 = fz0 = 1e9
+    fx1 = fz1 = -1e9
+    rx0, rx1 = 1e9, -1e9
+    for c in cxs:
+        for b in c['buildings']:
+            if b['kind'] == 'parking':
+                a, bb, _, _ = ramp_world(b)
+                rx0, rx1 = min(rx0, a), max(rx1, bb)
+                continue
+            g = b['geometry']
+            hw, hd = g['length'] / 2, g['depth'] / 2
+            if int(b['rot']) % 180:
+                hw, hd = hd, hw
+            fx0, fx1 = min(fx0, b['x'] - hw), max(fx1, b['x'] + hw)
+            fz0, fz1 = min(fz0, b['z'] - hd), max(fz1, b['z'] + hd)
+    # внутренние края внешних улиц: от фасадов ROAD_PAD, от концов рамп RAMP_PAD (то же правило — у витрин)
+    W = min(fx0 - ROAD_PAD, rx0 - RAMP_PAD)
+    E = max(fx1 + ROAD_PAD, rx1 + RAMP_PAD)
+    N, S = fz0 - ROAD_PAD, fz1 + ROAD_PAD
+    env = [
+        env_item('e_lane', 'lane', 'Улица Arena City', 0.0, (N + S) / 2, 90.0, round(S - N, 2), LANE),
+        env_item('e_prom', 'promenade', 'Прогулочная аллея Arena City', (W + E) / 2, 0.0, 0.0, round(E - W, 2), PROM),
+        env_item('e_alley', 'alley', 'Аллея Достык', 0.0, N - 10 - 14, 0.0),
+        env_item('e_stop', 'stop', 'Остановка «Arena City»', 32.0, N - 10 - 3.0, 0.0),
+        env_item('e_shop', 'shop', 'Супермаркет', 95.0, N - 10 - 26 - 15, 0.0),
+        env_item('e_kinder', 'kindergarten', 'Детский сад «Балапан»', -95.0, N - 10 - 34 - 40, 0.0),
+        env_item('e_clinic', 'clinic', 'Поликлиника № 12', W - 10 - 12 - 9, 40.0, -90.0),
+        env_item('e_hosp', 'hospital', 'Городская больница', E + 10 + 12 + 9, -30.0, 90.0),
+        env_item('e_school', 'school', 'Школа-лицей № 7', 0.0, S + 10 + 14 + 87.5, 180.0),
+    ]
+    bounds = dict(facade=[fx0, fx1, fz0, fz1], roads=[W, E, N, S])
+    return env, bounds
 
 
 def main():
     from collections import Counter
-    cxs = []
+    cxs, blks = [], []
     for cfg in CONFIGS:
-        c = complex_for(cfg)
+        c, blk = complex_for(cfg)
         cxs.append(c)
+        blks.append(blk)
+    shared, bounds = district_env(cxs)
+    for c in cxs:
+        c['env'] = c['env'] + [dict(e) for e in shared]
+    for c, blk in zip(cxs, blks):
         apts = [u for u in c['units'] if u['category'] == 'apartment']
         fin = Counter(next(iter(u['finishPrices'])) for u in apts)
-        print(c['name'], 'корпусов', len(c['buildings']) - 1, 'квартир', len(apts), dict(fin),
-              'коммерция', sum(u['category'] == 'commercial' for u in c['units']), 'мест', sum(u['category'] == 'parking' for u in c['units']),
-              'кладовых', sum(u['category'] == 'storage' for u in c['units']))
+        res = [b for b in c['buildings'] if b['kind'] == 'residential']
+        print(c['name'], f"квадрат {blk['Wo']}×{blk['Do']} м, проезд {blk['gap']} м;", 'очереди', ' '.join(f"{b['code']}({'/'.join(map(str, b['sectionFloors']))})" for b in res),
+              '| квартир', len(apts), dict(fin), 'коммерция', sum(u['category'] == 'commercial' for u in c['units']),
+              'мест', sum(u['category'] == 'parking' for u in c['units']), 'кладовых', sum(u['category'] == 'storage' for u in c['units']))
+    print('район: фасады', [round(v, 1) for v in bounds['facade']], 'улицы', [round(v, 1) for v in bounds['roads']])
     demo = json.loads((R / 'seed' / 'demo-project.json').read_text(encoding='utf-8'))
     out = {'v': 3, 'complexes': demo['complexes'] + cxs}
     (R / 'seed' / 'showcase.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')

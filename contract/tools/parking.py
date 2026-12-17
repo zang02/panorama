@@ -30,7 +30,9 @@
   после переноса корпусов паркинг пересобирается сохранением паркинга);
 - рампа на сторону rampSide (start или end) в точке rampAt (координата z): наружная часть — за стеной, от уровня −1
   до земли; между уровнями — внутренняя рампа в ряду мест у того же торца;
-- кладовые (v1.5): в первом ряду у стены back на каждом уровне первые STORAGE_BAYS блоков вместо мест — ячейки шириной 2,5 м
+- кладовые (v1.5): в первом ряду у стены back на каждом уровне первые storageBays блоков (Building.storageBays, v1.7;
+  по умолчанию STORAGE_BAYS = 4) вместо мест; если storageBays больше числа блоков в ряду, остаток — в последнем ряду
+  у противоположной стены (front) с тем же правилом (v1.7) — ячейки шириной 2,5 м
   (по шагу колонн), глубиной 3,4 м от проезда (8,5 м²); за ячейками остаётся технический проход 1,9 м (в `tech`);
   дверь — на проезд (side=front); лестницы и лифты задевают ячейки так же, как места;
 - полосы движения (v1.5, `lanes`): осевые линии проездов уровня (торцевые и по модулям), въезд с рампы на −1 (`entry`)
@@ -133,8 +135,24 @@ def parking_geometry(b: dict, residential: list[dict], layouts: dict) -> dict | 
     return _plan(b, residential, layouts)['geometry']
 
 
+def storage_bays(b: dict) -> int:
+    """Число блоков первого ряда под кладовые (контракт 1.7, Building.storageBays; None — STORAGE_BAYS)."""
+    v = b.get('storageBays')
+    return STORAGE_BAYS if v is None else max(0, int(v))
+
+
+def _is_store(ri: int, bay, kind: str, nrows: int, nbays: int, k: int) -> bool:
+    """Место ряда ri, блока bay отдано под кладовую: первые nbays блоков первого ряда, остаток (nbays − k) — в последнем ряду."""
+    if bay is None or kind != 'standard':
+        return False
+    if ri == 0:
+        return bay < min(nbays, k)
+    return nrows > 1 and ri == nrows - 1 and bay < nbays - k
+
+
 def _plan(b: dict, residential: list[dict], layouts: dict) -> dict:
     w, d = float(b['w']), float(b['d'])
+    nbays = storage_bays(b)
     levels = max(1, min(3, int(b.get('floors') or 1)))
     side = b.get('rampSide') or 'end'
     X0, X1, Z0, Z1 = -w / 2 + WALL, w / 2 - WALL, -d / 2 + WALL, d / 2 - WALL
@@ -217,8 +235,9 @@ def _plan(b: dict, residential: list[dict], layouts: dict) -> dict:
         stores = []
         for ri, (z0, z1, rs) in enumerate(rows):
             for x0, x1, kind, bay in slots:
-                if ri == 0 and bay is not None and bay < STORAGE_BAYS and kind == 'standard':
-                    st = {**_rect(x0, x1, z1 - STORAGE_DEPTH, z1), 'kind': 'storage', 'side': rs, 'row': ri, 'bay': bay}
+                if _is_store(ri, bay, kind, len(rows), nbays, k):
+                    sz = (z1 - STORAGE_DEPTH, z1) if ri == 0 else (z0, z0 + STORAGE_DEPTH)  # дверь — на проезд
+                    st = {**_rect(x0, x1, *sz), 'kind': 'storage', 'side': rs, 'row': ri, 'bay': bay}
                     if not any(_hit(st, o) for o in obstacles):
                         stores.append(st)
                     continue
@@ -226,7 +245,7 @@ def _plan(b: dict, residential: list[dict], layouts: dict) -> dict:
                 if any(_hit(sp, o) for o in obstacles):
                     continue
                 spots.append(sp)
-        stores.sort(key=lambda t: t['x0'])
+        stores.sort(key=lambda t: (t['row'], t['x0']))
         stores_by_level[lv] = stores
         # места для МГН у лифтов: ближайший целый блок из трёх мест
         used = set()
@@ -258,10 +277,14 @@ def _plan(b: dict, residential: list[dict], layouts: dict) -> dict:
         spots_by_level[lv] = spots
 
     # технический проход за кладовыми (общий для обоих уровней)
-    if STORAGE_BAYS and rows:
-        sx = [t for t in slots if t[3] is not None and t[3] < STORAGE_BAYS]
+    if nbays and rows:
+        sx = [t for t in slots if _is_store(0, t[3], t[2], len(rows), nbays, k)]
         if sx:
             tech.append(_rect(min(t[0] for t in sx), max(t[1] for t in sx), rows[0][0], rows[0][1] - STORAGE_DEPTH))
+        last = len(rows) - 1
+        sx = [t for t in slots if last > 0 and _is_store(last, t[3], t[2], len(rows), nbays, k)]
+        if sx:
+            tech.append(_rect(min(t[0] for t in sx), max(t[1] for t in sx), rows[last][0] + STORAGE_DEPTH, rows[last][1]))
 
     # полосы движения
     xe = sign * (w / 2 - WALL - AISLE / 2)
