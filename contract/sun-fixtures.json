@@ -1,0 +1,553 @@
+{
+ "note": "Контрольные значения эталона contract/tools/sun.py (контракт 1.8). Допуски: азимут и высота ±0,3°, восход/закат ±2 мин, часы инсоляции ±0,25 ч. Препятствия для инсоляции — все жилые корпуса района arena-city (showcase.json).",
+ "geo": {
+  "lat": 43.22,
+  "lon": 76.85,
+  "northDeg": 0.0,
+  "utcOffset": 5.0
+ },
+ "positions": [
+  {
+   "local": "2026-03-21T08:00",
+   "azimuth": 111.45,
+   "altitude": 21.58
+  },
+  {
+   "local": "2026-03-21T10:30",
+   "azimuth": 148.76,
+   "altitude": 42.58
+  },
+  {
+   "local": "2026-03-21T13:00",
+   "azimuth": 201.55,
+   "altitude": 45.02
+  },
+  {
+   "local": "2026-03-21T15:30",
+   "azimuth": 242.57,
+   "altitude": 26.58
+  },
+  {
+   "local": "2026-03-21T18:00",
+   "azimuth": 270.32,
+   "altitude": 0.66
+  },
+  {
+   "local": "2026-06-21T08:00",
+   "azimuth": 92.75,
+   "altitude": 38.4
+  },
+  {
+   "local": "2026-06-21T10:30",
+   "azimuth": 131.91,
+   "altitude": 63.67
+  },
+  {
+   "local": "2026-06-21T13:00",
+   "azimuth": 219.63,
+   "altitude": 66.04
+  },
+  {
+   "local": "2026-06-21T15:30",
+   "azimuth": 263.81,
+   "altitude": 41.8
+  },
+  {
+   "local": "2026-06-21T18:00",
+   "azimuth": 288.4,
+   "altitude": 14.9
+  },
+  {
+   "local": "2026-12-21T08:00",
+   "azimuth": 128.95,
+   "altitude": 5.08
+  },
+  {
+   "local": "2026-12-21T10:30",
+   "azimuth": 160.25,
+   "altitude": 20.86
+  },
+  {
+   "local": "2026-12-21T13:00",
+   "azimuth": 197.1,
+   "altitude": 21.5
+  },
+  {
+   "local": "2026-12-21T15:30",
+   "azimuth": 229.02,
+   "altitude": 6.6
+  },
+  {
+   "local": "2026-12-21T18:00",
+   "azimuth": 253.91,
+   "altitude": -17.41
+  }
+ ],
+ "times": [
+  {
+   "date": "2026-03-21",
+   "sunrise": "05:54",
+   "sunset": "18:05"
+  },
+  {
+   "date": "2026-06-21",
+   "sunrise": "04:12",
+   "sunset": "19:36"
+  },
+  {
+   "date": "2026-12-21",
+   "sunrise": "07:21",
+   "sunset": "16:19"
+  }
+ ],
+ "insolation": [
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_318",
+   "number": "A4-318",
+   "date": "2026-03-21",
+   "hours": 3.167,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_318",
+   "number": "A4-318",
+   "date": "2026-12-21",
+   "hours": 3.333,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_606",
+   "number": "A1-606",
+   "date": "2026-03-21",
+   "hours": 10.5,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_606",
+   "number": "A1-606",
+   "date": "2026-12-21",
+   "hours": 8.0,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_601",
+   "number": "A4-601",
+   "date": "2026-03-21",
+   "hours": 11.5,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_601",
+   "number": "A4-601",
+   "date": "2026-12-21",
+   "hours": 8.333,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_307",
+   "number": "A1-307",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_307",
+   "number": "A1-307",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_402",
+   "number": "A1-402",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_402",
+   "number": "A1-402",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_413",
+   "number": "A1-413",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_413",
+   "number": "A1-413",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_504",
+   "number": "A4-504",
+   "date": "2026-03-21",
+   "hours": 5.833,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_504",
+   "number": "A4-504",
+   "date": "2026-12-21",
+   "hours": 4.167,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_312",
+   "number": "A1-312",
+   "date": "2026-03-21",
+   "hours": 7.667,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_312",
+   "number": "A1-312",
+   "date": "2026-12-21",
+   "hours": 5.5,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a5_504",
+   "number": "A5-504",
+   "date": "2026-03-21",
+   "hours": 5.333,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a5_504",
+   "number": "A5-504",
+   "date": "2026-12-21",
+   "hours": 3.667,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a2_604",
+   "number": "A2-604",
+   "date": "2026-03-21",
+   "hours": 5.667,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a2_604",
+   "number": "A2-604",
+   "date": "2026-12-21",
+   "hours": 4.167,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_302",
+   "number": "A1-302",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_302",
+   "number": "A1-302",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_409",
+   "number": "A1-409",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a1_409",
+   "number": "A1-409",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a5_203",
+   "number": "A5-203",
+   "date": "2026-03-21",
+   "hours": 5.833,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a5_203",
+   "number": "A5-203",
+   "date": "2026-12-21",
+   "hours": 4.167,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_613",
+   "number": "A4-613",
+   "date": "2026-03-21",
+   "hours": 11.0,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_park",
+   "unitId": "u_arena_park_a4_613",
+   "number": "A4-613",
+   "date": "2026-12-21",
+   "hours": 8.167,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_406",
+   "number": "B1-406",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_406",
+   "number": "B1-406",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b2_506",
+   "number": "B2-506",
+   "date": "2026-03-21",
+   "hours": 3.667,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b2_506",
+   "number": "B2-506",
+   "date": "2026-12-21",
+   "hours": 2.667,
+   "class": "partial"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_502",
+   "number": "B1-502",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_502",
+   "number": "B1-502",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b4_804",
+   "number": "B4-804",
+   "date": "2026-03-21",
+   "hours": 5.833,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b4_804",
+   "number": "B4-804",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b3_513",
+   "number": "B3-513",
+   "date": "2026-03-21",
+   "hours": 10.833,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b3_513",
+   "number": "B3-513",
+   "date": "2026-12-21",
+   "hours": 4.333,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_401",
+   "number": "B1-401",
+   "date": "2026-03-21",
+   "hours": 4.167,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_401",
+   "number": "B1-401",
+   "date": "2026-12-21",
+   "hours": 2.5,
+   "class": "partial"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b4_1003",
+   "number": "B4-1003",
+   "date": "2026-03-21",
+   "hours": 5.333,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b4_1003",
+   "number": "B4-1003",
+   "date": "2026-12-21",
+   "hours": 4.0,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_604",
+   "number": "B1-604",
+   "date": "2026-03-21",
+   "hours": 5.833,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_604",
+   "number": "B1-604",
+   "date": "2026-12-21",
+   "hours": 4.0,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b2_403",
+   "number": "B2-403",
+   "date": "2026-03-21",
+   "hours": 4.167,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b2_403",
+   "number": "B2-403",
+   "date": "2026-12-21",
+   "hours": 2.833,
+   "class": "partial"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_804",
+   "number": "B5-804",
+   "date": "2026-03-21",
+   "hours": 4.5,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_804",
+   "number": "B5-804",
+   "date": "2026-12-21",
+   "hours": 4.0,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_803",
+   "number": "B5-803",
+   "date": "2026-03-21",
+   "hours": 4.5,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_803",
+   "number": "B5-803",
+   "date": "2026-12-21",
+   "hours": 4.0,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_204",
+   "number": "B5-204",
+   "date": "2026-03-21",
+   "hours": 4.333,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_204",
+   "number": "B5-204",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_402",
+   "number": "B1-402",
+   "date": "2026-03-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b1_402",
+   "number": "B1-402",
+   "date": "2026-12-21",
+   "hours": 0.0,
+   "class": "shade"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_201",
+   "number": "B5-201",
+   "date": "2026-03-21",
+   "hours": 4.667,
+   "class": "sunny"
+  },
+  {
+   "complex": "cx_arena_life",
+   "unitId": "u_arena_life_b5_201",
+   "number": "B5-201",
+   "date": "2026-12-21",
+   "hours": 2.5,
+   "class": "partial"
+  }
+ ]
+}

@@ -40,6 +40,7 @@ rules = D.rules
 CATALOG = json.loads((R / 'env-catalog.json').read_text(encoding='utf-8'))['types']
 
 DISTRICT = 'arena-city'
+GEO = dict(lat=43.22, lon=76.85, northDeg=0.0, utcOffset=5.0)  # Алматы, Алатауский район (приблизительно)
 LEN = {4: 21.6, 5: 26.4, 6: 30.0}
 DEPTH = 16.2
 LANE = 20.0       # малая улица между столбцами квадратов (между фасадами)
@@ -61,23 +62,23 @@ LIFE_B = dict(N=[(5, (9, 7, 7))], S=[(5, (8, 7, 7))], W=[(4, (12,)), (4, (11,))]
 CONFIGS = [
     dict(id='cx_arena_park', name='ЖК «Arena City Park»', short='Arena City Park', cls='biz', material='acp', ground=['clinker'],
          colors=[0xD7D8D4, 0xCFD0CB, 0xC4C6C1, 0xC9CBC6], variants=[PARK_A, PARK_B], quarter='NW', cols=3, rows=2, empty=(1, 1),
-         empty_obj=('park', 'Сквер Arena City Park'), parking=True, ev=True,
+         empty_obj=('park', 'Сквер Arena City Park'), parking=dict(ew=10, ez=10, bays=18), guest=['E'], ev=True,
          amen=[('amphitheater', 'Амфитеатр', -9.6, -12.8, None, None), ('playground', 'Детская площадка', 8.0, -12.8, 15, 14),
                ('lounge', 'Зелёная зона', -1.5, 10.5, 34, 16), ('installation', 'Арт-объект', 0.0, -1.0, None, None)]),
     dict(id='cx_arena_balance', name='ЖК «Arena City Balance»', short='Arena City Balance', cls='plus', material='acp', ground=['granite'],
          colors=[0xCDD2D9, 0xC3C9D1, 0xDADDE2, 0xBFC6CF], variants=[PARK_B, PARK_A], quarter='NE', cols=3, rows=2, empty=(1, 1),
-         empty_obj=('park', 'Детский парк Arena City Balance'), parking=True, ev=False,
+         empty_obj=('park', 'Детский парк Arena City Balance'), parking=dict(ew=0, ez=0, bays=18), guest=['E'], ev=False,
          amen=[('playground', 'Детская площадка', -10.6, -13.8, 18, 14), ('playground', 'Игровая площадка', 8.0, -13.3, 15, 13),
                ('lounge', 'Зелёная зона', -9.6, 12.8, 20, 16), ('installation', 'Инсталляция «Баланс»', 8.0, 4.0, None, None),
                ('installation', 'Инсталляция «Круг»', 15.0, 14.0, None, None), ('installation', 'Инсталляция «Волна»', 4.0, 16.0, None, None)]),
     dict(id='cx_arena_life', name='ЖК «Arena City Life»', short='Arena City Life', cls='biz', material='acp', ground=['stone', 'clinker'],
          colors=[0xCFCBC2, 0xC6C1B7, 0xB9B4A9, 0xBDB8AD], variants=[LIFE_A, LIFE_B], quarter='SW', cols=3, rows=2, empty=(1, 0),
-         empty_obj=('park', 'Парк отдыха Arena City Life'), parking=True, ev=False,
+         empty_obj=('park', 'Парк отдыха Arena City Life'), parking=dict(ew=20, ez=20, bays=12), prom=40.0, guest=['W'], ev=False,
          amen=[('lounge', 'Зона отдыха', -7.2, -7.4, None, None), ('bbq', 'Барбекю-зона', 5.0, -8.4, None, None),
                ('playground', 'Детская площадка', -7.2, 7.4, 14, 10), ('installation', 'Арт-объект', 7.0, 6.0, None, None)]),
     dict(id='cx_arena_sport', name='ЖК «Arena City Sport»', short='Arena City Sport', cls='lite', material='plaster', ground=['clinker'],
          colors=[0xE6DAC4, 0xD8C9AE, 0xDCCFB6, 0xD3C4A8], variants=[SPORT_A, SPORT_B], quarter='SE', cols=4, rows=2, empty=(1, 0),
-         empty_obj=('sports', 'Спортивный парк Arena City Sport'), parking=False, ev=False,
+         empty_obj=('sports', 'Спортивный парк Arena City Sport'), parking=None, guest=['W', 'E'], ev=False,
          amen=[('sports', 'Спортплощадка', -7.6, -11.5, 24, 15), ('sports', 'Воркаут-зона', 12.0, -13.0, 15, 12),
                ('playground', 'Детская площадка', -10.6, 11.0, 18, 14), ('lounge', 'Зелёная зона', 10.1, 11.0, 19, 16)]),
 ]
@@ -142,12 +143,13 @@ def group_layout(cfg):
     sq = square(cfg['variants'][0], True)
     cw, ch = sq['Wo'], sq['Do']
     gw = cfg['cols'] * cw + (cfg['cols'] - 1) * LANE
-    gh = cfg['rows'] * ch + (cfg['rows'] - 1) * PROM
+    prom = cfg.get('prom', PROM)
+    gh = cfg['rows'] * ch + (cfg['rows'] - 1) * prom
     west = cfg['quarter'][1] == 'W'
     north = cfg['quarter'][0] == 'N'
     x0 = -LANE / 2 - gw if west else LANE / 2
     z0 = -BLVD / 2 - gh if north else BLVD / 2
-    return dict(cw=cw, ch=ch, gw=gw, gh=gh, x0=x0, z0=z0, north=north, west=west)
+    return dict(cw=cw, ch=ch, gw=gw, gh=gh, x0=x0, z0=z0, north=north, west=west, prom=prom)
 
 
 def complex_for(cfg):
@@ -163,7 +165,7 @@ def complex_for(cfg):
         gap_south = r < cfg['rows'] - 1
         sq = square(var, gap_south)
         ox = gl['x0'] + c * (gl['cw'] + LANE) + gl['cw'] / 2
-        oz = gl['z0'] + r * (gl['ch'] + PROM) + gl['ch'] / 2
+        oz = gl['z0'] + r * (gl['ch'] + gl['prom']) + gl['ch'] / 2
         mirror = (not gl['west']) and c == cfg['cols'] - 1
         raw = []
         for b in sq['buildings']:
@@ -193,7 +195,7 @@ def complex_for(cfg):
         hx = Wo / 2 - DEPTH
         ramp_z = (g0 + 0.3 + PK.RAMP_W / 2) if gap_south else (g0 + gap - 0.3 - PK.RAMP_W / 2)
         # КПП — во дворе у калитки: между полосой рампы и внутренним фасадом соседнего корпуса
-        rest = (PK.RAMP_W + 0.3 + gap) / 2 if cfg['parking'] else gap / 2   # без паркинга — по центру проезда
+        rest = (PK.RAMP_W + 0.3 + gap) / 2 if cfg['parking'] else gap / 2   # без подземного паркинга — по центру проезда
         guard_z = (g0 + rest) if gap_south else (g0 + gap - rest)
         loc = [('court', 'courtyard', f'Двор очереди {ph}', 0, 0, 0.0, None, None),
                ('gate', 'gate', f'Ворота и калитка очереди {ph}', Wo / 2, g0 + gap / 2, 90.0, round(gap - 0.4, 2), 0.6),
@@ -212,15 +214,19 @@ def complex_for(cfg):
             wx, wz, wr = to_world(x, z, rot, mirror, ox, oz)
             env.append(env_item(f'e_{ph.lower()}_{key}', t, name, wx, wz, wr, w, d))
         if cfg['parking']:
-            # бокс паркинга — квадрат без полосы рампы у стороны проезда; рампа — от торца бокса до линии фасада
+            # бокс паркинга — квадрат без полосы рампы у стороны проезда, плюс ew за дальним от проезда фасадом и ez за северным
+            # и южным (под придомовую территорию, половину соседней улицы/аллеи); рампа — от торца бокса до линии фасада.
+            # Число мест на квартиру очереди: бизнес 0,5–0,7, комфорт+ 0,3–0,5 (задание заказчика)
+            pk = cfg['parking']
             xe = Wo / 2 - RAMP_LEN
-            cxl = (-Wo / 2 + xe) / 2
+            xw = -Wo / 2 - pk['ew']
+            cxl = (xw + xe) / 2
             px, pz, _ = to_world(cxl, 0.0, 0.0, mirror, ox, oz)
             park = dict(id=f'b_{slug}_p{ph.lower()}', name=f"{cfg['short']} {ph}, подземный паркинг", code=f'P{ph}', phase=ph, kind='parking',
                         frame='slab', material='concrete', color=None, groundMaterial=None, floors=1, perFloor=0, x=px, z=pz, rot=0.0,
-                        ptype='underground', layout=None, sections=1, sectionFloors=None, w=round(xe + Wo / 2, 2), d=Do,
+                        ptype='underground', layout=None, sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
                         rampSide='start' if mirror else 'end', rampAt=round(ramp_z, 2), finishes=[], finishMix=None,
-                        storageBays=STORAGE_BAYS, model=None)
+                        storageBays=pk['bays'], model=None)
             park['perFloor'] = PK.per_floor(park, res, lays)
             park['geometry'] = PK.parking_geometry(park, res, lays)
             for u in PK.generate_parking_units(park, res, lays):
@@ -229,12 +235,22 @@ def complex_for(cfg):
                 FIN.annotate(u, park, rules)
                 units.append(u)
             buildings.append(park)
-    # клетка без очереди — сквер / спортивный парк ЖК
+    # клетка без очереди — сквер / спортивный парк ЖК и гостевые паркинги вдоль улиц (заезд с улицы)
     c, r = cfg['empty']
     t, name = cfg['empty_obj']
-    env.append(env_item('e_square', t, name, gl['x0'] + c * (gl['cw'] + LANE) + gl['cw'] / 2,
-                        gl['z0'] + r * (gl['ch'] + PROM) + gl['ch'] / 2, 0.0, round(gl['cw'] - 6, 2), round(gl['ch'] - 6, 2)))
-    return dict(id=cfg['id'], name=cfg['name'], district=DISTRICT, buildings=buildings, units=units, env=env), gl
+    cx = gl['x0'] + c * (gl['cw'] + LANE) + gl['cw'] / 2
+    cz = gl['z0'] + r * (gl['ch'] + gl['prom']) + gl['ch'] / 2
+    gd = CATALOG['guest_parking']['d']
+    strip = gd + 1.0
+    w = gl['cw'] - 6 - strip * len(cfg['guest'])
+    shift = (strip / 2) * (('W' in cfg['guest']) - ('E' in cfg['guest']))
+    env.append(env_item('e_square', t, name, cx + shift, cz, 0.0, round(w, 2), round(gl['ch'] - 6, 2)))
+    for side in cfg['guest']:
+        sx = 1 if side == 'E' else -1
+        ln = round(gl['ch'] - 6, 2)
+        env.append(env_item(f'e_guest_{side.lower()}', 'guest_parking', f'Гостевой паркинг на {int(ln // 2.5)} мест',
+                            cx + sx * (gl['cw'] / 2 - 0.5 - gd / 2), cz, 90.0 * sx, ln, gd))
+    return dict(id=cfg['id'], name=cfg['name'], district=DISTRICT, geo=dict(GEO), buildings=buildings, units=units, env=env), gl
 
 
 def footprint(b):
@@ -274,8 +290,8 @@ def streets(cxs, gls, cfgs):
             items.append(env_item(f'e_lane_{k}', 'lane', f"Улица {cfg['short']} {k}", x, (zN + zS) / 2, 90.0, round(zS - zN, 2), LANE))
         # аллея ЖК между рядами: от внешней улицы до центральной улицы
         xa, xb = (W, -LANE / 2) if gl['west'] else (LANE / 2, E)
-        z = gl['z0'] + gl['ch'] + PROM / 2
-        items.append(env_item('e_prom', 'promenade', f"Прогулочная аллея {cfg['short']}", (xa + xb) / 2, z, 0.0, round(xb - xa, 2), PROM))
+        z = gl['z0'] + gl['ch'] + gl['prom'] / 2
+        items.append(env_item('e_prom', 'promenade', f"Прогулочная аллея {cfg['short']}", (xa + xb) / 2, z, 0.0, round(xb - xa, 2), gl['prom']))
         own[c['id']] = items
     return shared, own, dict(facade=[W + ROAD_PAD, E - ROAD_PAD, N + ROAD_PAD, S - ROAD_PAD], roads=[W, E, N, S])
 
