@@ -15,10 +15,12 @@ from pathlib import Path
 from typing import Callable
 
 from export_scene import export_scene
+from sunpos import sun_for
 from presets import PRESETS
 
 HERE = Path(__file__).resolve().parent
 ENGINE = 'blender 5.3.1 cycles'
+DEFAULT_SUN = ('%d-03-21' % dt.date.today().year, '12:00')  # съёмка вне режима «Солнце»: 21 марта, 12:00 местного
 
 
 class Cancel:
@@ -68,6 +70,9 @@ def run_job(body: dict, out: Path, progress: Callable[[float, str], None] = lamb
     t0 = time.time()
     exp = export_scene(cx, kind, quality, out, lambda f, m='': progress(0.12 * f, m))
     raw = exp['raw']
+    sun = body.get('sun') or {}
+    sj = sun_for(cx.get('geo'), sun.get('date') or DEFAULT_SUN[0], sun.get('time') or DEFAULT_SUN[1])
+    (out / 'sun.json').write_text(json.dumps(sj), encoding='utf8')  # читает blender_render: солнце-лампа и небо
     res = _render_subprocess(out, quality, lambda f, m='': progress(0.12 + 0.86 * f, m), render_extra or [], cancel)
     seconds = round(time.time() - t0, 1)
     now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -77,6 +82,7 @@ def run_job(body: dict, out: Path, progress: Callable[[float, str], None] = lamb
             'complexId': cx.get('id', ''), 'name': cx.get('name', ''), 'hash': body['geometryHash'],
             'w': pr.w, 'h': pr.h, 'frames': pr.frames, 'elevs': list(pr.elevs), 'unitsTotal': len(cx['units']),
             'renderedAt': now,
+            'sun': {'date': sj['date'], 'time': sj['time'], 'azimuth': round(sj['azimuth'], 1), 'altitude': round(sj['altitude'], 1)},
             'stats': {'renderSeconds': seconds, 'polygons': polygons, 'frameCount': len(raw['list']), 'engine': ENGINE,
                       'samples': res['samples'], 'cpuSeconds': res['cpuSeconds']},
             'list': raw['list'],

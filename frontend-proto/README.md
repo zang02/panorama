@@ -16,6 +16,8 @@ js/core/api.js        клиент API: fetch, Bearer из sessionStorage, ош�
 js/core/store.js      APP.detectMode / loadAsync / activate / reloadActive; демо-хранилище load/save; BroadcastChannel (notify/onChange)
 js/core/              constants, css, mortgage, units (справочники и генерация демо-данных)
 js/scene/, buildings/, parking/, env/   3D-движок (зона рендера)
+js/shared/sun.js      общий модуль солнца ZHK3D.sun (порт contract/tools/sun.py): position, times, sceneDir, boxes, insolation, klass, windowSides; работает и в Web Worker; сверка — data/sun-fixtures.json
+js/scene/sun-mode.js  режим «Солнце» (дата, время, ▶, свет, тени, небо), инсоляция квартир в Web Worker (js/scene/insol-worker.js), компас
 js/ui/plans.js        SVG-планировка, локатор квартиры в корпусе
 css/tailwind.css      статический Tailwind (собирается tools/vendor.sh), css/objects/ — CSS-пресеты инсталляций
 vendor/               three r128 (готовый), Manrope, Font Awesome, Photo Sphere Viewer — всё локально, без CDN

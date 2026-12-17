@@ -24,6 +24,8 @@ function resolve(env,cat){
 }
 /** Габарит в плане {w,d} (м). */
 function footprint(env,cat){const r=resolve(env,cat);return{w:r.w,d:r.d};}
+/** Число машино-мест гостевой стоянки: один ряд 2,5 м вдоль длинной стороны. */
+Z.guestSpots=(env,cat)=>{const r=resolve(env,cat);return Math.floor(r.w/2.5);};
 Z.TYPES=TYPES;Z.resolve=resolve;Z.footprint=footprint;Z.handles=t=>TYPES.indexOf(t)>=0;
 
 /* ---------- детерминированный генератор ---------- */

@@ -78,7 +78,7 @@ async function loadUnits(id){
 /** Полный ЖК в структуре прототипа: корпуса и район из /complexes/{id}, все квартиры постранично. */
 async function fetchComplex(id){
   const [c,units]=await Promise.all([APP.API.get('/complexes/'+id),loadUnits(id)]);
-  return {id:c.id,name:c.name,district:c.district||null,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
+  return {id:c.id,name:c.name,district:c.district||null,geo:c.geo||null,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
     buildings:c.buildings.map(b=>normBuilding(Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0}))),
     env:c.env,units};
 }
@@ -93,7 +93,7 @@ async function loadNeighbors(st,active){
   const ids=st.complexes.filter(c=>c.district===active.district&&c.id!==active.id);
   const out=await Promise.all(ids.map(async c=>{
     const key=c.id+'|'+(c.buildingCount||'');
-    if(!ctxCache.has(key))ctxCache.set(key,APP.API.get('/complexes/'+c.id).then(x=>({id:x.id,name:x.name,district:x.district||null,
+    if(!ctxCache.has(key))ctxCache.set(key,APP.API.get('/complexes/'+c.id).then(x=>({id:x.id,name:x.name,district:x.district||null,geo:x.geo||null,
       buildings:x.buildings.map(b=>Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0})),env:x.env||[]})).catch(()=>{ctxCache.delete(key);return null;}));
     return ctxCache.get(key);}));
   return out.filter(Boolean);

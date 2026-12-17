@@ -33,6 +33,12 @@ class ComplexIn(BaseModel):
     buildings: list[dict]
     units: list[dict]
     env: list[dict]
+    geo: dict | None = None  # контракт 1.8: lat, lon, northDeg, utcOffset; null — Алматы
+
+
+class SunIn(BaseModel):
+    date: str  # YYYY-MM-DD
+    time: str  # HH:MM местное
 
 
 class JobIn(BaseModel):
@@ -40,6 +46,7 @@ class JobIn(BaseModel):
     quality: Literal['preview', 'final']
     geometryHash: str
     complex: ComplexIn
+    sun: SunIn | None = None  # дата и время съёмки из режима «Солнце»; нет — 21 марта 12:00
 
 
 class Jobs:

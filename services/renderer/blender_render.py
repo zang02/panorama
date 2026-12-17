@@ -18,7 +18,16 @@ import blender_materials as bm
 from presets import PRESETS
 
 SUN_ELEVATION_DEG = 48.0
-SUN_FROM_THREE = Vector((40.0, 0.0, 30.0))  # откуда светит солнце (x, z сцены three.js): со стороны фасадов +Z
+SUN_FROM_THREE = Vector((40.0, 0.0, 30.0))  # без sun.json: откуда светит солнце (x, z сцены three.js) — со стороны фасадов +Z
+
+
+def sun_light_params(altitude: float) -> tuple[float, tuple[float, float, float]]:
+    """Сила (Вт/м²) и цвет солнца-лампы по высоте: у горизонта слабее и теплее, выше ~27° — белое."""
+    k = max(0.0, min(1.0, math.sin(math.radians(max(altitude, 0.0))) * 2.2))
+    strength = 0.0 if altitude <= -0.5 else 0.6 + 3.4 * k ** 0.8
+    warm, white = (1.0, 0.58, 0.3), (1.0, 0.96, 0.88)
+    t = k ** 0.7
+    return strength, tuple(w + (c - w) * t for w, c in zip(warm, white))
 
 
 def to_blender(p) -> Vector:
@@ -46,7 +55,7 @@ def _enlarge_ground(factor: float = 10.0) -> None:
             obj.data.update()
 
 
-def _setup_world(scene, strength=0.12) -> None:
+def _setup_world(scene, strength=0.12, sun: dict | None = None) -> None:
     world = bpy.data.worlds.new('sky')
     scene.world = world
     world.use_nodes = True
@@ -56,13 +65,13 @@ def _setup_world(scene, strength=0.12) -> None:
     sky.sky_type = 'MULTIPLE_SCATTERING'
     sky.sun_disc = True
     sky.sun_size = math.radians(0.6)
-    sky.sun_elevation = math.radians(SUN_ELEVATION_DEG)
+    sky.sun_elevation = math.radians(sun['altitude'] if sun else SUN_ELEVATION_DEG)
     sky.air_density = 1.0
     sky.aerosol_density = 0.6
     sky.ozone_density = 1.0
     sky.ground_albedo = 0.25
     # азимут солнца подбираем так, чтобы sun_direction (Blender) смотрел «со стороны» SUN_FROM_THREE
-    want = to_blender(SUN_FROM_THREE)
+    want = to_blender(Vector(sun['dir']) if sun else SUN_FROM_THREE)
     want.z = 0
     want.normalize()
     best, best_d = 0.0, -2.0
@@ -73,6 +82,14 @@ def _setup_world(scene, strength=0.12) -> None:
         if d.length > 1e-6 and d.normalized().dot(want) > best_d:
             best, best_d = sky.sun_rotation, d.normalized().dot(want)
     sky.sun_rotation = best
+    if sun:  # лампа-солнце по направлению из режима «Солнце»; диск неба остаётся для вида, прямой свет даёт лампа
+        sky.sun_disc = False
+        strength_w, color = sun_light_params(sun['altitude'])
+        lamp = bpy.data.lights.new('sun', 'SUN')
+        lamp.energy, lamp.color, lamp.angle = strength_w, color, math.radians(0.6)
+        obj = bpy.data.objects.new('sun', lamp)
+        scene.collection.objects.link(obj)
+        obj.rotation_euler = (-to_blender(Vector(sun['dir']))).to_track_quat('-Z', 'Y').to_euler()  # свет идёт от солнца к сцене
     bg = nt.nodes.new('ShaderNodeBackground')
     bg.inputs['Strength'].default_value = strength
     out = nt.nodes.new('ShaderNodeOutputWorld')
@@ -166,7 +183,8 @@ def render(glb: Path, cameras_json: Path, out_dir: Path, quality: str,
     _import_glb(glb)
     _enlarge_ground()
     mats = bm.replace_all(out_dir / 'tex', context_mode)
-    _setup_world(scene)
+    sun_file = out_dir / 'sun.json'
+    _setup_world(scene, sun=json.loads(sun_file.read_text(encoding='utf8')) if sun_file.exists() else None)
     _setup_render(scene, w, h, spp)
     sub = out_dir / ('panos' if is_pano else 'frames')
     sub.mkdir(parents=True, exist_ok=True)

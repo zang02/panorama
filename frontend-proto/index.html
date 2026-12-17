@@ -11,6 +11,7 @@
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/three/OrbitControls.js"></script>
 <script src="js/shared/textures.js"></script>
+<script src="js/shared/sun.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
@@ -28,6 +29,13 @@
   #cx-search{width:100%;background:#1a2342;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 12px 9px 34px;font-size:14px;font-weight:600;color:#fff;outline:none}#cx-search:focus{border-color:#818cf8}
   #cx-back{display:none}
   @media (max-width:639px){#cx-pop{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;border-radius:20px 20px 0 0}#cx-pop .cx-list{max-height:55vh}#cx-back:not(.hidden){display:block;position:fixed;inset:0;z-index:55;background:rgba(2,6,23,.55)}}
+  #compass{position:fixed;z-index:25;left:348px;bottom:76px;width:84px;height:84px;border-radius:50%;cursor:pointer;padding:0;color:#e2e8f0}
+  #compass-rose{position:absolute;inset:0}#compass-rose b{position:absolute;left:50%;width:16px;margin-left:-8px;text-align:center;font-size:11px;line-height:14px;font-weight:700;color:#94a3b8}
+  #compass-rose b.n{top:3px;font-size:14px;color:#fb7185}#compass-rose b.s{bottom:3px}#compass-rose b.e{left:auto;right:3px;top:35px;margin:0}#compass-rose b.w{left:3px;top:35px;margin:0}
+  #compass-needle{position:absolute;left:50%;top:50%;width:0;height:0;margin:-17px 0 0 -5px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:17px solid #fb7185}
+  #compass-needle2{position:absolute;left:50%;top:50%;width:0;height:0;margin:0 0 0 -5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:17px solid #64748b}
+  #compass-sun{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fcd34d;box-shadow:0 0 8px 2px rgba(252,211,77,.8)}
+  @media (max-width:639px){#compass{left:12px;bottom:76px;width:68px;height:68px}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -68,6 +76,7 @@
       <h2 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-filter text-indigo-400"></i>Подбор</h2>
       <span class="text-xs bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full font-semibold">Найдено: <span id="f-count">0</span></span>
     </div>
+    <div id="f-infra" class="hidden text-[11px] text-slate-300 flex items-center gap-2 bg-ink-800/60 border border-white/10 rounded-xl px-2.5 py-1.5"><i class="fa-solid fa-square-parking text-sky-400"></i><span id="f-guest" data-guest="0"></span></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Тип объекта</label><div class="grid grid-cols-2 gap-1.5" id="f-cat"></div>
       <button id="b-pp-filter" onclick="openParkPlan()" class="hidden mt-1.5 w-full py-1.5 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold items-center justify-center gap-2 hover:bg-ink-800/60"><i class="fa-solid fa-map text-sky-400"></i>План паркинга</button></div>
     <div id="f-phase-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5">Очередь</label><div class="flex flex-wrap gap-1.5" id="f-phase"></div></div>
@@ -76,6 +85,7 @@
     <div id="f-fin-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5">Отделка</label><div class="grid grid-cols-2 gap-1.5" id="f-fin"></div></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Статус</label><div class="grid grid-cols-2 gap-1.5" id="f-status"></div></div>
     <div id="f-view-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Вид</label><div class="grid grid-cols-4 gap-1" id="f-view"></div></div>
+    <div id="f-sun-wrap"><label class="block text-[11px] text-slate-400 mb-1.5 flex items-center justify-between"><span><i class="fa-solid fa-sun text-amber-300 mr-1"></i>Солнце</span><span id="f-sun-d" class="text-slate-500"></span></label><div class="grid grid-cols-4 gap-1" id="f-sun"></div></div>
     <div id="f-rooms-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Комнатность</label><div class="grid grid-cols-6 gap-1" id="f-rooms"></div></div>
     <div><div class="flex justify-between mb-1.5"><label class="text-[11px] text-slate-400">Этаж</label><span id="f-floor-lbl" class="text-xs font-semibold">1 — 12</span></div>
       <div class="grid grid-cols-2 gap-2">
@@ -96,6 +106,23 @@
   </div>
 </aside>
 
+<div id="sun-bar" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden items-center gap-2 flex-wrap justify-center w-[min(660px,96vw)] glass rounded-2xl p-2 shadow-2xl text-xs font-semibold">
+  <span class="px-2 text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-sun"></i>Режим «Солнце»</span>
+  <input id="sun-date" type="date" aria-label="Дата" class="bg-ink-800 border border-white/10 rounded-xl px-2 py-1.5 text-xs font-semibold focus:outline-none focus:border-indigo-400">
+  <div id="sun-quick" class="flex gap-1"></div>
+  <div class="basis-full flex items-center gap-2.5 px-1">
+    <button id="sun-play" type="button" onclick="SunMode.playing?SunMode.stop():SunMode.play()" aria-label="Проиграть день" class="w-9 h-9 shrink-0 rounded-xl bg-amber-500 text-ink-950 text-slate-900 grid place-items-center"><i class="fa-solid fa-play"></i></button>
+    <input id="sun-time" type="range" min="0" max="1439" step="1" aria-label="Время" class="flex-1 min-w-0">
+    <b id="sun-clock" class="w-12 text-center text-sm">12:00</b>
+  </div>
+  <div class="basis-full flex items-center justify-between gap-2 px-2 text-[11px] text-slate-300">
+    <span id="sun-rs" class="whitespace-nowrap">Восход — Закат</span>
+    <span id="sun-prog" class="hidden text-amber-300">Считаем инсоляцию…</span>
+    <button type="button" onclick="toggleSun()" class="px-2.5 py-1.5 rounded-xl bg-ink-800 hover:bg-ink-800/60 flex items-center gap-1.5"><i class="fa-solid fa-xmark"></i>Выйти</button>
+  </div>
+  <div id="sun-legend" class="basis-full flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-2 pb-0.5 text-[11px] text-slate-200"></div>
+</div>
+<button id="compass" type="button" class="glass shadow-2xl" title="Компас: нажмите — север вверху" aria-label="Компас: север вверху"><div id="compass-rose"><b class="n">С</b><b class="e">В</b><b class="s">Ю</b><b class="w">З</b><i id="compass-needle"></i><i id="compass-needle2"></i><span id="compass-sun" class="hidden" title="Солнце"></span></div></button>
 <div id="park-bar" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden items-center gap-1.5 flex-wrap justify-center max-w-[96vw] glass rounded-2xl p-1.5 shadow-2xl text-xs font-semibold">
   <span class="px-2.5 text-sky-300 flex items-center gap-1.5"><i class="fa-solid fa-square-parking"></i>Режим «Паркинг»</span>
   <div id="park-sel" class="flex gap-1"></div>
@@ -118,6 +145,7 @@
     <button onclick="APP.Scene.cam('front')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-building text-sky-400"></i>Фасад</button>
     <button onclick="APP.Scene.cam('aerial')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-helicopter text-emerald-400"></i>Облёт</button>
     <button onclick="APP.Scene.cam('top')" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-compass text-cyan-400"></i>Сверху</button>
+    <button onclick="toggleSun()" id="b-sun" class="px-3 py-2 rounded-xl text-xs font-medium hover:bg-ink-800 whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-sun text-amber-300"></i>Солнце</button>
     <div class="w-px h-5 bg-white/10 mx-0.5"></div>
     <button onclick="APP.Scene.turn(-1)" class="w-9 h-9 rounded-xl hover:bg-ink-800 grid place-items-center" aria-label="Повернуть влево"><i class="fa-solid fa-arrow-rotate-left"></i></button>
     <button onclick="APP.Scene.turn(1)" class="w-9 h-9 rounded-xl hover:bg-ink-800 grid place-items-center" aria-label="Повернуть вправо"><i class="fa-solid fa-arrow-rotate-right"></i></button>
@@ -140,6 +168,7 @@
 <script src="js/scene/cars.js"></script>
 <script src="js/shared/env3d.js"></script>
 <script src="js/scene/context.js"></script>
+<script src="js/scene/sun-mode.js"></script>
 <script src="js/buildings/residential.js"></script>
 <script src="js/buildings/layouts-data.js"></script>
 <script src="js/scene/site.js"></script>
@@ -153,8 +182,9 @@
 <script src="js/env/installation.js"></script>
 <script>
 const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
+const SunMode=APP.SunMode;window.SunMode=SunMode;
 let state=null, active=null, selectedId=null;
-let filters={phases:[],cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+let filters={sun:'all',phases:[],cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
 let phaseOfB={}; // buildingId → буква очереди
 function buildPhaseMap(){phaseOfB={};active.buildings.forEach(b=>{if(b.phase)phaseOfB[b.id]=b.phase;});}
@@ -174,6 +204,7 @@ function viewMatch(u,v){
 function matches(u){
   if(filters.phases.length&&!filters.phases.includes(phaseOfB[u.buildingId]))return false;
   if(filters.cat!=='all'&&u.category!==filters.cat)return false;
+  if(filters.sun!=='all'&&!(u.category==='apartment'&&SunMode.cachedClass(u,SunMode.filterDate())===filters.sun))return false;
   if(filters.mort!=='all'&&!(u.mortgage||[]).includes(filters.mort))return false;
   if(filters.status!=='all'&&u.status!==filters.status)return false;
   if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
@@ -192,8 +223,9 @@ Scene.highlightFn=function(){
     const ok=matches(u);if(ok)m++;
     if(selectedId===u.id)Scene.paint(u,'selected');
     else if(Scene.hoverId===u.id)Scene.paint(u,'hover');
-    else if(ok)Scene.paint(u,'match');else Scene.paint(u,'dim');
+    else if(ok){const sc=SunMode.on&&u.category==='apartment'?SunMode.cachedClass(u,SunMode.date):null;Scene.paint(u,sc?'sun-'+sc:'match');}else Scene.paint(u,'dim');
   });
+  if(SunMode.ui)SunMode.ui.legend();
   $('f-count').textContent=m;$('lg-free').textContent=free;$('lg-res').textContent=res;$('lg-sold').textContent=sold;
 };
 Scene.onHover=(id,x,y)=>{const tip=$('tip');if(!id){tip.classList.add('hidden');return;}
@@ -261,6 +293,13 @@ function priceBlock(u){
 }
 function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);}}
 window.setFinish=setFinish;
+function sunLineHTML(u){
+  if(u.category!=='apartment')return '';const L=SunMode.sunLine(u);if(!L)return '';
+  const col={sunny:'text-amber-300',partial:'text-amber-100',shade:'text-slate-400'}[L.cls];
+  return `<div id="sun-line" data-sun-h="${Math.round(L.hours*100)/100}" data-sun-class="${L.cls}" class="rounded-2xl border border-white/10 bg-ink-900/70 px-3.5 py-2.5 text-xs flex items-start gap-2.5"><i class="fa-solid fa-sun mt-0.5 ${col}"></i><span class="text-slate-200 leading-snug">${L.text} <b class="${col}">· ${SunMode.CLS_NAME[L.cls]}</b></span></div>`;
+}
+function spotRatioHTML(u){const r=parkRatioOfUnit(u);if(!r||!r.apts)return '';
+  return `<div id="park-ratio" data-ratio="${fmtRatio(r.ratio)}" class="rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-xs text-slate-200"><i class="fa-solid fa-square-parking text-sky-400 mr-1.5"></i>Паркинг очереди${active.buildings.find(b=>b.id===u.buildingId&&b.phase)?' '+active.buildings.find(b=>b.id===u.buildingId).phase:''}: ${r.spots} мест на ${r.apts} квартир · мест на квартиру: <b class="text-white">${fmtRatio(r.ratio)}</b></div>`;}
 function renderCard(u){
   const c=STATUS[u.status];const isSpot=isSpotU(u);
   const fld='w-full bg-ink-900/80 border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-400';
@@ -283,7 +322,7 @@ function renderCard(u){
   const top=isSpot
     ?`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение на уровне −${u.floor}</div>${APP.ParkPlan.miniSvg(active,u)}
         <button onclick="openParkPlan('${u.id}')" class="mt-2 w-full py-2 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold hover:bg-ink-800/60 flex items-center justify-center gap-2"><i class="fa-solid fa-map text-sky-400"></i>Открыть план паркинга${isStore(u)?' (кладовые)':''}</button></div>
-      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',isStore(u)?'Кладовая':(SPOT_T[u.spotType]||''))}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>`
+      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',isStore(u)?'Кладовая':(SPOT_T[u.spotType]||''))}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>${spotRatioHTML(u)}`
     :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
       <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
       <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}${u.ceiling!=null?`<div class="col-span-2 bg-ink-800/60 border border-white/10 rounded-xl p-2.5 flex items-center justify-between" data-ceiling="${u.ceiling}"><span class="text-[11px] text-slate-400">Высота помещения</span><b class="text-sm">Потолок ${String(Number(u.ceiling).toFixed(1)).replace('.',',')} м</b></div>`:''}</div>`;
@@ -294,6 +333,7 @@ function renderCard(u){
       <button onclick="deselect()" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="bg-gradient-to-r from-ink-800 to-ink-850 border border-white/10 rounded-2xl p-3.5">${priceBlock(u)}</div>
+    ${sunLineHTML(u)}
     ${top}
     <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3.5">${book}</div>`;
 }
@@ -343,7 +383,7 @@ function defaultParking(){
   return l.find(P=>P.b.id===Scene.parkSel)||l[0];
 }
 const spotsOf=(bid,cat)=>active.units.filter(u=>(bid==null||u.buildingId===bid)&&u.category===cat);
-function updateParkUI(){
+function updateParkUI(){updateInfra();
   const P=parkingOf(),on=!!Scene.parkingMode,all=Scene.parkings||[];
   $('b-park').classList.toggle('hidden',!P);$('b-park').classList.toggle('flex',!!P);
   if(P){const fr=active.units.filter(u=>u.category==='parking'&&u.status==='free').length,fs=active.units.filter(u=>u.category==='storage'&&u.status==='free').length,bn=$('b-park-n');bn.textContent=fr;bn.classList.remove('hidden');$('b-park').title='Подземные паркинги: свободно мест — '+fr+(fs?', кладовых — '+fs:'');
@@ -358,6 +398,7 @@ function updateParkUI(){
     $('park-sel').innerHTML=all.length>1?all.map(Q=>`<button onclick="parkPick('${Q.b.id}')" data-pk="${Q.b.code||Q.b.id}" data-pkid="${Q.b.id}" title="${Q.b.name}" class="px-3 py-2 rounded-xl ${Q===P?'bg-sky-600 text-white':'bg-ink-800 text-slate-300'}">${Q.b.code||Q.b.name}</button>`).join(''):'';
     const sp=spotsOf(P.b.id,'parking'),st=spotsOf(P.b.id,'storage'),f=a=>a.filter(u=>u.status==='free').length,tp=active.units.filter(u=>u.category==='parking');
     $('park-count').innerHTML=`<span data-pc="sel">${all.length>1?(P.b.code||'')+' · ':''}мест <b class="text-white">${f(sp)}</b> из ${sp.length}${st.length?` · кладовых <b class="text-white">${f(st)}</b> из ${st.length}`:''}</span>`
+      +(()=>{const r=parkRatio(P);return r.apts?`<span data-pc="ratio" data-ratio="${fmtRatio(r.ratio)}" class="text-slate-300"> · мест на квартиру: <b class="text-white">${fmtRatio(r.ratio)}</b></span>`:'';})()
       +(all.length>1?`<span data-pc="all" class="text-slate-400"> · всего мест <b class="text-white">${f(tp)}</b> из ${tp.length}</span>`:'');
     $('park-count').dataset.sel=f(sp)+'/'+sp.length;$('park-count').dataset.storage=f(st)+'/'+st.length;$('park-count').dataset.all=f(tp)+'/'+tp.length;}
 }
@@ -382,6 +423,52 @@ function openParkPlan(id){const P=parkingOf()||{b:active.buildings.find(b=>b.kin
 function closeParkPlan(){APP.ParkPlan.close();}
 window.openParkPlan=openParkPlan;window.closeParkPlan=closeParkPlan;window.togglePark=togglePark;window.parkLevel=parkLevel;window.parkView=parkView;
 
+/* ---------- режим «Солнце», фильтр «Солнце», гостевые стоянки, мест на квартиру ---------- */
+const fmtRatio=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',');
+function toggleSun(){if(!active)return;if(!SunMode.on&&Scene.parkingMode)togglePark();SunMode.setOn(!SunMode.on);}
+window.toggleSun=toggleSun;
+function setSunFilter(v){filters.sun=v;
+  document.querySelectorAll('.sn-b').forEach(b=>b.className=`sn-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${b.dataset.sn===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);
+  $('f-sun-d').textContent=v==='all'?'':'на '+SunMode.dateRu(SunMode.filterDate());
+  if(v!=='all')SunMode.ensure(SunMode.filterDate(),()=>Scene.refresh());
+  Scene.refresh();}
+window.setSunFilter=setSunFilter;
+const sunUI=SunMode.ui={
+  init(){
+    const y=new Date().getFullYear();
+    $('sun-quick').innerHTML=[['03-21','21 марта'],['06-22','22 июня'],['12-22','22 декабря']].map(([d,t])=>`<button type="button" data-qd="${y}-${d}" class="px-2.5 py-1.5 rounded-xl bg-ink-800 hover:bg-ink-800/60 whitespace-nowrap">${t}</button>`).join('');
+    $('sun-quick').addEventListener('click',e=>{const b=e.target.closest('[data-qd]');if(b)SunMode.setDate(b.dataset.qd);});
+    $('sun-date').addEventListener('change',e=>{if(e.target.value)SunMode.setDate(e.target.value);});
+    $('sun-time').addEventListener('input',e=>{const v=+e.target.value;SunMode.stop();SunMode.setTime(v);});
+    $('compass').addEventListener('click',()=>SunMode.Compass.northUp());
+    $('sun-legend').innerHTML=['sunny','partial','shade'].map(k=>`<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full" style="background:#${SunMode.CLS_COL[k].toString(16).padStart(6,'0')}"></span>${SunMode.CLS_NAME[k][0].toUpperCase()+SunMode.CLS_NAME[k].slice(1)} <b data-sl="${k}" class="text-white">0</b></span>`).join('')
+      +'<span class="text-slate-400">≥ 3 ч · 1–3 ч · &lt; 1 ч</span>';
+  },
+  update(){const on=SunMode.on;$('sun-bar').classList.toggle('hidden',!on);$('sun-bar').classList.toggle('flex',on);
+    $('b-sun').className=$('b-sun').className.replace(/\bbg-indigo-600\b/g,'')+(on?' bg-indigo-600':'');
+    if(!on)return;
+    const t=SunMode.times(),d=SunMode.date;if(!t)return;
+    const sl=$('sun-time');sl.min=Math.ceil(t.sunrise);sl.max=Math.floor(t.sunset);sl.value=SunMode.min;
+    $('sun-date').value=d;$('sun-clock').textContent=SunMode.hm(SunMode.min);
+    $('sun-rs').textContent=`Восход ${t.sunriseText} — Закат ${t.sunsetText}`;$('sun-rs').dataset.rise=t.sunriseText;$('sun-rs').dataset.set=t.sunsetText;
+    const pl=SunMode.playing?'1':'0';if($('sun-play').dataset.playing!==pl||!$('sun-play').firstChild){$('sun-play').innerHTML=`<i class="fa-solid fa-${SunMode.playing?'pause':'play'}"></i>`;$('sun-play').dataset.playing=pl;}
+    document.querySelectorAll('#sun-quick [data-qd]').forEach(b=>b.classList.toggle('bg-indigo-600',b.dataset.qd===d));
+    if(filters.sun!=='all')$('f-sun-d').textContent='на '+SunMode.dateRu(SunMode.filterDate());
+    this.legend();},
+  legend(){if(!SunMode.on)return;const c=SunMode.counts(SunMode.date);
+    ['sunny','partial','shade'].forEach(k=>{const e=document.querySelector(`[data-sl="${k}"]`);if(e){e.textContent=c?c[k]:'…';e.dataset.n=c?c[k]:'';}});}
+};
+/** Гостевой паркинг ЖК: сумма мест по объектам района guest_parking (ряд 2,5 м). */
+function updateInfra(){
+  const n=(active&&active.env||[]).filter(e=>e.type==='guest_parking').reduce((a,e)=>a+ZHK3D.guestSpots(e,APP.envCatalog),0);
+  $('f-infra').classList.toggle('hidden',!n);$('f-infra').classList.toggle('flex',!!n);
+  $('f-guest').textContent=`Гостевой паркинг: ${n} мест`;$('f-guest').dataset.guest=n;}
+/** Мест на квартиру у паркинга очереди: места паркинга / квартиры его очереди (без очередей — все квартиры ЖК). */
+function parkRatio(P){
+  const ph=P.b.phase,aps=active.units.filter(u=>{if(u.category!=='apartment')return false;if(!ph)return true;const b=active.buildings.find(z=>z.id===u.buildingId);return b&&b.phase===ph;}).length;
+  const sp=active.units.filter(u=>u.category==='parking'&&u.buildingId===P.b.id).length;
+  return{spots:sp,apts:aps,ratio:aps?sp/aps:0};}
+function parkRatioOfUnit(u){const P=(Scene.parkings||[]).find(Q=>Q.b.id===u.buildingId);return P?parkRatio(P):null;}
 /* фильтры UI */
 function buildUI(){
   $('f-cat').innerHTML=[['all','Все'],['apartment','Квартиры'],['commercial','Коммерция'],['parking','Паркинг'],['storage','Кладовые']]
@@ -394,6 +481,9 @@ function buildUI(){
     .map(([v,t])=>`<button onclick="toggleRoom('${v}')" data-r="${v}" class="rm-b py-1.5 rounded-xl text-xs font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-view').innerHTML=[['all','Все'],['court','Двор'],['street','Улица'],['corner','Угловая']]
     .map(([v,t])=>`<button onclick="setView('${v}')" data-v="${v}" class="vw-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
+  $('f-sun').innerHTML=[['all','Любая'],['sunny','Солнечная'],['partial','Частично'],['shade','Теневая']]
+    .map(([v,t])=>`<button onclick="setSunFilter('${v}')" data-sn="${v}" class="sn-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
+  sunUI.init();
   $('f-mort').innerHTML=`<option value="all">Любая</option>`+MORTGAGE.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
 }
 function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';
@@ -424,11 +514,11 @@ window.readFilters=readFilters;window.setView=setView;
 function resetFilters(){
   const fl=Math.max(...active.buildings.map(b=>b.floors));
   buildPhaseMap();
-  filters={phases:[],cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+  filters={sun:'all',phases:[],cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
   ['f-pmin','f-pmax','f-amin','f-amax'].forEach(id=>$(id).value='');
   $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-mort').value='all';
   $('f-fin-wrap').classList.toggle('hidden',!active.units.some(u=>u.finishPrices));
-  renderPhaseFilter();setCat('all');setFinishFilter('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
+  renderPhaseFilter();setSunFilter('all');setCat('all');setFinishFilter('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
 }
 window.resetFilters=resetFilters;
 function resetView(){deselect();Scene.viewAngle=0;Scene.cam('overview');}

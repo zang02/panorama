@@ -22,7 +22,7 @@ const Scene=APP.Scene={
     const ctr=this.controls=new T.OrbitControls(cam,r.domElement);
     ctr.enableDamping=true;ctr.dampingFactor=0.07;ctr.maxPolarAngle=Math.PI/2-0.03;ctr.minDistance=8;ctr.maxDistance=160;ctr.target.set(0,7,0);
     ctr.addEventListener('start',()=>this.tween=null);
-    sc.add(new T.HemisphereLight(0xdcecff,0x55606e,0.95));
+    const hemi=this.hemi=new T.HemisphereLight(0xdcecff,0x55606e,0.95);sc.add(hemi);
     const sun=this.sun=new T.DirectionalLight(0xfff3df,1.4);sc.add(sun.target);sun.position.set(40,60,30);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.near=8;sun.shadow.camera.far=200;
     const s=70;sun.shadow.camera.left=-s;sun.shadow.camera.right=s;sun.shadow.camera.top=s;sun.shadow.camera.bottom=-s;sun.shadow.bias=-0.0004;sc.add(sun);
@@ -116,6 +116,7 @@ const Scene=APP.Scene={
       phases:(this.site.phases||[]).map(p=>p.phase),neighbors:(this.neighbors||[]).map(n=>({id:n.id,name:n.name,mode:this.opts.high?'full':'massing',buildings:n.buildings.filter(b=>b.kind==='residential').length})),
       buildMs:Math.round(performance.now()-t0)};
     try{document.body.dataset.sceneComplex=active.id;document.body.dataset.sceneEnv=String(this.envGroup.children.length);}catch(e){}
+    if(APP.SunMode){APP.SunMode.setActive(active,this.neighbors||[]);APP.SunMode.afterRebuild();}
     if(this.camera&&this._frameKey!==active.id){this._frameKey=active.id;this.cam('overview',true);} // новый ЖК — сразу общий вид по габаритам квартала
   },
   /** Метки очередей над квадратами активного ЖК: «Arena City Park A»; клик — камера на квадрат и фильтр по очереди (Scene.onPhase). */
@@ -222,6 +223,7 @@ const Scene=APP.Scene={
     if(mode==='selected'){v.mat.color.setHex(cfg.base);v.mat.opacity=1;v.mat.emissive.setHex(0x6366f1);v.mat.emissiveIntensity=0.8;edge(0xffffff,1);}
     else if(mode==='hover'){v.mat.color.setHex(cfg.base);v.mat.opacity=1;v.mat.emissive.setHex(cfg.base);v.mat.emissiveIntensity=0.6;edge(0xffffff,0.9);}
     else if(mode==='match'){v.mat.color.setHex(cfg.base);v.mat.opacity=0.9;v.mat.emissive.setHex(cfg.em);v.mat.emissiveIntensity=0.25;edge(cfg.base,0.7);}
+    else if(/^sun-/.test(mode)){const c=APP.SunMode.CLS_COL[mode.slice(4)];v.mat.color.setHex(c);v.mat.opacity=0.95;v.mat.emissive.setHex(c);v.mat.emissiveIntensity=mode==='sun-shade'?0.05:0.3;edge(c,0.7);}
     else{v.mat.color.setHex(0x263142);v.mat.opacity=0.14;v.mat.emissive.setHex(0);v.mat.emissiveIntensity=0;edge(0x334155,0.1);}
   },
   _pointer(){const T=this.three,ray=new T.Raycaster(),m=new T.Vector2(),dom=this.renderer.domElement;let down={x:0,y:0};
@@ -279,7 +281,7 @@ const Scene=APP.Scene={
   _resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);},
   _loop(){const self=this;(function anim(){requestAnimationFrame(anim);
     if(self.tween){self.tween.t=Math.min(1,self.tween.t+0.05);const e=1-Math.pow(1-self.tween.t,3);self.camera.position.lerpVectors(self.tween.sp,self.tween.ep,e);self.controls.target.lerpVectors(self.tween.st,self.tween.et,e);if(self.tween.t>=1)self.tween=null;}
-    self.controls.update();if(self.labelGroup&&performance.now()-(self._lt||0)>150){self._lt=performance.now();self._labelDist();}if(self._htmlLabels&&self._htmlLabels.length)self._projectHtml();self.renderer.render(self.scene,self.camera);})();},
+    self.controls.update();if(self.labelGroup&&performance.now()-(self._lt||0)>150){self._lt=performance.now();self._labelDist();}if(self._htmlLabels&&self._htmlLabels.length)self._projectHtml();if(self.onFrame)self.onFrame();self.renderer.render(self.scene,self.camera);})();},
   /** Метки по дистанции: корпусные («A1») — ближе 140 м, метки очередей и соседних ЖК — дальше 110 м (вблизи не закрывают вид). */
   _labelDist(){const cp=this.camera.position,v=this.three.Vector3?this._v||(this._v=new this.three.Vector3()):null;if(!v)return;
     const d=sp=>sp.getWorldPosition(v).distanceTo(cp);
