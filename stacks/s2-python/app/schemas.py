@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
 Category = Literal["apartment", "commercial", "parking", "storage"]
-EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation", "ev_charger", "amphitheater", "bbq", "lounge"]
+EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation", "ev_charger", "amphitheater", "bbq", "lounge", "lane", "promenade"]
 AssetKind = Literal["render", "model", "pano", "css"]
 
 
@@ -12,8 +12,12 @@ class LoginIn(BaseModel):
     password: str
 
 
+District = Annotated[str, Field(max_length=40, pattern=r"^[a-z0-9][a-z0-9-]*$")] | None
+
+
 class ComplexIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
+    district: District = None
 
 
 class BuildingIn(BaseModel):
@@ -41,6 +45,8 @@ class BuildingIn(BaseModel):
     rampSide: Literal["start", "end"] | None = None
     rampAt: float | None = None
     finishes: list[str] | None = Field(None, max_length=3)
+    storageBays: int | None = Field(None, ge=0, le=60)
+    phase: str | None = Field(None, max_length=8, pattern=r"^[A-Z0-9]+$")
 
 
 
@@ -66,8 +72,8 @@ class EnvIn(BaseModel):
     customCss: str | None = Field(None, max_length=8000)
     # v1.1: ключ «набор/модель» из assets/models/<набор>/catalog.json; null — процедурная модель по типу
     model: str | None = Field(None, max_length=120, pattern=r"^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$")
-    w: float | None = Field(None, gt=0, le=400)
-    d: float | None = Field(None, gt=0, le=400)
+    w: float | None = Field(None, gt=0, le=1000)  # контракт: 400, но showcase.json содержит 785 (см. отчёт)
+    d: float | None = Field(None, gt=0, le=1000)
     floors: int | None = Field(None, ge=1, le=40)
 
 
@@ -90,6 +96,7 @@ class ImportUnit(BaseModel):
 class ImportComplex(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str = Field(min_length=1, max_length=120)
+    district: District = None
     buildings: list[dict]
     units: list[dict]
     env: list[dict]

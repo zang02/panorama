@@ -156,7 +156,12 @@ export function normalizeBuilding(b: any) {
   if (b.material != null && !MATERIALS.includes(b.material)) bad('material: из перечня контракта');
   if (b.groundMaterial != null && !MATERIALS.includes(b.groundMaterial)) bad('groundMaterial: из перечня контракта');
   if (b.finishMix != null && !(typeof b.finishMix === 'number' && b.finishMix >= 0 && b.finishMix <= 1)) bad('finishMix: 0..1');
-  const gm = { groundMaterial: (b.groundMaterial ?? null) as string | null, finishMix: (b.finishMix ?? null) as number | null };
+  if (b.storageBays != null) {
+    if (!(Number.isInteger(b.storageBays) && b.storageBays >= 0 && b.storageBays <= 60)) bad('storageBays: 0..60');
+  }
+  const sb = (b.kind === 'parking' && b.ptype === 'underground' ? (b.storageBays ?? null) : null) as number | null;
+  if (b.phase != null && !(typeof b.phase === 'string' && b.phase.length <= 8 && /^[A-Z0-9]+$/.test(b.phase))) bad('phase: ^[A-Z0-9]+$, до 8 символов');
+  const gm = { phase: (b.phase ?? null) as string | null, storageBays: sb, groundMaterial: (b.groundMaterial ?? null) as string | null, finishMix: (b.finishMix ?? null) as number | null };
   const hasW = b.w != null, hasD = b.d != null;
   if (hasW || hasD) {
     if (b.kind !== 'parking' || b.ptype !== 'underground') bad('w и d допустимы только для подземного паркинга');

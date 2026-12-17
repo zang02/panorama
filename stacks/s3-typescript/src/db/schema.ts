@@ -10,6 +10,7 @@ export const users = pgTable('users', {
 export const complexes = pgTable('complexes', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  district: text('district'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -39,6 +40,8 @@ export const buildings = pgTable('buildings', {
   d: doublePrecision('d'),
   rampSide: text('ramp_side'),
   rampAt: doublePrecision('ramp_at'),
+  storageBays: integer('storage_bays'),
+  phase: text('phase'),
   finishes: jsonb('finishes').$type<string[]>().notNull().default([]),
   geometry: jsonb('geometry').$type<any>(),
 }, (t) => [index('buildings_complex_idx').on(t.complexId)]);

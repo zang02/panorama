@@ -17,6 +17,7 @@ export async function importExport(data: any): Promise<string[]> {
   // проверка до записи
   for (const c of data.complexes) {
     if (typeof c.name !== 'string' || !c.name) bad('name');
+    if (c.district != null && !(typeof c.district === 'string' && c.district.length <= 40 && /^[a-z0-9][a-z0-9-]*$/.test(c.district))) bad('district');
     if (!Array.isArray(c.buildings) || !Array.isArray(c.units) || !Array.isArray(c.env)) bad('buildings/units/env');
     for (const b of c.buildings) {
       if (typeof b.name !== 'string' || typeof b.code !== 'string' || !BKINDS.includes(b.kind)) bad('building');
@@ -33,7 +34,7 @@ export async function importExport(data: any): Promise<string[]> {
     for (const e of c.env) {
       if (!ENVT.includes(e.type) || typeof e.name !== 'string') bad('env');
       if (e.model != null && !isEnvModel(e.model)) bad('env.model: ключ «набор/модель» из каталога');
-      for (const k of ['w', 'd']) if (e[k] != null && !(typeof e[k] === 'number' && e[k] > 0 && e[k] <= 400)) bad(`env.${k}: 0..400`);
+      for (const k of ['w', 'd']) if (e[k] != null && !(typeof e[k] === 'number' && e[k] > 0 && e[k] <= 1000)) bad(`env.${k}: 0..1000`);
       if (e.floors != null && !(Number.isInteger(e.floors) && e.floors >= 1 && e.floors <= 40)) bad('env.floors: 1..40');
     }
   }
@@ -41,7 +42,7 @@ export async function importExport(data: any): Promise<string[]> {
   await db.transaction(async (tx) => {
     for (const c of data.complexes) {
       const cid = newId('c');
-      await tx.insert(complexes).values({ id: cid, name: c.name });
+      await tx.insert(complexes).values({ id: cid, name: c.name, district: c.district ?? null });
       const bmap = new Map<string, string>();
       const layoutRows: any[] = [];
       const parkings: { brow: typeof buildings.$inferSelect; srcId: string }[] = [];

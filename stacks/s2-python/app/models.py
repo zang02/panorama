@@ -24,6 +24,7 @@ class Complex(Base):
     __tablename__ = "complexes"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
+    district: Mapped[str | None] = mapped_column(String(40), nullable=True)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -54,6 +55,8 @@ class Building(Base):
     d: Mapped[float | None] = mapped_column(Float, nullable=True)
     ramp_side: Mapped[str | None] = mapped_column(String(8), nullable=True)
     ramp_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    storage_bays: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    phase: Mapped[str | None] = mapped_column(String(8), nullable=True)
     finishes: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     geometry: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)  # только паркинг (зависит от соседей)
 

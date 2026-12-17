@@ -32,7 +32,7 @@ const BUILDING_BODY = {
     material: { enum: MATERIALS, default: 'glass' }, groundMaterial: { type: ['string', 'null'], enum: [...MATERIALS, null] }, finishMix: nul('number', { minimum: 0, maximum: 1 }), color: nul('integer'),
     floors: { type: 'integer', minimum: 1, maximum: 60 }, perFloor: { type: 'integer', minimum: 0, maximum: 2000 },
     w: nul('number', { minimum: 20, maximum: 300 }), d: nul('number', { minimum: 20, maximum: 300 }),
-    rampSide: { type: ['string', 'null'], enum: ['start', 'end', null] }, rampAt: nul('number'),
+    rampSide: { type: ['string', 'null'], enum: ['start', 'end', null] }, rampAt: nul('number'), storageBays: nul('integer', { minimum: 0, maximum: 60 }), phase: nul('string', { maxLength: 8, pattern: '^[A-Z0-9]+$' }),
     finishes: { type: ['array', 'null'], maxItems: 3, items: { enum: FINISH_IDS } },
     layout: nul('string', { maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$' }), sections: { type: 'integer', minimum: 1, maximum: 12, default: 1 },
     sectionFloors: { type: ['array', 'null'], maxItems: 12, items: { type: 'integer', minimum: 1, maximum: 60 } },
@@ -53,7 +53,7 @@ const ENV_BODY = {
   properties: {
     type: { enum: ENV_TYPES },
     name: { type: 'string', minLength: 1 }, x: { type: 'number' }, z: { type: 'number' }, rot: { type: 'number', default: 0 },
-    w: nul('number', { exclusiveMinimum: 0, maximum: 400 }), d: nul('number', { exclusiveMinimum: 0, maximum: 400 }),
+    w: nul('number', { exclusiveMinimum: 0, maximum: 1000 }), d: nul('number', { exclusiveMinimum: 0, maximum: 1000 }),
     floors: nul('integer', { minimum: 1, maximum: 40 }),
     css: nul('string'), customCss: nul('string', { maxLength: 8000 }),
     model: nul('string', { maxLength: ENV_MODEL_MAX, pattern: ENV_MODEL_PATTERN }),
@@ -63,7 +63,8 @@ const RENDER_JOB_BODY = {
   type: 'object', required: ['kind'],
   properties: { kind: { enum: ['frames', 'panos'] }, quality: { enum: ['preview', 'final'], default: 'preview' } },
 };
-const COMPLEX_BODY = { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1, maxLength: 120 } } };
+const DISTRICT = nul('string', { maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$' });
+const COMPLEX_BODY = { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1, maxLength: 120 }, district: DISTRICT } };
 const LEAD_BODY = {
   type: 'object', required: ['unitId', 'name', 'phone'],
   properties: { unitId: { type: 'string' }, name: { type: 'string', minLength: 1, maxLength: 120 }, phone: { type: 'string', minLength: 5, maxLength: 30 }, comment: nul('string', { maxLength: 1000 }), finish: { enum: [...FINISH_IDS, null] } },
@@ -83,7 +84,7 @@ const iso = (d: Date) => d.toISOString();
 const bOut = (b: typeof buildings.$inferSelect): S['Building'] => ({
   id: b.id, complexId: b.complexId, name: b.name, code: b.code, kind: b.kind as any, frame: b.frame as any, material: b.material as any,
   color: b.color, floors: b.floors, perFloor: b.perFloor, x: b.x, z: b.z, rot: b.rot, ptype: b.ptype as any, model: b.model,
-  layout: b.layout, sections: b.sections, sectionFloors: b.sectionFloors ?? null, w: b.w, d: b.d, rampSide: b.rampSide as any, rampAt: b.rampAt,
+  layout: b.layout, sections: b.sections, sectionFloors: b.sectionFloors ?? null, w: b.w, d: b.d, rampSide: b.rampSide as any, rampAt: b.rampAt, storageBays: b.storageBays ?? null, phase: b.phase ?? null,
   finishes: b.finishes as any, groundMaterial: b.groundMaterial as any, finishMix: b.finishMix, geometry: (b.geometry ?? buildingGeometry(b)) as any,
 });
 const eOut = (e: typeof env.$inferSelect): S['EnvObject'] => ({
@@ -165,14 +166,14 @@ export async function buildApp() {
       db.select().from(buildings).where(eq(buildings.complexId, id)).orderBy(asc(buildings.seq)),
       db.select().from(env).where(eq(env.complexId, id)).orderBy(asc(env.seq)),
     ]);
-    return { id: c.id, name: c.name, buildings: bs.map(bOut), env: es.map(eOut), geometryHash: geometryHash(bs, es), updatedAt: iso(c.updatedAt) };
+    return { id: c.id, name: c.name, district: c.district ?? null, buildings: bs.map(bOut), env: es.map(eOut), geometryHash: geometryHash(bs, es), updatedAt: iso(c.updatedAt) };
   };
   /** Элемент ComplexExport.complexes: экспорт и снимок для сервиса рендера. */
   const exportComplex = async (id: string) => {
     const c = await fullComplex(id);
     const us = await db.select().from(units).where(eq(units.complexId, id)).orderBy(asc(units.seq));
     const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { kind: b.kind, finishes: (b.finishes ?? []) as string[], finishMix: b.finishMix ?? null, layout: b.layout ?? null, sections: b.sections ?? 1, sectionFloors: b.sectionFloors ?? null, floors: b.floors }]));
-    return { complex: c, item: { id, name: c.name, buildings: c.buildings, units: us.map((u) => uOut(u, bi)), env: c.env } };
+    return { complex: c, item: { id, name: c.name, district: c.district ?? null, buildings: c.buildings, units: us.map((u) => uOut(u, bi)), env: c.env } };
   };
   /** Внешний адрес сайта: PUBLIC_URL, иначе схема и хост запроса (X-Forwarded-*, если прокси доверенный). */
   const publicBase = (req: FastifyRequest) => config.publicUrl ?? `${req.protocol}://${req.host}`;
@@ -180,7 +181,7 @@ export async function buildApp() {
 
   await app.register(async (r) => {
     // ---- служебное, вход ----
-    r.get('/health', async () => ({ status: 'ok', version: '1.6.0' }));
+    r.get('/health', async () => ({ status: 'ok', version: '1.7.0' }));
     r.post('/auth/login', { schema: { body: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } }, async (req) => {
       const { email, password } = req.body as any;
       const [u] = await db.select().from(users).where(eq(users.email, email));
@@ -198,7 +199,7 @@ export async function buildApp() {
 
     // ---- ЖК ----
     r.get('/complexes', async () => {
-      const rows = await sql`select c.id, c.name,
+      const rows = await sql`select c.id, c.name, c.district,
         (select count(*)::int from buildings b where b.complex_id = c.id) as "buildingCount",
         (select count(*)::int from units u where u.complex_id = c.id) as "unitCount",
         (select count(*)::int from units u where u.complex_id = c.id and u.status = 'free') as "freeCount"
@@ -207,7 +208,7 @@ export async function buildApp() {
     });
     r.post('/complexes', { ...editor, schema: { body: COMPLEX_BODY } }, async (req, reply) => {
       const id = newId('c');
-      await db.insert(complexes).values({ id, name: (req.body as any).name });
+      await db.insert(complexes).values({ id, name: (req.body as any).name, district: (req.body as any).district ?? null });
       await log(req, 'create', 'complex', id, id);
       return reply.status(201).send(await fullComplex(id));
     });
@@ -219,7 +220,7 @@ export async function buildApp() {
     r.get('/complexes/:cid', async (req) => fullComplex((req.params as any).cid));
     r.put('/complexes/:cid', { ...editor, schema: { body: COMPLEX_BODY } }, async (req) => {
       const { cid } = req.params as any; await needComplex(cid);
-      await db.update(complexes).set({ name: (req.body as any).name, updatedAt: new Date() }).where(eq(complexes.id, cid));
+      await db.update(complexes).set({ name: (req.body as any).name, district: (req.body as any).district ?? null, updatedAt: new Date() }).where(eq(complexes.id, cid));
       await log(req, 'update', 'complex', cid, cid);
       return fullComplex(cid);
     });

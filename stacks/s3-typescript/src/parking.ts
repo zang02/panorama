@@ -14,6 +14,7 @@ export type Rect = { x0: number; x1: number; z0: number; z1: number };
 export type ParkingInput = {
   code: string; kind?: string; ptype?: string | null; w?: number | null; d?: number | null; floors?: number | null;
   x?: number | null; z?: number | null; rot?: number | null; rampSide?: string | null; rampAt?: number | null; perFloor?: number | null;
+  storageBays?: number | null;
 };
 export type Residential = LayoutBuilding & { id?: string; x?: number | null; z?: number | null; rot?: number | null };
 type Spot = Rect & { kind: string; side: string; row: number; bay: number | null };
@@ -28,6 +29,15 @@ const rot = (x: number, z: number, deg: number): [number, number] => {
 };
 const fdiv = (a: number, b: number) => Math.floor(a / b);
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Число блоков первого ряда под кладовые (контракт 1.7, Building.storageBays; null — STORAGE_BAYS). */
+export const storageBays = (b: ParkingInput) => (b.storageBays == null ? STORAGE_BAYS : Math.max(0, Math.trunc(b.storageBays)));
+/** Место ряда ri, блока bay отдано под кладовую: первые nbays блоков первого ряда, остаток (nbays − k) — в последнем ряду. */
+const isStore = (ri: number, bay: number | null, kind: string, nrows: number, nbays: number, k: number) => {
+  if (bay === null || kind !== 'standard') return false;
+  if (ri === 0) return bay < Math.min(nbays, k);
+  return nrows > 1 && ri === nrows - 1 && bay < nbays - k;
+};
 
 export const isGenerated = (b: ParkingInput) => b.kind === 'parking' && b.ptype === 'underground' && !!b.w && !!b.d;
 
@@ -60,6 +70,7 @@ function lifts(b: ParkingInput, residential: Residential[]) {
 export function plan(b: ParkingInput, residential: Residential[]) {
   const w = Number(b.w), d = Number(b.d);
   const levels = Math.max(1, Math.min(3, Math.trunc(Number(b.floors) || 1)));
+  const nbays = storageBays(b);
   const side = b.rampSide || 'end';
   const X0 = -w / 2 + WALL, X1 = w / 2 - WALL, Z0 = -d / 2 + WALL, Z1 = d / 2 - WALL;
   const RX0 = X0 + AISLE, RX1 = X1 - AISLE;
@@ -140,8 +151,9 @@ export function plan(b: ParkingInput, residential: Residential[]) {
     const stores: Spot[] = [];
     rows.forEach(([z0, z1, rs], ri) => {
       for (const [x0, x1, kind, bay] of slots) {
-        if (ri === 0 && bay !== null && bay < STORAGE_BAYS && kind === 'standard') {
-          const st: Spot = { ...rect(x0, x1, z1 - STORAGE_DEPTH, z1), kind: 'storage', side: rs, row: ri, bay };
+        if (isStore(ri, bay, kind, rows.length, nbays, k)) {
+          const sz: [number, number] = ri === 0 ? [z1 - STORAGE_DEPTH, z1] : [z0, z0 + STORAGE_DEPTH]; // дверь — на проезд
+          const st: Spot = { ...rect(x0, x1, sz[0], sz[1]), kind: 'storage', side: rs, row: ri, bay };
           if (!obstacles.some((o) => hit(st, o))) stores.push(st);
           continue;
         }
@@ -186,14 +198,17 @@ export function plan(b: ParkingInput, residential: Residential[]) {
     }
     spots.sort((a, c) => a.row - c.row || a.x0 - c.x0);
     spotsByLevel.set(lv, spots);
-    stores.sort((a, c) => a.x0 - c.x0);
+    stores.sort((a, c) => a.row - c.row || a.x0 - c.x0);
     storesByLevel.set(lv, stores);
   }
 
   // технический проход за кладовыми (общий для обоих уровней)
-  if (STORAGE_BAYS && rows.length) {
-    const sx = slots.filter((t) => t[3] !== null && t[3] < STORAGE_BAYS);
+  if (nbays && rows.length) {
+    let sx = slots.filter((t) => isStore(0, t[3], t[2], rows.length, nbays, k));
     if (sx.length) tech.push(rect(Math.min(...sx.map((t) => t[0])), Math.max(...sx.map((t) => t[1])), rows[0][0], rows[0][1] - STORAGE_DEPTH));
+    const last = rows.length - 1;
+    sx = slots.filter((t) => last > 0 && isStore(last, t[3], t[2], rows.length, nbays, k));
+    if (sx.length) tech.push(rect(Math.min(...sx.map((t) => t[0])), Math.max(...sx.map((t) => t[1])), rows[last][0] + STORAGE_DEPTH, rows[last][1]));
   }
 
   // полосы движения
