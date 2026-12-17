@@ -4,19 +4,35 @@ import { Map as MapIcon, MoveVertical } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../../api/client';
 import { formatArea, formatPriceShort } from '../../lib/format';
-import { findParking, levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
+import { levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
 import { plural } from '../../lib/format';
 import { useShowcase } from '../store';
+import { useParkingSite, useParkingSites } from '../parkingSite';
 import { Segmented, StatusBadge } from './common';
 
 export function ParkingControls({ className }: { className?: string }) {
-  const buildings = useShowcase((s) => s.buildings);
   const level = useShowcase((s) => s.parkingLevel);
   const explode = useShowcase((s) => s.parkingExplode);
   const set = useShowcase((s) => s.set);
   const openPlan = useShowcase((s) => s.openParkingPlan);
-  const site = useMemo(() => findParking(buildings), [buildings]);
+  const site = useParkingSite();
+  const sites = useParkingSites();
+  const setSite = useShowcase((s) => s.setParkingBuilding);
   const units = useShowcase((s) => s.units);
+  const totals = useMemo(() => {
+    const ids = new Set(sites.map((x) => x.building.id));
+    const mine = site?.building.id;
+    const t = { spots: 0, storages: 0, freeSpots: 0, mySpots: 0, myStorages: 0, myFreeSpots: 0 };
+    for (const u of units) {
+      if (!ids.has(u.buildingId)) continue;
+      const isSpot = u.category === 'parking';
+      const isSt = u.category === 'storage';
+      if (!isSpot && !isSt) continue;
+      if (isSpot) { t.spots++; if (u.status === 'free') t.freeSpots++; } else t.storages++;
+      if (u.buildingId === mine) { if (isSpot) { t.mySpots++; if (u.status === 'free') t.myFreeSpots++; } else t.myStorages++; }
+    }
+    return t;
+  }, [units, sites, site]);
   const laneStats = useShowcase((s) => s.laneArrows);
   const rows = useMemo(() => {
     if (!site) return [];
@@ -37,6 +53,31 @@ export function ParkingControls({ className }: { className?: string }) {
   const options = [{ value: 'all', label: 'Все' }, ...site.geo.levels.map((l) => ({ value: String(l.level), label: levelLabel(l.level) }))];
   return (
     <div className={clsx('glass flex w-fit max-w-full flex-col gap-2 rounded-2xl p-2 shadow-xl', className)} data-testid="parking-controls" data-lane-arrows={JSON.stringify(laneStats)}>
+ {sites.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Очередь паркинга" data-testid="parking-sites">
+          <span className="px-1 text-xs font-semibold text-slate-400">Очередь</span>
+          {sites.map((x) => (
+            <button
+              key={x.building.id}
+              type="button"
+              role="radio"
+              aria-checked={site?.building.id === x.building.id}
+              data-testid={`parking-site-${x.building.code}`}
+              title={x.building.name}
+              onClick={() => setSite(x.building.id)}
+              className={clsx('min-h-9 min-w-11 rounded-xl px-3 text-[13px] font-extrabold ring-1 ring-white/10', site?.building.id === x.building.id ? 'bg-indigo-500 text-white' : 'bg-ink-950/60 text-slate-300 hover:text-white')}
+            >
+              {x.building.code}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="px-1 text-[12px] leading-snug text-slate-300" data-testid="parking-counts">
+        <span className="font-bold text-white">{site?.building.name}</span>
+        <span className="block"><span data-testid="parking-site-spots">{totals.mySpots}</span> {plural(totals.mySpots, ['место', 'места', 'мест'])} · <span data-testid="parking-site-storages">{totals.myStorages}</span> {plural(totals.myStorages, ['кладовая', 'кладовые', 'кладовых'])}
+          {sites.length > 1 && <> · в ЖК всего <span data-testid="parking-total-spots">{totals.spots}</span> {plural(totals.spots, ['место', 'места', 'мест'])}, <span data-testid="parking-total-storages">{totals.storages}</span> {plural(totals.storages, ['кладовая', 'кладовые', 'кладовых'])}</>}
+        </span>
+      </div>
       <ul className="grid gap-1" data-testid="parking-levels" aria-label="Уровни паркинга">
         {rows.map((r) => (
           <li key={r.level}>

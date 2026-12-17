@@ -12,6 +12,7 @@ const TYPES: { value: EnvType; label: string }[] = [
   { value: 'stop', label: 'Остановка' }, { value: 'park', label: 'Парк' }, { value: 'courtyard', label: 'Двор' }, { value: 'guard', label: 'КПП' }, { value: 'fence', label: 'Ограждение' }, { value: 'gate', label: 'Въезд во двор' }, { value: 'driveway', label: 'Проезд во дворе' },
   { value: 'playground', label: 'Площадка' }, { value: 'installation', label: 'Инсталляция (CSS)' },
   { value: 'ev_charger', label: 'Электрозарядная станция' }, { value: 'amphitheater', label: 'Амфитеатр' }, { value: 'bbq', label: 'Барбекю-зона' }, { value: 'lounge', label: 'Зона отдыха' },
+  { value: 'lane', label: 'Улица района' }, { value: 'promenade', label: 'Прогулочная аллея' },
 ];
 /** Превью-иконки новых типов двора (контракт 1.6). */
 const TYPE_ICON: Partial<Record<EnvType, { Icon: LucideIcon; color: string }>> = {
@@ -183,8 +184,8 @@ function EnvDialog({ complexId, target, onClose }: { complexId: string; target: 
     if (x === null) er.x = 'Введите число';
     if (z === null) er.z = 'Введите число';
     if (rot === null) er.rot = 'Введите число';
-    if (w !== null && !(w > 0 && w <= 400)) er.w = 'Больше 0, не более 400 м';
-    if (d !== null && !(d > 0 && d <= 400)) er.d = 'Больше 0, не более 400 м';
+    if (w !== null && !(w > 0 && w <= 1000)) er.w = 'Больше 0, не более 1000 м';
+    if (d !== null && !(d > 0 && d <= 1000)) er.d = 'Больше 0, не более 1000 м';
     if (floors !== null && !(Number.isInteger(floors) && floors >= 1 && floors <= 40)) er.floors = 'Целое от 1 до 40';
     if (customCss.length > MAX_CSS) er.customCss = `Не больше ${MAX_CSS} символов (сейчас ${customCss.length})`;
     setErrors(er);

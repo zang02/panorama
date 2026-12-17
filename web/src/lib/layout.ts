@@ -80,6 +80,8 @@ export const ENV_TYPES: Record<EnvType, { name: string; color: number; h: number
   amphitheater: { name: 'Амфитеатр', color: 0xa16207, h: 3.2, w: 20, d: 16 },
   bbq: { name: 'Барбекю-зона', color: 0xdc2626, h: 3, w: 10, d: 8 },
   lounge: { name: 'Зона отдыха', color: 0x16a34a, h: 2.8, w: 14, d: 10 },
+  lane: { name: 'Улица района', color: 0x4b5563, h: 0.2, w: 200, d: 20 },
+  promenade: { name: 'Прогулочная аллея', color: 0xd6c8a8, h: 0.2, w: 240, d: 24 },
 };
 
 /** Габариты корпуса как в прототипе (Scene._dims): ширина bw по X, глубина bd по Z. */

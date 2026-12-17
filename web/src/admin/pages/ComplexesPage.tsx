@@ -137,6 +137,7 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
   const select = useSelectedComplex((s) => s.set);
   const creating = target === 'new';
   const [name, setName] = useState(creating ? '' : target.name);
+  const [district, setDistrict] = useState(creating ? '' : (target.district ?? ''));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -145,15 +146,17 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
     const n = name.trim();
     if (!n) return setError('Введите название');
     if (n.length > 120) return setError('Не длиннее 120 символов');
+    const dist = district.trim();
+    if (dist && !/^[a-z0-9][a-z0-9-]{0,62}$/.test(dist)) return setError('Район: латиница, цифры и дефис, например arena-city');
     setBusy(true);
     try {
       if (creating) {
-        const c = ok(await api.POST('/complexes', { body: { name: n } }));
+        const c = ok(await api.POST('/complexes', { body: { name: n, ...(dist ? { district: dist } : {}) } }));
         select(c.id);
         toast.show(`ЖК «${c.name}» создан`);
       } else {
-        ok(await api.PUT('/complexes/{complexId}', { params: { path: { complexId: target.id } }, body: { name: n } }));
-        toast.show('Название сохранено');
+        ok(await api.PUT('/complexes/{complexId}', { params: { path: { complexId: target.id } }, body: { name: n, district: dist || null } }));
+        toast.show('ЖК сохранён');
       }
       await onSaved();
       onClose();
@@ -168,7 +171,7 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
     <Modal
       open
       onClose={onClose}
-      title={creating ? 'Новый ЖК' : 'Переименовать ЖК'}
+      title={creating ? 'Новый ЖК' : 'Изменить ЖК'}
       width="sm"
       footer={
         <>
@@ -183,6 +186,11 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
         <Field label="Название" error={error}>
           <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         </Field>
+        <div className="mt-3">
+          <Field label="Район" hint="ЖК с одним районом стоят в одной системе координат и видны друг другу в сцене; пусто — ЖК сам по себе">
+            <Input aria-label="Район" data-testid="complex-district" placeholder="arena-city" value={district} maxLength={64} onChange={(e) => setDistrict(e.target.value)} />
+          </Field>
+        </div>
       </form>
     </Modal>
   );

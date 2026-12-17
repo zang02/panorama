@@ -801,7 +801,7 @@ export function ParkingXray({ site }: { site: ParkingSite }) {
 export { trenchPolygon };
 
 /** Въезд в паркинг на обычном виде: полотно рампы и портал над землёй (сама рампа уходит под землю). */
-export function RampMouth({ site }: { site: ParkingSite }) {
+export function RampMouth({ site, force }: { site: ParkingSite; force?: boolean }) {
   const { geo, building: b } = site;
   const r = geo.ramp;
   const units = useShowcase((s) => s.units);
@@ -811,8 +811,8 @@ export function RampMouth({ site }: { site: ParkingSite }) {
   const end = r.side === 'end';
   const zc = (r.z0 + r.z1) / 2;
   const [wx, wz] = parkToWorld(b, end ? r.x1 - 2 : r.x0 + 2, zc);
-  useLabel(`ramp-${b.id}`, xray ? null : { pos: [wx, 5.2, wz], text: xray ? '' : `Подземный паркинг · ${geo.levels.length} ${plural(geo.levels.length, ['уровень', 'уровня', 'уровней'])} · ${free} ${plural(free, ['место', 'места', 'мест'])} · ${freeStorages} ${plural(freeStorages, ['кладовая', 'кладовые', 'кладовых'])} свободно`, className: PILL_SMALL, maxDist: 260, toParking: true });
-  if (xray) return null;
+  useLabel(`ramp-${b.id}`, xray ? null : { pos: [wx, 5.2, wz], text: xray ? '' : `Подземный паркинг${b.phase ? ' ' + b.code : ''} · ${geo.levels.length} ${plural(geo.levels.length, ['уровень', 'уровня', 'уровней'])} · ${free} ${plural(free, ['место', 'места', 'мест'])} · ${freeStorages} ${plural(freeStorages, ['кладовая', 'кладовые', 'кладовых'])} свободно`, className: PILL_SMALL, maxDist: 260, action: `parking:${b.id}`, testId: 'parking-entrance-label' });
+  if (xray && !force) return null;
   return (
     <group position={[b.x, 0, b.z]} rotation-y={rotAngle(b.rot)}>
       <OuterRamp site={site} label={false} />

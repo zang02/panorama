@@ -33,13 +33,17 @@ export interface Streets {
 /** Улицы и газон площадки по границам застройки (для демо-ЖК совпадают с раскладкой прототипа). */
 export const STREET_GAP = 14;
 
-export function siteStreets(buildings: Building[], env: EnvObject[]): Streets & { bounds: ReturnType<typeof siteBounds>; quarter: ReturnType<typeof siteBounds> } {
+/** Район: внешняя улица — внутренний край в 17,5 м от фасадов (газон 12 + тротуар 3 + обочина 2,5), ось на 7,5 м дальше. */
+export const DISTRICT_GAP = 25;
+
+export function siteStreets(buildings: Building[], env: EnvObject[], extra: Building[] = []): Streets & { bounds: ReturnType<typeof siteBounds>; quarter: ReturnType<typeof siteBounds> } {
   if (buildings.some((x) => geoOf(x))) {
-    // квартал по корпусам, улицы — кольцом на расстоянии STREET_GAP от них; район (env) может быть и за улицами
-    const q = siteBounds(buildings, []);
-    const xs = [q.minX - STREET_GAP, q.maxX + STREET_GAP];
-    const zs = [q.minZ - STREET_GAP, q.maxZ + STREET_GAP];
-    const lawn = { cx: q.cx, cz: q.cz, w: q.maxX - q.minX + 2 * STREET_GAP - 9, d: q.maxZ - q.minZ + 2 * STREET_GAP - 9 };
+    // квартал по корпусам (в районе — по корпусам всех его ЖК), улицы — кольцом на расстоянии gap от них; район (env) может быть и за улицами
+    const gap = extra.length ? DISTRICT_GAP : STREET_GAP;
+    const q = siteBounds(extra.length ? [...buildings, ...extra] : buildings, []);
+    const xs = [q.minX - gap, q.maxX + gap];
+    const zs = [q.minZ - gap, q.maxZ + gap];
+    const lawn = { cx: q.cx, cz: q.cz, w: q.maxX - q.minX + 2 * gap - 9, d: q.maxZ - q.minZ + 2 * gap - 9 };
     return { bounds: q, quarter: q, roadX: xs[0], roadZ: zs[1], roads: { xs, zs }, lawn };
   }
   const b = siteBounds(buildings, env);
@@ -76,10 +80,11 @@ function hitsEnv(x: number, z: number, r: number, margin: number, env: EnvObject
   });
 }
 
-export function contextRing(complexId: string, buildings: Building[], env: EnvObject[], cat: ContextCatalog, envCatalog: unknown = null): ContextItem[] {
+export function contextRing(complexId: string, buildings: Building[], env: EnvObject[], cat: ContextCatalog, envCatalog: unknown = null, extra: Building[] = []): ContextItem[] {
   if (!cat.near.length) return [];
   const rand = mulberry(seedOf(complexId));
-  const { bounds, roadX, roadZ, roads, quarter } = siteStreets(buildings, env);
+  const { bounds, roadX, roadZ, roads, quarter } = siteStreets(buildings, env, extra);
+  const district = extra.length > 0;
   const sectional = buildings.some((x) => geoOf(x));
   const r0 = bounds.radius + 24;
   const items: ContextItem[] = [];
@@ -95,17 +100,20 @@ export function contextRing(complexId: string, buildings: Building[], env: EnvOb
       const dist = Math.hypot(x - bounds.cx, z - bounds.cz);
       if (sectional) {
         // за кварталом: вне кольца улиц с тротуарами, подальше от улиц и объектов района
-        const m = STREET_GAP + 14;
+        const m = (district ? DISTRICT_GAP : STREET_GAP) + 14;
         if (x > quarter.minX - m && x < quarter.maxX + m && z > quarter.minZ - m && z < quarter.maxZ + m) continue;
         if (roads.xs.some((r) => Math.abs(x - r) < 16) || roads.zs.some((r) => Math.abs(z - r) < 16)) continue;
-        if (dist > r0 + 170) continue;
+        // район вытянут: кольцо — полоса вдоль его границы (расстояние от прямоугольника, а не от центра)
+        const out = Math.max(quarter.minX - x, x - quarter.maxX, quarter.minZ - z, z - quarter.maxZ);
+        if (district ? out > m + 110 : dist > r0 + 170) continue;
       } else {
         if (dist < r0 || dist > r0 + 170) continue;
         if (x > bounds.minX - 14 && x < bounds.maxX + 14 && z > bounds.minZ - 14 && z < bounds.maxZ + 14) continue;
       }
       // объекты района (+6 м запас) свободны от контекста; при нехватке места контекста просто меньше
       if (hitsEnv(x, z, 9, 6, env, envCatalog)) continue;
-      let tier: ContextTier = dist < r0 + 44 ? 'near' : dist < r0 + 76 ? (roll < 0.45 ? 'tower' : 'near') : 'far';
+      const ring = district ? Math.max(quarter.minX - x, x - quarter.maxX, quarter.minZ - z, z - quarter.maxZ) - (DISTRICT_GAP + 14) : dist - r0;
+      let tier: ContextTier = ring < 44 ? 'near' : ring < 76 ? (roll < 0.45 ? 'tower' : 'near') : 'far';
       if (tier === 'near' && roll > 0.82) continue;
       if (tier === 'far' && roll > 0.9) continue;
       if (tier === 'tower' && !cat.towers.length) tier = 'near';

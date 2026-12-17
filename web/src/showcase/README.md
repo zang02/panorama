@@ -23,3 +23,13 @@
 - `scene/Courtyard.tsx` и `Ground.tsx` — двор, дорожки от входов, улицы кольцом; `lib/context.ts` — контекст Kenney за кварталом.
 - Фильтр «Вид» (`lib/filters.ts`, поле `view`) — клиентский, по `side` и `corner`.
 - Поворот `rot` — градусы, как в контракте.
+
+## Контракт 1.7: район и очереди
+
+- `ui/ComplexPicker.tsx` — окно выбора ЖК (список по районам + поле «Название ЖК»; на телефоне — лист на всю высоту).
+- Очередь = квадрат корпусов с одной `Building.phase`: метки над квадратами (`scene/District.tsx`, клик — камера и фильтр, `actions.ts`),
+  фильтр «Очередь» (`Filters.phases`, `lib/phases.ts`), карточка «Очередь A · корпус A1 · …».
+- Паркинги по очередям: `parkingSite.ts` (выбранный паркинг в сторе `parkingBuildingId`), выбор PA… в `ui/ParkingOverlay.tsx`.
+- Район: соседние ЖК (`useNeighbors`, GET /complexes/{id}) рисуются упрощённо (`ZHK3D.massingMany`), подробно — только `?q=high`;
+  объекты без повторов (`lib/district.ts`), улицы и газон — по всему району (`siteStreets(…, extra)`), дворы — `scene/Courtyard.tsx`.
+- Отладка: `window.__scene`, `__camera`, `__gl`.

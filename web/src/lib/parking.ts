@@ -20,13 +20,20 @@ export interface ParkingSite {
   geo: ParkingGeometry;
 }
 
-/** Подземный паркинг ЖК с геометрией (если несколько — первый). */
-export function findParking(buildings: Building[]): ParkingSite | null {
+/** Подземные паркинги ЖК с геометрией (у очередей — по одному на очередь: PA, PB, …). */
+export function findParkings(buildings: Building[]): ParkingSite[] {
+  const out: ParkingSite[] = [];
   for (const b of buildings) {
     const geo = parkingGeoOf(b);
-    if (geo) return { building: b, geo };
+    if (geo) out.push({ building: b, geo });
   }
-  return null;
+  return out;
+}
+
+/** Подземный паркинг ЖК: с заданным id корпуса, иначе первый. */
+export function findParking(buildings: Building[], id?: string | null): ParkingSite | null {
+  const all = findParkings(buildings);
+  return (id ? all.find((s) => s.building.id === id) : undefined) ?? all[0] ?? null;
 }
 
 export const isSpot = (u: Pick<Unit, 'category'>) => u.category === 'parking';

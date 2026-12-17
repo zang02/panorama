@@ -6,10 +6,11 @@ import { Box, Building2, SlidersHorizontal } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../api/client';
 import { matchUnit } from '../lib/filters';
-import { fetchCatalog, useAllUnits, useComplex, useComplexes, useEnvCatalog } from './data';
+import { fetchCatalog, useAllUnits, useComplex, useComplexes, useEnvCatalog, useNeighbors } from './data';
 import { InfraPanel } from './ui/Infra';
 import { focusOn } from './scene/views';
 import { useShowcase, type ModelCatalog } from './store';
+import { ComplexPicker } from './ui/ComplexPicker';
 import { Filters } from './ui/Filters';
 import { FloorView } from './ui/FloorView';
 import { ParkingControls } from './ui/ParkingOverlay';
@@ -74,35 +75,6 @@ function ModeSwitch({ compact }: { compact?: boolean }) {
   );
 }
 
-function ComplexSelect() {
-  const complexes = useComplexes();
-  const complexId = useShowcase((s) => s.complexId);
-  const setComplexId = useShowcase((s) => s.setComplexId);
-  const [, setParams] = useSearchParams();
-  if (!complexes.data || complexes.data.length < 2) {
-    return <div className="truncate text-sm font-semibold text-slate-300" data-testid="complex-name">{complexes.data?.[0]?.name}</div>;
-  }
-  return (
-    <select
-      aria-label="Жилой комплекс"
-      data-testid="complex-select"
-      value={complexId ?? ''}
-      onChange={(e) => {
-        setComplexId(e.target.value);
-        setParams((p) => {
-          p.set('complex', e.target.value);
-          return p;
-        });
-      }}
-      className="max-w-full rounded-lg bg-ink-950/70 px-2.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-    >
-      {complexes.data.map((c) => (
-        <option key={c.id} value={c.id}>{c.name}</option>
-      ))}
-    </select>
-  );
-}
-
 function Browse({ onPick }: { onPick: (u: Unit) => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -128,6 +100,7 @@ export default function ShowcasePage() {
   const set = useShowcase((s) => s.set);
   const flyTo = useShowcase((s) => s.flyTo);
   const results = useResults();
+  const neighborsQ = useNeighbors(complexId);
   const isTouch = useIsTouch();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetState>('peek');
@@ -152,8 +125,9 @@ export default function ShowcasePage() {
     const s = new Set(['kenney-city-commercial']);
     for (const e of complexQ.data?.env ?? []) if (e.model) s.add(e.model.split('/')[0]);
     for (const b of complexQ.data?.buildings ?? []) if (b.model && b.model.includes('/')) s.add(b.model.split('/')[0]);
+    for (const n of neighborsQ.data ?? []) for (const e of n.env) if (e.model) s.add(e.model.split('/')[0]);
     return [...s].sort();
-  }, [complexQ.data]);
+  }, [complexQ.data, neighborsQ.data]);
   const catalogsQ = useQuery({
     queryKey: ['catalogs', sets.join(',')],
     staleTime: Infinity,
@@ -166,6 +140,10 @@ export default function ShowcasePage() {
       return out;
     },
   });
+
+  useEffect(() => {
+    useShowcase.getState().setNeighbors(neighborsQ.data ?? []);
+  }, [neighborsQ.data]);
 
   const envCat = useEnvCatalog();
   useEffect(() => {
@@ -193,9 +171,13 @@ export default function ShowcasePage() {
 
   // результаты фильтров: единый набор для списка, 3D, плана этажа и кадров
   const units = useShowcase((s) => s.units);
+  const phaseByBuilding = useShowcase((s) => s.phaseByBuilding);
+  const parkingBuildingId = useShowcase((s) => s.parkingBuildingId);
   useEffect(() => {
-    useShowcase.getState().setMatchIds(new Set(units.filter((u) => matchUnit(u, filters)).map((u) => u.id)));
-  }, [units, filters]);
+    // режим «Паркинг»: в списке и на плане — места и кладовые выбранного паркинга
+    const only = mode === 'parking' && isParkingCategory(filters.category) ? findParking(useShowcase.getState().buildings, parkingBuildingId)?.building.id : null;
+    useShowcase.getState().setMatchIds(new Set(units.filter((u) => matchUnit(u, filters, phaseByBuilding) && (!only || u.buildingId === only)).map((u) => u.id)));
+  }, [units, filters, phaseByBuilding, mode, parkingBuildingId]);
 
   // режим «Паркинг»: фильтры переключаются на места, камера уходит в наклонный вид на контур
   const savedFilters = useRef<typeof filters | null>(null);
@@ -206,9 +188,9 @@ export default function ShowcasePage() {
   useEffect(() => {
     const st = useShowcase.getState();
     if (mode === 'parking') {
-      const site = findParking(st.buildings);
+      const site = findParking(st.buildings, st.parkingBuildingId);
       if (!site) return;
-      savedFilters.current = st.filters;
+      if (!savedFilters.current) savedFilters.current = st.filters;
       const sel = st.selectedId ? st.unitById.get(st.selectedId) : undefined;
       st.setFilters({ category: isParkingCategory(st.filters.category) ? st.filters.category : sel?.category === 'storage' ? 'storage' : 'parking', status: 'all' });
       const b = site.building;
@@ -219,7 +201,7 @@ export default function ShowcasePage() {
       savedFilters.current = null;
       st.closeParkingPlan();
     }
-  }, [mode, ready]);
+  }, [mode, ready, parkingBuildingId]);
 
   // выбор категории «Паркинг» сам включает режим; смена категории возвращает обычный вид, если режим включился автоматически
   const autoParking = useRef(false);
@@ -251,6 +233,7 @@ export default function ShowcasePage() {
     const b = st.buildings.find((x) => x.id === u.buildingId);
     if (!b) return;
     if (isParkingUnit(u) && findParking(st.buildings)) {
+      if (st.parkingBuildingId !== u.buildingId) st.setParkingBuilding(u.buildingId);
       if (st.mode !== 'parking') set({ mode: 'parking' });
       st.openParkingPlan(u.floor, u.id);
     } else if (st.mode === 'scene') {
@@ -340,7 +323,7 @@ export default function ShowcasePage() {
         className={clsx('absolute z-20 flex items-center gap-2', isMobile ? 'justify-between' : `top-4 ${rightInset}`)}
         style={isMobile ? { top: 'calc(var(--sat) + 10px)', left: 'max(12px, var(--sal))', right: 'max(12px, var(--sar))' } : undefined}
       >
-        {isMobile && <div className="glass flex min-h-11 min-w-0 max-w-[70%] items-center rounded-2xl px-3 shadow-xl"><ComplexSelect /></div>}
+        {isMobile && <div className="glass flex min-h-11 min-w-0 max-w-[70%] items-center rounded-2xl px-3 shadow-xl"><ComplexPicker /></div>}
         {!isMobile && <ModeSwitch />}
         <SettingsMenu />
       </div>
@@ -349,7 +332,7 @@ export default function ShowcasePage() {
         <aside className="glass absolute bottom-4 left-4 top-4 z-20 flex w-[372px] flex-col gap-3 rounded-3xl p-4 shadow-2xl" data-testid="left-panel">
           <header>
             <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-white">Выбор квартиры</h1>
-            <div className="mt-1"><ComplexSelect /></div>
+            <div className="mt-1"><ComplexPicker /></div>
           </header>
           <Filters />
           <div className="flex min-h-0 flex-1 flex-col border-t border-white/10 pt-3">

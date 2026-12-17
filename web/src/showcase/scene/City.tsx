@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { contextRing, type ContextItem } from '../../lib/context';
 import { modelUrl } from '../data';
+import { neighborBuildings } from '../../lib/district';
 import { useShowcase } from '../store';
 import { KenneyModel } from './Env';
 
@@ -25,9 +26,10 @@ function CityImpl() {
   const catalog = useShowcase((s) => s.catalogs[SET]);
   const style = useShowcase((s) => s.cityStyle);
   const envCatalog = useShowcase((s) => s.envCatalog);
+  const neighbors = useShowcase((s) => s.neighbors);
   const items = useMemo(
-    () => (catalog && complexId ? contextRing(complexId, buildings, env, catalog.context, envCatalog) : []),
-    [catalog, complexId, buildings, env, envCatalog],
+    () => (catalog && complexId ? contextRing(complexId, buildings, env, catalog.context, envCatalog, neighborBuildings(neighbors)) : []),
+    [catalog, complexId, buildings, env, envCatalog, neighbors],
   );
   const matte = useMemo(
     () => (style === 'matte' ? new THREE.MeshStandardMaterial({ color: 0xd8d4cb, roughness: 1, metalness: 0 }) : undefined),

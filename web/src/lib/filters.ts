@@ -17,6 +17,8 @@ export interface Filters {
   view: ViewFilter;
   /** v1.3: отделка. С выбранной цена — в ней, квартиры корпусов без этой отделки скрываются. */
   finish: FinishId | 'any';
+  /** v1.7: очереди (буквы, несколько); пусто — все. Применяется по Building.phase корпуса объекта. */
+  phases: string[];
 }
 
 export type ViewFilter = 'all' | 'courtyard' | 'city' | 'corner';
@@ -32,6 +34,7 @@ export const DEFAULT_FILTERS: Filters = {
   mortgage: 'all',
   view: 'all',
   finish: 'any',
+  phases: [],
 };
 
 export const EMPTY_FILTERS: Filters = { ...DEFAULT_FILTERS, category: 'all', status: 'all' };
@@ -50,7 +53,12 @@ export function priceIn(u: Pick<Unit, 'price' | 'finishPrices'>, finish: FinishI
   return u.finishPrices?.[finish] ?? u.price;
 }
 
-export function matchUnit(u: Unit, f: Filters): boolean {
+/** phaseByBuilding — буква очереди по id корпуса (store.phaseByBuilding); без неё фильтр очередей не применяется. */
+export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<string, string | null>): boolean {
+  if (f.phases.length && phaseByBuilding) {
+    const ph = phaseByBuilding.get(u.buildingId);
+    if (!ph || !f.phases.includes(ph)) return false;
+  }
   if (f.finish !== 'any' && u.category === 'apartment' && u.finishPrices?.[f.finish] == null) return false;
   if (f.category !== 'all' && u.category !== f.category) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;

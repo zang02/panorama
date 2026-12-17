@@ -14,7 +14,7 @@ from test_web_showcase import OPEN_TIMEOUT, open_showcase
 
 SHOTS8 = pathlib.Path(os.environ.get('ZHK_SHOTS8', '/home/claude/shots/s8'))
 KEYS = {'park': 'Park', 'balance': 'Balance', 'sport': 'Sport', 'life': 'Life'}
-APARTMENTS = {'park': 274, 'balance': 274, 'sport': 274, 'life': 339}
+APARTMENTS = {'park': 1370, 'balance': 1370, 'sport': 1918, 'life': 1695}  # очередей × квартир в очереди (274; у Life 339)
 
 
 @pytest.fixture(scope='module')
@@ -43,8 +43,10 @@ def data(api, arena):
 
 
 def to_complex(page, name):
-    label = next(o for o in page.locator('[data-testid=complex-select] option').all_inner_texts() if name in o)
-    page.select_option('[data-testid=complex-select]', label=label)
+    """Переключение ЖК через окно выбора: кнопка с названием → поле «Название ЖК» → строка списка."""
+    page.click('[data-testid=complex-picker]')
+    page.fill('[data-testid=complex-search]', name)
+    page.locator('[data-testid=complex-option]', has_text=name).first.click()
     page.wait_for_function(
         "(n) => { const s = window.__showcase.getState(); return document.querySelector('[data-testid=showcase]').dataset.ready === '1' && !!s.complex && s.complex.name.includes(n); }",
         arg=name, timeout=OPEN_TIMEOUT)
@@ -73,7 +75,9 @@ def top_floor(complex_, b, u):
 @pytest.mark.parametrize('key', list(KEYS))
 def test_switch_to_each_complex_counts(page, api, arena, key):
     open_showcase(page)
-    expect(page.locator('[data-testid=complex-select] option')).to_have_count(5)
+    page.click('[data-testid=complex-picker]')
+    expect(page.locator('[data-testid=complex-option]')).to_have_count(5)
+    page.keyboard.press('Escape')
     to_complex(page, KEYS[key])
     page.locator('[data-testid=filter-status]').get_by_role('radio', name='Любой').click()
     assert count(page) == APARTMENTS[key]
@@ -94,11 +98,10 @@ def test_switch_resets_filters_selection_and_view(page, arena, data):
     to_complex(page, 'Sport')
     st = page.evaluate("() => { const s = window.__showcase.getState(); return {sel: s.selectedId, rooms: s.filters.rooms, mode: s.mode, fl: s.floorBuildingId, cid: s.complex.id, n: s.buildings.length}; }")
     assert st['sel'] is None and st['rooms'] == [] and st['mode'] == 'scene' and st['fl'] is None
-    assert st['cid'] == arena['sport']['id'] and st['n'] == 8  # 7 очередей и паркинг
+    assert st['cid'] == arena['sport']['id'] and st['n'] == 49  # 7 очередей-квадратов, без паркингов
     assert page.locator('[data-testid=unit-card]').count() == 0
-    # очереди — корпуса «1 очередь» … «7 очередь»
-    names = page.evaluate('() => window.__showcase.getState().buildings.filter(b => b.kind === "residential").map(b => b.name)')
-    assert names == [f'{i} очередь' for i in range(1, 8)]
+    phases = page.evaluate('() => [...new Set(window.__showcase.getState().buildings.filter(b => b.kind === "residential").map(b => b.phase))].sort()')
+    assert phases == list('ABCDEFG')
     # инфраструктура Sport: спортплощадка есть, амфитеатра нет
     page.wait_for_selector('[data-testid=infra-row]', timeout=20_000)
     assert 'Спортплощадка' in page.locator('[data-testid=infra-list]').inner_text() or page.locator('[data-testid=infra-row]').count() >= 5
@@ -107,8 +110,8 @@ def test_switch_resets_filters_selection_and_view(page, arena, data):
 def test_life_queues_have_different_floor_counts(data):
     life = data['life']['complex']
     res = [b for b in life['buildings'] if b['kind'] == 'residential']
-    assert len(res) == 5
-    assert {b['floors'] for b in res} == {7, 8, 11, 12}
+    assert len(res) == 25  # 5 очередей-квадратов по 5 корпусов
+    assert {11, 12} <= {b['floors'] for b in res}
     for b in res:
         for s in b['geometry']['sections']:
             assert len(s['floorY']) == s['floors'] + 1 and s['height'] == s['floorY'][-1]
@@ -120,9 +123,9 @@ def test_life_queues_have_different_floor_counts(data):
 def test_life_scene_shows_queue_labels_without_overlap(page, arena):
     open_showcase(page)
     to_complex(page, 'Life')
-    page.wait_for_function("document.querySelectorAll('[data-label^=\"b-\"]').length >= 5", timeout=30_000)
+    page.wait_for_function("document.querySelectorAll('[data-testid=phase-label]').length >= 5", timeout=30_000)
     page.wait_for_timeout(3500)
-    assert page.evaluate("[...document.querySelectorAll('[data-label^=\"b-\"] div')].map(e => e.textContent).filter(t => /очередь/.test(t)).length") >= 5
+    assert page.evaluate("[...document.querySelectorAll('[data-testid=phase-label]')].map(e => e.textContent).filter(t => /^Arena City Life [A-E]$/.test(t)).length") == 5
     shot(page, 'life-labels')
     assert overlaps(page) == 0
 
@@ -308,7 +311,7 @@ def test_admin_building_form_new_fields(page, arena):
     login(page)
     page.get_by_label('Текущий ЖК').select_option(arena['park']['id'])
     admin_section(page, 'Корпуса')
-    page.get_by_role('button', name='Изменить 1 очередь').click()
+    page.get_by_role('button', name='Изменить Arena City Park A, корпус 1').click()
     dlg = page.get_by_role('dialog')
     expect(dlg.get_by_label('Материал', exact=True)).to_have_value('acp')
     expect(dlg.get_by_label('Материал первого этажа')).to_have_value('clinker')
@@ -362,8 +365,10 @@ def test_mobile_new_complex(browser, arena):
     w = pg.viewport_size['width']
     assert pg.evaluate('document.documentElement.scrollWidth') <= w
     # переключатель ЖК на телефоне: Sport, 7 очередей
-    label = next(o for o in pg.locator('[data-testid=complex-select] option').all_inner_texts() if 'Sport' in o)
-    pg.select_option('[data-testid=complex-select]', label=label)
+    pg.click('[data-testid=complex-picker]')
+    expect(pg.locator('[data-testid=complex-dialog]')).to_have_attribute('data-layout', 'sheet')
+    pg.fill('[data-testid=complex-search]', 'Sport')
+    pg.locator('[data-testid=complex-option]').first.click()
     pg.wait_for_function("window.__showcase.getState().complex && window.__showcase.getState().complex.name.includes('Sport')", timeout=OPEN_TIMEOUT)
     pg.wait_for_selector('[data-testid=result-row]', timeout=OPEN_TIMEOUT)
     pg.wait_for_timeout(3000)

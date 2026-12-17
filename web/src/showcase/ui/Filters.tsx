@@ -1,8 +1,10 @@
 /* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), ипотечная программа. */
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
+import { useMemo } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { filtersChanged } from '../../lib/filters';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
+import { phasesOf } from '../../lib/phases';
 import { useMortgagePrograms } from '../data';
 import { useShowcase } from '../store';
 import { Segmented } from './common';
@@ -35,6 +37,9 @@ export function Filters() {
   const reset = useShowcase((s) => s.resetFilters);
   const hasView = useShowcase((s) => s.buildings.some((b) => !!b.geometry));
   const programs = useMortgagePrograms();
+  const buildings = useShowcase((s) => s.buildings);
+  const phases = useMemo(() => phasesOf(buildings), [buildings]);
+  const togglePhase = (p: string) => setFilters({ phases: f.phases.includes(p) ? f.phases.filter((x) => x !== p) : [...f.phases, p] });
   const toggleRoom = (n: number) => setFilters({ rooms: f.rooms.includes(n) ? f.rooms.filter((r) => r !== n) : [...f.rooms, n] });
 
   return (
@@ -64,6 +69,27 @@ export function Filters() {
           ))}
         </div>
       </div>}
+      {phases.length > 0 && (
+        <div className="grid gap-1" data-testid="filter-phase-group">
+          <span className="text-xs font-semibold text-slate-400">Очередь</span>
+          <div className="flex gap-1.5" role="group" aria-label="Очередь" data-testid="filter-phase">
+            {phases.map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={f.phases.includes(p)}
+                data-testid={`filter-phase-${p}`}
+                onClick={() => togglePhase(p)}
+                className={`min-h-8 flex-1 rounded-lg px-1 text-[13px] font-semibold ring-1 transition-colors ${
+                  f.phases.includes(p) ? 'bg-indigo-500 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {hasView && (
         <Segmented
           label="Вид"

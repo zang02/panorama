@@ -1,10 +1,12 @@
 /* Камера: OrbitControls с ограничениями, плавные перелёты по командам из стора, автооблёт. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { invalidate, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { flybyRig, siteBounds } from '../../lib/layout';
+import { districtBounds } from '../../lib/district';
+import { phasesOf } from '../../lib/phases';
 import { useShowcase } from '../store';
 import { PRESETS, viewAt } from './views';
 
@@ -31,8 +33,10 @@ export function CameraRig() {
   const command = useShowcase((s) => s.camera);
   const autoRotate = useShowcase((s) => s.autoRotate);
   const buildingsKey = buildings.map((b) => b.id).join(',');
-  const bounds = siteBounds(buildings, env);
-  const rig = flybyRig(buildings);
+  const neighbors = useShowcase((s) => s.neighbors);
+  // район: камера и панорамирование — по всему району (активный ЖК и соседи); ЖК с очередями — по корпусам, объекты улиц длиннее квартала
+  const bounds = useMemo(() => (neighbors.length || phasesOf(buildings).length ? districtBounds(buildings, neighbors) : siteBounds(buildings, env)), [buildings, env, neighbors]);
+  const rig = useMemo(() => flybyRig(buildings), [buildings]);
 
   // центр кадра смещается в свободную от панелей область
   useEffect(() => {
@@ -118,7 +122,7 @@ export function CameraRig() {
       dampingFactor={0.08}
       maxPolarAngle={Math.PI / 2 - 0.03}
       minDistance={9}
-      maxDistance={rig.R * 2.2}
+      maxDistance={Math.max(rig.R * 2.2, bounds.radius * 3.2)}
       autoRotateSpeed={0.7}
       zoomSpeed={0.8}
     />

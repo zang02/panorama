@@ -1,5 +1,6 @@
 /* Всплывающие элементы поверх сцены: карточка при наведении, навигация камеры, легенда, настройки. */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { phaseBuildings, phasesOf } from '../../lib/phases';
 import { useQuality, type Pref } from '../../lib/quality';
 import { ChevronLeft, ChevronRight, Pause, Play, Settings2 } from 'lucide-react';
 import clsx from 'clsx';
@@ -55,6 +56,8 @@ export function CameraNav({ className, compact }: { className?: string; compact?
   const autoRotate = useShowcase((s) => s.autoRotate);
   const set = useShowcase((s) => s.set);
   const [preset, setPreset] = useState('overview');
+  const phases = useMemo(() => phasesOf(buildings), [buildings]);
+  const [facadeIdx, setFacadeIdx] = useState(-1);
 
   const go = (az: number, el: number, k: number) => {
     const v = viewAt(buildings, az, el, k);
@@ -74,11 +77,22 @@ export function CameraNav({ className, compact }: { className?: string; compact?
           <button
             key={p.id}
             type="button"
+            data-testid={`cam-${p.id}`}
             onClick={() => {
               setPreset(p.id);
               set({ viewAz: p.az, autoRotate: false });
+              // «Фасады» у ЖК с очередями — по очередям: каждое нажатие переходит к фасадам следующего квадрата
+              if (p.id === 'front' && phases.length > 1) {
+                const i = (preset === 'front' ? facadeIdx + 1 : 0) % phases.length;
+                setFacadeIdx(i);
+                const v = viewAt(phaseBuildings(buildings, phases[i]), p.az, p.el, p.k);
+                flyTo(v.pos, v.target);
+                return;
+              }
+              setFacadeIdx(-1);
               go(p.az, p.el, p.k);
             }}
+            data-phase-view={p.id === 'front' && phases.length > 1 && preset === 'front' ? phases[facadeIdx] ?? '' : undefined}
             className={clsx('min-h-10 rounded-xl text-[13px] font-semibold transition-colors', compact ? 'px-2.5' : 'px-3', preset === p.id ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white')}
           >
             {p.label}

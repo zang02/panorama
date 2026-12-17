@@ -49,7 +49,7 @@ export function focusOn(b: Building, u: Unit): { pos: Vec3; target: Vec3 } {
 export function resetView(): void {
   const st = useShowcase.getState();
   st.set({ viewAz: PRESETS[0].az, autoRotate: false });
-  const site = st.mode === 'parking' ? findParking(st.buildings) : null;
+  const site = st.mode === 'parking' ? findParking(st.buildings, st.parkingBuildingId) : null;
   if (site) {
     const b = site.building;
     const R = Math.max(site.geo.width, site.geo.depth);

@@ -11,6 +11,7 @@ import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { priceIn } from '../../lib/filters';
 import { levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
 import { useFinishCatalog, useMortgagePrograms } from '../data';
+import { unitPlaceLine } from '../../lib/phases';
 import { useShowcase } from '../store';
 import { IconButton, StatusBadge } from './common';
 
@@ -136,6 +137,8 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         <div className="min-w-0 flex-1">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{CATEGORY[unit.category].label} №{unit.number}</div>
           <h2 className="text-xl font-extrabold leading-tight text-white" data-testid="card-title">{unitKind(unit)}</h2>
+          {building?.phase && !isSpot && <div className="mt-0.5 text-[13px] font-semibold text-indigo-200" data-testid="card-place">{unitPlaceLine(unit, building, unit.ceiling ?? null)}</div>}
+          {building?.phase && isSpot && <div className="mt-0.5 text-[13px] font-semibold text-indigo-200" data-testid="card-place">Очередь {building.phase} · паркинг {building.code} · уровень {levelLabel(unit.floor)}</div>}
           <div className="mt-1.5"><StatusBadge status={unit.status} /></div>
         </div>
         <IconButton label={isSpot ? 'Показать на плане' : 'Показать в 3D'} onClick={isSpot ? () => openPlan(unit.floor, unit.id) : onLocate} testId="card-locate"><Crosshair className="size-5" /></IconButton>

@@ -5,6 +5,8 @@ import { Environment, Lightformer, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Building, Unit } from '../../api/client';
 import { PIVOT_Y, buildingTop, siteBounds } from '../../lib/layout';
+import { districtBounds } from '../../lib/district';
+import { phasesOf } from '../../lib/phases';
 import { useShowcase } from '../store';
 import { CameraRig } from './CameraRig';
 import { City } from './City';
@@ -14,8 +16,9 @@ import { Fleet } from './Fleet';
 import { LabelLayer, LabelProjector, PILL, useLabel } from './labels';
 import { Markers } from './Markers';
 import { Parking } from './Parking';
-import { GhostQuarter, ParkingXray } from './ParkingXray';
-import { findParking } from '../../lib/parking';
+import { BuildingCodeLabel, NeighborLabels, Neighbors, PhaseLabels } from './District';
+import { GhostQuarter, ParkingXray, RampMouth } from './ParkingXray';
+import { useParkingSite, useParkingSites } from '../parkingSite';
 import { unitTappedSince } from '../../lib/input';
 import { useProfile, useQuality } from '../../lib/quality';
 import { resetView } from './views';
@@ -26,7 +29,9 @@ const FOG = '#d4e2ef';
 function Lights() {
   const buildings = useShowcase((s) => s.buildings);
   const env = useShowcase((s) => s.env);
-  const b = useMemo(() => siteBounds(buildings, env), [buildings, env]);
+  // тени — на активный ЖК: у ЖК района (объекты улиц на сотни метров) берём границы по корпусам
+  const phased = useMemo(() => phasesOf(buildings).length > 0, [buildings]);
+  const b = useMemo(() => siteBounds(buildings, phased ? [] : env), [buildings, env, phased]);
   const s = Math.max(60, b.radius + 22);
   const sun = useMemo(() => new THREE.Vector3(0.55, 0.62, 0.42).normalize(), []);
   const q = useProfile();
@@ -63,6 +68,9 @@ function BuildingLabel({ b }: { b: Building }) {
 
 function BuildingLabels() {
   const buildings = useShowcase((s) => s.buildings);
+  // ЖК с очередями: метка очереди над квадратом и мелкие метки корпусов («A1»); без очередей — как раньше
+  const phased = useMemo(() => phasesOf(buildings).length > 0, [buildings]);
+  if (phased) return <>{buildings.filter((b) => b.kind === 'residential').map((b) => <BuildingCodeLabel key={b.id} id={b.id} />)}</>;
   return <>{buildings.map((b) => <BuildingLabel key={b.id} b={b} />)}</>;
 }
 
@@ -126,8 +134,13 @@ function PerfGuard() {
 /** Потеря контекста WebGL (телефон выгрузил вкладку из памяти): не падаем, а ждём восстановления и перерисовываем. */
 function ContextGuard() {
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
+    (window as unknown as Record<string, unknown>).__gl = gl; // отладка и замеры: gl.info.render
+    (window as unknown as Record<string, unknown>).__scene = scene;
+    (window as unknown as Record<string, unknown>).__camera = camera;
     const el = gl.domElement;
     const lost = (e: Event) => e.preventDefault();
     const back = () => invalidate();
@@ -137,7 +150,7 @@ function ContextGuard() {
       el.removeEventListener('webglcontextlost', lost);
       el.removeEventListener('webglcontextrestored', back);
     };
-  }, [gl, invalidate]);
+  }, [gl, scene, camera, invalidate]);
   return null;
 }
 
@@ -151,8 +164,18 @@ export default function Scene3D() {
   const env = useShowcase((s) => s.env);
   const sectional = useShowcase((s) => s.buildings.some((b) => !!b.geometry));
   const xray = useShowcase((s) => s.mode === 'parking');
+  const site = useParkingSite();
+  const sites = useParkingSites();
+  const neighborCount = useShowcase((s) => s.neighbors.length);
+  const mobileEco = useQuality((s) => s.eco); // «Экономия»: соседние ЖК не рисуются
   const buildingsAll = useShowcase((s) => s.buildings);
-  const site = useMemo(() => findParking(buildingsAll), [buildingsAll]);
+  const neighborsAll = useShowcase((s) => s.neighbors);
+  // туман: у одиночного ЖК — как раньше; у района — дальше, иначе вид сверху тонет в дымке
+  const [fogNear, far] = useMemo(() => {
+    if (!neighborsAll.length) return [150, 520];
+    const r = districtBounds(buildingsAll, neighborsAll).radius;
+    return [r * 1.6, r * 3.4];
+  }, [buildingsAll, neighborsAll]);
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
     <div
@@ -192,7 +215,7 @@ export default function Scene3D() {
         frameloop="demand"
         shadows="percentage"
         dpr={[1, q.dpr]}
-        camera={{ fov: 42, near: 0.5, far: 1400, position: [60, 40, 70] }}
+        camera={{ fov: 42, near: 0.5, far: Math.max(1400, far * 3), position: [60, 40, 70] }}
         gl={{ antialias: q.antialias, powerPreference: 'high-performance' }}
         onPointerMissed={(e) => {
           const d = down.current;
@@ -201,7 +224,7 @@ export default function Scene3D() {
           useShowcase.getState().clearPreview();
         }}
       >
-        <fog attach="fog" args={[FOG, 150, 520]} />
+        <fog attach="fog" args={[FOG, fogNear, far]} />
         <Sky distance={4500} sunPosition={[55, 62, 42]} turbidity={3.2} rayleigh={1.1} mieCoefficient={0.004} mieDirectionalG={0.8} />
         <Environment resolution={128} frames={1} environmentIntensity={0.75}>
           <color attach="background" args={['#a9c6e2']} />
@@ -216,6 +239,8 @@ export default function Scene3D() {
           <>
             <GhostQuarter />
             <ParkingXray site={site} />
+            {sites.filter((x) => x.building.id !== site.building.id).map((x) => <RampMouth key={x.building.id} site={x} force />)}
+            {neighborCount > 0 && !mobileEco && <Neighbors />}
           </>
         ) : (
           <>
@@ -226,6 +251,9 @@ export default function Scene3D() {
               <City />
             </Suspense>
             <BuildingLabels />
+            <PhaseLabels />
+            {!mobileEco && <Neighbors />}
+            <NeighborLabels />
             <Markers />
           </>
         )}

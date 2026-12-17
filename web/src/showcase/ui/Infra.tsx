@@ -4,12 +4,13 @@ import { Bus, Cross, GraduationCap, Hospital, Trees, ShoppingBag, Baby, Dumbbell
 import clsx from 'clsx';
 import type { EnvCatalog, EnvObject } from '../../api/client';
 import { siteBounds } from '../../lib/layout';
+import { insideQuarter, quarterRects } from '../../lib/district';
 import { plural } from '../../lib/format';
 import { ZHK3D } from '../../lib/zhk3d';
 import { useShowcase } from '../store';
 
 const ICONS: Record<string, typeof Bus> = {
-  clinic: Cross, hospital: Hospital, school: GraduationCap, kindergarten: Baby, shop: ShoppingBag, stop: Bus, park: Trees, alley: Trees, sports: Dumbbell,
+  clinic: Cross, hospital: Hospital, school: GraduationCap, kindergarten: Baby, shop: ShoppingBag, stop: Bus, park: Trees, alley: Trees, promenade: Trees, sports: Dumbbell,
 };
 
 export interface InfraRow {
@@ -20,11 +21,11 @@ export interface InfraRow {
 }
 
 /** Расстояние по прямой от центра ЖК × коэффициент пути; минуты — по скорости пешехода. */
-export function infraRows(env: EnvObject[], catalog: EnvCatalog | null, center: { cx: number; cz: number }): InfraRow[] {
+export function infraRows(env: EnvObject[], catalog: EnvCatalog | null, center: { cx: number; cz: number }, quarters: Parameters<typeof insideQuarter>[1] = []): InfraRow[] {
   if (!catalog) return [];
   const { speed, factor } = catalog.walk;
   return env
-    .filter((e) => catalog.types[e.type]?.infra)
+    .filter((e) => catalog.types[e.type]?.infra && !insideQuarter(e, quarters)) // дворовые площадки очередей в список не попадают
     .map((e) => {
       const meters = Math.round(Math.hypot(e.x - center.cx, e.z - center.cz) * factor);
       return { env: e, title: e.name || catalog.types[e.type].title, meters, minutes: Math.max(1, Math.round(meters / speed)) };
@@ -41,7 +42,8 @@ export function InfraPanel({ className, defaultOpen = true, collapseOnPick, comp
   const flyTo = useShowcase((s) => s.flyTo);
   const [open, setOpen] = useState(defaultOpen);
   const center = useMemo(() => siteBounds(buildings, []), [buildings]);
-  const rows = useMemo(() => infraRows(env, catalog, center), [env, catalog, center]);
+  const quarters = useMemo(() => quarterRects(buildings), [buildings]);
+  const rows = useMemo(() => infraRows(env, catalog, center, quarters), [env, catalog, center, quarters]);
   if (!rows.length) return null;
   const go = (e: EnvObject) => {
     focusEnv(e.id);

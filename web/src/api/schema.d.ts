@@ -1263,8 +1263,11 @@ export interface components {
                 value: unknown;
             }[];
         };
-        /** @enum {string} */
-        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation" | "ev_charger" | "amphitheater" | "bbq" | "lounge";
+        /**
+         * @description v1.7: lane — малая улица района (w — длина вдоль оси, d — ширина между фасадами), promenade — прогулочная аллея с проездом для служебного транспорта (w — длина, d — ширина)
+         * @enum {string}
+         */
+        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation" | "ev_charger" | "amphitheater" | "bbq" | "lounge" | "lane" | "promenade";
         /** @enum {string} */
         FinishId: "rough" | "whitebox" | "turnkey";
         FinishCatalog: {
@@ -1319,10 +1322,14 @@ export interface components {
         AssetKind: "render" | "model" | "pano" | "css";
         ComplexInput: {
             name: string;
+            district?: components["schemas"]["District"];
         };
+        /** @description v1.7. Район: ЖК с одинаковым district стоят в одной системе координат (x, z корпусов и объектов — районные). Витрина показывает соседние ЖК района в сцене (без квартир), внешние улицы считает по всему району, общие объекты района (одинаковые type, x, z, rot, w, d у нескольких ЖК) рисует один раз. null — ЖК сам по себе */
+        District: string | null;
         ComplexSummary: {
             id: string;
             name: string;
+            district?: components["schemas"]["District"];
             buildingCount: number;
             unitCount: number;
             freeCount: number;
@@ -1330,6 +1337,7 @@ export interface components {
         Complex: {
             id: string;
             name: string;
+            district?: components["schemas"]["District"];
             buildings: components["schemas"]["Building"][];
             env: components["schemas"]["EnvObject"][];
             /** @description Хэш корпусов и объектов района; меняется при любой правке геометрии. Кадры и панорамы привязаны к нему. */
@@ -1341,6 +1349,8 @@ export interface components {
         BuildingInput: {
             name: string;
             code: string;
+            /** @description v1.7. Очередь ЖК (буква: A, B, …). Корпуса одной очереди образуют её квадрат; паркинг очереди несёт ту же букву. Витрина подписывает очередь «<название ЖК без «ЖК» и кавычек> <phase>» и фильтрует квартиры по очереди. null — без очереди */
+            phase?: string | null;
             /** @enum {string} */
             kind: "residential" | "parking";
             /**
@@ -1396,6 +1406,8 @@ export interface components {
              * @enum {string|null}
              */
             rampSide: "start" | "end" | null;
+            /** @description v1.7. Только underground: число блоков по три места, отданных под кладовые — сначала первый ряд у стены back, остаток сверх числа блоков в ряду — последний ряд у противоположной стены; null — 4 (как в v1.5) */
+            storageBays?: number | null;
             /**
              * @description v1.3. Положение рампы вдоль торца (координата z в системе паркинга), м
              * @default 0
@@ -1675,6 +1687,7 @@ export interface components {
             complexes: {
                 id?: string;
                 name: string;
+                district?: components["schemas"]["District"];
                 buildings: Record<string, never>[];
                 units: Record<string, never>[];
                 env: Record<string, never>[];

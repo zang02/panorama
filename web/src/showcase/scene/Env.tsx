@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import type { EnvObject } from '../../api/client';
-import { ENV_TYPES, rotAngle, type Vec3 } from '../../lib/layout';
+import { ENV_TYPES, PIVOT_Y, rotAngle, type Vec3 } from '../../lib/layout';
 import { useInstallationStyle } from '../../lib/installation';
 import { hash01 } from './appearance';
 import { PILL, PILL_SMALL, useLabel } from './labels';
@@ -112,7 +112,7 @@ function Installation({ e }: { e: EnvObject }) {
       default: return new THREE.BoxGeometry(s.w, s.h, s.d);
     }
   }, [s.shape, s.w, s.h, s.d]);
-  useLabel(`inst-${e.id}`, { pos: [e.x, s.h + 2, e.z], text: s.label || e.name, className: `zhk-inst-label zhk-o-${e.id}`, maxDist: 190 });
+  useLabel(`inst-${e.id}`, { pos: [e.x, s.h + 2, e.z], text: s.label || e.name, className: `zhk-inst-label zhk-o-${e.id}`, maxDist: 90 });
   const y = (s.shape === 'torus' ? s.h / 2 + 0.2 : s.h / 2) + 0.2;
   return (
     <group>
@@ -151,9 +151,10 @@ function Label({ e, y }: { e: EnvObject; y: number }) {
 }
 
 /** Объект района из общего модуля ZHK3D: реальные габариты по каталогу, вывеска, деревья, ограда. */
-function ModuleEnv({ e }: { e: EnvObject }) {
+function ModuleEnv({ e, all: allProp }: { e: EnvObject; all?: EnvObject[] }) {
   const catalog = useShowcase((s) => s.envCatalog);
-  const all = useShowcase((s) => s.env);
+  const own = useShowcase((s) => s.env);
+  const all = allProp ?? own;
   const obj = useMemo(() => {
     // {all: env} — общий модуль считает стыки бордюров проездов по всему списку объектов района
     const g = ZHK3D.buildEnv(THREE, e, catalog, { all });
@@ -170,34 +171,40 @@ function ModuleEnv({ e }: { e: EnvObject }) {
   const r = useMemo(() => ZHK3D.resolve(e, catalog), [e, catalog]);
   const focus = useShowcase((s) => s.focusEnvId === e.id);
   const h = (r.floors ? r.floors * r.floorHeight : r.h ?? 4) + 2;
-  useLabel(`env-${e.id}`, YARD_TYPES.has(e.type) && !focus ? null : { pos: [e.x, h + (focus ? 4 : 0), e.z], text: e.name, className: focus ? PILL : PILL_SMALL, maxDist: focus ? 600 : 170 });
+  useLabel(`env-${e.id}`, YARD_TYPES.has(e.type) && !focus ? null : { pos: [e.x, h + (focus ? 4 : 0), e.z], text: e.name, className: focus ? PILL : PILL_SMALL, maxDist: focus ? 600 : AMENITY.has(e.type) ? 80 : 170 });
   return <primitive object={obj} />;
 }
 
 const YARD_TYPES = new Set<string>(['fence', 'gate', 'driveway']);
+/** Дворовые площадки: подписи только при приближении. */
+const AMENITY = new Set<string>(['amphitheater', 'playground', 'lounge', 'bbq', 'guard']);
 
-function EnvItem({ e }: { e: EnvObject }) {
+/** Объекты района на газоне площадки ЖК с секциями: земля газона лежит на отметке 0,2 м, поэтому уличные покрытия и скверы приподнимаются на неё. */
+export const LIFTED = new Set<string>(['lane', 'promenade', 'park', 'sports']);
+
+function EnvItem({ e, all, sectional }: { e: EnvObject; all?: EnvObject[]; sectional?: boolean }) {
   const cfg = ENV_TYPES[e.type] ?? ENV_TYPES.house;
   let inner: React.ReactNode;
-  if (ZHK3D.handles(e.type)) inner = <ModuleEnv e={e} />;
+  if (ZHK3D.handles(e.type)) inner = <ModuleEnv e={e} all={all} />;
   else if (e.type === 'courtyard') inner = <Courtyard />;
   else if (e.type === 'installation') inner = <Installation e={e} />;
   else if (YARD_TYPES.has(e.type)) return null; // ограждение/въезд/проезд рисует общий модуль ZHK3D (когда он их поддерживает)
   else inner = <Building e={e} />;
   const showLabel = !ZHK3D.handles(e.type) && e.type !== 'installation' && e.type !== 'courtyard';
   return (
-    <group position={[e.x, 0, e.z]} rotation-y={rotAngle(e.rot)}>
+    <group position={[e.x, sectional && LIFTED.has(e.type) ? PIVOT_Y : 0, e.z]} rotation-y={rotAngle(e.rot)}>
       {inner}
       {showLabel && <Label e={e} y={cfg.h + 1.6} />}
     </group>
   );
 }
 
-function EnvImpl({ env }: { env: EnvObject[]; useDefaults?: boolean }) {
+function EnvImpl({ env, all }: { env: EnvObject[]; all?: EnvObject[]; useDefaults?: boolean }) {
+  const sectional = useShowcase((s) => s.buildings.some((b) => !!b.geometry));
   return (
     <group>
       {env.map((e) => (
-        <EnvItem key={e.id} e={e} />
+        <EnvItem key={e.id} e={e} all={all} sectional={sectional} />
       ))}
     </group>
   );

@@ -1,6 +1,7 @@
 /* Загрузка данных витрины (TanStack Query): ЖК, объекты, ипотечные программы, рендер-задачи, каталоги моделей. */
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, unwrap, type ComplexSummary, type EnvCatalog, type FinishCatalog, type MortgageProgram, type RenderJob, type Unit } from '../api/client';
+import { api, unwrap, type Complex, type ComplexSummary, type EnvCatalog, type FinishCatalog, type MortgageProgram, type RenderJob, type Unit } from '../api/client';
 import type { ModelCatalog } from './store';
 import { serverUrl } from '../lib/base';
 
@@ -66,3 +67,16 @@ export const useEnvCatalog = () =>
 
 export const useFinishCatalog = () =>
   useQuery({ queryKey: ['finishes'], staleTime: 600_000, queryFn: async (): Promise<FinishCatalog> => unwrap(await api.GET('/finishes')) });
+
+/** Соседние ЖК района активного ЖК (одинаковый district): объекты и корпуса без квартир, для контекста в сцене. */
+export const useNeighbors = (id: string | null) => {
+  const complexes = useComplexes();
+  const me = complexes.data?.find((c) => c.id === id);
+  const ids = useMemo(() => (me?.district ? (complexes.data ?? []).filter((c) => c.district === me.district && c.id !== me.id).map((c) => c.id).sort() : []), [complexes.data, me?.district, me?.id]);
+  return useQuery({
+    queryKey: ['neighbors', ids.join(',')],
+    enabled: !!me,
+    staleTime: 300_000,
+    queryFn: async (): Promise<Complex[]> => Promise.all(ids.map(async (cid) => unwrap(await api.GET('/complexes/{complexId}', { params: { path: { complexId: cid } } })))),
+  });
+};

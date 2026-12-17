@@ -5,11 +5,12 @@ import clsx from 'clsx';
 import type { ParkingGeometry, Unit } from '../../api/client';
 import { formatArea, formatPerSqm, formatPriceShort, plural } from '../../lib/format';
 import {
-  LANE_OFFSET, NO_SPOT_FILTER, SPOT_TYPES, findParking, isParkingUnit, laneMarks, levelLabel, matchSpot, nearLiftText, rampDownLabel, rampLanes, rampUpLabel,
+  LANE_OFFSET, NO_SPOT_FILTER, SPOT_TYPES, isParkingUnit, laneMarks, levelLabel, matchSpot, nearLiftText, rampDownLabel, rampLanes, rampUpLabel,
   spotKindText, spotRect, spotTypeOf, storageDoor, storageShort,
   type ParkingSite, type SpotFilter, type SpotType,
 } from '../../lib/parking';
 import { STATUS, STATUS_ORDER } from '../../lib/status';
+import { useParkingSite } from '../parkingSite';
 import { useShowcase } from '../store';
 import { Segmented, StatusBadge } from './common';
 import { LeadForm } from './UnitCard';
@@ -368,12 +369,11 @@ export function SpotInfo({ u, onClose, compact }: { u: Unit; onClose?: () => voi
 
 export function ParkingPlanWindow() {
   const plan = useShowcase((s) => s.parkingPlan);
-  const buildings = useShowcase((s) => s.buildings);
   const units = useShowcase((s) => s.units);
   const close = useShowcase((s) => s.closeParkingPlan);
   const open = useShowcase((s) => s.openParkingPlan);
   const select = useShowcase((s) => s.select);
-  const site = useMemo(() => findParking(buildings), [buildings]);
+  const site = useParkingSite();
   const [tab, setTab] = useState<'plan' | 'list'>('plan');
   const [kind, setKind] = useState<'spots' | 'storages'>('spots');
   const [filter, setFilter] = useState<SpotFilter>(NO_SPOT_FILTER);

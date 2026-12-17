@@ -45,6 +45,12 @@ interface State {
   envCatalog: EnvCatalog | null;
   /** Объект района, к которому перелетела камера (подпись над ним выделена). */
   focusEnvId: string | null;
+  /** v1.7: буква очереди по id корпуса (для фильтра «Очередь»). */
+  phaseByBuilding: Map<string, string | null>;
+  /** Соседние ЖК района (GET /complexes/{id} без квартир): рисуются контекстом. */
+  neighbors: Complex[];
+  /** Режим «Паркинг»: выбранный паркинг (id корпуса); null — первый. */
+  parkingBuildingId: string | null;
 
   filters: Filters;
   hoverId: string | null;
@@ -79,6 +85,8 @@ interface State {
   setEnvCatalog: (c: EnvCatalog | null) => void;
   focusEnv: (id: string | null) => void;
   setComplexId: (id: string) => void;
+  setNeighbors: (n: Complex[]) => void;
+  setParkingBuilding: (id: string | null) => void;
   setData: (d: { complex: Complex | null; units: Unit[]; catalogs: Record<string, ModelCatalog> }) => void;
   setMatchIds: (ids: Set<string>) => void;
   setFilters: (patch: Partial<Filters>) => void;
@@ -109,6 +117,9 @@ export const useShowcase = create<State>((set) => ({
   catalogs: {},
   envCatalog: null,
   focusEnvId: null,
+  phaseByBuilding: new Map(),
+  neighbors: [],
+  parkingBuildingId: null,
   filters: DEFAULT_FILTERS,
   hoverId: null,
   hoverPos: null,
@@ -129,7 +140,7 @@ export const useShowcase = create<State>((set) => ({
   viewAz: 35,
   insets: { left: 0, right: 0, bottom: 0 },
 
-  setComplexId: (id) => set((s) => ({ complexId: id, ...(s.complexId && s.complexId !== id ? { filters: DEFAULT_FILTERS, mode: 'scene' as Mode } : {}), selectedId: null, previewId: null, hoverId: null, hoverPos: null, floorBuildingId: null, floorN: 2, focusEnvId: null, parkingPlan: null, parkingLevel: 'all', parkingExplode: false, autoRotate: false, camera: null, viewAz: 35 })),
+  setComplexId: (id) => set((s) => ({ complexId: id, ...(s.complexId && s.complexId !== id ? { filters: DEFAULT_FILTERS, mode: 'scene' as Mode } : {}), selectedId: null, previewId: null, hoverId: null, hoverPos: null, floorBuildingId: null, floorN: 2, focusEnvId: null, parkingPlan: null, parkingBuildingId: null, parkingLevel: 'all', parkingExplode: false, autoRotate: false, camera: null, viewAz: 35, neighbors: [] })),
   setData: ({ complex, units, catalogs }) => {
     detectRotUnits(complex?.buildings ?? []);
     set({
@@ -138,9 +149,12 @@ export const useShowcase = create<State>((set) => ({
       env: complex?.env ?? [],
       units,
       unitById: new Map(units.map((u) => [u.id, u])),
+      phaseByBuilding: new Map((complex?.buildings ?? []).map((b) => [b.id, b.phase ?? null])),
       catalogs,
     });
   },
+  setNeighbors: (neighbors) => set({ neighbors }),
+  setParkingBuilding: (parkingBuildingId) => set({ parkingBuildingId, parkingPlan: null }),
   setEnvCatalog: (envCatalog) => set({ envCatalog }),
   focusEnv: (focusEnvId) => set({ focusEnvId }),
   setMatchIds: (matchIds) => set({ matchIds }),

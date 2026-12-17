@@ -15,6 +15,8 @@ export interface Zhk3dApi {
   footprint(env: unknown, catalog: unknown): { w: number; d: number };
   resolve(env: unknown, catalog: unknown): { w: number; d: number; floors?: number | null; floorHeight: number; h?: number | null };
   handles(type: string): boolean;
+  /** v1.7: упрощённые корпуса соседей (все корпуса ЖК — Group из ≤ 2 мешей в мировых координатах). */
+  massingMany?(three: typeof import('three'), buildings: unknown[], opts?: { y0?: number }): Group;
   envCars(env: unknown, catalog: unknown, carCatalog: unknown): CarPlacement[];
   streetCars(
     streets: { x0: number; x1: number; z0: number; z1: number; dir: 'x' | 'z' }[],

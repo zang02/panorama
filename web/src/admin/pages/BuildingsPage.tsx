@@ -24,6 +24,8 @@ type Form = {
   name: string; code: string; kind: 'residential' | 'parking'; frame: NonNullable<BuildingInput['frame']>; material: NonNullable<BuildingInput['material']>;
   color: number | null; floors: number | null; perFloor: number | null; layout: string; sections: number | null; sectionFloors: (number | null)[]; x: number | null; z: number | null; rot: number | null; ptype: 'above' | 'underground' | 'guest';
   w: number | null; d: number | null; rampSide: 'start' | 'end'; rampAt: number | null; finishes: FinishId[];
+  /** v1.7: очередь (буква) и число блоков под кладовые у подземного паркинга. */
+  phase: string; storageBays: number | null;
   /** Материал первого этажа ('' — как у корпуса) и доля чистовых квартир, % (null — покупатель выбирает любую отделку). */
   groundMaterial: '' | NonNullable<BuildingInput['material']>; finishMix: number | null;
 };
@@ -35,6 +37,7 @@ const fromBuilding = (b?: Building): Form => ({
   ptype: (b?.ptype as Form['ptype'] | null | undefined) ?? 'above',
   w: b?.w ?? null, d: b?.d ?? null, rampSide: b?.rampSide ?? 'end', rampAt: b?.rampAt ?? 0,
   finishes: b ? (b.finishes ?? []) : ['rough', 'whitebox', 'turnkey'],
+  phase: b?.phase ?? '', storageBays: b?.storageBays ?? null,
   groundMaterial: b?.groundMaterial ?? '', finishMix: b?.finishMix != null ? Math.round(b.finishMix * 1000) / 10 : null,
 });
 
@@ -44,6 +47,8 @@ const gen = (f: Pick<Form, 'kind' | 'ptype'>) => f.kind === 'parking' && f.ptype
 export function validate(f: Form): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
   if (!f.name.trim()) e.name = 'Введите название';
+  if (f.phase.trim() && !/^[A-Z0-9]{1,8}$/.test(f.phase.trim())) e.phase = 'Заглавные латинские буквы и цифры, до 8';
+  if (f.storageBays !== null && !(Number.isInteger(f.storageBays) && f.storageBays >= 0 && f.storageBays <= 60)) e.storageBays = 'Целое от 0 до 60';
   if (!f.code.trim()) e.code = 'Введите код';
   else if (f.code.trim().length > 3) e.code = 'Не длиннее 3 символов';
   const int = (v: number | null) => v !== null && Number.isInteger(v) && v >= 1 && v <= 60;
@@ -71,6 +76,8 @@ const useLayout = (f: Form) => f.kind === 'residential' && !!f.layout;
 const toInput = (f: Form): BuildingInput => {
   const base = { name: f.name.trim(), code: f.code.trim(), kind: f.kind, frame: f.frame, material: f.material, color: f.color, x: f.x!, z: f.z!, rot: f.rot!, ptype: f.kind === 'parking' ? f.ptype : null,
     w: gen(f) ? f.w : null, d: gen(f) ? f.d : null, rampSide: gen(f) && f.w !== null ? f.rampSide : null, rampAt: gen(f) && f.w !== null ? f.rampAt : null,
+    phase: f.phase.trim() || null,
+    storageBays: gen(f) && f.w !== null ? f.storageBays : null,
     finishes: f.kind === 'residential' ? f.finishes : [],
     groundMaterial: f.kind === 'residential' && f.groundMaterial ? f.groundMaterial : null,
     finishMix: f.kind === 'residential' && f.finishMix !== null ? Math.round(f.finishMix * 10) / 1000 : null };
@@ -315,6 +322,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
         <form id="building-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
           <Field label="Название" error={errors.name}><Input value={f.name} onChange={(e) => set('name', e.target.value)} /></Field>
           <Field label="Код (до 3 символов)" error={errors.code}><Input value={f.code} maxLength={6} onChange={(e) => set('code', e.target.value)} /></Field>
+          <Field label="Очередь" error={errors.phase} hint="буква очереди: A, B, … (пусто — без очереди)"><Input aria-label="Очередь" data-testid="building-phase" value={f.phase} maxLength={8} onChange={(e) => set('phase', e.target.value.toUpperCase())} /></Field>
           <Field label="Тип"><Select options={KIND} value={f.kind} onChange={(e) => set('kind', e.target.value as Form['kind'])} /></Field>
           {f.kind === 'parking' && <Field label="Вид паркинга"><Select options={PTYPE} value={f.ptype} onChange={(e) => set('ptype', e.target.value as Form['ptype'])} /></Field>}
           <Field label="Каркас"><Select options={FRAME} value={f.frame} onChange={(e) => set('frame', e.target.value as Form['frame'])} /></Field>
@@ -338,6 +346,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
               <Field label="Ширина w, м (20–300)" error={errors.w} hint="пусто — старая сетка"><NumberInput aria-label="Ширина паркинга w" value={f.w} onChange={(v) => set('w', v)} /></Field>
               <Field label="Глубина d, м (20–300)" error={errors.d}><NumberInput aria-label="Глубина паркинга d" value={f.d} onChange={(v) => set('d', v)} /></Field>
               <Field label="Торец рампы"><Select aria-label="Торец рампы" options={[{ value: 'end', label: 'Конец (x = +w/2)' }, { value: 'start', label: 'Начало (x = −w/2)' }]} value={f.rampSide} onChange={(e) => set('rampSide', e.target.value as 'start' | 'end')} /></Field>
+              <Field label="Блоков под кладовые" error={errors.storageBays} hint="0–60; первый и последний ряд паркинга"><NumberInput aria-label="Блоков под кладовые" data-testid="building-storage-bays" value={f.storageBays} onChange={(v) => set('storageBays', v)} /></Field>
               <Field label="Положение рампы rampAt, м" error={errors.rampAt} hint="координата z вдоль торца"><NumberInput aria-label="Положение рампы" value={f.rampAt} onChange={(v) => set('rampAt', v)} /></Field>
               <p className="text-xs text-slate-400 sm:col-span-2">Нормы: место 2,5 × 5,3 м, проезд 6 м, шаг колонн 8,1 м, рампа 18 %. Места, лифты к корпусам, МГН и широкие места строятся автоматически; «уровней» — в поле ниже. После переноса жилых корпусов нажмите «Пересобрать паркинг» (лифты берутся из положения корпусов на момент сохранения).</p>
               {existing && f.w !== null && existing.w ? <div className="sm:col-span-2"><Button type="button" onClick={() => void save()} loading={busy}><RefreshCw className="size-4" aria-hidden="true" /> Пересобрать паркинг</Button></div> : null}
