@@ -25,10 +25,10 @@ function hitsObstacle(o,x,z,r,pad){
     Только данные — модели создаёт Scene. */
 function plan(active,dims,catalog){
   const bs=active.buildings;if(!bs.length)return[];
-  const inf=APP.Site.info(active,APP.Scene),rs=APP.Site.roads(inf),cx=inf.cx,cz=inf.cz;
+  const inf=(APP.Scene.site&&APP.Scene.site.union)||APP.Site.info(active,APP.Scene),rs=APP.Site.roads(inf),cx=inf.cx,cz=inf.cz;
   const pad=APP.Site.LAWN_PAD+3+2.5+10+6; // площадка + тротуар + газон + проезжая часть + запас
   const site={x0:inf.minX-pad,x1:inf.maxX+pad,z0:inf.minZ-pad,z1:inf.maxZ+pad};
-  const obs=obstacles(active);
+  const obs=obstacles({env:APP.Scene.envAll||active.env});
   const rnd=rng(hash(String(active.id||'complex')));
   const cat=Object.assign({near:[],towers:[],far:[]},catalog&&catalog.context,{models:catalog&&catalog.models});
   const placed=[],tries=1800,span=Math.max(inf.hw,inf.hd);

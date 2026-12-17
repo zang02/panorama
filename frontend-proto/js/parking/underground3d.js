@@ -231,7 +231,7 @@ function build(S,ctx){
     const lab=document.createElement('canvas');lab.width=720;lab.height=190;
     const ent={sprite:null,set(n,st){const c2=lab.getContext('2d');c2.clearRect(0,0,720,190);c2.fillStyle='rgba(12,27,58,0.92)';const r=22;c2.beginPath();c2.moveTo(r,4);c2.arcTo(716,4,716,186,r);c2.arcTo(716,186,4,186,r);c2.arcTo(4,186,4,4,r);c2.arcTo(4,4,716,4,r);c2.closePath();c2.fill();
       c2.fillStyle='#1d6fd1';c2.fillRect(14,14,122,162);c2.fillStyle='#fff';c2.font='bold 96px Arial,sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText('P',75,98);
-      c2.textAlign='left';c2.font='bold 44px Manrope,Arial,sans-serif';c2.fillText('Подземный паркинг',156,40);
+      c2.textAlign='left';c2.font='bold 44px Manrope,Arial,sans-serif';c2.fillText('Подземный паркинг'+(b.code?' '+b.code:''),156,40);
       c2.fillStyle='#7dd3fc';c2.font='bold 33px Manrope,Arial,sans-serif';c2.fillText(g.levels.length+' '+(g.levels.length>1?'уровня':'уровень')+' · '+(n==null?'':n+' мест свободно'),156,92);
       c2.fillStyle='#fcd34d';c2.fillText(st==null?'':st+' '+plural(st,'кладовая','кладовых','кладовых')+(st%10===1&&st%100!==11?' свободна':' свободно'),156,142);
       if(ent.tex)ent.tex.needsUpdate=true;}};
@@ -279,23 +279,30 @@ function setMode(S,on,level){
       S._hiddenHb=[];walk(S.buildingGroup,o=>{if(o.isMesh&&o.userData.id&&!o.userData.spot&&o.visible){o.visible=false;S._hiddenHb.push(o);}});
       S._hiddenMats=[];S.unitMeshes.forEach(v=>{if(!(v.grp&&v.grp.userData&&v.grp.userData.spot)&&v.mat&&v.mat.visible!==false){v.mat.visible=false;S._hiddenMats.push(v.mat);}
         if(v.edges&&v.edges.visible)v.edges.visible=false;});
-      S.labelGroup.visible=false;S.contextGroup.visible=false;S.carGroup.visible=false;}
+      S.labelGroup.visible=false;S.contextGroup.visible=false;S.carGroup.visible=false;if(S.nbGroup)S.nbGroup.visible=false;}
     else{S.scene.background=S._bg;if(S.scene.fog&&S._fog!=null)S.scene.fog.color.setHex(S._fog);S.occluders=S._occ||[];S.hitboxes=S._hbAll||S.hitboxes;
-      (S._hiddenHb||[]).forEach(o=>{o.visible=true;});(S._hiddenMats||[]).forEach(m=>{m.visible=true;});S._hiddenMats=[];S._hiddenHb=[];S.labelGroup.visible=true;S.contextGroup.visible=true;S.carGroup.visible=true;}
+      (S._hiddenHb||[]).forEach(o=>{o.visible=true;});(S._hiddenMats||[]).forEach(m=>{m.visible=true;});S._hiddenMats=[];S._hiddenHb=[];S.labelGroup.visible=true;S.contextGroup.visible=true;S.carGroup.visible=true;if(S.nbGroup)S.nbGroup.visible=true;}
     dim(S,on);
-    S.parkings.forEach(P=>{P.under.visible=on;if(P.entry)P.entry.sprite.visible=!on;});
+    if(on&&!S.parkSel)S.parkSel=S.parkings[0].b.id;
+    S.parkings.forEach(P=>{P.under.visible=on&&P.b.id===S.parkSel;P.surf.visible=!on||P.b.id===S.parkSel;if(P.entry)P.entry.sprite.visible=!on;});
   }
   if(on)setLevel(S,level);
   if(S.onParkingMode)S.onParkingMode(!!on,S.parkLevel||0);
   return true;
 }
+/** Выбор паркинга очереди (id корпуса-паркинга): рентген, план и места — только выбранного. */
+function select(S,id){
+  if(!S.parkings||!S.parkings.some(P=>P.b.id===id))return false;S.parkSel=id;
+  if(S.parkingMode){S.parkings.forEach(P=>{P.under.visible=P.b.id===id;P.surf.visible=P.b.id===id;});setLevel(S,S.parkLevel||0);if(S.onParkingMode)S.onParkingMode(true,S.parkLevel||0);}
+  return true;
+}
 function setLevel(S,level){
   S.parkLevel=level||0;const hb=[];
-  S.parkings.forEach(P=>{P.levels.forEach(L=>{const vis=!level||L.level===level;L.group.visible=vis;
+  S.parkings.forEach(P=>{const mine=P.b.id===S.parkSel;P.levels.forEach(L=>{const vis=mine&&(!level||L.level===level);L.group.visible=vis;
     L.slabMat.opacity=level?1:(L.level===1?0.3:1);L.wallMat.opacity=level?0.22:0.3;if(vis)hb.push(...P.hit.filter(h=>h.parent===L.group));});
-    P.roof.visible=!level;
-    (P.ramps||[]).forEach(R=>{const vis=!level||level===R.from||level===R.to;R.grp.visible=vis;(R.extra||[]).forEach(o=>{o.visible=vis;});});});
+    P.roof.visible=!level&&mine;
+    (P.ramps||[]).forEach(R=>{const vis=mine&&(!level||level===R.from||level===R.to);R.grp.visible=vis;(R.extra||[]).forEach(o=>{o.visible=vis;});});});
   S.hitboxes=hb;
 }
-APP.Parking3D={build,setMode,setLevel};
+APP.Parking3D={build,setMode,setLevel,select};
 })();

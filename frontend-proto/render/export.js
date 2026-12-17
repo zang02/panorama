@@ -26,7 +26,7 @@ async function setup(complex,opts){
   if(!S.renderer){S.init(document.getElementById('c'));S.controls.enabled=false;}
   S.opts.context=opts.context!==false;S.opts.envDefaultModels=!!opts.envDefaultModels;
   S.scene.fog=null;S.renderer.setSize(W,H);
-  S.rebuild(active);S.labelGroup.visible=false;
+  S.rebuild(active,active.neighbors||[]);S.labelGroup.visible=false; // соседние ЖК района (если переданы в complex.neighbors) — упрощёнными объёмами
   await S.ready();
   S.scene.traverse(o=>{if(o.isLineSegments||o.isSprite)o.visible=false;}); // линии, подписи и значки не нужны в GLB
   S.scene.updateMatrixWorld(true);
@@ -36,7 +36,7 @@ async function setup(complex,opts){
   const bs=active.buildings;
   return{units:active.units.length,buildings:bs.length,hitboxes:S.hitboxes.length,context:S.contextGroup.children.length,
     models:S.envGroup.children.filter(g=>g.children.some(c=>c.userData&&c.userData.model)).length,
-    buildStats:S.buildStats||{},envTypes:S.envGroup.children.map(g=>(g.children[0]&&g.children[0].name||'').replace(/^env-/,''))};
+    buildStats:S.buildStats||{},neighbors:(active.neighbors||[]).length,massing:S.nbGroup?S.nbGroup.children.length:0,envTypes:S.envGroup.children.map(g=>(g.children[0]&&g.children[0].name||'').replace(/^env-/,''))};
 }
 
 function center(){

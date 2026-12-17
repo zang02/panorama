@@ -192,6 +192,44 @@ def solid(name: str, color, rough=0.6, metal=0.0):
     return mat
 
 
+def massing_wall(src):
+    """Упрощённый корпус соседнего ЖК (env3d.js massing): цвет фасада — атрибут цвета вершин, полосы окон — текстура из GLB (умножение)."""
+    m = bpy.data.materials.new('wall-massing')
+    nt, bsdf = _principled(m)
+    _set(bsdf, Roughness=0.72, Metallic=0.0)
+    attr = nt.nodes.new('ShaderNodeAttribute')
+    attr.attribute_name = 'Color'
+    attr.attribute_type = 'GEOMETRY'
+    img = None
+    if src is not None and src.use_nodes:
+        img = next((n.image for n in src.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+    if img is not None:
+        tex = nt.nodes.new('ShaderNodeTexImage')
+        tex.image = img
+        mix = nt.nodes.new('ShaderNodeMix')
+        mix.data_type = 'RGBA'
+        mix.blend_type = 'MULTIPLY'
+        mix.inputs['Factor'].default_value = 1.0
+        nt.links.new(attr.outputs['Color'], mix.inputs['A'])
+        nt.links.new(tex.outputs['Color'], mix.inputs['B'])
+        nt.links.new(mix.outputs['Result'], bsdf.inputs['Base Color'])
+    else:
+        nt.links.new(attr.outputs['Color'], bsdf.inputs['Base Color'])
+    return m
+
+
+def massing_roof():
+    """Кровля упрощённого корпуса: цвет вершин, матовый бетон."""
+    m = bpy.data.materials.new('roof-massing')
+    nt, bsdf = _principled(m)
+    _set(bsdf, Roughness=0.9, Metallic=0.0)
+    attr = nt.nodes.new('ShaderNodeAttribute')
+    attr.attribute_name = 'Color'
+    attr.attribute_type = 'GEOMETRY'
+    nt.links.new(attr.outputs['Color'], bsdf.inputs['Base Color'])
+    return m
+
+
 def window():
     """Остекление квартиры: тёмное стекло с чёткими отражениями неба и соседних корпусов."""
     mat = bpy.data.materials.new('window')
@@ -435,6 +473,10 @@ def replace_all(tex_dir: Path, context_mode: str = 'clay') -> dict[str, int]:
                     cache[key] = m
                 elif name == 'wall_env':
                     cache[key] = wall('concrete', tuple(0.55 * c + 0.45 * 0.6 for c in col), tex_dir, False)
+                elif name == 'wall-massing':
+                    cache[key] = massing_wall(src)
+                elif name == 'roof-massing':
+                    cache[key] = massing_roof()
                 elif name == 'wall-ev':  # корпус зарядной стойки (env3d.js): белый глянцевый пластик
                     cache[key] = solid('wall-ev', col, 0.4, 0.15)
                 elif name.startswith('wall-'):  # объекты района (общий модуль env3d.js): штукатурка, панели, акцент

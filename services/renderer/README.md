@@ -77,3 +77,9 @@ python -m pytest tests -q -s      # ~8 мин на 2 ядрах; RENDER_PREVIEW_
   Включать до `Scene.rebuild(active)`; `await Scene.ready()` — дождаться загрузки моделей.
 - Имена материалов (`wall_<материал>`, `trim`, `window`, `glass`, `ground`, `lawn`, `path`, `road` …) — контракт между
   движком и `blender_materials.py`.
+
+## Район (этап 8б)
+
+`complex.neighbors` (необязательно) — список соседних ЖК района `{id, name, district, buildings, env}`; в Blender они уходят упрощёнными объёмами
+(`wall-massing` / `roof-massing`), улицы `lane` и аллеи `promenade` строит общий модуль `js/shared/env3d.js`, рампы паркингов — в проёмах земли во дворах.
+Бэкенд (`app/render.py`) соседей пока не передаёт — снимок без `neighbors` рендерит только свой ЖК. Полный набор Park (12 кадров) с соседями: ~6 мин при 8 сэмплах на 2 ядрах.

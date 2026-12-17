@@ -101,7 +101,9 @@
     <!-- ДАННЫЕ -->
     <div id="p-data" class="hidden space-y-3">
       <div><label class="block text-[11px] text-slate-400 mb-1">Название активного ЖК</label>
-        <div class="flex gap-1.5"><input id="d-name" class="flex-1 bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-400"><button onclick="renameCx()" class="px-3 py-2 rounded-xl bg-amber-500 text-ink-900 text-xs font-bold">ОК</button></div></div>
+        <div class="flex gap-1.5"><input id="d-name" class="flex-1 bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-400"><button onclick="renameCx()" class="px-3 py-2 rounded-xl bg-amber-500 text-ink-900 text-xs font-bold">ОК</button></div>
+        <div class="mt-2"><label class="block text-[11px] text-slate-400 mb-1">Район <span class="text-slate-500">(ЖК одного района стоят в общей системе координат; пусто — ЖК сам по себе)</span></label>
+          <div class="flex gap-1.5"><input id="d-district" placeholder="arena-city" maxlength="40" class="flex-1 bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-400"><button onclick="setDistrict()" class="px-3 py-2 rounded-xl bg-amber-500 text-ink-900 text-xs font-bold">ОК</button></div></div></div>
       <div class="bg-ink-850 border border-white/10 rounded-xl p-3 text-xs text-slate-400">Ипотечные программы: правила прохождения считает сервер. У каждой квартиры свой список допущенных программ — его можно поправить вручную в карточке квартиры или вернуть «Авто».</div>
       <button onclick="exportJSON()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-file-export"></i>Экспорт проекта в JSON</button>
       <button onclick="openImport()" class="w-full py-2.5 rounded-xl bg-ink-800 hover:bg-ink-800/60 border border-white/10 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-file-import"></i>Импорт JSON</button>
@@ -196,7 +198,7 @@ const TABS=['build','design','env','data','files','leads','audit'];
 const MODEL_TYPES=['shop','house','school','hospital'];   // типы района, для которых можно выбрать 3D-модель
 const MODEL_SET='kenney-city-commercial';
 /* Каталог 1.4 (копия contract/env-catalog.json и finishes.json): габариты по умолчанию и доплаты отделок */
-const ENV_CAT={"alley":{"t":"Аллея","w":120,"d":12,"f":null},"park":{"t":"Сквер","w":40,"d":30,"f":null},"clinic":{"t":"Поликлиника","w":66,"d":18,"f":5},"hospital":{"t":"Больница","w":90,"d":18,"f":7},"school":{"t":"Школа","w":180,"d":175,"f":3},"kindergarten":{"t":"Детский сад","w":100,"d":80,"f":2},"shop":{"t":"Супермаркет","w":42,"d":30,"f":1},"stop":{"t":"Остановка","w":30,"d":4,"f":null},"sports":{"t":"Спортплощадка","w":30,"d":18,"f":null},"playground":{"t":"Детская площадка","w":20,"d":15,"f":null},"guard":{"t":"КПП","w":3,"d":3,"f":null},"courtyard":{"t":"Двор","w":null,"d":null,"f":null},"house":{"t":"Жилой дом","w":60,"d":15,"f":9},"installation":{"t":"Инсталляция","w":4,"d":4,"f":null},"fence":{"t":"Ограждение","w":30,"d":0.4,"f":null},"gate":{"t":"Въезд с КПП","w":14,"d":0.6,"f":null},"driveway":{"t":"Проезд","w":40,"d":4.2,"f":null}};
+const ENV_CAT={"alley":{"t":"Аллея","w":120,"d":12,"f":null},"park":{"t":"Сквер","w":40,"d":30,"f":null},"clinic":{"t":"Поликлиника","w":66,"d":18,"f":5},"hospital":{"t":"Больница","w":90,"d":18,"f":7},"school":{"t":"Школа","w":180,"d":175,"f":3},"kindergarten":{"t":"Детский сад","w":100,"d":80,"f":2},"shop":{"t":"Супермаркет","w":42,"d":30,"f":1},"stop":{"t":"Остановка","w":30,"d":4,"f":null},"sports":{"t":"Спортплощадка","w":30,"d":18,"f":null},"playground":{"t":"Детская площадка","w":20,"d":15,"f":null},"guard":{"t":"КПП","w":3,"d":3,"f":null},"courtyard":{"t":"Двор","w":null,"d":null,"f":null},"house":{"t":"Жилой дом","w":60,"d":15,"f":9},"installation":{"t":"Инсталляция","w":4,"d":4,"f":null},"fence":{"t":"Ограждение","w":30,"d":0.4,"f":null},"gate":{"t":"Въезд с КПП","w":14,"d":0.6,"f":null},"driveway":{"t":"Проезд","w":40,"d":4.2,"f":null},"lane":{"t":"Малая улица","w":200,"d":20,"f":null},"promenade":{"t":"Прогулочная аллея","w":240,"d":24,"f":null},"guest_parking":{"t":"Гостевой паркинг","w":60,"d":11.3,"f":null}};
 const FINISHES={"rough":{"name":"Черновая","sur":0},"whitebox":{"name":"White Box","sur":0.035},"turnkey":{"name":"Чистовая","sur":0.085}};
 ['clinic:Поликлиника:🏥:0xf87171','kindergarten:Детский сад:🧸:0xfb923c','alley:Аллея:🌳:0x4ade80','sports:Спортплощадка:⚽:0xf472b6'].forEach(s=>{const [k,n,i,c]=s.split(':');if(!ENV_TYPES[k])ENV_TYPES[k]={name:n,icon:i,color:+c};});
 const mln=v=>v<1?Math.round(v*1000)+' тыс. ₸':(Math.round(v*100)/100).toLocaleString('ru-RU')+' млн ₸';
@@ -246,7 +248,7 @@ function renderPanels(){
   if(!active)return;
   if(curTab==='design')renderDesign();
   if(curTab==='env')renderEnv();
-  if(curTab==='data')$('d-name').value=active.name;
+  if(curTab==='data'){$('d-name').value=active.name;$('d-district').value=active.district||'';}
   if(curTab==='files')renderAssets();
   if(curTab==='leads')renderLeads();
   if(curTab==='audit')renderAudit();
@@ -323,6 +325,7 @@ function parkingBlock(b){
       <label class="flex items-center gap-1 ${ibx}">d, м<input id="pg-d-${b.id}" type="number" min="20" max="300" value="${b.d||''}" placeholder="сетка" ${dis} onchange="parkGen('${b.id}')" class="w-full bg-transparent text-right focus:outline-none"></label>
       <label class="flex items-center gap-1 ${ibx}">Рампа<select id="pg-rs-${b.id}" ${dis||(gen?'':'disabled')} onchange="parkGen('${b.id}')" class="flex-1 bg-transparent focus:outline-none"><option value="end" ${b.rampSide!=='start'?'selected':''}>конец</option><option value="start" ${b.rampSide==='start'?'selected':''}>начало</option></select></label>
       <label class="flex items-center gap-1 ${ibx}">rampAt<input id="pg-ra-${b.id}" type="number" value="${b.rampAt||0}" ${dis||(gen?'':'disabled')} onchange="parkGen('${b.id}')" class="w-full bg-transparent text-right focus:outline-none"></label>
+      <label class="flex items-center gap-1 ${ibx}" title="Блоков по три места под кладовые: сначала первый ряд у стены, остаток — в последнем ряду у противоположной стены. Пусто — 4">Блоков под кладовые<input id="pg-sb-${b.id}" type="number" min="0" max="60" value="${b.storageBays==null?'':b.storageBays}" placeholder="4" ${dis||(gen?'':'disabled')} onchange="parkGen('${b.id}')" class="w-full bg-transparent text-right focus:outline-none"></label>
       ${isApi()&&gen?`<button onclick="parkRebuild('${b.id}')" class="col-span-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold px-2 py-1" title="Нужно после переноса жилых корпусов: лифты берутся из их положения">Пересобрать паркинг</button>`:''}
     </div>
     <div class="text-slate-500">Нормы: место 2,5×5,3 м, проезд 6 м, шаг колонн 8,1 м. Уровней — поле «Ур.» выше (1–3). Пусто w/d — старая сетка.</div>
@@ -342,7 +345,7 @@ function parkGen(id){
   const hasW=isFinite(w)&&w>0,hasD=isFinite(d)&&d>0;
   if(hasW!==hasD){toast('Укажите и w, и d','info');return;}
   if(hasW&&(w<20||w>300||d<20||d>300)){toast('Габарит паркинга: w и d от 20 до 300 м','warn');renderBuild();return;}
-  patchBuilding(id,{w:hasW?w:null,d:hasD?d:null,floors:hasW?Math.min(b.floors,3):b.floors,perFloor:hasW?1:b.perFloor,rampSide:$('pg-rs-'+id).value,rampAt:+$('pg-ra-'+id).value||0},'Паркинг пересобран');
+  patchBuilding(id,{w:hasW?w:null,d:hasD?d:null,floors:hasW?Math.min(b.floors,3):b.floors,perFloor:hasW?1:b.perFloor,rampSide:$('pg-rs-'+id).value,rampAt:+$('pg-ra-'+id).value||0,storageBays:$('pg-sb-'+id).value===''?null:Math.max(0,Math.min(60,parseInt($('pg-sb-'+id).value,10)||0))},'Паркинг пересобран');
 }
 function parkRebuild(id){const b=active.buildings.find(x=>x.id===id);patchBuilding(id,{},'Паркинг «'+b.code+'» пересобран по текущим корпусам');}
 function setFinish(id,k,on){
@@ -378,6 +381,7 @@ function renderBuild(){
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">X<input type="number" value="${b.x}" onchange="bldField('${b.id}','x',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Z<input type="number" value="${b.z}" onchange="bldField('${b.id}','z',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">∠°<input type="number" step="15" value="${b.rot||0}" onchange="bldField('${b.id}','rot',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
+        <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1" title="Очередь: буква A, B, … Корпуса одной очереди образуют квадрат вокруг своего двора; паркинг очереди несёт ту же букву">Очередь<input data-phase="${b.id}" maxlength="8" value="${esc(b.phase||'')}" placeholder="—" onchange="setPhase('${b.id}',this.value)" class="w-full bg-transparent text-right uppercase focus:outline-none"></label>
         ${ptypeSel}
       </div>${parkingBlock(b)}${finishBlock(b)}</div>`;}).join('');
 }
@@ -429,9 +433,9 @@ async function delBld(id){
 }
 /** Тело запроса корпуса (BuildingInput) из локального объекта */
 function bldBody(b){
-  return {name:b.name,code:b.code,kind:b.kind,frame:b.frame,material:b.material,groundMaterial:b.groundMaterial||null,finishMix:b.finishMix==null?null:b.finishMix,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
+  return {name:b.name,code:b.code,phase:b.phase||null,kind:b.kind,frame:b.frame,material:b.material,groundMaterial:b.groundMaterial||null,finishMix:b.finishMix==null?null:b.finishMix,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
     x:b.x,z:b.z,rot:b.rot||0,ptype:b.kind==='parking'?(b.ptype||'above'):null,model:b.model||null,
-    w:isUG(b)?(b.w||null):null,d:isUG(b)?(b.d||null):null,rampSide:isUG(b)&&b.w?(b.rampSide||'end'):null,rampAt:isUG(b)&&b.w?(b.rampAt||0):null,finishes:b.kind==='residential'?(b.finishes||null):[]};
+    w:isUG(b)?(b.w||null):null,d:isUG(b)?(b.d||null):null,rampSide:isUG(b)&&b.w?(b.rampSide||'end'):null,rampAt:isUG(b)&&b.w?(b.rampAt||0):null,storageBays:isUG(b)?(b.storageBays==null?null:b.storageBays):null,finishes:b.kind==='residential'?(b.finishes||null):[]};
 }
 /** Демо-режим: пересоздать объекты корпуса; у сохранивших номер остаются статус, цена, площадь, комнаты, назначение, ипотека (правило 2 контракта) */
 function regen(b){
@@ -454,9 +458,10 @@ function setFloors(id,val){const b=active.buildings.find(x=>x.id===id);if(!b)ret
   const v=Math.max(min,Math.min(max,val|0));if(v!==val)toast(`Этажей: от ${min} до ${max}`,'warn');patchBuilding(id,{floors:v});}
 function setPerFloor(id,val){if(!isFinite(val)){renderBuild();return;}patchBuilding(id,{perFloor:Math.max(1,Math.min(10,val|0))},'Объекты корпуса пересозданы');}
 function setPtype(id,val){patchBuilding(id,{ptype:val},'Объекты корпуса пересозданы');}
+function setPhase(id,v){v=String(v||'').trim().toUpperCase();if(v&&!/^[A-Z0-9]{1,8}$/.test(v)){toast('Очередь: латинские буквы и цифры, до 8 знаков','warn');renderBuild();return;}patchBuilding(id,{phase:v||null},'Очередь обновлена');}
 function bldField(id,f,v){if(typeof v==='number'&&!isFinite(v)){renderBuild();return;}if(f==='name'&&!String(v).trim()){renderBuild();return;}patchBuilding(id,{[f]:v});}
 window.addCx=addCx;window.delCx=delCx;window.addBuilding=addBuilding;window.delBld=delBld;
-window.setLayout=setLayout;window.setSections=setSections;window.setSecFloors=setSecFloors;window.setFloors=setFloors;window.setPerFloor=setPerFloor;window.setPtype=setPtype;window.bldField=bldField;
+window.setLayout=setLayout;window.setSections=setSections;window.setSecFloors=setSecFloors;window.setFloors=setFloors;window.setPerFloor=setPerFloor;window.setPtype=setPtype;window.setPhase=setPhase;window.bldField=bldField;
 
 /* ---------- Дизайн ---------- */
 function renderDesign(){
@@ -657,7 +662,14 @@ async function renameCx(){
   if(isApi()){await run(async()=>{await API.put('/complexes/'+active.id,{name:v});await APP.reloadList(state);await sync();},'Название обновлено');return;}
   active.name=v;commit();refreshCxSelect();toast('Название обновлено');
 }
-window.switchCx=switchCx;window.renameCx=renameCx;
+/** Район ЖК (Complex.district): латиница, цифры и дефис, например arena-city; пусто — без района. */
+async function setDistrict(){
+  const v=$('d-district').value.trim().toLowerCase();
+  if(v&&!/^[a-z0-9][a-z0-9-]*$/.test(v)){toast('Район: латиница, цифры и дефис (например arena-city)','warn');return;}
+  if(isApi()){await run(async()=>{await API.put('/complexes/'+active.id,{name:active.name,district:v||null});await APP.reloadList(state);await sync();},'Район обновлён');return;}
+  active.district=v||null;commit();toast('Район обновлён');
+}
+window.switchCx=switchCx;window.renameCx=renameCx;window.setDistrict=setDistrict;
 
 async function exportJSON(){
   let data;

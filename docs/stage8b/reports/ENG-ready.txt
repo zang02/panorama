@@ -1,0 +1,9 @@
+ENG часть А готова (js/shared/env3d.js, data/env-catalog.json обновлён до 1.7).
+- ZHK3D.buildEnv(T, env, catalog, {all}) строит lane (20 м) и promenade (24/32 м). Пересечения улица×аллея находятся по списку
+  объектов района: передавайте opts.all (или один раз ZHK3D.setContext(list)) — список объектов района БЕЗ дублей (type,x,z,rot,w,d).
+  Без списка пересечения не рисуются (площадь/зебра/разрыв карманов появляются только с ним).
+- ZHK3D.envCars(env, catalog, carCatalog) для lane: машины в карманах (тоже берёт Z.context).
+- Упрощённые корпуса соседей: ZHK3D.massingMany(T, buildings, {y0:0.2}) — ВСЕ корпуса ЖК в 2 мешах (стены с текстурой окон + кровли), мировые координаты;
+  ZHK3D.massing(T, building, opts) — один корпус. Пересоздавать не нужно, достаточно scene.add(group).
+- ZHK3D.crossings(env, resolved, all, kinds, catalog) — пересечения вдоль оси x.
+- Просмотр: frontend-proto/tools/district-preview.html (сервер из корня репозитория).

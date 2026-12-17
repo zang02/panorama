@@ -85,8 +85,27 @@ function entrances(active){
 }
 
 /** Строит всё наземное окружение корпусов и возвращает {group, info, roads}. */
-function build(S,active){
-  const T=S.three,g=new T.Group(),inf=info(active,S),rs=roads(inf);
+/** Очереди-квадраты: группы жилых корпусов по Building.phase → [{phase, cx, cz, hw, hd, bs}] (центр и полуразмеры по корпусам). */
+function phaseBoxes(c,S){
+  const by=new Map();(c.buildings||[]).forEach(b=>{if(b.kind!=='residential'||!b.phase)return;if(!by.has(b.phase))by.set(b.phase,[]);by.get(b.phase).push(b);});
+  return[...by.keys()].sort().map(ph=>{const bs=by.get(ph),inf=info({buildings:bs},S);
+    return{phase:ph,cx:inf.cx,cz:inf.cz,hw:inf.hw,hd:inf.hd,minX:inf.minX,maxX:inf.maxX,minZ:inf.minZ,maxZ:inf.maxZ,bs,maxH:inf.maxH};});
+}
+/** Инстансинг деревьев: один InstancedMesh на стволы и один на кроны; list — [x,z,масштаб]. */
+function treeInst(S,list,y0){
+  const T=S.three,g=new T.Group(),n=list.length;if(!n)return g;
+  const tm=new T.InstancedMesh(new T.CylinderGeometry(0.14,0.2,1.2,6),new T.MeshStandardMaterial({name:'trunk',color:0x5a3a1a}),n);
+  const lm=new T.InstancedMesh(new T.DodecahedronGeometry(1.1,0),new T.MeshStandardMaterial({name:'leaf',color:0x2f7d37,roughness:0.85}),n);
+  const m=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),sc=new T.Vector3();
+  list.forEach((t,i)=>{sc.setScalar(t[2]);p.set(t[0],y0+0.6*t[2],t[1]);m.compose(p,q,sc);tm.setMatrixAt(i,m);p.set(t[0],y0+1.8*t[2],t[1]);m.compose(p,q,sc);lm.setMatrixAt(i,m);});
+  lm.castShadow=true;tm.castShadow=false;lm.receiveShadow=tm.receiveShadow=true;g.add(tm,lm);g.userData.trees=n;return g;
+}
+
+function build(S,active,neighbors){
+  neighbors=neighbors||[];
+  const T=S.three,g=new T.Group(),inf=info(active,S);
+  // район (v1.7): земля и внешние улицы — по объединению корпусов активного ЖК и соседей
+  const inU=neighbors.length?info({buildings:active.buildings.concat(...neighbors.map(n=>n.buildings))},S):inf,rs=roads(inU);
   const M=(name,color,r)=>new T.MeshStandardMaterial({name,color,roughness:r==null?0.9:r});
   const mLawn=M('lawn',0x3e6b39,0.95),mPath=M('path',0xb9b0a0),mRoad=M('road',0x2f343b),mMark=M('roadmark',0xe6edf2),mWalk=M('path',0xc4bcae),mApron=M('path',0xaaa292);
   // фото-текстуры (shared/textures.js): газон, дорожки, тротуары, отмостки; улицы — асфальт с разметкой (ось дороги = вертикаль текстуры)
@@ -111,8 +130,8 @@ function build(S,active){
       if(H.z0>R[2])out.push([a0,a1,R[2],H.z0]);if(H.z1<R[3])out.push([a0,a1,H.z1,R[3]]);});rects=out;});
     let first=null;rects.forEach(R=>{if(R[1]-R[0]<0.01||R[3]-R[2]<0.01)return;const m=mk(R[1]-R[0],R[3]-R[2],(R[0]+R[1])/2,(R[2]+R[3])/2);if(!first)first=m;});
     return first;};
-  // газон площадки
-  const lx0=inf.minX-LAWN_PAD,lx1=inf.maxX+LAWN_PAD,lz0=inf.minZ-LAWN_PAD,lz1=inf.maxZ+LAWN_PAD;
+  // газон: по объединению корпусов района (активный ЖК и соседи); у одиночного ЖК — по его корпусам
+  const lx0=inU.minX-LAWN_PAD,lx1=inU.maxX+LAWN_PAD,lz0=inU.minZ-LAWN_PAD,lz1=inU.maxZ+LAWN_PAD;
   box(lx1-lx0,0.14,lz1-lz0,mLawn,(lx0+lx1)/2,0.07,(lz0+lz1)/2);
   // тротуары по периметру площадки и улицы
   const wk=WALK;
@@ -125,30 +144,45 @@ function build(S,active){
     let segs=[[q.z0,q.z1]];
     xRoads.forEach(r=>{const n=[];segs.forEach(sg=>{if(r.z1<=sg[0]||r.z0>=sg[1]){n.push(sg);return;}if(r.z0>sg[0])n.push([sg[0],r.z0]);if(r.z1<sg[1])n.push([r.z1,sg[1]]);});segs=n;});
     segs.forEach(sg=>{if(sg[1]-sg[0]>0.05)pieces.push(Object.assign({},q,{z0:sg[0],z1:sg[1]}));});});
-  const rmX=Z3.photoMat?roadMat():mRoad,rmZ=Z3.photoMat?roadMatZ():mRoad;
+  const markAt=[],rmX=Z3.photoMat?roadMat():mRoad,rmZ=Z3.photoMat?roadMatZ():mRoad;
   pieces.forEach(q=>{
     const w=q.x1-q.x0,d=q.z1-q.z0,rm=q.dir==='x'?rmX:rmZ;
     const rb=box(w,0.16,d,rm,(q.x0+q.x1)/2,0.08,(q.z0+q.z1)/2);
     // разметка по оси (процедурная; прячется, когда загрузился фото-асфальт)
-    if(q.dir==='x'){const zc=(q.z0+q.z1)/2;for(let x=q.x0+4;x<q.x1-2;x+=7)marks.push(box(3.4,0.18,0.25,mMark,x,0.1,zc));}
-    else{const xc=(q.x0+q.x1)/2;for(let z=q.z0+4;z<q.z1-2;z+=7)marks.push(box(0.25,0.18,3.4,mMark,xc,0.1,z));}
+    if(q.dir==='x'){const zc=(q.z0+q.z1)/2;for(let x=q.x0+4;x<q.x1-2;x+=7)markAt.push([3.4,0.25,x,zc]);}
+    else{const xc=(q.x0+q.x1)/2;for(let z=q.z0+4;z<q.z1-2;z+=7)markAt.push([0.25,3.4,xc,z]);}
   });
+  // осевая разметка — один InstancedMesh на все улицы (сотни полос)
+  if(markAt.length){const im=new T.InstancedMesh(new T.BoxGeometry(1,0.18,1),mMark,markAt.length),mx=new T.Matrix4(),sc=new T.Vector3(),ps=new T.Vector3(),qq=new T.Quaternion();
+    markAt.forEach((m,i)=>{sc.set(m[0],1,m[1]);ps.set(m[2],0.1,m[3]);mx.compose(ps,qq,sc);im.setMatrixAt(i,mx);});im.receiveShadow=true;g.add(im);marks.push(im);}
   if(Z3.whenTex)Z3.whenTex('asphalt-road',ok=>{if(ok)marks.forEach(m=>{if(m)m.visible=false;});});
-  // отмостки у корпусов (кроме подземного паркинга)
+  // отмостки у корпусов активного ЖК (кроме подземного паркинга)
   inf.list.forEach(o=>{const a=rotRad(o.b.rot);box(o.w+5,0.2,o.d+5,mApron,o.b.x,0.1,o.b.z,a);});
-  // дворовые дорожки: от подъездов к кольцу вокруг центра двора
+  const inHole=(x,z,pad)=>holes.some(H=>x>H.x0-pad&&x<H.x1+pad&&z>H.z0-pad&&z<H.z1+pad);
+  const segHole=(ax,az,bx,bz,pad)=>{const n=Math.max(2,Math.ceil(Math.hypot(bx-ax,bz-az)/2));for(let i=0;i<=n;i++)if(inHole(ax+(bx-ax)*i/n,az+(bz-az)*i/n,pad))return true;return false;};
+  // дворовые дорожки: у каждой очереди (квадрата) — от подъездов к кольцу вокруг центра двора; без очередей — один двор ЖК
   const yard=(active.env||[]).find(e=>e.type==='courtyard');
-  const yc=yard?[yard.x,yard.z]:[inf.cx,inf.cz],ringR=Math.min(14,Math.min(inf.hw,inf.hd)*0.35);
-  const pathBox=(ax,az,bx,bz,w)=>{const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);if(len<0.3)return;
+  const phs=phaseBoxes(active,S),groups=phs.length?phs.map(p=>({yc:[p.cx,p.cz],inner:Math.min(p.hw,p.hd)-17,bs:new Set(p.bs)})):[{yc:yard?[yard.x,yard.z]:[inf.cx,inf.cz],inner:Math.min(inf.hw,inf.hd),bs:null}];
+  const pathBox=(ax,az,bx,bz,w)=>{const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);if(len<0.3||segHole(ax,az,bx,bz,1.2))return;
     box(len,0.06,w,mPath,(ax+bx)/2,0.15,(az+bz)/2,-Math.atan2(dz,dx));};
   const ents=entrances(active);
-  ents.forEach(e=>{
-    const p1=[e.x+e.nx*9,e.z+e.nz*9];pathBox(e.x+e.nx*1.5,e.z+e.nz*1.5,p1[0],p1[1],2.6);
-    const dx=yc[0]-p1[0],dz=yc[1]-p1[1],len=Math.hypot(dx,dz);
-    if(len>ringR+1.5)pathBox(p1[0],p1[1],yc[0]-dx/len*ringR,yc[1]-dz/len*ringR,2.4);
+  groups.forEach(G=>{
+    const yc=G.yc,ringR=Math.max(4,Math.min(14,G.inner*0.35)),mine=ents.filter(e=>!G.bs||G.bs.has(e.b));
+    mine.forEach(e=>{
+      const p1=[e.x+e.nx*9,e.z+e.nz*9];pathBox(e.x+e.nx*1.5,e.z+e.nz*1.5,p1[0],p1[1],2.6);
+      const dx=yc[0]-p1[0],dz=yc[1]-p1[1],len=Math.hypot(dx,dz);
+      if(len>ringR+1.5)pathBox(p1[0],p1[1],yc[0]-dx/len*ringR,yc[1]-dz/len*ringR,2.4);
+    });
+    if(mine.length>1&&!inHole(yc[0],yc[1],ringR+1.5)){const ring=new T.Mesh(new T.RingGeometry(ringR-1.2,ringR+1.2,48),mPath);ring.rotation.x=-Math.PI/2;ring.position.set(yc[0],0.18,yc[1]);ring.receiveShadow=true;g.add(ring);}
+    G.ringR=ringR;
   });
-  if(ents.length>1){const ring=new T.Mesh(new T.RingGeometry(ringR-1.2,ringR+1.2,48),mPath);ring.rotation.x=-Math.PI/2;ring.position.set(yc[0],0.18,yc[1]);ring.receiveShadow=true;g.add(ring);}
-  // деревья: вдоль улиц, вдоль фасадов front, во дворе
+  const yc=groups[0].yc,ringR=groups[0].ringR;
+  // соседние ЖК района: двор очереди — только покрытие (кольцо и пятно плитки) и деревья
+  const nbTrees=[];
+  neighbors.forEach(n=>{phaseBoxes(n,S).forEach(p=>{const inner=Math.min(p.hw,p.hd)-17,R=Math.max(4,Math.min(14,inner*0.35));
+    const ring=new T.Mesh(new T.RingGeometry(R-1.2,R+1.2,36),mPath);ring.rotation.x=-Math.PI/2;ring.position.set(p.cx,0.18,p.cz);g.add(ring);
+    const r2=rng(hash(n.id+p.phase));for(let i=0;i<7;i++){const a=r2()*Math.PI*2,rr2=R+4+r2()*Math.max(2,inner-R-8);nbTrees.push([p.cx+Math.cos(a)*rr2,p.cz+Math.sin(a)*rr2*(p.hd/p.hw),0.8+r2()*0.5]);}});});
+  // деревья: вдоль внешних улиц района, вдоль фасадов front активного ЖК, во дворах и вдоль сквозных дорожек
   const rr=rng(hash(String(active.id||'c')));
   const treesAt=[];
   const outer=lx1+wk+1.2,outerW=lx0-wk-1.2,outerN=lz0-wk-1.2,outerS=lz1+wk+1.2;
@@ -158,14 +192,24 @@ function build(S,active){
     for(let u=-o.w/2+6;u<=o.w/2-4;u+=9+rr()*3){const p=toWorld(o.b,u,o.d/2+4.5);treesAt.push([p[0],p[1],0.9+rr()*0.35]);}});
   const inBox=(x,z,pad)=>inf.list.some(o=>{const a=rotRad(o.b.rot),dx=x-o.b.x,dz=z-o.b.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);
     return Math.abs(lx)<o.w/2+pad&&Math.abs(lz)<o.d/2+pad;});
-  const envBlock=(x,z)=>(active.env||[]).some(e=>Math.hypot(e.x-x,e.z-z)<6);
-  for(let i=0;i<70;i++){const x=lx0+3+rr()*(lx1-lx0-6),z=lz0+3+rr()*(lz1-lz0-6);
+  const envBlock=(x,z)=>(active.env||[]).some(e=>Math.hypot(e.x-x,e.z-z)<(e.type==='lane'||e.type==='promenade'||e.type==='courtyard'?0:6));
+  const nbBox=neighbors.length?neighbors.flatMap(n=>n.buildings.filter(b=>b.kind==='residential').map(b=>({b,f:footprint(b,S)}))):[];
+  const inNb=(x,z)=>nbBox.some(o=>{const a=rotRad(o.b.rot),dx=x-o.b.x,dz=z-o.b.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(lx)<o.f.w/2+2.5&&Math.abs(lz)<o.f.d/2+2.5;});
+  // внутри района улицы и аллеи заняты объектами lane/promenade — деревья на них не ставим
+  const streetObj=(x,z)=>(active.env||[]).concat(...neighbors.map(n=>n.env||[])).some(e=>{if(e.type!=='lane'&&e.type!=='promenade')return false;
+    const f=(window.ZHK3D&&ZHK3D.footprint)?ZHK3D.footprint(e,APP.envCatalog):{w:200,d:20},a=(e.rot||0)*Math.PI/180,dx=x-e.x,dz=z-e.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(lx)<f.w/2+1&&Math.abs(lz)<f.d/2+1;});
+  const nrand=phs.length?0:70;
+  for(let i=0;i<nrand;i++){const x=lx0+3+rr()*(lx1-lx0-6),z=lz0+3+rr()*(lz1-lz0-6);
     if(inBox(x,z,9)||Math.hypot(x-yc[0],z-yc[1])<ringR+3||envBlock(x,z))continue;treesAt.push([x,z,0.8+rr()*0.5]);}
-  treesAt.forEach(t=>{if(inBox(t[0],t[1],2.5)||envBlock(t[0],t[1]))return;if(rs.some(q=>t[0]>q.x0-1&&t[0]<q.x1+1&&t[1]>q.z0-1&&t[1]<q.z1+1))return;
-    g.add(S._tree(t[0],t[1],t[2]));});
-  return{group:g,info:inf,roads:rs,yard:yc,holes};
+  // двор очереди: несколько деревьев по краям двора (по центру — площадки), не на рампе и не на дорожках
+  phs.forEach(p=>{const r2=rng(hash((active.id||'')+p.phase)),inner=Math.min(p.hw,p.hd)-17,R=groups.find(G=>G.yc[0]===p.cx&&G.yc[1]===p.cz).ringR;
+    for(let i=0;i<10;i++){const a=r2()*Math.PI*2,rr2=R+3+r2()*Math.max(2,inner-R-6),x=p.cx+Math.cos(a)*rr2,z=p.cz+Math.sin(a)*rr2*(p.hd/p.hw);treesAt.push([x,z,0.8+r2()*0.5]);}});
+  const placed=treesAt.concat(nbTrees).filter(t=>!(inBox(t[0],t[1],2.5)||envBlock(t[0],t[1])||inHole(t[0],t[1],3)||inNb(t[0],t[1])||streetObj(t[0],t[1]))
+    &&!rs.some(q=>t[0]>q.x0-1&&t[0]<q.x1+1&&t[1]>q.z0-1&&t[1]<q.z1+1));
+  g.add(treeInst(S,placed,0.2));
+  return{group:g,info:inf,union:inU,roads:rs,yard:yc,holes,phases:phs};
 }
 
-APP.Site={info,roads,build,entrances,footprint,toWorld,normalWorld,buildingHeight,LAWN_PAD};
+APP.Site={info,roads,build,entrances,footprint,toWorld,normalWorld,buildingHeight,phaseBoxes,treeInst,LAWN_PAD};
 Object.assign(APP,{rotRad,geometryOf});
 })();

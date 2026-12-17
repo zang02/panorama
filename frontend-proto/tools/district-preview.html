@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>district preview</title>
+<style>html,body{margin:0;overflow:hidden}</style>
+<script src="../vendor/three/three.min.js"></script><script src="../vendor/three/OrbitControls.js"></script>
+<script src="../js/shared/env3d.js"></script>
+<script>
+/* Просмотр улиц, аллей и упрощённых корпусов района Arena City из contract/seed/showcase.json (по ссылке ?seed=…): ?cx=<индекс ЖК>&cam=x,y,z&t=x,y,z */
+(async()=>{
+const q=new URLSearchParams(location.search),T=THREE;
+const cat=await (await fetch('../data/env-catalog.json')).json(),sh=await (await fetch(q.get('seed')||'../../contract/seed/showcase.json')).json();
+const sc=new T.Scene();sc.background=new T.Color(0xbfd6e8);
+const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+sc.add(new T.HemisphereLight(0xdcecff,0x55606e,0.95));const sun=new T.DirectionalLight(0xfff3df,1.4);sun.position.set(-150,200,120);sun.castShadow=true;
+const S=300;Object.assign(sun.shadow.camera,{left:-S,right:S,top:S,bottom:-S,far:900});sun.shadow.mapSize.set(2048,2048);sc.add(sun);
+const g=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.MeshStandardMaterial({color:0x586b4e}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;sc.add(g);
+const seen=new Set(),all=[];sh.complexes.forEach(c=>(c.env||[]).forEach(e=>{const k=[e.type,e.x,e.z,e.rot,e.w,e.d].join('|');if(!seen.has(k)){seen.add(k);all.push(e);}}));
+ZHK3D.setContext(all);
+const want=(q.get('types')||'lane,promenade').split(',');
+all.filter(e=>want.indexOf(e.type)>=0).forEach(e=>{const m=ZHK3D.buildEnv(T,e,cat,{all});m.position.set(e.x,0.2,e.z);m.rotation.y=(e.rot||0)*Math.PI/180;sc.add(m);});
+sh.complexes.filter(c=>c.district).forEach(c=>{const m=ZHK3D.massingMany(T,c.buildings.filter(b=>b.kind==='residential'));sc.add(m);});
+const cam=new T.PerspectiveCamera(45,innerWidth/innerHeight,0.3,4000),v=(q.get('cam')||'-200,60,-60').split(',').map(Number),tg=(q.get('t')||'-220,0,-130').split(',').map(Number);
+cam.position.set(...v);cam.lookAt(...tg);const t0=performance.now();r.render(sc,cam);
+window.__done=1;document.title='ok';
+})();
+</script>

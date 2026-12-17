@@ -56,6 +56,9 @@ const ENV_TYPES={
   amphitheater:{name:'Амфитеатр',color:0x9a6a3a,icon:'🎭',h:3.2,w:20,d:16},
   bbq:{name:'Барбекю-зона',color:0xb5503a,icon:'🍖',h:3,w:10,d:8},
   lounge:{name:'Зона отдыха',color:0x6aa86a,icon:'⛱',h:2.8,w:14,d:10},
+  lane:{name:'Малая улица',color:0x8a919a,icon:'🛣',h:0.2,w:200,d:20,noLabel:true},
+  promenade:{name:'Прогулочная аллея',color:0xd9cfb4,icon:'🚶',h:0.2,w:240,d:24},
+  guest_parking:{name:'Гостевой паркинг',color:0x5a6270,icon:'🅿',h:0.2,w:60,d:11.3},
   installation:{name:'Инсталляция (свой CSS)',color:0xa855f7,icon:'✨',h:4,css:'css/objects/installation.css',shape:'box',w:2,d:2}
 };
 const GFH=3.4, FH=3.0;

@@ -78,12 +78,30 @@ async function loadUnits(id){
 /** Полный ЖК в структуре прототипа: корпуса и район из /complexes/{id}, все квартиры постранично. */
 async function fetchComplex(id){
   const [c,units]=await Promise.all([APP.API.get('/complexes/'+id),loadUnits(id)]);
-  return {id:c.id,name:c.name,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
+  return {id:c.id,name:c.name,district:c.district||null,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
     buildings:c.buildings.map(b=>normBuilding(Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0}))),
     env:c.env,units};
 }
-function summaryOf(s){return {id:s.id,name:s.name,loaded:false,buildings:[],units:[],env:[],
+function summaryOf(s){return {id:s.id,name:s.name,district:s.district||null,loaded:false,buildings:[],units:[],env:[],
   buildingCount:s.buildingCount,unitCount:s.unitCount,freeCount:s.freeCount};}
+
+/* ---------- район (контракт 1.7): соседние ЖК того же Complex.district — только корпуса и объекты района, без квартир ---------- */
+const ctxCache=new Map();
+/** Соседи активного ЖК по району: [{id,name,district,buildings,env}] (GET /complexes/{id} каждого; кэш по id и geometryHash не нужен — состав района меняется редко). */
+async function loadNeighbors(st,active){
+  if(APP.mode!=='api'||!active||!active.district)return [];
+  const ids=st.complexes.filter(c=>c.district===active.district&&c.id!==active.id);
+  const out=await Promise.all(ids.map(async c=>{
+    const key=c.id+'|'+(c.buildingCount||'');
+    if(!ctxCache.has(key))ctxCache.set(key,APP.API.get('/complexes/'+c.id).then(x=>({id:x.id,name:x.name,district:x.district||null,
+      buildings:x.buildings.map(b=>Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0})),env:x.env||[]})).catch(()=>{ctxCache.delete(key);return null;}));
+    return ctxCache.get(key);}));
+  return out.filter(Boolean);
+}
+/** Короткое название ЖК без «ЖК» и кавычек: «ЖК «Arena City Park»» → «Arena City Park». */
+function shortName(n){return String(n||'').replace(/^\s*ЖК\s*/i,'').replace(/[«»"]/g,'').trim();}
+/** Очереди ЖК: буквы Building.phase жилых корпусов по алфавиту (пусто — у ЖК без очередей). */
+function phasesOf(c){const s=new Set();(c&&c.buildings||[]).forEach(b=>{if(b.phase&&b.kind==='residential')s.add(b.phase);});return[...s].sort();}
 
 /** Загрузка всего состояния. В API-режиме полностью загружается только активный ЖК, остальные — краткие сводки. */
 async function loadAsync(preferId){
@@ -91,15 +109,16 @@ async function loadAsync(preferId){
   const [list]=await Promise.all([APP.API.get('/complexes'),loadPrograms()]);
   let want=preferId;
   if(!want){try{want=localStorage.getItem(ACTIVE_KEY);}catch(e){}}
-  const st={v:3,activeId:null,active:null,complexes:list.map(summaryOf)};
+  const st={v:3,activeId:null,active:null,complexes:list.map(summaryOf),neighbors:[]};
   const target=st.complexes.find(c=>c.id===want)||st.complexes[0];
-  if(target){const full=await fetchComplex(target.id);st.complexes[st.complexes.indexOf(target)]=full;st.active=full;st.activeId=full.id;}
+  if(target){const [full,nb]=await Promise.all([fetchComplex(target.id),loadNeighbors(st,target)]);
+    st.complexes[st.complexes.indexOf(target)]=full;st.active=full;st.activeId=full.id;st.neighbors=nb;}
   return st;
 }
 /** Загрузить ЖК, если он ещё в виде сводки, и сделать активным. */
 async function activate(st,id){
   let i=st.complexes.findIndex(c=>c.id===id);if(i<0)return null;
-  if(APP.mode==='api'){st.complexes[i]=await fetchComplex(id);}
+  if(APP.mode==='api'){const [full,nb]=await Promise.all([fetchComplex(id),loadNeighbors(st,st.complexes[i])]);st.complexes[i]=full;st.neighbors=nb;}
   st.active=st.complexes[i];st.activeId=id;save(st);return st.active;
 }
 /** Перечитать активный ЖК с сервера (после правок и при обновлении данных). Возвращает {geometry:true}, если сцену нужно пересобрать. */
@@ -124,7 +143,7 @@ async function reloadList(st){
   if(APP.mode!=='api')return;
   const list=await APP.API.get('/complexes');
   st.complexes=list.map(s=>st.complexes.find(c=>c.id===s.id&&c.loaded)||summaryOf(s));
-  st.complexes.forEach(c=>{const s=list.find(x=>x.id===c.id);c.name=s.name;c.buildingCount=s.buildingCount;c.unitCount=s.unitCount;c.freeCount=s.freeCount;});
+  st.complexes.forEach(c=>{const s=list.find(x=>x.id===c.id);c.name=s.name;c.district=s.district||null;c.buildingCount=s.buildingCount;c.unitCount=s.unitCount;c.freeCount=s.freeCount;});
   if(!st.complexes.includes(st.active)){st.active=st.complexes.find(c=>c.loaded)||null;st.activeId=st.active?st.active.id:null;}
 }
 
@@ -153,5 +172,5 @@ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('zhk'):n
 function notify(what){if(channel)channel.postMessage({t:what||'changed',at:Date.now()});}
 function onChange(fn){if(channel)channel.addEventListener('message',e=>fn(e.data));}
 
-Object.assign(APP,{loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
+Object.assign(APP,{loadNeighbors,shortName,phasesOf,loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
 })();

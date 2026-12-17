@@ -8,7 +8,7 @@ import pytest
 from conftest import real_errors
 from proto_helpers import open_page, admin_login, cx, all_units  # noqa: F401
 
-COMPLEXES = {'Park': 274, 'Balance': 274, 'Sport': 274, 'Life': 339}
+COMPLEXES = {'Park': 1370, 'Balance': 1370, 'Sport': 1918, 'Life': 1695}  # очередей × 274 (у Life 339)
 FACADE = {'Park': ('acp', 'clinker', 'proc-acp', 'proc-clinker'), 'Balance': ('acp', 'granite', 'proc-acp', 'proc-granite'),
           'Sport': ('plaster', 'clinker', 'proc-plaster', 'proc-clinker'), 'Life': ('acp', 'stone', 'proc-acp', 'stone-masonry')}
 
@@ -35,10 +35,10 @@ def scene(page):
 
 @pytest.mark.parametrize('name,count', list(COMPLEXES.items()))
 def test_switch_complex_and_apartment_count(page, has_showcase, name, count):
-    """Переключатель ЖК: четыре Arena City, фильтр «Квартиры» показывает 274 / 274 / 274 / 339."""
+    """Переключатель ЖК: четыре Arena City, фильтр «Квартиры» показывает 5 / 5 / 7 / 5 очередей по 274 (у Life 339)."""
     open_page(page, 'index.html')
     switch(page, 'Arena City ' + name)
-    assert name in page.inner_text('#cx option:checked')
+    assert name in page.inner_text('#cx-name')
     page.click('.cat-b[data-c="apartment"]')
     assert int(page.inner_text('#f-count')) == count
     assert page.evaluate("state.active.units.filter(u => u.category === 'apartment').length") == count
@@ -50,7 +50,7 @@ def test_ceiling_floor_heights(page, has_showcase):
     """Этаж 2 и последний — 3,6 м, типовые — 3,3 м: отметки floorY в сцене и Unit.ceiling квартир."""
     open_page(page, 'index.html')
     switch(page, 'Arena City Park')
-    b = page.evaluate("state.active.buildings.find(b => b.code === '1')")
+    b = page.evaluate("state.active.buildings.find(b => b.code === 'A1')")
     fy = scene(page)['buildings'][b['id']]['floorY'][0]
     h = [round(fy[i + 1] - fy[i], 2) for i in range(len(fy) - 1)]
     assert h == [4.5, 3.6, 3.3, 3.3, 3.3, 3.6]  # первый этаж 4,5 м (коммерция), 2 и 6 — крайние
@@ -96,6 +96,7 @@ def test_finish_filter_one_finish_per_unit(page, has_showcase):
     assert all(len(k) == 1 for k in apts)
     n_turn = sum(1 for k in apts if k == ['turnkey'])
     assert 0.28 < n_turn / len(apts) < 0.39
+    page.click('.cat-b[data-c="apartment"]')
     page.click('#f-fin button[data-f="turnkey"]')
     assert int(page.inner_text('#f-count')) == n_turn
     page.click('#f-fin button[data-f="whitebox"]')
@@ -120,6 +121,10 @@ def test_courtyard_objects_in_scene(page, has_showcase):
     open_page(page, 'index.html')
     for name, want in (('Park', {'ev_charger', 'amphitheater'}), ('Life', {'bbq', 'lounge'})):
         switch(page, 'Arena City ' + name)
+        try:
+            page.wait_for_function("w => w.every(t => window.__zhk.scene.env.some(e => e.type === t))", arg=sorted(want), timeout=60_000)
+        except Exception:
+            pass
         types = {e['type'] for e in scene(page)['env']}
         assert want <= types, (name, types)
         # размеры по каталогу: группа каждого объекта целиком в своём w × d, высота не выше каталожной
