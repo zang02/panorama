@@ -19,6 +19,8 @@ export interface LabelSpec {
   /** Подпись-кнопка: 'phase:A' — очередь (камера и фильтр), 'complex:<id>' — переключение на соседний ЖК. */
   action?: string;
   testId?: string;
+  /** Полное название для подсказки и скринридера, когда на экране сокращённая подпись. */
+  title?: string;
   /** Подпись не участвует в разведении подписей корпусов. */
   free?: boolean;
 }
@@ -43,7 +45,7 @@ let layerEl: HTMLDivElement | null = null;
 
 /** Регистрирует подпись объекта сцены на время жизни компонента. */
 export function useLabel(id: string, spec: LabelSpec | null) {
-  const key = spec ? `${spec.pos.join(',')}|${spec.text}|${spec.className ?? ''}|${spec.maxDist ?? ''}|${spec.toParking ?? ''}|${spec.action ?? ''}` : '';
+  const key = spec ? `${spec.pos.join(',')}|${spec.text}|${spec.title ?? ''}|${spec.className ?? ''}|${spec.maxDist ?? ''}|${spec.toParking ?? ''}|${spec.action ?? ''}` : '';
   useEffect(() => {
     if (!spec) return;
     useLabels.getState().put(id, spec);
@@ -69,6 +71,10 @@ export const PILL = 'whitespace-nowrap rounded-full bg-ink-950/75 px-3 py-1 text
 export const PILL_PHASE = 'whitespace-nowrap rounded-full bg-indigo-600/85 px-3.5 py-1.5 text-[13px] font-extrabold text-white shadow-lg ring-1 ring-white/30 backdrop-blur-sm';
 /** Метка соседнего ЖК района (клик — переключение). */
 export const PILL_NEIGHBOR = 'whitespace-nowrap rounded-full bg-slate-800/85 px-3.5 py-1.5 text-[13px] font-bold text-slate-100 shadow-lg ring-1 ring-white/25 backdrop-blur-sm';
+/** Узкий экран: только буква очереди в круглой плашке. */
+export const PILL_PHASE_COMPACT = 'grid size-7 place-items-center rounded-full bg-indigo-600/85 text-[13px] font-extrabold leading-none text-white shadow-lg ring-1 ring-white/30';
+/** Узкий экран: короткая мелкая метка соседнего ЖК. */
+export const PILL_NEIGHBOR_COMPACT = 'whitespace-nowrap rounded-full bg-slate-800/80 px-2 py-0.5 text-[10px] font-bold text-slate-100 shadow ring-1 ring-white/20';
 /** Мелкая метка корпуса («A1»). */
 export const PILL_BUILDING = 'whitespace-nowrap rounded-md bg-slate-900/65 px-1.5 py-0.5 text-[10px] font-bold text-slate-100 shadow backdrop-blur-sm';
 export const PILL_SMALL = 'whitespace-nowrap rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-slate-100 shadow backdrop-blur-sm';
@@ -81,7 +87,7 @@ export function LabelLayer() {
       {Object.entries(items).map(([id, l]) => (
         <div key={id} data-label={id} data-x={l.pos[0]} data-y={l.pos[1]} data-z={l.pos[2]} data-max={l.maxDist ?? ''} className="absolute left-0 top-0 hidden will-change-transform">
           {l.action
-            ? <button type="button" data-testid={l.testId} data-action={l.action} onClick={() => runAction(l.action!)} className={(l.className ?? PILL) + ' pointer-events-auto cursor-pointer hover:bg-indigo-500/80'}>{l.text}</button>
+            ? <button type="button" data-testid={l.testId} data-action={l.action} title={l.title} aria-label={l.title} onClick={() => runAction(l.action!)} className={(l.className ?? PILL) + ' pointer-events-auto cursor-pointer hover:bg-indigo-500/80'}>{l.text}</button>
             : l.toParking
             ? <button type="button" data-testid="parking-entrance-label" onClick={() => useShowcase.getState().set({ mode: 'parking' })} className={(l.className ?? PILL) + ' pointer-events-auto cursor-pointer hover:bg-indigo-500/80'}>{l.text}</button>
             : <div className={l.className ?? PILL}>{l.text}</div>}

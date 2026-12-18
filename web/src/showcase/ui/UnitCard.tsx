@@ -1,5 +1,5 @@
 /* Карточка объекта: планировка, параметры, ипотечные программы по названиям, форма заявки (POST /leads). */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Crosshair, X } from 'lucide-react';
 import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
@@ -13,6 +13,8 @@ import { levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
 import { useFinishCatalog, useMortgagePrograms } from '../data';
 import { unitPlaceLine } from '../../lib/phases';
 import { useShowcase } from '../store';
+import { SUN_LABEL, dayLabel, geoOfComplex, hoursText, klassOf, windowsText } from '../../lib/sun';
+import { unitSunHours } from '../sunCompute';
 import { IconButton, StatusBadge } from './common';
 
 function Fact({ label, value, testId }: { label: string; value: React.ReactNode; testId?: string }) {
@@ -110,6 +112,27 @@ export function LeadForm({ unit, finish }: { unit: Unit; finish?: string | null 
   );
 }
 
+/** «Солнце: ~4,5 ч в день (21 марта) · окна на юг и восток» — по инсоляции на дату режима «Солнце». */
+function SunLine({ unit }: { unit: Unit }) {
+  const building = useShowcase((s) => s.buildings.find((b) => b.id === unit.buildingId));
+  const complex = useShowcase((s) => s.complex);
+  const date = useShowcase((s) => s.sun.date);
+  const computed = useShowcase((s) => s.sunHours);
+  const info = useMemo(() => {
+    const h = unitSunHours(unit);
+    if (h === null) return null;
+    return { h, klass: klassOf(h), sides: windowsText(unit, building, geoOfComplex(complex).northDeg) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unit.id, building?.id, complex?.id, date, computed]);
+  if (!info) return null;
+  return (
+    <div className="rounded-xl bg-amber-400/10 px-3 py-2.5 text-[13px] text-amber-50 ring-1 ring-amber-300/25" data-testid="card-sun" data-hours={info.h.toFixed(2)} data-class={info.klass}>
+      <span className="font-bold">Солнце: ~{hoursText(info.h)} ч в день</span> ({dayLabel(date)}) · {SUN_LABEL[info.klass].toLowerCase()}
+      {info.sides && <> · <span data-testid="card-sun-sides">{info.sides}</span></>}
+    </div>
+  );
+}
+
 export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () => void; onLocate: () => void }) {
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit.buildingId));
   const units = useShowcase((s) => s.units);
@@ -157,6 +180,8 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         {unit.ceiling != null && !isSpot && <Fact label="Потолок" value={`${formatNumber(unit.ceiling, 1)} м`} testId="card-ceiling" />}
       </div>
       <div className="-mt-2 text-xs text-slate-500">{formatRub(price)}{unit.category === 'apartment' ? ` · ${formatNumber(unit.area / Math.max(1, unit.rooms || 1), 1)} м² на комнату` : ''}</div>
+
+      {unit.category === 'apartment' && <SunLine unit={unit} />}
 
       {(unit.view || unit.purpose) && (
         <div className="text-sm text-slate-300">

@@ -1,6 +1,6 @@
 /* Элементы мобильного интерфейса: нижняя таб-панель режимов, лист фильтров, предпросмотр по касанию, карточка на весь экран. */
 import { useEffect, useRef, useState } from 'react';
-import { Box, Camera, ChevronLeft, Layers, ParkingSquare, Share2, X } from 'lucide-react';
+import { Box, Camera, ChevronLeft, Layers, ParkingSquare, Share2, Sun, X } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../../api/client';
 import { findParking, levelLabel } from '../../lib/parking';
@@ -14,6 +14,7 @@ import { StatusBadge } from './common';
 
 export const MODES: { id: Mode; label: string; icon: typeof Box }[] = [
   { id: 'scene', label: '3D', icon: Box },
+  { id: 'sun', label: 'Солнце', icon: Sun },
   { id: 'photo', label: 'Фото', icon: Camera },
   { id: 'floor', label: 'Этаж', icon: Layers },
   { id: 'parking', label: 'Паркинг', icon: ParkingSquare },

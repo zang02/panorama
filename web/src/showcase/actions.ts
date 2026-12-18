@@ -1,6 +1,6 @@
 /* Действия витрины, общие для подписей в 3D, фильтров и навигации: очереди и соседние ЖК района. */
 import { phaseBuildings } from '../lib/phases';
-import { useShowcase } from './store';
+import { isSceneMode, useShowcase } from './store';
 import { viewAt } from './scene/views';
 
 /** Камера на квадрат очереди (вид в три четверти сверху). */
@@ -21,7 +21,7 @@ export function pickPhase(phase: string) {
     return;
   }
   st.setFilters({ phases: [phase] });
-  if (st.mode === 'scene') flyToPhase(phase);
+  if (isSceneMode(st.mode)) flyToPhase(phase);
 }
 
 /** Клик по метке соседнего ЖК: переключение на него (как выбор в окне ЖК). */

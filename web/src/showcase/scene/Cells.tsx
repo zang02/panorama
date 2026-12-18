@@ -51,6 +51,7 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
 
   const matchIds = useShowcase((s) => s.matchIds);
   const colorMode = useShowcase((s) => s.colorMode);
+  const sunMap = useShowcase((s) => (s.mode === 'sun' ? s.sunClass : null));
   const hoverId = useShowcase((s) => s.hoverId);
   const selectedId = useShowcase((s) => s.selectedId);
   const prev = useRef<{ hover: string | null; selected: string | null }>({ hover: null, selected: null });
@@ -72,7 +73,7 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
 
   const apply = (mesh: THREE.InstancedMesh, i: number, hover: string | null, selected: string | null, matched: Set<string>, mode: typeof colorMode) => {
     const u = units[ownerOf(i)];
-    paintUnit(u, { colorMode: mode, matched: matched.has(u.id), hovered: u.id === hover, selected: u.id === selected, material: building.material }, paint);
+    paintUnit(u, { colorMode: mode, matched: matched.has(u.id), hovered: u.id === hover, selected: u.id === selected, material: building.material, sun: sunMap?.get(u.id) ?? null }, paint);
     mesh.setColorAt(i, paint.color);
     const emit = mesh.geometry.getAttribute('aEmit') as THREE.InstancedBufferAttribute;
     emit.setXYZ(i, paint.emit.r, paint.emit.g, paint.emit.b);
@@ -89,7 +90,7 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
     invalidate();
     // hover и selected обрабатывает следующий эффект
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [units, matchIds, colorMode, building.material, geometry]);
+  }, [units, matchIds, colorMode, building.material, geometry, sunMap]);
 
   // точечная перекраска: только старый и новый объект наведения/выбора
   useEffect(() => {

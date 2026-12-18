@@ -2,7 +2,6 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sky } from '@react-three/drei';
-import * as THREE from 'three';
 import type { Building, Unit } from '../../api/client';
 import { PIVOT_Y, buildingTop, siteBounds } from '../../lib/layout';
 import { districtBounds } from '../../lib/district';
@@ -22,29 +21,31 @@ import { useParkingSite, useParkingSites } from '../parkingSite';
 import { unitTappedSince } from '../../lib/input';
 import { useProfile, useQuality } from '../../lib/quality';
 import { resetView } from './views';
+import { SunDisc, useSunScene, type SunScene } from './SunLight';
 import { Residential } from './Residential';
 
 const FOG = '#d4e2ef';
 
-function Lights() {
+function Lights({ sunScene }: { sunScene: SunScene }) {
   const buildings = useShowcase((s) => s.buildings);
   const env = useShowcase((s) => s.env);
   // тени — на активный ЖК: у ЖК района (объекты улиц на сотни метров) берём границы по корпусам
   const phased = useMemo(() => phasesOf(buildings).length > 0, [buildings]);
   const b = useMemo(() => siteBounds(buildings, phased ? [] : env), [buildings, env, phased]);
   const s = Math.max(60, b.radius + 22);
-  const sun = useMemo(() => new THREE.Vector3(0.55, 0.62, 0.42).normalize(), []);
+  const sun = sunScene.dir;
   const q = useProfile();
+  const eco = useQuality((st) => st.eco);
   return (
     <>
-      <hemisphereLight args={['#dcecff', '#8a8f86', 0.5]} />
+      <hemisphereLight args={['#dcecff', '#8a8f86', sunScene.hemi]} />
       <directionalLight
         key={q.shadowMap}
         position={[b.cx + sun.x * 160, sun.y * 160, b.cz + sun.z * 160]}
         target-position={[b.cx, 0, b.cz]}
-        intensity={2.1}
-        color="#fff2dc"
-        castShadow={q.shadows}
+        intensity={sunScene.intensity}
+        color={sunScene.color}
+        castShadow={q.shadows && !(eco && sunScene.on)}
         shadow-mapSize={[q.shadowMap, q.shadowMap]}
         shadow-camera-left={-s}
         shadow-camera-right={s}
@@ -56,7 +57,7 @@ function Lights() {
         shadow-normalBias={0.04}
         shadow-radius={3}
       />
-      <directionalLight position={[-60, 40, -50]} intensity={0.35} color="#a8c8ff" />
+      <directionalLight position={[-60, 40, -50]} intensity={sunScene.on ? 0.15 + 0.2 * (sunScene.hemi - 0.22) / 0.3 : 0.35} color="#a8c8ff" />
     </>
   );
 }
@@ -177,6 +178,11 @@ export default function Scene3D() {
     return [r * 1.6, r * 3.4];
   }, [buildingsAll, neighborsAll]);
   const down = useRef<{ x: number; y: number } | null>(null);
+  const sunScene = useSunScene();
+  const sceneCenter = useMemo<[number, number]>(() => {
+    const bb = siteBounds(buildingsAll, []);
+    return [bb.cx, bb.cz];
+  }, [buildingsAll]);
   return (
     <div
       className="absolute inset-0"
@@ -224,16 +230,17 @@ export default function Scene3D() {
           useShowcase.getState().clearPreview();
         }}
       >
-        <fog attach="fog" args={[FOG, fogNear, far]} />
-        <Sky distance={4500} sunPosition={[55, 62, 42]} turbidity={3.2} rayleigh={1.1} mieCoefficient={0.004} mieDirectionalG={0.8} />
-        <Environment resolution={128} frames={1} environmentIntensity={0.75}>
+        <fog attach="fog" args={[sunScene.on ? sunScene.fog : FOG, fogNear, far]} />
+        <Sky distance={4500} sunPosition={sunScene.on ? [sunScene.dir.x * 100, sunScene.dir.y * 100, sunScene.dir.z * 100] : [55, 62, 42]} turbidity={sunScene.turbidity} rayleigh={sunScene.rayleigh} mieCoefficient={0.004} mieDirectionalG={0.8} />
+        <SunDisc sun={sunScene} center={sceneCenter} />
+        <Environment resolution={128} frames={1} environmentIntensity={sunScene.env}>
           <color attach="background" args={['#a9c6e2']} />
           <Lightformer form="rect" intensity={2.4} position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[60, 60, 1]} color="#eef5ff" />
           <Lightformer form="rect" intensity={1.7} position={[-14, 5, 10]} rotation-y={Math.PI / 2} scale={[40, 9, 1]} color="#fff0d8" />
           <Lightformer form="rect" intensity={1.1} position={[14, 4, -12]} rotation-y={-Math.PI / 2} scale={[40, 9, 1]} color="#cfe3ff" />
           <Lightformer form="rect" intensity={0.5} position={[0, 2, 16]} scale={[40, 6, 1]} color="#ffffff" />
         </Environment>
-        <Lights />
+        <Lights sunScene={sunScene} />
         <Ground />
         {xray && site ? (
           <>

@@ -1,2 +1,4 @@
 /* Общий модуль объектов района (frontend-proto/js/shared/env3d.js): обычный скрипт, регистрирует globalThis.ZHK3D. */
 declare module '@shared/env3d.js';
+/* Общий модуль солнца (frontend-proto/js/shared/sun.js): обычный скрипт, регистрирует globalThis.ZHK3D.sun. */
+declare module '@shared/sun.js';

@@ -9,7 +9,10 @@ import { matchUnit } from '../lib/filters';
 import { fetchCatalog, useAllUnits, useComplex, useComplexes, useEnvCatalog, useNeighbors } from './data';
 import { InfraPanel } from './ui/Infra';
 import { focusOn } from './scene/views';
-import { useShowcase, type ModelCatalog } from './store';
+import { isSceneMode, useShowcase, type ModelCatalog } from './store';
+import { Compass } from './ui/Compass';
+import { SunPanel, useSunPlayer } from './ui/SunPanel';
+import { useSunInsolation } from './sunCompute';
 import { ComplexPicker } from './ui/ComplexPicker';
 import { Filters } from './ui/Filters';
 import { FloorView } from './ui/FloorView';
@@ -173,11 +176,15 @@ export default function ShowcasePage() {
   const units = useShowcase((s) => s.units);
   const phaseByBuilding = useShowcase((s) => s.phaseByBuilding);
   const parkingBuildingId = useShowcase((s) => s.parkingBuildingId);
+  const sunClass = useShowcase((s) => s.sunClass);
+  useSunPlayer();
+  const nbrStore = useShowcase((s) => s.neighbors.length);
+  useSunInsolation(ready && (neighborsQ.isError || (neighborsQ.isSuccess && nbrStore === neighborsQ.data.length)));
   useEffect(() => {
     // режим «Паркинг»: в списке и на плане — места и кладовые выбранного паркинга
     const only = mode === 'parking' && isParkingCategory(filters.category) ? findParking(useShowcase.getState().buildings, parkingBuildingId)?.building.id : null;
-    useShowcase.getState().setMatchIds(new Set(units.filter((u) => matchUnit(u, filters, phaseByBuilding) && (!only || u.buildingId === only)).map((u) => u.id)));
-  }, [units, filters, phaseByBuilding, mode, parkingBuildingId]);
+    useShowcase.getState().setMatchIds(new Set(units.filter((u) => matchUnit(u, filters, phaseByBuilding, sunClass) && (!only || u.buildingId === only)).map((u) => u.id)));
+  }, [units, filters, phaseByBuilding, mode, parkingBuildingId, sunClass]);
 
   // режим «Паркинг»: фильтры переключаются на места, камера уходит в наклонный вид на контур
   const savedFilters = useRef<typeof filters | null>(null);
@@ -236,7 +243,7 @@ export default function ShowcasePage() {
       if (st.parkingBuildingId !== u.buildingId) st.setParkingBuilding(u.buildingId);
       if (st.mode !== 'parking') set({ mode: 'parking' });
       st.openParkingPlan(u.floor, u.id);
-    } else if (st.mode === 'scene') {
+    } else if (isSceneMode(st.mode)) {
       const v = focusOn(b, u);
       flyTo(v.pos, v.target);
     } else if (st.mode === 'floor') set({ floorBuildingId: b.id, floorN: u.floor });
@@ -258,7 +265,7 @@ export default function ShowcasePage() {
   const setInsets = useShowcase((s) => s.setInsets);
   useEffect(() => {
     // телефон: сцена центрируется над свёрнутой шторкой и таб-панелью (по высоте, не зависящей от положения шторки)
-    setInsets(isMobile ? 0 : 396, !isMobile && card ? 432 : 0, isMobile ? (mode === 'scene' ? 104 + 56 + 48 : 0) : 0);
+    setInsets(isMobile ? 0 : 396, !isMobile && card ? 432 : 0, isMobile ? (isSceneMode(mode) ? 104 + 56 + 48 : 0) : 0);
   }, [isMobile, card, mode, setInsets]);
 
   // над шторкой и таб-панелью: CSS-калк с безопасной зоной (на iPhone с «подбородком» — --sab)
@@ -347,8 +354,8 @@ export default function ShowcasePage() {
         </aside>
       )}
 
-      {!isMobile && mode === 'scene' && <InfraPanel className={clsx('absolute top-[72px] z-10', rightInset)} />}
-      {isMobile && mode === 'scene' && (
+      {!isMobile && isSceneMode(mode) && <InfraPanel className={clsx('absolute top-[72px] z-10', rightInset)} />}
+      {isMobile && isSceneMode(mode) && (
         <InfraPanel
           defaultOpen={false}
           collapseOnPick
@@ -359,18 +366,24 @@ export default function ShowcasePage() {
       {!isMobile && mode === 'parking' && <div className={clsx('absolute bottom-4 left-[396px] z-10', rightInset.replace('right-', 'right-'))}><ParkingControls /></div>}
       {isMobile && mode === 'parking' && <div className="absolute inset-x-2 z-10" style={{ bottom: above(10) }}><ParkingControls /></div>}
 
-      {!isMobile && mode === 'scene' && (
+      {!isMobile && isSceneMode(mode) && (
         <div className={clsx('pointer-events-none absolute bottom-4 left-[396px] z-10 flex items-end justify-between gap-3', rightInset)}>
-          {card ? <div /> : <Legend className="pointer-events-auto" />}
+          {mode === 'sun' || card ? <div /> : <Legend className="pointer-events-auto" />}
           <CameraNav className="pointer-events-auto" />
-          <div className="w-[180px]" />
+          <div className="flex w-[180px] justify-end"><Compass className="pointer-events-auto" /></div>
         </div>
       )}
+      {!isMobile && mode === 'sun' && <SunPanel className={clsx('absolute bottom-[88px] left-[396px] z-10 w-[440px]')} />}
+      {!isMobile && mode === 'parking' && <div className={clsx('absolute bottom-4 z-10', rightInset)}><Compass /></div>}
 
       {isMobile && mode === 'scene' && (
         <div className="absolute inset-x-0 z-10 flex justify-center transition-[bottom] duration-300" style={{ bottom: above(10) }}>
           <CameraNav compact />
         </div>
+      )}
+      {isMobile && mode === 'sun' && <SunPanel compact className="absolute inset-x-2 z-10 transition-[bottom] duration-300" style={{ bottom: above(10) }} />}
+      {isMobile && (mode === 'scene' || mode === 'sun' || mode === 'parking') && (
+        <div className="absolute right-3 z-10" style={{ top: 'calc(var(--sat) + 64px)' }}><Compass size={60} /></div>
       )}
 
       {isMobile && (

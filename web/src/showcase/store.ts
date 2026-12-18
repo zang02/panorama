@@ -5,8 +5,11 @@ import type { Building, Complex, EnvCatalog, EnvObject, Unit } from '../api/clie
 import { DEFAULT_FILTERS, type Filters } from '../lib/filters';
 import { detectRotUnits, type Vec3 } from '../lib/layout';
 import { lastInputIsTouch } from '../lib/input';
+import { todayStr, type SunClass } from '../lib/sun';
 
-export type Mode = 'scene' | 'photo' | 'floor' | 'parking';
+export type Mode = 'scene' | 'sun' | 'photo' | 'floor' | 'parking';
+/** Режимы, где видна 3D-сцена района (3D и «Солнце»). */
+export const isSceneMode = (m: Mode) => m === 'scene' || m === 'sun';
 export type ColorMode = 'status' | 'plain';
 export type CityStyle = 'matte' | 'kenney';
 
@@ -77,6 +80,17 @@ interface State {
   /** Окно плана паркинга: уровень и выбранное место. */
   parkingPlan: { level: number; spotId: string | null } | null;
 
+  /** v1.8: режим «Солнце» — дата (YYYY-MM-DD), минуты от местной полуночи, проигрывание дня; dateSet — дата выбрана человеком (иначе фильтр «Солнце» берёт 21 марта). */
+  sun: { date: string; minutes: number | null; playing: boolean; dateSet: boolean };
+  /** Класс инсоляции квартир активного ЖК на дату sun.date (null — не посчитано) и часы прямого солнца. */
+  sunClass: Map<string, SunClass> | null;
+  sunHours: Map<string, number> | null;
+  /** Ключ расчёта (ЖК|дата) и доля готовности 0…1 (null — расчёт не идёт). */
+  sunKey: string | null;
+  sunProgress: number | null;
+  /** Компас: угол стрелки «С» на экране, ° по часовой от «вверх» (обновляет CameraRig). */
+  compassDeg: number;
+
   camera: CameraCommand | null;
   viewAz: number;
   /** Занятые панелями поля экрана (px): сцена центрируется в свободной области. */
@@ -102,6 +116,8 @@ interface State {
   openParkingPlan: (level: number, spotId?: string | null) => void;
   closeParkingPlan: () => void;
   setLaneArrows: (level: number, n: number) => void;
+  setSun: (patch: Partial<State['sun']>) => void;
+  setSunResult: (r: { key: string | null; hours: Map<string, number> | null; classes: Map<string, SunClass> | null; progress: number | null }) => void;
 }
 
 let camId = 0;
@@ -136,11 +152,17 @@ export const useShowcase = create<State>((set) => ({
   parkingExplode: false,
   laneArrows: {},
   parkingPlan: null,
+  sun: { date: todayStr(), minutes: null, playing: false, dateSet: false },
+  sunClass: null,
+  sunHours: null,
+  sunKey: null,
+  sunProgress: null,
+  compassDeg: 0,
   camera: null,
   viewAz: 35,
   insets: { left: 0, right: 0, bottom: 0 },
 
-  setComplexId: (id) => set((s) => ({ complexId: id, ...(s.complexId && s.complexId !== id ? { filters: DEFAULT_FILTERS, mode: 'scene' as Mode } : {}), selectedId: null, previewId: null, hoverId: null, hoverPos: null, floorBuildingId: null, floorN: 2, focusEnvId: null, parkingPlan: null, parkingBuildingId: null, parkingLevel: 'all', parkingExplode: false, autoRotate: false, camera: null, viewAz: 35, neighbors: [] })),
+  setComplexId: (id) => set((s) => ({ complexId: id, ...(s.complexId && s.complexId !== id ? { filters: DEFAULT_FILTERS, mode: 'scene' as Mode } : {}), selectedId: null, previewId: null, hoverId: null, hoverPos: null, floorBuildingId: null, floorN: 2, focusEnvId: null, parkingPlan: null, parkingBuildingId: null, parkingLevel: 'all', parkingExplode: false, autoRotate: false, camera: null, viewAz: 35, neighbors: [], sunClass: null, sunHours: null, sunKey: null, sunProgress: null, sun: { ...s.sun, playing: false } })),
   setData: ({ complex, units, catalogs }) => {
     detectRotUnits(complex?.buildings ?? []);
     set({
@@ -180,6 +202,8 @@ export const useShowcase = create<State>((set) => ({
   flyTo: (pos, target) => set({ camera: { id: ++camId, pos, target } }),
   openParkingPlan: (level, spotId = null) => set({ parkingPlan: { level, spotId } }),
   closeParkingPlan: () => set({ parkingPlan: null }),
+  setSun: (patch) => set((s) => ({ sun: { ...s.sun, ...patch } })),
+  setSunResult: ({ key, hours, classes, progress }) => set({ sunKey: key, sunHours: hours, sunClass: classes, sunProgress: progress }),
   setLaneArrows: (level, n) => set((s) => (s.laneArrows[level] === n ? s : { laneArrows: { ...s.laneArrows, [level]: n } })),
   setInsets: (left, right, bottom = 0) => set((s) => (s.insets.left === left && s.insets.right === right && s.insets.bottom === bottom ? s : { insets: { left, right, bottom } })),
 }));

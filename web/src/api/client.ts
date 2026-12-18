@@ -8,6 +8,8 @@ import { SERVER_ORIGIN } from '../lib/base';
 export type Schemas = components['schemas'];
 export type ComplexSummary = Schemas['ComplexSummary'];
 export type Complex = Schemas['Complex'];
+export type ComplexInput = Schemas['ComplexInput'];
+export type Geo = Schemas['Geo'];
 export type Building = Schemas['Building'];
 export type BuildingInput = Schemas['BuildingInput'];
 export type Unit = Schemas['Unit'];

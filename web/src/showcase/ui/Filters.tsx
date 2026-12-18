@@ -7,6 +7,7 @@ import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status
 import { phasesOf } from '../../lib/phases';
 import { useMortgagePrograms } from '../data';
 import { useShowcase } from '../store';
+import { SUN_CLASSES, SUN_COLOR, SUN_LABEL, dayLabel, quickDates } from '../../lib/sun';
 import { Segmented } from './common';
 
 const ROOMS = [
@@ -27,6 +28,47 @@ function Range({ label, unit, min, max, onMin, onMax, id }: { label: string; uni
       </div>
       <input className={input} inputMode="decimal" placeholder="от" aria-label={`${label}: от`} data-testid={`${id}-min`} value={min} onChange={(e) => onMin(e.target.value)} />
       <input className={input} inputMode="decimal" placeholder="до" aria-label={`${label}: до`} data-testid={`${id}-max`} value={max} onChange={(e) => onMax(e.target.value)} />
+    </div>
+  );
+}
+
+/** Фильтр «Солнце»: класс инсоляции на дату режима «Солнце» (по умолчанию 21 марта). */
+function SunFilter() {
+  const f = useShowcase((s) => s.filters);
+  const setFilters = useShowcase((s) => s.setFilters);
+  const sun = useShowcase((s) => s.sun);
+  const setSun = useShowcase((s) => s.setSun);
+  const progress = useShowcase((s) => s.sunProgress);
+  const pick = (v: typeof f.sun) => {
+    // дату человек не выбирал — берём 21 марта (равноденствие), чтобы фильтр не зависел от сегодняшнего дня
+    if (v !== 'all' && !sun.dateSet) setSun({ date: quickDates(sun.date)[0].date, dateSet: true });
+    setFilters({ sun: v });
+  };
+  return (
+    <div className="grid gap-1" data-testid="filter-sun-group">
+      <span className="text-xs font-semibold text-slate-400">
+        Солнце{f.sun !== 'all' && <span className="font-medium text-slate-500" data-testid="filter-sun-date"> · на {dayLabel(sun.date)}{progress !== null ? ' · считаем…' : ''}</span>}
+      </span>
+      <Segmented
+        label="Солнце"
+        testId="filter-sun"
+        dense
+        value={f.sun}
+        onChange={pick}
+        options={[
+          { value: 'all' as const, label: 'Любое' },
+          ...SUN_CLASSES.map((c) => ({
+            value: c,
+            title: SUN_LABEL[c],
+            label: (
+              <span className="inline-flex items-center gap-1" data-testid={`filter-sun-${c}`}>
+                <span className="size-2 rounded-full" style={{ background: SUN_COLOR[c] }} />
+                {SUN_LABEL[c]}
+              </span>
+            ),
+          })),
+        ]}
+      />
     </div>
   );
 }
@@ -104,6 +146,7 @@ export function Filters() {
           ]}
         />
       )}
+      {(f.category === 'all' || f.category === 'apartment') && <SunFilter />}
       <div>
         <Segmented
           label="Статус"

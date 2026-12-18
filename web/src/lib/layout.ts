@@ -82,6 +82,7 @@ export const ENV_TYPES: Record<EnvType, { name: string; color: number; h: number
   lounge: { name: 'Зона отдыха', color: 0x16a34a, h: 2.8, w: 14, d: 10 },
   lane: { name: 'Улица района', color: 0x4b5563, h: 0.2, w: 200, d: 20 },
   promenade: { name: 'Прогулочная аллея', color: 0xd6c8a8, h: 0.2, w: 240, d: 24 },
+  guest_parking: { name: 'Гостевой паркинг', color: 0x6b7280, h: 0.2, w: 60, d: 11.3 },
 };
 
 /** Габариты корпуса как в прототипе (Scene._dims): ширина bw по X, глубина bd по Z. */

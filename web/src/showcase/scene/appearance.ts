@@ -4,6 +4,7 @@ import type { Unit } from '../../api/client';
 import { MATERIALS, type MaterialKey } from '../../lib/layout';
 import { SELECT_COLOR, STATUS } from '../../lib/status';
 import type { ColorMode } from '../store';
+import { SUN_COLOR, type SunClass } from '../../lib/sun';
 
 export interface Paint {
   color: THREE.Color;
@@ -17,6 +18,8 @@ export interface PaintContext {
   hovered: boolean;
   selected: boolean;
   material: MaterialKey;
+  /** Режим «Солнце»: класс инсоляции квартиры (окраска вместо статуса). */
+  sun?: SunClass | null;
 }
 
 const SELECT = new THREE.Color(SELECT_COLOR);
@@ -46,6 +49,12 @@ export function paintUnit(u: Unit, c: PaintContext, out: Paint): void {
     return;
   }
   const j = hash01(u.id);
+  if (c.sun && c.matched) {
+    tmp.set(SUN_COLOR[c.sun]);
+    out.color.copy(tmp).multiplyScalar(0.92 + j * 0.08);
+    out.emit.copy(tmp).multiplyScalar(c.sun === 'shade' ? 0.12 : 0.3);
+    return;
+  }
   if (c.colorMode === 'status' && c.matched) {
     out.color.copy(status).multiplyScalar(0.8 + j * 0.12);
     out.emit.copy(status).multiplyScalar(0.2);

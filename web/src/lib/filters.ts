@@ -2,6 +2,7 @@
    границы цены и площади включительные, rooms — точное совпадение из списка, mortgage — id программы из unit.mortgage. */
 import type { FinishId, Unit } from '../api/client';
 import type { UnitCategory, UnitStatus } from './status';
+import type { SunClass } from './sun';
 
 export interface Filters {
   category: UnitCategory | 'all';
@@ -19,6 +20,8 @@ export interface Filters {
   finish: FinishId | 'any';
   /** v1.7: очереди (буквы, несколько); пусто — все. Применяется по Building.phase корпуса объекта. */
   phases: string[];
+  /** v1.8: солнечная сторона по классу инсоляции на дату режима «Солнце»; клиентский фильтр. */
+  sun: SunClass | 'all';
 }
 
 export type ViewFilter = 'all' | 'courtyard' | 'city' | 'corner';
@@ -35,6 +38,7 @@ export const DEFAULT_FILTERS: Filters = {
   view: 'all',
   finish: 'any',
   phases: [],
+  sun: 'all',
 };
 
 export const EMPTY_FILTERS: Filters = { ...DEFAULT_FILTERS, category: 'all', status: 'all' };
@@ -54,7 +58,8 @@ export function priceIn(u: Pick<Unit, 'price' | 'finishPrices'>, finish: FinishI
 }
 
 /** phaseByBuilding — буква очереди по id корпуса (store.phaseByBuilding); без неё фильтр очередей не применяется. */
-export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<string, string | null>): boolean {
+export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<string, string | null>, sunClass?: ReadonlyMap<string, SunClass> | null): boolean {
+  if (f.sun !== 'all' && sunClass !== undefined && sunClass?.get(u.id) !== f.sun) return false;
   if (f.phases.length && phaseByBuilding) {
     const ph = phaseByBuilding.get(u.buildingId);
     if (!ph || !f.phases.includes(ph)) return false;

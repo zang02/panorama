@@ -9,6 +9,9 @@ import { districtBounds } from '../../lib/district';
 import { phasesOf } from '../../lib/phases';
 import { useShowcase } from '../store';
 import { PRESETS, viewAt } from './views';
+import { camPose } from './pose';
+import { needleAngle } from '../ui/Compass';
+import { geoOfComplex } from '../../lib/sun';
 
 interface Tween {
   fromPos: THREE.Vector3;
@@ -111,6 +114,11 @@ export function CameraRig() {
       c.target.z = bounds.cz + (dz / d) * lim;
     }
     c.update();
+    // компас: поза камеры и угол стрелки «С» (север сцены с учётом northDeg ЖК)
+    camPose.pos = [camera.position.x, camera.position.y, camera.position.z];
+    camPose.target = [c.target.x, c.target.y, c.target.z];
+    const deg = needleAngle(camPose.pos, camPose.target, geoOfComplex(useShowcase.getState().complex).northDeg);
+    if (Math.abs(deg - useShowcase.getState().compassDeg) > 0.2) useShowcase.setState({ compassDeg: deg });
     if (tween.current || c.autoRotate) invalidate();
   });
 

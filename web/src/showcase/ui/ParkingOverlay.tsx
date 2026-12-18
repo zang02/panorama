@@ -33,6 +33,15 @@ export function ParkingControls({ className }: { className?: string }) {
     }
     return t;
   }, [units, sites, site]);
+  const phaseBy = useShowcase((s) => s.phaseByBuilding);
+  // «мест на квартиру»: места паркинга очереди / квартиры той же очереди (без очередей — все квартиры ЖК)
+  const ratio = useMemo(() => {
+    if (!site) return null;
+    const ph = site.building.phase ?? null;
+    let apts = 0;
+    for (const u of units) if (u.category === 'apartment' && (phaseBy.get(u.buildingId) ?? null) === ph) apts++;
+    return apts ? { apts, value: totals.mySpots / apts } : null;
+  }, [site, units, phaseBy, totals.mySpots]);
   const laneStats = useShowcase((s) => s.laneArrows);
   const rows = useMemo(() => {
     if (!site) return [];
@@ -78,6 +87,11 @@ export function ParkingControls({ className }: { className?: string }) {
           {sites.length > 1 && <> · в ЖК всего <span data-testid="parking-total-spots">{totals.spots}</span> {plural(totals.spots, ['место', 'места', 'мест'])}, <span data-testid="parking-total-storages">{totals.storages}</span> {plural(totals.storages, ['кладовая', 'кладовые', 'кладовых'])}</>}
         </span>
       </div>
+      {ratio && (
+        <div className="px-1 text-[12px] text-slate-300" data-testid="parking-ratio" data-ratio={ratio.value.toFixed(3)}>
+          мест на квартиру: <span className="font-bold text-white">{ratio.value.toFixed(2).replace('.', ',')}</span> <span className="text-slate-500">({totals.mySpots} мест на {ratio.apts} {plural(ratio.apts, ['квартиру', 'квартиры', 'квартир'])} очереди)</span>
+        </div>
+      )}
       <ul className="grid gap-1" data-testid="parking-levels" aria-label="Уровни паркинга">
         {rows.map((r) => (
           <li key={r.level}>

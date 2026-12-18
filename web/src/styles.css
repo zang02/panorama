@@ -50,6 +50,8 @@
 .touch-ui button.size-10,
 .touch-ui button.size-9 { width: 44px; height: 44px; }
 .touch-ui [data-testid="results-list"] button { min-height: 52px; }
+/* подписи в 3D на узком экране — компактные (буква очереди ~28 px), без «пальцевой» высоты */
+.touch-ui [data-testid="labels"] button { min-height: 0; }
 .touch-ui [data-testid="camera-nav"] button { min-width: 44px; }
 .touch-ui [data-testid="filter-rooms"] button { min-width: 44px; }
 /* длинные ряды (категории) на узком экране прокручиваются по горизонтали, а не слипаются */

@@ -8,7 +8,7 @@ import { phaseBounds, phasesOf } from './phases';
 export const envKey = (e: EnvObject) => `${e.type}|${e.x}|${e.z}|${e.rot ?? 0}|${e.w ?? ''}|${e.d ?? ''}`;
 
 /** Типы объектов района соседей, которые видны снаружи (улицы, аллеи, общие здания, скверы); дворовые площадки соседей не рисуются. */
-export const NEIGHBOR_ENV = new Set<string>(['lane', 'promenade', 'alley', 'stop', 'shop', 'kindergarten', 'clinic', 'hospital', 'school', 'park', 'sports', 'house', 'ev_charger']);
+export const NEIGHBOR_ENV = new Set<string>(['lane', 'promenade', 'alley', 'stop', 'shop', 'kindergarten', 'clinic', 'hospital', 'school', 'park', 'sports', 'house', 'ev_charger', 'guest_parking']);
 
 /** Объекты соседей без повторов: то, что уже есть у активного ЖК или у предыдущего соседа, пропускается. */
 export function neighborEnv(active: EnvObject[], neighbors: Complex[]): EnvObject[] {

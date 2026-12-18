@@ -12,19 +12,26 @@ import { useQuality } from '../../lib/quality';
 import { useShowcase } from '../store';
 import { YardsOf } from './Courtyard';
 import { EnvObjects } from './Env';
-import { PILL_BUILDING, PILL_NEIGHBOR, PILL_PHASE, useLabel } from './labels';
+import { PILL_BUILDING, PILL_NEIGHBOR, PILL_NEIGHBOR_COMPACT, PILL_PHASE, PILL_PHASE_COMPACT, useLabel } from './labels';
+import { useMediaQuery } from '../ui/common';
+import { shortComplexName } from '../../lib/phases';
+
+/** Узкий экран (< 768 px): подписи сокращаются. */
+const useNarrow = () => useMediaQuery('(max-width: 767px)');
 import { SectionalBuilding } from './SectionalBuilding';
 
 function PhaseLabel({ phase }: { phase: string }) {
   const buildings = useShowcase((s) => s.buildings);
   const name = useShowcase((s) => s.complex?.name ?? '');
   const active = useShowcase((s) => s.filters.phases.includes(phase));
+  const narrow = useNarrow();
   const b = useMemo(() => phaseBounds(buildings, phase), [buildings, phase]);
   const top = useMemo(() => Math.max(...phaseBuildings(buildings, phase).map(buildingTop)), [buildings, phase]);
   useLabel(`ph-${phase}`, {
     pos: [b.cx, PIVOT_Y + top + 9, b.cz],
-    text: phaseTitle(name, phase),
-    className: PILL_PHASE + (active ? ' !bg-emerald-600/90 ring-emerald-200/70' : ''),
+    text: narrow ? phase : phaseTitle(name, phase),
+    title: narrow ? phaseTitle(name, phase) : undefined,
+    className: (narrow ? PILL_PHASE_COMPACT : PILL_PHASE) + (active ? ' !bg-emerald-600/90 ring-emerald-200/70' : ''),
     action: `phase:${phase}`,
     testId: 'phase-label',
   });
@@ -49,7 +56,8 @@ function NeighborLabel({ n }: { n: Complex }) {
   const bs = useMemo(() => n.buildings.filter((b) => b.kind === 'residential'), [n]);
   const bounds = useMemo(() => siteBounds(bs, []), [bs]);
   const top = useMemo(() => Math.max(10, ...bs.map(buildingTop)), [bs]);
-  useLabel(`nb-${n.id}`, { pos: [bounds.cx, PIVOT_Y + top + 30, bounds.cz], text: n.name, className: PILL_NEIGHBOR, action: `complex:${n.id}`, testId: 'neighbor-label' });
+  const narrow = useNarrow();
+  useLabel(`nb-${n.id}`, { pos: [bounds.cx, PIVOT_Y + top + 30, bounds.cz], text: narrow ? shortComplexName(n.name).replace(/^Arena City\s+/i, '') : n.name, title: narrow ? n.name : undefined, className: narrow ? PILL_NEIGHBOR_COMPACT : PILL_NEIGHBOR, action: `complex:${n.id}`, testId: 'neighbor-label' });
   return null;
 }
 

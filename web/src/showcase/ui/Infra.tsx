@@ -1,6 +1,6 @@
 /* Панель «Инфраструктура»: объекты района с признаком infra, расстояние от центра ЖК и минуты пешком; клик — перелёт камеры. */
 import { useMemo, useState } from 'react';
-import { Bus, Cross, GraduationCap, Hospital, Trees, ShoppingBag, Baby, Dumbbell, Footprints, ChevronDown, ChevronUp } from 'lucide-react';
+import { Bus, CarFront, Cross, GraduationCap, Hospital, Trees, ShoppingBag, Baby, Dumbbell, Footprints, ChevronDown, ChevronUp } from 'lucide-react';
 import clsx from 'clsx';
 import type { EnvCatalog, EnvObject } from '../../api/client';
 import { siteBounds } from '../../lib/layout';
@@ -33,6 +33,14 @@ export function infraRows(env: EnvObject[], catalog: EnvCatalog | null, center: 
     .sort((a, b) => a.meters - b.meters);
 }
 
+/** Места гостевого паркинга ЖК: ряд мест 2,5 м вдоль длинной стороны (w / 2,5), сумма по объектам guest_parking. */
+export function guestSpots(env: EnvObject[], catalog: EnvCatalog | null): { total: number; objects: EnvObject[] } {
+  const objects = env.filter((e) => e.type === 'guest_parking');
+  const def = (catalog?.types?.guest_parking as { w?: number } | undefined)?.w ?? 60;
+  const total = objects.reduce((n, e) => n + Math.floor(((e.w ?? def) + 1e-6) / 2.5), 0);
+  return { total, objects };
+}
+
 export function InfraPanel({ className, defaultOpen = true, collapseOnPick, compact }: { className?: string; defaultOpen?: boolean; collapseOnPick?: boolean; compact?: boolean }) {
   const env = useShowcase((s) => s.env);
   const buildings = useShowcase((s) => s.buildings);
@@ -44,7 +52,8 @@ export function InfraPanel({ className, defaultOpen = true, collapseOnPick, comp
   const center = useMemo(() => siteBounds(buildings, []), [buildings]);
   const quarters = useMemo(() => quarterRects(buildings), [buildings]);
   const rows = useMemo(() => infraRows(env, catalog, center, quarters), [env, catalog, center, quarters]);
-  if (!rows.length) return null;
+  const guest = useMemo(() => guestSpots(env, catalog), [env, catalog]);
+  if (!rows.length && !guest.total) return null;
   const go = (e: EnvObject) => {
     focusEnv(e.id);
     if (collapseOnPick) setOpen(false);
@@ -66,6 +75,18 @@ export function InfraPanel({ className, defaultOpen = true, collapseOnPick, comp
       </button>
       {open && (
         <ul className={clsx('mt-2 max-h-[46vh] space-y-0.5 overflow-y-auto', compact && 'max-h-[40vh] p-1')} data-testid="infra-list">
+          {guest.total > 0 && (
+            <li>
+              <button type="button" onClick={() => go(guest.objects[0])} data-testid="guest-parking-summary" data-spots={guest.total}
+                className={clsx('flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white/10', focusId === guest.objects[0].id && 'bg-indigo-500/25 ring-1 ring-indigo-400')}>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 text-indigo-200"><CarFront className="size-4" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold text-white">Гостевой паркинг: {guest.total} {plural(guest.total, ['место', 'места', 'мест'])}</span>
+                  <span className="block text-xs text-slate-400">наземный, у въезда во двор</span>
+                </span>
+              </button>
+            </li>
+          )}
           {rows.map((r) => {
             const Icon = ICONS[r.env.type] ?? Footprints;
             return (

@@ -10,6 +10,8 @@ import { formatNumber, plural } from '../../lib/format';
 import { useShowcase } from '../store';
 import { isTouchEvent } from '../../lib/input';
 import { IconButton } from './common';
+import { Compass, northVec } from './Compass';
+import { geoOfComplex } from '../../lib/sun';
 
 interface PlanProps {
   building: Building;
@@ -254,6 +256,7 @@ export function FloorView({ className, style }: { className?: string; style?: Re
   const set = useShowcase((s) => s.set);
   const selectedId = useShowcase((s) => s.selectedId);
   const selected = useShowcase((s) => (selectedId ? s.unitById.get(selectedId) : undefined));
+  const northDeg = useShowcase((s) => geoOfComplex(s.complex).northDeg);
 
   const [secSel, setSecSel] = useState<number | null>(1);
   const building = buildings.find((b) => b.id === buildingId) ?? buildings.find((b) => b.kind !== 'parking') ?? buildings[0];
@@ -350,10 +353,22 @@ export function FloorView({ className, style }: { className?: string; style?: Re
             );
           })}
         </ol>
-        <div className="min-h-0 min-w-0 flex-1 overflow-auto rounded-2xl bg-ink-950/50 p-3 ring-1 ring-white/5">
+        <div className="relative min-h-0 min-w-0 flex-1">
+        <div className="absolute right-3 top-3 z-10"><Compass size={64} interactive={false} fixedDeg={planNorthDeg(building.rot, northDeg)} /></div>
+        <div className="h-full min-h-0 min-w-0 overflow-auto rounded-2xl bg-ink-950/50 p-3 ring-1 ring-white/5">
           {building.kind === 'parking' ? <ParkingPlan building={building} floor={floor} units={here} /> : geoOf(building) ? <SectionPlan building={building} geo={geoOf(building)!} floor={floor} units={here} sec={secSel} /> : <ResidentialPlan building={building} floor={floor} units={here} />}
+        </div>
         </div>
       </div>
     </div>
   );
+}
+
+/** Угол стрелки «С» на плане этажа: план в осях корпуса (x вправо, z вниз), корпус повёрнут на rot, север сцены — northDeg. */
+function planNorthDeg(rot: number | null | undefined, northDeg: number): number {
+  const [nx, nz] = northVec(northDeg);
+  const r = ((rot ?? 0) * Math.PI) / 180;
+  const lx = nx * Math.cos(r) - nz * Math.sin(r);
+  const lz = nx * Math.sin(r) + nz * Math.cos(r);
+  return (Math.atan2(lx, -lz) * 180) / Math.PI;
 }
