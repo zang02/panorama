@@ -907,7 +907,7 @@ def startup():
             if not db.scalar(select(User).where(User.email == email)):
                 db.add(User(id=uid("usr"), email=email, role=role, password_hash=ph.hash(os.environ.get(f"ZHK_{env}_PASSWORD", pw))))
         db.commit()
-        seed = pathlib.Path(os.environ.get("SEED_PATH") or CONTRACT / "seed" / "demo-project.json")
+        seed = pathlib.Path(os.environ.get("SEED_PATH") or CONTRACT / "seed" / "showcase.json")
         empty = not db.scalar(select(func.count()).select_from(Complex))
         if seed.is_file() and (empty or os.environ.get("SEED_SYNC", "1") != "0"):
             # пустая база — весь сид; иначе (SEED_SYNC, по умолчанию включено) — только ЖК сида, которых нет в базе по названию:

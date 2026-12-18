@@ -41,7 +41,7 @@ export const config = {
   layoutsPath: process.env.LAYOUTS_PATH ?? path.resolve(root, '../../contract/layouts.json'),
   finishesPath: process.env.FINISHES_PATH ?? path.resolve(root, '../../contract/finishes.json'),
   envCatalogPath: process.env.ENV_CATALOG_PATH ?? path.resolve(root, '../../contract/env-catalog.json'),
-  seedPath: process.env.SEED_PATH ?? path.resolve(root, '../../contract/seed/demo-project.json'),
+  seedPath: process.env.SEED_PATH ?? path.resolve(root, '../../contract/seed/showcase.json'),
   assetsDir: path.resolve(process.env.ASSETS_DIR ?? path.join(root, 'data/assets')),
   migrationsDir: path.resolve(root, 'drizzle'),
   repoRoot: path.resolve(process.env.ZHK_REPO_ROOT ?? path.join(root, '../..')),

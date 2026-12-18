@@ -186,7 +186,7 @@ export function ComplexPicker() {
         data-testid="complex-picker"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => { setAnchor(btn.current?.getBoundingClientRect() ?? null); setOpen((o) => !o); }}
+        onClick={() => { setAnchor(btn.current?.getBoundingClientRect() ?? null); if (!open) void complexes.refetch(); setOpen((o) => !o); }}
         className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-ink-950/70 px-2.5 py-1.5 text-left text-sm font-semibold text-white ring-1 ring-white/10 hover:ring-indigo-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
       >
         <span className="min-w-0 truncate" data-testid="complex-name">{current?.name ?? '…'}</span>
