@@ -13,5 +13,10 @@ export async function bootstrap() {
     if (!ex) await db.insert(users).values({ id: newId('usr'), email: u.email, passwordHash: await argon2.hash(u.password), role });
   }
   const [{ n }] = await db.select({ n: dsql<number>`count(*)::int` }).from(complexes);
-  if (n === 0) await importExport(JSON.parse(readFileSync(config.seedPath, 'utf8')));
+  if (n !== 0 && process.env.SEED_SYNC === '0') return;
+  // пустая база — весь сид; иначе (SEED_SYNC, по умолчанию включено) — только ЖК сида, которых нет в базе по названию
+  const data = JSON.parse(readFileSync(config.seedPath, 'utf8'));
+  const have = new Set((await db.select({ name: complexes.name }).from(complexes)).map((r) => r.name));
+  const missing = (data.complexes ?? []).filter((c: { name?: string }) => !have.has(c.name ?? ''));
+  if (missing.length) await importExport({ ...data, complexes: missing });
 }

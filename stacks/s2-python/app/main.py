@@ -907,10 +907,16 @@ def startup():
             if not db.scalar(select(User).where(User.email == email)):
                 db.add(User(id=uid("usr"), email=email, role=role, password_hash=ph.hash(os.environ.get(f"ZHK_{env}_PASSWORD", pw))))
         db.commit()
-        if not db.scalar(select(func.count()).select_from(Complex)):
-            seed = pathlib.Path(os.environ.get("SEED_PATH") or CONTRACT / "seed" / "demo-project.json")
-            if seed.is_file():
-                do_import(db, "system", ImportIn.model_validate(json.loads(seed.read_text(encoding="utf8"))))
+        seed = pathlib.Path(os.environ.get("SEED_PATH") or CONTRACT / "seed" / "demo-project.json")
+        empty = not db.scalar(select(func.count()).select_from(Complex))
+        if seed.is_file() and (empty or os.environ.get("SEED_SYNC", "1") != "0"):
+            # пустая база — весь сид; иначе (SEED_SYNC, по умолчанию включено) — только ЖК сида, которых нет в базе по названию:
+            # так новые ЖК витрины появляются в списке после обновления, а существующие данные не трогаются
+            data = json.loads(seed.read_text(encoding="utf8"))
+            have = set(db.scalars(select(Complex.name)))
+            missing = [c for c in data.get("complexes", []) if c.get("name") not in have]
+            if missing:
+                do_import(db, "system", ImportIn.model_validate({**data, "complexes": missing}))
     renderer.start()
 
 
