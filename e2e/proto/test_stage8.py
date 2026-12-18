@@ -172,11 +172,11 @@ def test_cameras_fit_each_complex(page, has_showcase):
 
 
 def test_demo_mode_stays_on_aurora(page):
-    """Без сервера — витрина на одной «Авроре» (data/demo-project.json схемы 1.6)."""
+    """Без сервера — встроенная витрина из пяти ЖК (Аврора и Arena City, js/core/demo-data.js из contract/seed/showcase.json); открывается «Аврора»."""
     page.route('**/api/v1/health', lambda r: r.fulfill(status=404, content_type='application/json', body='{}'))
     open_page(page, 'index.html')
     assert page.get_attribute('#mode-badge', 'data-mode') == 'demo'
-    assert page.evaluate('state.complexes.length') == 1 and 'Аврора' in page.evaluate('state.active.name')
+    assert page.evaluate('state.complexes.length') == 5 and 'Аврора' in page.evaluate('state.active.name')
     assert page.evaluate("state.active.buildings.filter(b => b.kind === 'residential').every(b => b.geometry && b.geometry.sections.every(s => s.floorY && s.floorY.length === s.floors + 1))")
     assert page.evaluate("Object.values(window.__zhk.scene.buildings).length") == page.evaluate("state.active.buildings.filter(b => b.kind === 'residential').length")
 

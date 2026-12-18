@@ -24,14 +24,34 @@ function normalize(st){
   st.active=st.complexes.find(c=>c.id===st.activeId)||st.complexes[0]||null;st.activeId=st.active?st.active.id:null;
   return st;
 }
+/** ЖК встроенной витрины (js/core/demo-data.js) по названию — для дополнения сохранённого проекта и восстановления ссылок. */
+function demoByName(){const d=demoProject();const m=new Map();(d.complexes||[]).forEach(c=>m.set(c.name,c));return m;}
+/** Сохранённый проект + ЖК витрины, которых в нём нет по названию (ничего не удаляется); ссылки {_seed:true} — из витрины. */
+function mergeDemo(st){
+  const seed=demoByName();
+  st.complexes=st.complexes.map(c=>c&&c._seed&&seed.has(c.name)?Object.assign(seed.get(c.name),{id:c.id}):c).filter(c=>c&&!c._seed);
+  const have=new Set(st.complexes.map(c=>c.name));
+  seed.forEach((c,name)=>{if(!have.has(name))st.complexes.push(c);});
+  return st;
+}
+/** Соседи по району в демо-режиме — прямо из проекта (без квартир). */
+function demoNeighbors(st,active){
+  if(!active||!active.district)return [];
+  return st.complexes.filter(c=>c.district===active.district&&c.id!==active.id).map(c=>({id:c.id,name:c.name,district:c.district,geo:c.geo||null,
+    buildings:c.buildings.map(b=>Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0})),env:c.env||[]}));
+}
 function load(){
   let st=null;
-  try{const raw=localStorage.getItem(STORE);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.complexes)&&p.complexes.length)st=p;}}catch(e){}
-  return normalize(st||demoProject());
+  try{const raw=localStorage.getItem(STORE);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.complexes)&&p.complexes.length)st=mergeDemo(p);}}catch(e){}
+  st=normalize(st||demoProject());st.neighbors=demoNeighbors(st,st.active);return st;
 }
 function save(st){
   if(APP.mode==='api'){try{localStorage.setItem(ACTIVE_KEY,st.activeId||'');}catch(e){}return;}
-  try{localStorage.setItem(STORE,JSON.stringify({v:st.v,activeId:st.activeId,complexes:st.complexes}))}catch(e){}
+  const put=cs=>localStorage.setItem(STORE,JSON.stringify({v:st.v,activeId:st.activeId,complexes:cs}));
+  try{put(st.complexes);return;}catch(e){}
+  // не помещается в хранилище браузера (~5 МБ): ЖК витрины, кроме активного, сохраняются ссылкой и при загрузке берутся из витрины
+  const seed=demoByName();
+  try{put(st.complexes.map(c=>c.id!==st.activeId&&seed.has(c.name)?{id:c.id,name:c.name,_seed:true}:c));}catch(e){}
 }
 
 /* ---------- каталог секционных шаблонов ---------- */
@@ -51,7 +71,7 @@ function loadLayouts(){
 async function seedDemo(){
   let raw=null;try{raw=localStorage.getItem(STORE);}catch(e){}
   if(raw||!/^https?:$/.test(location.protocol))return;
-  try{const r=await fetch('data/demo-project.json',{cache:'no-store'});if(!r.ok)return;const p=await r.json();
+  try{const r=await fetch('data/showcase.json',{cache:'no-store'});if(!r.ok)return;const p=await r.json();
     if(p&&Array.isArray(p.complexes)&&p.complexes.length){p.v=p.v||3;p.activeId=p.complexes[0].id;localStorage.setItem(STORE,JSON.stringify(p));}}catch(e){}
 }
 
@@ -119,7 +139,7 @@ async function loadAsync(preferId){
 async function activate(st,id){
   let i=st.complexes.findIndex(c=>c.id===id);if(i<0)return null;
   if(APP.mode==='api'){const [full,nb]=await Promise.all([fetchComplex(id),loadNeighbors(st,st.complexes[i])]);st.complexes[i]=full;st.neighbors=nb;}
-  st.active=st.complexes[i];st.activeId=id;save(st);return st.active;
+  st.active=st.complexes[i];st.activeId=id;if(APP.mode!=='api')st.neighbors=demoNeighbors(st,st.active);save(st);return st.active;
 }
 /** Перечитать активный ЖК с сервера (после правок и при обновлении данных). Возвращает {geometry:true}, если сцену нужно пересобрать. */
 async function reloadActive(st){
