@@ -1,4 +1,4 @@
-import hashlib, json, os, pathlib, re, shutil, sys, threading, time, uuid
+import copy, hashlib, json, os, pathlib, re, shutil, sys, threading, time, uuid
 import datetime as dt
 from collections import defaultdict, deque
 
@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .render import Orchestrator
 from .urls import FORWARDED_ALLOW_IPS, TrustedProxyMiddleware, public_base
-from .models import Asset, Audit, Building, Complex, EnvObject, Lead, RenderJob, Unit, User, now
+from .models import Asset, Audit, Building, Complex, EnvObject, FinanceCatalogRow, Lead, RenderJob, Unit, User, now
 from .schemas import *
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
@@ -28,12 +28,15 @@ CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "con
 LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
 LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
 RENDERER_URL = os.environ.get("RENDERER_URL", "").rstrip("/")
-VERSION = "1.7.0"
+VERSION = "1.9.0"
 
 sys.path.insert(0, str(CONTRACT / "tools"))
 import layouts as LAY  # эталонный генератор контракта 1.2
 import finishes as FIN  # отделки 1.3
 import parking as PK  # подземный паркинг 1.3
+import finance as FX  # эталон способов покупки 1.9
+import yaml
+from jsonschema import Draft202012Validator
 
 LAYOUTS_RAW = json.loads((CONTRACT / "layouts.json").read_text(encoding="utf8"))
 LAYS = LAY.load_layouts(CONTRACT / "layouts.json")
@@ -42,6 +45,9 @@ RULES = json.loads((CONTRACT / "mortgage-rules.json").read_text(encoding="utf8")
 PROGRAMS = RULES["programs"]
 PROGRAM_IDS = {p["id"] for p in PROGRAMS}
 FINISHES_RAW = json.loads((CONTRACT / "finishes.json").read_text(encoding="utf8"))
+FINANCE_FILE = CONTRACT / "finance-programs.json"
+_SPEC = yaml.safe_load((CONTRACT / "openapi.yaml").read_text(encoding="utf8"))
+CATALOG_SCHEMA = Draft202012Validator({"$ref": "#/components/schemas/FinanceCatalog", "components": _SPEC["components"]})
 ENV_CATALOG_RAW = json.loads((CONTRACT / "env-catalog.json").read_text(encoding="utf8"))
 
 engine = create_engine(DATABASE_URL, pool_size=5, max_overflow=5, pool_pre_ping=True)
@@ -162,8 +168,64 @@ def mortgage_sql(pid):
                and_(Unit.mortgage_override.is_(None), *conds))
 
 
+# ---------- финансы 1.9 ----------
+def get_catalog(db):
+    row = db.get(FinanceCatalogRow, 1)
+    return row.data if row else json.loads(FINANCE_FILE.read_text(encoding="utf8"))
+
+
+def catalog_ids(cat):
+    return {p["id"] for p in cat["programs"]}, {q["id"] for q in cat["quotas"]}
+
+
+def fin_ctx(db, cid, c: Complex | None = None):
+    """Каталог, корпуса и финансы ЖК — один раз на запрос."""
+    c = c or load_complex(db, cid)
+    st = {b.id: {"salesStage": b.sales_stage} for b in buildings_of(db, cid)}
+    return {"cat": get_catalog(db), "bs": st, "cx": {"finance": c.finance}}
+
+
+def unit_financing(fc, u: Unit):
+    return FX.financing(fc["cat"], {"price": u.price, "category": u.category, "quotas": u.quotas or []},
+                        fc["bs"].get(u.building_id, {}), fc["cx"])
+
+
+def check_quotas(cat, quotas):
+    ids = catalog_ids(cat)[1]
+    bad = [q for q in quotas if q not in ids]
+    if bad:
+        raise validation(f"Неизвестная квота: {', '.join(bad)}")
+
+
+def clean_complex_finance(cat, fin):
+    """ComplexFinanceIn -> dict для хранения; неизвестная программа — 422."""
+    if fin is None:
+        return None
+    d = fin.model_dump(exclude_unset=True)
+    pids = catalog_ids(cat)[0]
+    bad = [x for x in (d.get("programs") or []) if x not in pids]
+    if bad:
+        raise validation(f"Неизвестная программа: {', '.join(bad)}")
+    if d.get("programs") is not None:
+        d["programs"] = list(dict.fromkeys(d["programs"]))
+    return d
+
+
+def validate_catalog_body(data):
+    errs = sorted(CATALOG_SCHEMA.iter_errors(data), key=lambda e: list(map(str, e.path)))
+    if errs:
+        e = errs[0]
+        raise validation(f"Каталог не соответствует схеме: {e.message}", [{"path": list(map(str, x.path)), "msg": x.message} for x in errs[:20]])
+    try:
+        FX.validate_catalog(data)
+    except ValueError as e:
+        raise validation(str(e))
+    except (KeyError, TypeError, IndexError, StopIteration) as e:
+        raise validation(f"Каталог не прошёл проверку: {e!r}")
+
+
 # ---------- сериализация ----------
-def ser_unit(u: Unit, b=None):
+def ser_unit(u: Unit, b=None, fc=None):
     fp = mbf = None
     if b is not None and u.category == "apartment":
         fp = FIN.finish_prices({"category": u.category, "price": u.price, "area": u.area, "floor": u.floor, "idx": u.idx}, b)
@@ -175,7 +237,8 @@ def ser_unit(u: Unit, b=None):
             "floor": u.floor, "idx": u.idx, "rooms": u.rooms, "area": u.area, "price": u.price, "status": u.status,
             "view": u.view, "purpose": u.purpose, "mortgageOverride": u.mortgage_override, "mortgage": mortgage_of(u),
             "section": u.section, "side": u.side, "corner": bool(u.corner), "facade": u.facade, "plan": u.plan, "depth": u.depth,
-            "ceiling": unit_ceiling(u, b) if b is not None else None}
+            "ceiling": unit_ceiling(u, b) if b is not None else None,
+            "quotas": list(u.quotas or []), "financing": unit_financing(fc, u) if fc is not None else None}
 
 
 def bdict(b: Building):
@@ -201,7 +264,7 @@ def unit_ceiling(u: Unit, bf: dict):
 def ser_building(b: Building):
     return {"layout": b.layout, "sections": b.sections, "sectionFloors": b.section_floors,
             "geometry": b.geometry if b.kind == "parking" else LAY.building_geometry(bdict(b), LAYS),
-            "finishes": FIN.offered(fin_of(b)), "w": b.w, "d": b.d, "rampSide": b.ramp_side, "rampAt": b.ramp_at, "storageBays": b.storage_bays, "phase": b.phase,
+            "finishes": FIN.offered(fin_of(b)), "w": b.w, "d": b.d, "rampSide": b.ramp_side, "rampAt": b.ramp_at, "storageBays": b.storage_bays, "phase": b.phase, "salesStage": b.sales_stage, "handover": b.handover,
             "id": b.id, "complexId": b.complex_id, "name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame,
             "material": b.material, "groundMaterial": b.ground_material, "finishMix": b.finish_mix, "color": b.color,
             "floors": b.floors, "perFloor": b.per_floor, "x": b.x, "z": b.z,
@@ -215,7 +278,7 @@ def ser_env(e: EnvObject):
 
 def ser_lead(l: Lead):
     return {"id": l.id, "complexId": l.complex_id, "unitId": l.unit_id, "name": l.name, "phone": l.phone,
-            "comment": l.comment, "finish": l.finish, "createdAt": l.created_at.isoformat()}
+            "comment": l.comment, "finish": l.finish, "finance": l.finance, "createdAt": l.created_at.isoformat()}
 
 
 def ser_asset(a: Asset):
@@ -254,7 +317,7 @@ def env_of(db, cid):
 def ser_complex(db, c: Complex):
     bs = [ser_building(b) for b in buildings_of(db, c.id)]
     es = [ser_env(e) for e in env_of(db, c.id)]
-    return {"id": c.id, "name": c.name, "district": c.district, "geo": c.geo, "buildings": bs, "env": es, "geometryHash": geometry_hash(bs, es),
+    return {"id": c.id, "name": c.name, "district": c.district, "geo": c.geo, "finance": c.finance, "buildings": bs, "env": es, "geometryHash": geometry_hash(bs, es),
             "updatedAt": c.updated_at.isoformat()}
 
 
@@ -320,7 +383,7 @@ def normalize_building(d: dict) -> dict:
 
 def apply_building(b: Building, d: dict):
     for k, v in d.items():
-        setattr(b, {"perFloor": "per_floor", "sectionFloors": "section_floors", "rampSide": "ramp_side", "rampAt": "ramp_at", "groundMaterial": "ground_material", "finishMix": "finish_mix", "storageBays": "storage_bays"}.get(k, k), v)
+        setattr(b, {"perFloor": "per_floor", "sectionFloors": "section_floors", "rampSide": "ramp_side", "rampAt": "ramp_at", "groundMaterial": "ground_material", "finishMix": "finish_mix", "storageBays": "storage_bays", "salesStage": "sales_stage"}.get(k, k), v)
 
 
 def gen_numbers(b: Building):
@@ -454,6 +517,51 @@ def programs():
     return PROGRAMS
 
 
+@api.get("/finance")
+def get_finance(db: Session = Depends(get_db)):
+    return get_catalog(db)
+
+
+@api.put("/finance")
+def put_finance(body: dict, u=Depends(admin_user), db: Session = Depends(get_db)):
+    validate_catalog_body(body)
+    row = db.get(FinanceCatalogRow, 1)
+    if row:
+        row.data = body
+    else:
+        db.add(FinanceCatalogRow(id=1, data=body))
+    audit(db, u, "update", "finance", "catalog")
+    db.commit()
+    return body
+
+
+@api.post("/finance/quote")
+def finance_quote(body: QuoteIn, db: Session = Depends(get_db)):
+    cat = get_catalog(db)
+    price, stage = body.price, None
+    prog = None
+    if body.programId != "installment":
+        prog = next((p for p in cat["programs"] if p["id"] == body.programId and p.get("enabled") is not False), None)
+        if prog is None:
+            raise not_found("Программа")
+    if body.unitId:
+        x = db.get(Unit, body.unitId)
+        if not x:
+            raise not_found("Объект")
+        price, stage = x.price, db.get(Building, x.building_id).sales_stage
+    if price is None:
+        raise validation("Нужен unitId или price")
+    if prog is None:
+        q = FX.installment(cat, price, body.dp, body.term)
+        return {"program": "installment", **q}
+    obj = body.object or ("ready" if stage == "ready" else "ddu")
+    try:
+        return FX.quote(prog, price * 1e6, body.dp, body.term, income=body.income, object=obj, variant=body.variant,
+                        op=body.op, social=body.social, deposit=body.deposit)
+    except (StopIteration, KeyError, ValueError, TypeError):
+        raise validation("Программа не поддерживает такие параметры расчёта")
+
+
 @api.get("/finishes")
 def get_finishes():
     return FINISHES_RAW
@@ -480,7 +588,8 @@ def list_complexes(db: Session = Depends(get_db)):
 
 @api.post("/complexes", status_code=201)
 def create_complex(body: ComplexIn, u=Depends(editor_user), db: Session = Depends(get_db)):
-    c = Complex(id=uid("c"), name=body.name, district=body.district, geo=body.geo.model_dump() if body.geo else None, updated_at=now())
+    c = Complex(id=uid("c"), name=body.name, district=body.district, geo=body.geo.model_dump() if body.geo else None,
+                finance=clean_complex_finance(get_catalog(db), body.finance), updated_at=now())
     db.add(c)
     audit(db, u, "create", "complex", c.id, c.id)
     db.commit()
@@ -489,8 +598,10 @@ def create_complex(body: ComplexIn, u=Depends(editor_user), db: Session = Depend
 
 def do_import(db, user, data: ImportIn):
     result = []
+    cat = get_catalog(db)
     for ic in data.complexes:
-        c = Complex(id=uid("c"), name=ic.name, district=ic.district, geo=ic.geo.model_dump() if ic.geo else None, updated_at=now())
+        c = Complex(id=uid("c"), name=ic.name, district=ic.district, geo=ic.geo.model_dump() if ic.geo else None,
+                    finance=clean_complex_finance(cat, ic.finance), updated_at=now())
         db.add(c)
         db.flush()
         bmap, raw_b = {}, []
@@ -521,13 +632,15 @@ def do_import(db, user, data: ImportIn):
                 raise validation(f"Объект {iu.number}: неизвестный корпус {iu.buildingId}")
             if iu.mortgageOverride is not None and not set(iu.mortgageOverride) <= PROGRAM_IDS:
                 raise validation(f"Объект {iu.number}: неизвестная программа ипотеки")
+            check_quotas(cat, iu.quotas)
+            qs = list(dict.fromkeys(iu.quotas))
             if b.layout or PK.is_generated(bdict(b)):  # места и квартиры генерирует сервер; из файла берутся только правки
                 file_units.setdefault(b.id, {})[iu.number] = dict(
-                    status=iu.status, price=iu.price, purpose=iu.purpose, mortgage_override=iu.mortgageOverride)
+                    status=iu.status, price=iu.price, purpose=iu.purpose, mortgage_override=iu.mortgageOverride, quotas=qs)
                 continue
             rows.append(dict(id=uid("u"), complex_id=c.id, building_id=b.id, category=iu.category, number=iu.number,
                              floor=iu.floor, idx=iu.idx, rooms=iu.rooms, area=iu.area, price=iu.price, status=iu.status,
-                             view=iu.view, purpose=iu.purpose, mortgage_override=iu.mortgageOverride, section=None, side=None, corner=False,
+                             view=iu.view, purpose=iu.purpose, mortgage_override=iu.mortgageOverride, quotas=qs, section=None, side=None, corner=False,
                              facade=None, plan=None, depth=None, spot_type=None, near_lift=None))
         db.flush()
         res = [bdict(b) for b in bmap.values() if b.kind == "residential"]
@@ -565,6 +678,8 @@ def put_complex(cid: str, body: ComplexIn, u=Depends(editor_user), db: Session =
         c.district = body.district
     if "geo" in body.model_fields_set:
         c.geo = body.geo.model_dump() if body.geo else None
+    if "finance" in body.model_fields_set:
+        c.finance = clean_complex_finance(get_catalog(db), body.finance)
     audit(db, u, "update", "complex", cid, cid)
     db.commit()
     return ser_complex(db, c)
@@ -584,7 +699,9 @@ def export_of(db, c: Complex):
     us = db.execute(select(Unit).join(Building, Building.id == Unit.building_id).where(Unit.complex_id == c.id)
                     .order_by(Building.seq, Unit.floor, Unit.idx)).scalars().all()
     bm = {b.id: fin_of(b) for b in bs}
-    return {"id": c.id, "name": c.name, "district": c.district, "geo": c.geo, "buildings": [ser_building(b) for b in bs], "units": [ser_unit(x, bm[x.building_id]) for x in us],
+    fc = fin_ctx(db, c.id, c)
+    return {"id": c.id, "name": c.name, "district": c.district, "geo": c.geo, "finance": c.finance, "buildings": [ser_building(b) for b in bs],
+            "units": [ser_unit(x, bm[x.building_id], fc) for x in us],
             "env": [ser_env(e) for e in env_of(db, c.id)]}
 
 
@@ -658,7 +775,8 @@ def parse_rooms(s):
 def list_units(cid: str, category: Category | None = None, status: Status | None = None, buildingId: str | None = None,
                rooms: str | None = None, floorMin: int | None = None, floorMax: int | None = None,
                priceMin: float | None = None, priceMax: float | None = None, areaMin: float | None = None,
-               areaMax: float | None = None, mortgage: str | None = None, limit: int = Query(100, ge=1, le=500),
+               areaMax: float | None = None, mortgage: str | None = None, program: str | None = None,
+               method: PayMethod | None = None, limit: int = Query(100, ge=1, le=500),
                offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     load_complex(db, cid)
     w = [Unit.complex_id == cid]
@@ -675,11 +793,22 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
             w.append(col <= hi)
     if mortgage is not None:
         w.append(mortgage_sql(mortgage))
-    total = db.scalar(select(func.count()).select_from(Unit).where(*w))
-    q = (select(Unit).join(Building, Building.id == Unit.building_id).where(*w)
-         .order_by(Building.seq, Unit.floor, Unit.idx).limit(limit).offset(offset))
+    fc = fin_ctx(db, cid)
+    if program is not None and program not in catalog_ids(fc["cat"])[0]:
+        raise validation(f"Неизвестная программа: {program}")
+    q = select(Unit).join(Building, Building.id == Unit.building_id).where(*w).order_by(Building.seq, Unit.floor, Unit.idx)
     bm = {b.id: fin_of(b) for b in buildings_of(db, cid)}
-    return {"items": [ser_unit(x, bm[x.building_id]) for x in db.scalars(q)], "total": total, "limit": limit, "offset": offset}
+    if program is not None or method is not None:  # financing вычисляемое — фильтруем в Python
+        rows = []
+        for x in db.scalars(q):
+            f = unit_financing(fc, x)
+            if (program is None or program in f["programs"]) and (method is None or method in f["methods"]):
+                rows.append(x)
+        total, page = len(rows), rows[offset:offset + limit]
+    else:
+        total = db.scalar(select(func.count()).select_from(Unit).where(*w))
+        page = db.scalars(q.limit(limit).offset(offset)).all()
+    return {"items": [ser_unit(x, bm[x.building_id], fc) for x in page], "total": total, "limit": limit, "offset": offset}
 
 
 @api.get("/units/{unit_id}")
@@ -687,7 +816,7 @@ def get_unit(unit_id: str, db: Session = Depends(get_db)):
     x = db.get(Unit, unit_id)
     if not x:
         raise not_found("Объект")
-    return ser_unit(x, fin_of(db.get(Building, x.building_id)))
+    return ser_unit(x, fin_of(db.get(Building, x.building_id)), fin_ctx(db, x.complex_id))
 
 
 @api.put("/units/{unit_id}")
@@ -703,12 +832,17 @@ def put_unit(unit_id: str, body: UnitPatch, u=Depends(editor_user), db: Session 
             if v is not None and not set(v) <= PROGRAM_IDS:
                 raise validation("Неизвестная программа ипотеки")
             x.mortgage_override = v
+        elif k == "quotas":
+            if v is None:
+                raise validation("quotas не может быть null")
+            check_quotas(get_catalog(db), v)
+            x.quotas = list(dict.fromkeys(v))
         else:
             setattr(x, k, v)
     touch(db, x.complex_id)
     audit(db, u, "update", "unit", unit_id, x.complex_id)
     db.commit()
-    return ser_unit(x, fin_of(db.get(Building, x.building_id)))
+    return ser_unit(x, fin_of(db.get(Building, x.building_id)), fin_ctx(db, x.complex_id))
 
 
 # ----- район -----
@@ -767,7 +901,8 @@ def create_lead(body: LeadIn, request: Request, db: Session = Depends(get_db)):
     x = db.get(Unit, body.unitId)
     if not x:
         raise not_found("Объект")
-    l = Lead(id=uid("l"), complex_id=x.complex_id, unit_id=x.id, name=body.name, phone=body.phone, comment=body.comment, finish=body.finish)
+    l = Lead(id=uid("l"), complex_id=x.complex_id, unit_id=x.id, name=body.name, phone=body.phone, comment=body.comment, finish=body.finish,
+             finance=body.finance.model_dump() if body.finance else None)
     db.add(l)
     db.flush()
     audit(db, "anonymous", "create", "lead", l.id, x.complex_id)
@@ -906,6 +1041,8 @@ def startup():
             email = os.environ.get(f"ZHK_{env}_EMAIL", em)
             if not db.scalar(select(User).where(User.email == email)):
                 db.add(User(id=uid("usr"), email=email, role=role, password_hash=ph.hash(os.environ.get(f"ZHK_{env}_PASSWORD", pw))))
+        if not db.get(FinanceCatalogRow, 1):
+            db.add(FinanceCatalogRow(id=1, data=json.loads(FINANCE_FILE.read_text(encoding="utf8"))))
         db.commit()
         seed = pathlib.Path(os.environ.get("SEED_PATH") or CONTRACT / "seed" / "showcase.json")
         empty = not db.scalar(select(func.count()).select_from(Complex))

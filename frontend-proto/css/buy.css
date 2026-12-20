@@ -1,0 +1,24 @@
+/* css/buy.css — блок «Способы покупки» (js/ui/buy.js): вкладки на широком экране, аккордеон на узком (≤ 639 px) */
+.buy-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.buy-sec{display:contents}
+.buy-tab{order:1;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 3px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#18213f;color:#cbd5e1;font:600 11px/1.15 Manrope,sans-serif;text-align:center;cursor:pointer}
+.buy-tab i{font-size:13px;color:#818cf8}
+.buy-tab:hover{border-color:rgba(129,140,248,.5)}
+.buy-tab.on{background:#4f46e5;border-color:#818cf8;color:#fff}
+.buy-tab.on i{color:#fff}
+.buy-panel{order:2;flex:0 0 100%;display:none;padding-top:6px}
+.buy-panel.on{display:block}
+#buy-block select,#buy-block input[type=checkbox]{color-scheme:dark}
+#buy-block input[type=range]{width:100%}
+#buy-block input[type=range]:disabled{opacity:.4}
+#buy-block summary{list-style:none}#buy-block summary::before{content:'\25B8';margin-right:4px}#buy-block details[open]>summary::before{content:'\25BE'}
+#buy-cmp-table tr[data-bad="1"]{opacity:.8}
+@media (max-width:639px){
+  .buy-tabs{display:block}
+  .buy-sec{display:block;margin-bottom:6px}
+  .buy-tab{flex-direction:row;justify-content:flex-start;width:100%;gap:10px;padding:11px 12px;font-size:13px;text-align:left}
+  .buy-tab::after{content:'\f078';font-family:'Font Awesome 6 Free';font-weight:900;margin-left:auto;font-size:10px;transition:transform .2s}
+  .buy-tab.on::after{transform:rotate(180deg)}
+  .buy-panel{padding:8px 2px 4px}
+}
+@media (prefers-reduced-motion:reduce){.buy-tab::after{transition:none}}

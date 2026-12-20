@@ -1,6 +1,6 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router';
 import clsx from 'clsx';
-import { Building2, ClipboardList, Film, FolderOpen, History, Home, LayoutGrid, LogOut, MapPin, Users } from 'lucide-react';
+import { Building2, ClipboardList, Film, FolderOpen, History, Home, Landmark, LayoutGrid, LogOut, MapPin, Users } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../auth/store';
 import { Button, Select, Spinner, ToastProvider } from '../ui';
@@ -13,6 +13,7 @@ import { EnvPage } from './pages/EnvPage';
 import { AssetsPage } from './pages/AssetsPage';
 import { RenderPage } from './pages/RenderPage';
 import { LeadsPage } from './pages/LeadsPage';
+import { MortgagePage } from './pages/MortgagePage';
 import { AuditPage } from './pages/AuditPage';
 
 type NavItem = { to: string; label: string; icon: ReactNode; adminOnly?: boolean };
@@ -25,6 +26,7 @@ const NAV: NavItem[] = [
   { to: '/admin/assets', label: 'Файлы', icon: <FolderOpen className="size-4" /> },
   { to: '/admin/render', label: 'Рендер', icon: <Film className="size-4" /> },
   { to: '/admin/leads', label: 'Заявки', icon: <Users className="size-4" /> },
+  { to: '/admin/finance', label: 'Ипотека', icon: <Landmark className="size-4" />, adminOnly: true },
   { to: '/admin/audit', label: 'Журнал', icon: <History className="size-4" />, adminOnly: true },
 ];
 
@@ -99,6 +101,7 @@ function Shell() {
               <Route path="assets" element={<AssetsPage />} />
               <Route path="render" element={<RenderPage />} />
               <Route path="leads" element={<LeadsPage />} />
+              <Route path="finance" element={user?.role === 'admin' ? <MortgagePage /> : <Navigate to="/admin/complexes" replace />} />
               <Route path="audit" element={user?.role === 'admin' ? <AuditPage /> : <Navigate to="/admin/complexes" replace />} />
               <Route path="*" element={<Navigate to="/admin/complexes" replace />} />
             </Routes>

@@ -11,6 +11,7 @@
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/three/OrbitControls.js"></script>
 <script src="js/shared/textures.js"></script>
+<script src="js/shared/finance.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
@@ -48,8 +49,9 @@
       <button onclick="tab('design')" id="t-design" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Дизайн</button>
       <button onclick="tab('env')" id="t-env" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Район</button>
       <button onclick="tab('data')" id="t-data" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Данные</button>
+      <button onclick="tab('fin')" id="t-fin" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Ипотека</button>
       <button onclick="tab('files')" id="t-files" class="api-only py-1.5 rounded-lg text-slate-400 hover:text-white">Файлы</button>
-      <button onclick="tab('leads')" id="t-leads" class="api-only py-1.5 rounded-lg text-slate-400 hover:text-white">Заявки</button>
+      <button onclick="tab('leads')" id="t-leads" class="py-1.5 rounded-lg text-slate-400 hover:text-white">Заявки</button>
       <button onclick="tab('audit')" id="t-audit" class="api-only py-1.5 rounded-lg text-slate-400 hover:text-white">Журнал</button>
     </div>
 
@@ -104,11 +106,15 @@
         <div class="flex gap-1.5"><input id="d-name" class="flex-1 bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-400"><button onclick="renameCx()" class="px-3 py-2 rounded-xl bg-amber-500 text-ink-900 text-xs font-bold">ОК</button></div>
         <div class="mt-2"><label class="block text-[11px] text-slate-400 mb-1">Район <span class="text-slate-500">(ЖК одного района стоят в общей системе координат; пусто — ЖК сам по себе)</span></label>
           <div class="flex gap-1.5"><input id="d-district" placeholder="arena-city" maxlength="40" class="flex-1 bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-400"><button onclick="setDistrict()" class="px-3 py-2 rounded-xl bg-amber-500 text-ink-900 text-xs font-bold">ОК</button></div></div></div>
+      <div id="d-cxprog" class="bg-ink-850 border border-white/10 rounded-xl p-3 space-y-1"></div>
       <div class="bg-ink-850 border border-white/10 rounded-xl p-3 text-xs text-slate-400">Ипотечные программы: правила прохождения считает сервер. У каждой квартиры свой список допущенных программ — его можно поправить вручную в карточке квартиры или вернуть «Авто».</div>
       <button onclick="exportJSON()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-file-export"></i>Экспорт проекта в JSON</button>
       <button onclick="openImport()" class="w-full py-2.5 rounded-xl bg-ink-800 hover:bg-ink-800/60 border border-white/10 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-file-import"></i>Импорт JSON</button>
       <button id="reset-btn" onclick="resetProject()" class="w-full py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-rose-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i>Сбросить к демо-проекту</button>
     </div>
+
+    <!-- ИПОТЕКА (только admin) -->
+    <div id="p-fin" class="hidden space-y-3"></div>
 
     <!-- ФАЙЛЫ -->
     <div id="p-files" class="hidden space-y-3">
@@ -170,8 +176,10 @@
 <script src="js/core/demo-data.js"></script>
 <script src="js/core/units.js"></script>
 <script src="js/core/api.js"></script>
+<script src="js/core/finance-store.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/ui/plans.js"></script>
+<script src="js/ui/fin-admin.js"></script>
 <script src="js/scene/engine.js"></script>
 <script src="vendor/three/GLTFLoader.js"></script>
 <script src="js/scene/models.js"></script>
@@ -194,7 +202,7 @@
 <script>
 const {Scene,STATUS,CATS,MATERIALS,FRAMES,PARKING_TYPES,MORTGAGE,ENV_TYPES,eligiblePrograms,planSVG,API}=APP;
 let state=null, active=null, selectedId=null, curTab='build', designBld=null, MODELS=[];
-const TABS=['build','design','env','data','files','leads','audit'];
+const TABS=['build','design','env','data','fin','files','leads','audit'];
 const MODEL_TYPES=['shop','house','school','hospital'];   // типы района, для которых можно выбрать 3D-модель
 const MODEL_SET='kenney-city-commercial';
 /* Каталог 1.4 (копия contract/env-catalog.json и finishes.json): габариты по умолчанию и доплаты отделок */
@@ -205,6 +213,9 @@ const mln=v=>v<1?Math.round(v*1000)+' тыс. ₸':(Math.round(v*100)/100).toLoc
 const isUG=b=>b.kind==='parking'&&b.ptype==='underground';
 const $=id=>document.getElementById(id);
 const isApi=()=>APP.mode==='api';
+/** Тело PUT /complexes/{id}: поле name обязательно, остальное (район, положение, программы ЖК) сохраняем, иначе PUT его сбросит. */
+const cxBody=(over)=>Object.assign({name:active.name,district:active.district||null,geo:active.geo||null,finance:active.finance===undefined?null:active.finance},over||{});
+window.ADM={get state(){return state},get active(){return active},isApi,run:(f,m)=>run(f,m),toast:(m,t)=>toast(m,t),commit:()=>commit(),sync:()=>sync(),cxBody};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 Scene.highlightFn=function(){if(!active)return;active.units.forEach(u=>{
@@ -236,10 +247,10 @@ async function sync(){
   if(selectedId&&!active.units.some(u=>u.id===selectedId))closeEditor();
   Scene.rebuild(active);renderPanels();APP.notify();
 }
-function commit(){APP.save(state);if(!isApi())APP.notify();}
+function commit(){APP.Fin.invalidate();APP.save(state);if(!isApi())APP.notify();}
 
 /* ---------- Вкладки ---------- */
-function tab(t){curTab=t;TABS.forEach(x=>{$('t-'+x).className=`${$('t-'+x).classList.contains('api-only')?'api-only ':''}py-1.5 rounded-lg ${x===t?'bg-amber-500 text-ink-900':'text-slate-400 hover:text-white'}`;$('p-'+x).classList.toggle('hidden',x!==t);});renderPanels();}
+function tab(t){curTab=t;TABS.forEach(x=>{$('t-'+x).className=`${$('t-'+x).classList.contains('api-only')?'api-only ':''}${$('t-'+x).classList.contains('hidden')?'hidden ':''}py-1.5 rounded-lg ${x===t?'bg-amber-500 text-ink-900':'text-slate-400 hover:text-white'}`;$('p-'+x).classList.toggle('hidden',x!==t);});renderPanels();}
 window.tab=tab;
 
 function renderPanels(){
@@ -248,7 +259,8 @@ function renderPanels(){
   if(!active)return;
   if(curTab==='design')renderDesign();
   if(curTab==='env')renderEnv();
-  if(curTab==='data'){$('d-name').value=active.name;$('d-district').value=active.district||'';}
+  if(curTab==='data'){$('d-name').value=active.name;$('d-district').value=active.district||'';FinAdmin.renderCx();}
+  if(curTab==='fin')FinAdmin.render();
   if(curTab==='files')renderAssets();
   if(curTab==='leads')renderLeads();
   if(curTab==='audit')renderAudit();
@@ -382,6 +394,7 @@ function renderBuild(){
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">Z<input type="number" value="${b.z}" onchange="bldField('${b.id}','z',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1">∠°<input type="number" step="15" value="${b.rot||0}" onchange="bldField('${b.id}','rot',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
         <label class="flex items-center gap-1 bg-ink-900 border border-white/10 rounded-lg px-2 py-1" title="Очередь: буква A, B, … Корпуса одной очереди образуют квадрат вокруг своего двора; паркинг очереди несёт ту же букву">Очередь<input data-phase="${b.id}" maxlength="8" value="${esc(b.phase||'')}" placeholder="—" onchange="setPhase('${b.id}',this.value)" class="w-full bg-transparent text-right uppercase focus:outline-none"></label>
+        ${b.kind==='residential'?stageBlock(b):''}
         ${ptypeSel}
       </div>${parkingBlock(b)}${finishBlock(b)}</div>`;}).join('');
 }
@@ -433,7 +446,7 @@ async function delBld(id){
 }
 /** Тело запроса корпуса (BuildingInput) из локального объекта */
 function bldBody(b){
-  return {name:b.name,code:b.code,phase:b.phase||null,kind:b.kind,frame:b.frame,material:b.material,groundMaterial:b.groundMaterial||null,finishMix:b.finishMix==null?null:b.finishMix,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
+  return {name:b.name,code:b.code,phase:b.phase||null,salesStage:b.salesStage||'ddu',handover:b.handover||null,kind:b.kind,frame:b.frame,material:b.material,groundMaterial:b.groundMaterial||null,finishMix:b.finishMix==null?null:b.finishMix,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
     x:b.x,z:b.z,rot:b.rot||0,ptype:b.kind==='parking'?(b.ptype||'above'):null,model:b.model||null,
     w:isUG(b)?(b.w||null):null,d:isUG(b)?(b.d||null):null,rampSide:isUG(b)&&b.w?(b.rampSide||'end'):null,rampAt:isUG(b)&&b.w?(b.rampAt||0):null,storageBays:isUG(b)?(b.storageBays==null?null:b.storageBays):null,finishes:b.kind==='residential'?(b.finishes||null):[]};
 }
@@ -458,6 +471,15 @@ function setFloors(id,val){const b=active.buildings.find(x=>x.id===id);if(!b)ret
   const v=Math.max(min,Math.min(max,val|0));if(v!==val)toast(`Этажей: от ${min} до ${max}`,'warn');patchBuilding(id,{floors:v});}
 function setPerFloor(id,val){if(!isFinite(val)){renderBuild();return;}patchBuilding(id,{perFloor:Math.max(1,Math.min(10,val|0))},'Объекты корпуса пересозданы');}
 function setPtype(id,val){patchBuilding(id,{ptype:val},'Объекты корпуса пересозданы');}
+/** Стадия продаж и срок сдачи очереди (контракт 1.9): рассрочка и ипотека зависят от стадии. */
+function stageBlock(b){
+  const cell='bg-ink-900 border border-white/10 rounded-lg px-2 py-1',st=b.salesStage||'ddu';
+  return `<label class="col-span-2 flex items-center gap-1 ${cell}">Стадия<select data-stage="${b.id}" onchange="setStage('${b.id}',this.value)" class="flex-1 min-w-0 bg-transparent focus:outline-none">${[['presale','Pre-sales'],['ddu','ДДУ'],['ready','Сдан']].map(([k,t])=>`<option value="${k}" ${st===k?'selected':''}>${t}</option>`).join('')}</select></label>
+    <label class="flex items-center gap-1 ${cell}" title="Срок сдачи: квартал, например 2027-Q4. Рассрочка — до конца этого квартала">Сдача<input data-handover="${b.id}" maxlength="7" placeholder="2027-Q4" value="${esc(b.handover||'')}" ${st==='ready'?'disabled':''} onchange="setHandover('${b.id}',this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>`;
+}
+function setStage(id,v){patchBuilding(id,v==='ready'?{salesStage:v,handover:null}:{salesStage:v},'Стадия очереди обновлена');}
+function setHandover(id,v){v=String(v||'').trim().toUpperCase();if(v&&!/^20[0-9]{2}-Q[1-4]$/.test(v)){toast('Срок сдачи: год и квартал, например 2027-Q4','warn');renderBuild();return;}patchBuilding(id,{handover:v||null},'Срок сдачи обновлён');}
+window.setStage=setStage;window.setHandover=setHandover;
 function setPhase(id,v){v=String(v||'').trim().toUpperCase();if(v&&!/^[A-Z0-9]{1,8}$/.test(v)){toast('Очередь: латинские буквы и цифры, до 8 знаков','warn');renderBuild();return;}patchBuilding(id,{phase:v||null},'Очередь обновлена');}
 function bldField(id,f,v){if(typeof v==='number'&&!isFinite(v)){renderBuild();return;}if(f==='name'&&!String(v).trim()){renderBuild();return;}patchBuilding(id,{[f]:v});}
 window.addCx=addCx;window.delCx=delCx;window.addBuilding=addBuilding;window.delBld=delBld;
@@ -613,6 +635,7 @@ function renderEditor(u){
       ${viewField}
     </div>
     ${finishLine(u)}
+    ${u.category==='apartment'?`<label class="flex items-center gap-2 text-xs bg-ink-900/70 border border-white/10 rounded-2xl p-3" title="Квартира проходит по программам Наурыз и Ұмай (одни и те же квартиры)"><input type="checkbox" id="e-quota" ${(u.quotas||[]).includes('nauryz-umay')?'checked':''}><span>Квота «Наурыз / Ұмай»</span></label>`:''}
     ${mortField}
     <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
     <button id="e-save" onclick="saveUnit('${u.id}')" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-900 font-bold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-floppy-disk"></i>Сохранить</button>`;
@@ -624,6 +647,8 @@ async function autoMort(id){
   if(isApi()){await run(async()=>{await API.put('/units/'+id,{mortgageOverride:null});await sync();const f=active.units.find(z=>z.id===id);if(f)renderEditor(f);},'Программы пересчитаны');return;}
   u.mortgage=eligiblePrograms(u);commit();renderEditor(u);toast('Программы пересчитаны');
 }
+/** Квоты объекта после правки флажка «Наурыз / Ұмай» (прочие квоты сохраняются). */
+function quotasFrom(u){const q=new Set(u.quotas||[]);$('e-quota').checked?q.add('nauryz-umay'):q.delete('nauryz-umay');return [...q];}
 async function saveUnit(id){
   const u=active.units.find(z=>z.id===id);if(!u)return;
   const price=parseFloat($('e-price').value),area=parseFloat($('e-area').value);
@@ -634,10 +659,12 @@ async function saveUnit(id){
     if(u.category==='commercial'&&$('e-purpose'))u.purpose=$('e-purpose').value;
     if($('e-view'))u.view=$('e-view').value.trim();
     if(u.category!=='parking')u.mortgage=checked;
+    if($('e-quota'))u.quotas=quotasFrom(u);
     commit();Scene.rebuild(active);selectedId=id;Scene.refresh();toast(`${u.number} сохранена`);return;
   }
   if(!(price>=0)||!(area>0)){toast('Проверьте цену и площадь','warn');return;}
   const body={status:tmpStatus,price,area};
+  if($('e-quota'))body.quotas=quotasFrom(u);
   if(u.category==='apartment'&&$('e-rooms'))body.rooms=parseInt($('e-rooms').value,10);
   if(u.category==='commercial'&&$('e-purpose'))body.purpose=$('e-purpose').value;
   if($('e-view'))body.view=$('e-view').value.trim()||null;
@@ -659,14 +686,14 @@ async function switchCx(id){
 }
 async function renameCx(){
   const v=$('d-name').value.trim();if(!v)return;
-  if(isApi()){await run(async()=>{await API.put('/complexes/'+active.id,{name:v});await APP.reloadList(state);await sync();},'Название обновлено');return;}
+  if(isApi()){await run(async()=>{await API.put('/complexes/'+active.id,cxBody({name:v}));await APP.reloadList(state);await sync();},'Название обновлено');return;}
   active.name=v;commit();refreshCxSelect();toast('Название обновлено');
 }
 /** Район ЖК (Complex.district): латиница, цифры и дефис, например arena-city; пусто — без района. */
 async function setDistrict(){
   const v=$('d-district').value.trim().toLowerCase();
   if(v&&!/^[a-z0-9][a-z0-9-]*$/.test(v)){toast('Район: латиница, цифры и дефис (например arena-city)','warn');return;}
-  if(isApi()){await run(async()=>{await API.put('/complexes/'+active.id,{name:active.name,district:v||null});await APP.reloadList(state);await sync();},'Район обновлён');return;}
+  if(isApi()){await run(async()=>{await API.put('/complexes/'+active.id,cxBody({district:v||null}));await APP.reloadList(state);await sync();},'Район обновлён');return;}
   active.district=v||null;commit();toast('Район обновлён');
 }
 window.switchCx=switchCx;window.renameCx=renameCx;window.setDistrict=setDistrict;
@@ -674,7 +701,7 @@ window.switchCx=switchCx;window.renameCx=renameCx;window.setDistrict=setDistrict
 async function exportJSON(){
   let data;
   if(isApi()){try{data=await API.get(`/complexes/${active.id}/export`);}catch(e){if(e instanceof API.ApiError){handleError(e);return;}throw e;}}
-  else data={v:state.v,activeId:state.activeId,complexes:state.complexes};
+  else data={v:state.v,activeId:state.activeId,finance:state.finance||null,complexes:state.complexes};
   $('im-title').textContent='Экспорт проекта';const a=$('im-area');a.readOnly=true;a.value=JSON.stringify(data,null,2);
   $('im-actions').innerHTML=`<button onclick="copyJSON()" class="px-4 py-2.5 rounded-xl bg-ink-800 text-xs font-semibold flex items-center gap-2"><i class="fa-regular fa-copy"></i>Копировать</button><button onclick="downloadJSON()" class="px-4 py-2.5 rounded-xl bg-sky-600 text-xs font-semibold flex items-center gap-2"><i class="fa-solid fa-download"></i>Скачать</button>`;
   openModal();
@@ -690,7 +717,7 @@ async function applyImport(){
       await APP.reloadList(state);await switchCx(last.id);APP.notify();closeImport();},'Проект импортирован');
     return ok;
   }
-  localStorage.setItem(APP.STORE,JSON.stringify({v:p.v||2,activeId:p.activeId||p.complexes[0].id,complexes:p.complexes}));
+  localStorage.setItem(APP.STORE,JSON.stringify({v:p.v||2,activeId:p.activeId||p.complexes[0].id,finance:p.finance||state.finance||null,complexes:p.complexes}));
   state=APP.load();active=state.active;designBld=active.buildings[0].id;closeEditor();Scene.rebuild(active);renderPanels();closeImport();APP.notify();toast('Проект импортирован');
 }
 function copyJSON(){const a=$('im-area');a.select();try{document.execCommand('copy');toast('Скопировано');}catch(e){}}
@@ -719,12 +746,22 @@ async function uploadAsset(){
   return ok;
 }
 async function delAsset(id){if(await run(async()=>{await API.del('/assets/'+id);await renderAssets();APP.notify();},'Файл удалён'));}
+/** Строка заявки: способ оплаты и расчёт (LeadInput.finance, контракт 1.9). */
+function leadFinLine(f){
+  if(!f||!f.method)return '';
+  const kzt=n=>Math.round(n).toLocaleString('ru-RU')+' ₸',P=APP.Fin.PAY_NAMES[f.method]||f.method;
+  const pr=f.programId?APP.Fin.progOf(state.finance||APP.finCatalog,f.programId):null;
+  return `<div class="text-indigo-200" data-lead-fin="${esc(f.method)}"><i class="fa-solid fa-calculator mr-1"></i>${esc(P)}${pr?' · '+esc(APP.Fin.bankName(state.finance||APP.finCatalog,pr.bank))+' «'+esc(pr.name)+'»':f.programId?' · '+esc(f.programId):''}${f.dp!=null?' · взнос '+Math.round(f.dp*100)+' %':''}${f.term?' · '+f.term+' мес.':''}${f.monthly!=null?' · '+kzt(f.monthly)+'/мес.':''}</div>`;
+}
 async function renderLeads(){
-  if(!isApi())return;
-  try{const list=await API.get('/leads',{complexId:active.id});
-    $('lead-list').innerHTML=list.map(l=>{const u=active.units.find(x=>x.id===l.unitId);return `<div class="bg-ink-850 border border-white/10 rounded-xl px-2.5 py-2 text-xs space-y-0.5" data-lead="${l.id}">
+  const card=(l,u)=>`<div class="bg-ink-850 border border-white/10 rounded-xl px-2.5 py-2 text-xs space-y-0.5" data-lead="${l.id}">
       <div class="flex justify-between gap-2"><b>${esc(l.name)}</b><span class="text-slate-500">${fmtTime(l.createdAt)}</span></div>
-      <div class="text-slate-300">${esc(l.phone)} · <span class="text-amber-300">${u?esc(u.number):'объект удалён'}</span></div>${l.comment?`<div class="text-slate-400">${esc(l.comment)}</div>`:''}</div>`;}).join('')||emptyRow('Заявок пока нет.');
+      <div class="text-slate-300">${esc(l.phone)} · <span class="text-amber-300">${u?esc(u.number):'объект удалён'}</span></div>${l.comment?`<div class="text-slate-400">${esc(l.comment)}</div>`:''}${leadFinLine(l.finance)}</div>`;
+  if(!isApi()){
+    const list=APP.Fin.demoLeads(active.id);
+    $('lead-list').innerHTML=list.map(l=>card(l,active.units.find(x=>x.id===l.unitId))).join('')||emptyRow('Заявок пока нет (демо-режим: заявки хранятся в браузере).');return;}
+  try{const list=await API.get('/leads',{complexId:active.id});
+    $('lead-list').innerHTML=list.map(l=>card(l,active.units.find(x=>x.id===l.unitId))).join('')||emptyRow('Заявок пока нет.');
   }catch(e){if(e instanceof API.ApiError){handleError(e);$('lead-list').innerHTML=emptyRow('Заявки недоступны.');}else throw e;}
 }
 async function renderAudit(){
@@ -742,6 +779,7 @@ function loginError(t){const e=$('login-err');e.textContent=t;e.classList.toggle
 function showUser(){
   const s=API.session();if(!isApi()||!s)return;
   $('login-modal').classList.add('hidden');$('login-modal').classList.remove('flex');
+  FinAdmin.tabVisible();
   $('user-label').textContent=`${s.user.email} · ${s.user.role==='admin'?'admin':'editor'}`;$('user-box').classList.remove('hidden');$('user-box').classList.add('flex');
 }
 async function doLogin(ev){
@@ -773,6 +811,7 @@ window.onload=async function(){
   catch(e){toast(e.message||'Не удалось загрузить данные','warn');return;}
   active=state.active;
   if(active){designBld=active.buildings[0]&&active.buildings[0].id;Scene.rebuild(active);Scene.cam('overview');}
+  FinAdmin.tabVisible();
   tab('build');
   document.body.dataset.ready='1';
 };

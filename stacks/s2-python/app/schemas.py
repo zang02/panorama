@@ -23,10 +23,20 @@ class Geo(BaseModel):
     utcOffset: float = Field(ge=-12, le=14)
 
 
+PayMethod = Literal["full", "installment", "tradein", "mortgage"]
+
+
+class ComplexFinanceIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    programs: list[str] | None = None
+    variants: dict[str, str] | None = None
+
+
 class ComplexIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     district: District = None
     geo: Geo | None = None
+    finance: ComplexFinanceIn | None = None
 
 
 class BuildingIn(BaseModel):
@@ -56,6 +66,8 @@ class BuildingIn(BaseModel):
     finishes: list[str] | None = Field(None, max_length=3)
     storageBays: int | None = Field(None, ge=0, le=60)
     phase: str | None = Field(None, max_length=8, pattern=r"^[A-Z0-9]+$")
+    salesStage: Literal["presale", "ddu", "ready"] = "ddu"
+    handover: str | None = Field(None, pattern=r"^20[0-9]{2}-Q[1-4]$")
 
 
 
@@ -68,6 +80,7 @@ class UnitPatch(BaseModel):
     purpose: str | None = None
     view: str | None = None
     mortgageOverride: list[str] | None = None
+    quotas: list[str] | None = None
 
 
 class EnvIn(BaseModel):
@@ -100,6 +113,7 @@ class ImportUnit(BaseModel):
     view: str | None = None
     purpose: str | None = None
     mortgageOverride: list[str] | None = None
+    quotas: list[str] = []
 
 
 class ImportComplex(BaseModel):
@@ -107,6 +121,7 @@ class ImportComplex(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     district: District = None
     geo: Geo | None = None
+    finance: ComplexFinanceIn | None = None
     buildings: list[dict]
     units: list[dict]
     env: list[dict]
@@ -118,12 +133,37 @@ class ImportIn(BaseModel):
     complexes: list[ImportComplex] = Field(min_length=1)
 
 
+class LeadFinanceIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    method: PayMethod
+    programId: str | None = None
+    dp: float | None = Field(None, ge=0, le=1)
+    term: int | None = Field(None, ge=1, le=360)
+    monthly: int | None = Field(None, ge=0)
+
+
+class QuoteIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    programId: str
+    unitId: str | None = None
+    price: float | None = Field(None, gt=0)
+    dp: float = Field(ge=0, le=1)
+    term: int = Field(ge=1, le=360)
+    income: Literal["confirmed", "unconfirmed"] = "confirmed"
+    object: Literal["ddu", "ready"] | None = None
+    variant: str = "standard"
+    op: float = Field(5, ge=0, le=30)
+    social: bool = False
+    deposit: int | None = None
+
+
 class LeadIn(BaseModel):
     unitId: str
     name: str = Field(min_length=1, max_length=120)
     phone: str = Field(min_length=5, max_length=30)
     comment: str | None = Field(None, max_length=1000)
     finish: str | None = None
+    finance: "LeadFinanceIn | None" = None
 
 
 class RenderIn(BaseModel):

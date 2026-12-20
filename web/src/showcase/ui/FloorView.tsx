@@ -1,4 +1,5 @@
 /* Вид этажа: корпус → этаж → 2D-план с объектами по статусу; наведение показывает планировку, клик открывает карточку. */
+import { stageLine } from '../../lib/finance';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import clsx from 'clsx';
@@ -329,6 +330,9 @@ export function FloorView({ className, style }: { className?: string; style?: Re
           ))}
         </div>
       )}
+      <div className="text-[13px] font-semibold text-sky-200" data-testid="floor-stage" data-stage={building.salesStage ?? 'ddu'}>
+        {building.phase ? `Очередь ${building.phase} · ` : ''}{stageLine(building)}
+      </div>
       <div className="text-sm text-slate-400" data-testid="floor-summary">
         {here.length} {plural(here.length, unitWord as [string, string, string])}, свободно {free}, подходит под фильтры {matched}
       </div>

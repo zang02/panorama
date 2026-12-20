@@ -26,6 +26,7 @@ class Complex(Base):
     name: Mapped[str] = mapped_column(String(120))
     district: Mapped[str | None] = mapped_column(String(40), nullable=True)
     geo: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    finance: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -58,6 +59,8 @@ class Building(Base):
     ramp_at: Mapped[float | None] = mapped_column(Float, nullable=True)
     storage_bays: Mapped[int | None] = mapped_column(Integer, nullable=True)
     phase: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    sales_stage: Mapped[str] = mapped_column(String(8), default="ddu", server_default="ddu")
+    handover: Mapped[str | None] = mapped_column(String(8), nullable=True)
     finishes: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     geometry: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)  # только паркинг (зависит от соседей)
 
@@ -86,6 +89,7 @@ class Unit(Base):
     depth: Mapped[float | None] = mapped_column(Float, nullable=True)
     spot_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     near_lift: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    quotas: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
     __table_args__ = (Index("ix_units_filter", "complex_id", "category", "status"),)
 
 
@@ -116,6 +120,7 @@ class Lead(Base):
     phone: Mapped[str] = mapped_column(String(30))
     comment: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     finish: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    finance: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -159,3 +164,9 @@ class Audit(Base):
     entity: Mapped[str] = mapped_column(String(32))
     entity_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     complex_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+
+
+class FinanceCatalogRow(Base):
+    __tablename__ = "finance_catalog"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)

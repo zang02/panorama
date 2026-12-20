@@ -268,6 +268,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** v1.9. Каталог способов покупки: банки, ипотечные программы с сетками ставок, квоты, рассрочка, 100 % оплата, trade-in. На пустой базе — содержимое contract/finance-programs.json */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceCatalog"];
+                    };
+                };
+            };
+        };
+        /** v1.9. Заменить каталог целиком (админка «Ипотека»: добавить, изменить, удалить программу или банк). Кроме схемы проверяются: уникальные id банков и программ, Program.bank есть в banks, Program.quota есть в quotas, у сетки dp и terms строго возрастают, rates — terms.length строк по dp.length чисел (или null), у cascade periods возрастают и последний ≥ termMax; иначе 422. Только admin (editor — 403) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FinanceCatalog"];
+                };
+            };
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceCatalog"];
+                    };
+                };
+                401: components["responses"]["Err"];
+                403: components["responses"]["Err"];
+                422: components["responses"]["Err"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** v1.9. Расчёт платежа по программе (или рассрочки, programId=installment) — правило contract/tools/finance.py quote()/installment(). Цена — из объекта (unitId) или price (млн ₸); object по умолчанию — ready, если корпус объекта сдан, иначе ddu. Нарушения условий (взнос, срок, сумма, оценочный показатель) — в errors, ответ всё равно 200; неизвестная программа или объект — 404, неверные поля — 422 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["QuoteInput"];
+                };
+            };
+            responses: {
+                /** @description ok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Quote"];
+                    };
+                };
+                404: components["responses"]["Err"];
+                422: components["responses"]["Err"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/complexes": {
         parameters: {
             query?: never;
@@ -658,6 +763,10 @@ export interface paths {
                     areaMax?: number;
                     /** @description id программы; вернутся только подходящие */
                     mortgage?: string;
+                    /** @description v1.9. id программы каталога /finance; вернутся объекты, у которых она есть в financing.programs */
+                    program?: string;
+                    /** @description v1.9. Способ оплаты; вернутся объекты, у которых он есть в financing.methods */
+                    method?: components["schemas"]["PayMethod"];
                     limit?: number;
                     offset?: number;
                 };
@@ -1324,6 +1433,7 @@ export interface components {
             name: string;
             district?: components["schemas"]["District"];
             geo?: components["schemas"]["Geo"];
+            finance?: components["schemas"]["ComplexFinance"];
         };
         /** @description v1.8. Где стоит ЖК — для солнца (эталон contract/tools/sun.py). null — Алматы (43,238; 76,889), север = −z, UTC+5 */
         Geo: {
@@ -1351,6 +1461,7 @@ export interface components {
             name: string;
             district?: components["schemas"]["District"];
             geo?: components["schemas"]["Geo"];
+            finance?: components["schemas"]["ComplexFinance"];
             buildings: components["schemas"]["Building"][];
             env: components["schemas"]["EnvObject"][];
             /** @description Хэш корпусов и объектов района; меняется при любой правке геометрии. Кадры и панорамы привязаны к нему. */
@@ -1366,6 +1477,9 @@ export interface components {
             phase?: string | null;
             /** @enum {string} */
             kind: "residential" | "parking";
+            salesStage?: components["schemas"]["SalesStage"];
+            /** @description v1.9. Срок сдачи очереди, квартал (2027-Q4); рассрочка — до конца этого квартала. null — не задан (сдан или неизвестно) */
+            handover?: string | null;
             /**
              * @default slab
              * @enum {string}
@@ -1560,6 +1674,12 @@ export interface components {
             ceiling?: number;
             groundCommercial?: boolean;
             pricePerM2?: number;
+            /** @description v1.9. Цена м² в черновой по числу комнат (ключ 0–4, 0 — студия, больше 4 — как 4), млн ₸; если есть — заменяет pricePerM2 и надбавку студии в формуле цены (layouts.py _price) */
+            pricePerM2ByRooms?: {
+                [key: string]: number;
+            };
+            /** @description v1.9. Цена м² коммерции первого этажа, млн ₸: фасад × 1,0, двор × 0,85; нет — по-старому от pricePerM2 (× 0,9 / × 0,75) */
+            commercialPerM2?: number;
             perFloor: number;
             /** @description Квартир на этаже по числу комнат (0 — студия) */
             mix?: {
@@ -1603,6 +1723,8 @@ export interface components {
             view?: string | null;
             /** @description null — автоматически по правилам */
             mortgageOverride?: string[] | null;
+            /** @description v1.9. Квоты объекта (id из FinanceCatalog.quotas, иначе 422), например nauryz-umay — квартира проходит по Наурыз и Ұмай. Сохраняются при перегенерации по номеру */
+            quotas?: string[];
         };
         Unit: {
             id: string;
@@ -1625,6 +1747,9 @@ export interface components {
             purpose?: string | null;
             mortgageOverride?: string[] | null;
             readonly mortgage: string[];
+            /** @description v1.9. Квоты объекта; по умолчанию [] */
+            quotas: string[];
+            financing: components["schemas"]["UnitFinancing"];
             /** @description v1.2. Номер секции (с 1); null — корпус без шаблона */
             readonly section?: number | null;
             /**
@@ -1702,6 +1827,7 @@ export interface components {
                 name: string;
                 district?: components["schemas"]["District"];
                 geo?: components["schemas"]["Geo"];
+                finance?: components["schemas"]["ComplexFinance"];
                 buildings: Record<string, never>[];
                 units: Record<string, never>[];
                 env: Record<string, never>[];
@@ -1712,6 +1838,7 @@ export interface components {
             name: string;
             phone: string;
             comment?: string | null;
+            finance?: components["schemas"]["LeadFinance"];
             /** @description v1.3. Выбранная покупателем отделка */
             finish?: components["schemas"]["FinishId"] | null;
         };
@@ -1721,6 +1848,189 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /**
+         * @description v1.9. Стадия продаж очереди: presale — pre-sales (до ДДУ), ddu — продажи по договору долевого участия, ready — дом сдан. Программы ипотеки и рассрочка доступны по стадии (FinanceProgram.stages, payment.installment.stages). Нет значения — ddu
+         * @default ddu
+         * @enum {string}
+         */
+        SalesStage: "presale" | "ddu" | "ready";
+        /**
+         * @description v1.9. full — 100 % оплата, installment — рассрочка застройщика, tradein — trade-in, mortgage — ипотека
+         * @enum {string}
+         */
+        PayMethod: "full" | "installment" | "tradein" | "mortgage";
+        /** @description v1.9. Способы покупки в этом ЖК. null — все программы каталога, вариант ставок standard */
+        ComplexFinance: {
+            /** @description id программ каталога, доступных в ЖК; null — все. Неизвестный id — 422 */
+            programs?: string[] | null;
+            /** @description programId → вариант сетки ставок (RateGrid.variant); нет ключа — standard. Сейчас в каталоге только standard; акционные варианты будут позже */
+            variants?: {
+                [key: string]: string;
+            };
+        } | null;
+        /** @description v1.9. Вычисляется сервером (правило 6): способы оплаты и программы, по которым объект проходит при минимальном взносе программы */
+        UnitFinancing: {
+            /** @description id программ в порядке каталога */
+            programs: string[];
+            /** @description full всегда; installment — если стадия корпуса в payment.installment.stages; tradein — если категория в payment.tradein.categories; mortgage — если programs не пуст */
+            methods: components["schemas"]["PayMethod"][];
+        };
+        /** @description Ставка = rates[i][j]: i — первая строка, где term ≤ terms[i]; j — последний столбец, где взнос ≥ dp[j]. null в ячейке — нет ставки */
+        RateGrid: {
+            label: string;
+            /** @default standard */
+            variant: string;
+            /**
+             * @default confirmed
+             * @enum {string}
+             */
+            income: "confirmed" | "unconfirmed";
+            /**
+             * @description Сетка только для этой стадии объекта; нет — для любой
+             * @enum {string}
+             */
+            object?: "ddu" | "ready";
+            /** @description Нижние границы взноса, доли, по возрастанию */
+            dp: number[];
+            /** @description Верхние границы срока, месяцы, по возрастанию */
+            terms: number[];
+            rates: (number | null)[][];
+            note?: string;
+        };
+        /** @description v1.9. Программа: доли (0.165 = 16,5 %), месяцы, тенге. Поля по kind — как в contract/finance-programs.json и finance.py: grid — grids; cascade — cascades (ступени ставок periods); deposit — rate, depositShare (Алтын ұя); savings — steps (Көркем); otbasy — bridgeRateByOP, housingRateByTerm, bridgeYears, housingYears, opMin; nauryz — rates {social, other}; todo — условия не заданы (не показывается) */
+        FinanceProgram: {
+            id: string;
+            bank: string;
+            name: string;
+            /** @enum {string} */
+            kind: "grid" | "cascade" | "deposit" | "savings" | "otbasy" | "nauryz" | "todo";
+            /** @default true */
+            enabled: boolean;
+            /**
+             * @default apartment
+             * @enum {string}
+             */
+            category: "apartment" | "commercial";
+            stages: components["schemas"]["SalesStage"][];
+            /** @description Программа только для объектов с этой квотой */
+            quota?: string | null;
+            /**
+             * @description Надбавка к цене при покупке в ипотеку (0.05 — +5 %)
+             * @default 0
+             */
+            markup: number;
+            dpMin?: number;
+            dpMax?: number;
+            termMax?: number;
+            loanMin?: number;
+            loanMax?: number;
+            priceMax?: number;
+            /** @description Условия текстом для карточки */
+            extra?: string[];
+            grids?: components["schemas"]["RateGrid"][];
+        } & {
+            [key: string]: unknown;
+        };
+        FinanceCatalog: {
+            version: number;
+            asOf?: string;
+            note?: string;
+            stages?: {
+                [key: string]: string;
+            };
+            banks: {
+                id: string;
+                name: string;
+            }[];
+            programs: components["schemas"]["FinanceProgram"][];
+            quotas: {
+                id: string;
+                name: string;
+                note?: string;
+            }[];
+            payment: {
+                full: {
+                    discount: number;
+                    note?: string;
+                };
+                installment: {
+                    dpMin: number;
+                    markup?: number;
+                    stages: components["schemas"]["SalesStage"][];
+                    minMonths: number;
+                    defaultMonths: number;
+                    note?: string;
+                };
+                tradein: {
+                    categories: ("apartment" | "commercial" | "parking" | "storage")[];
+                    note?: string;
+                };
+            };
+        };
+        QuoteInput: {
+            /** @description id программы или installment */
+            programId: string;
+            unitId?: string | null;
+            /** @description млн ₸, если нет unitId */
+            price?: number | null;
+            /** @description Взнос, доля цены с надбавкой */
+            dp: number;
+            /** @description Срок, месяцы (для рассрочки — число платежей) */
+            term: number;
+            /**
+             * @default confirmed
+             * @enum {string}
+             */
+            income: "confirmed" | "unconfirmed";
+            /** @enum {string|null} */
+            object?: "ddu" | "ready" | null;
+            /** @default standard */
+            variant: string;
+            /**
+             * @description Оценочный показатель Отбасы
+             * @default 5
+             */
+            op: number;
+            /**
+             * @description Наурыз: льготная категория (7 %)
+             * @default false
+             */
+            social: boolean;
+            /** @description Көркем: срок депозита, мес (36–96) */
+            deposit?: number | null;
+        };
+        /** @description Суммы — тенге, целые; ставки — доли. При errors расчёт может быть неполным */
+        Quote: {
+            program: string;
+            errors: string[];
+            /** @description Цена с надбавкой */
+            priceFull?: number;
+            down?: number;
+            loan?: number;
+            deposit?: number;
+            rate?: number;
+            /** @description Платёж в первый период */
+            monthly?: number;
+            months?: number;
+            overpay?: number;
+            grid?: string;
+            note?: string;
+            steps?: {
+                from: number;
+                to: number;
+                rate: number;
+                monthly: number;
+                note?: string;
+            }[];
+        };
+        /** @description v1.9. Как клиент хочет купить: способ, программа, взнос, срок, платёж из расчёта */
+        LeadFinance: {
+            method?: components["schemas"]["PayMethod"];
+            programId?: string | null;
+            dp?: number | null;
+            term?: number | null;
+            monthly?: number | null;
+        } | null;
         Asset: {
             id: string;
             complexId: string;

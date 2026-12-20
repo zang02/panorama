@@ -38,7 +38,8 @@ const Scene=APP.Scene={
   _labelK(){const R=this.site&&this.site.info?this.site.info.R:30;return Math.max(1,R/42);},
   _label(text,o){o=o||{};const c=document.createElement('canvas');c.width=256;c.height=72;const g=c.getContext('2d');
     g.fillStyle=o.bg||'rgba(10,15,30,0.78)';const rr=10;g.beginPath();g.moveTo(rr,2);g.arcTo(254,2,254,70,rr);g.arcTo(254,70,2,70,rr);g.arcTo(2,70,2,2,rr);g.arcTo(2,2,254,2,rr);g.closePath();g.fill();
-    g.fillStyle=o.fg||'#fff';let fs=o.fs||38;g.font='bold '+fs+'px Manrope,Arial,sans-serif';while(fs>14&&((g.measureText&&g.measureText(text))||{width:0}).width>236){fs-=2;g.font='bold '+fs+'px Manrope,Arial,sans-serif';}g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,38);
+    g.fillStyle=o.fg||'#fff';let fs=o.fs||38;if(o.sub)fs=Math.min(fs,34);g.font='bold '+fs+'px Manrope,Arial,sans-serif';while(fs>14&&((g.measureText&&g.measureText(text))||{width:0}).width>236){fs-=2;g.font='bold '+fs+'px Manrope,Arial,sans-serif';}g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,o.sub?26:38);
+    if(o.sub){let f2=22;g.font='600 '+f2+'px Manrope,Arial,sans-serif';while(f2>11&&g.measureText(o.sub).width>236){f2-=1;g.font='600 '+f2+'px Manrope,Arial,sans-serif';}g.fillStyle=o.subFg||'#c7d2fe';g.fillText(o.sub,128,55);}
     const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
     sp.scale.set(o.sx||5,o.sy||1.4,1);return sp;},
   /** Основание земли с отверстиями под рампы паркинга (мировые прямоугольники {x0,x1,z0,z1}). */
@@ -62,10 +63,14 @@ const Scene=APP.Scene={
     const site=this.site=APP.Site.build(this,active,this.neighbors||[]);this.siteGroup.add(site.group);
     const inf=site.info,R=inf.R;
     this.district=this._districtOf(active,inf);const R2=Math.max(R,this.district.R);
-    this._cutGround(site.holes,2*(Math.max(Math.abs(this.district.cx),Math.abs(this.district.cz))+R2)+500);
-    if(this.scene.fog){this.scene.fog.near=Math.max(80,R*1.6,R2*1.2);this.scene.fog.far=Math.max(240,R*5,R2*4.2);}
-    if(this.controls){this.controls.maxDistance=Math.max(160,R*3.6,R2*3.4);this.controls.minDistance=Math.max(8,Math.min(14,R*0.15));}
-    if(this.camera)this.camera.far=Math.max(600,R2*12);
+    // Дальность обзора считается по всему району (активный ЖК + соседи + общие объекты): E — диаметр района, камера на максимальном
+    // удалении от цели видит самую дальнюю точку района на расстоянии maxDistance + E; туман начинается после неё, камера дальше тумана.
+    const E=2*R2,maxD=Math.max(160,R*3.6,R2*3.4,R2*2.5);this.viewLimits={E,maxDistance:maxD,fogNear:Math.max(80,R*1.6,R2*1.2,maxD+E),R2};
+    this.viewLimits.fogFar=Math.max(240,R*5,R2*4.2,this.viewLimits.fogNear+1.5*E);this.viewLimits.cameraFar=Math.max(600,R2*12,this.viewLimits.fogFar*1.3);
+    this._cutGround(site.holes,2*(Math.max(Math.abs(this.district.cx),Math.abs(this.district.cz))+R2)+500+maxD);
+    if(this.scene.fog){this.scene.fog.near=this.viewLimits.fogNear;this.scene.fog.far=this.viewLimits.fogFar;}
+    if(this.controls){this.controls.maxDistance=maxD;this.controls.minDistance=Math.max(8,Math.min(14,R*0.15));}
+    if(this.camera){this.camera.far=this.viewLimits.cameraFar;this.camera.updateProjectionMatrix();}
     if(this.sun){const s=Math.max(70,R*1.25,R2*0.8),c=this.sun.shadow.camera;c.left=-s;c.right=s;c.top=s;c.bottom=-s;c.far=Math.max(200,R*4);
       this.sun.target.position.set(inf.cx,0,inf.cz);this.sun.position.set(inf.cx+0.55*R*1.4,R*1.5,inf.cz+0.4*R*1.4);
       this.sun.shadow.mapSize.set(2048,2048);
@@ -123,7 +128,9 @@ const Scene=APP.Scene={
   _phaseLabels(active){
     const T=this.three,short=APP.shortName?APP.shortName(active.name):active.name;this.phaseSprites=[];
     (this.site.phases||[]).forEach(p=>{
-      const W=Math.min(70,p.hw*1.15),lab=this._label(short+' '+p.phase,{sx:W,sy:W/3.55*1.05,fs:46,bg:'rgba(67,56,202,0.93)',fg:'#fff'});
+      const bl=active.buildings.find(b=>b.phase===p.phase&&b.kind==='residential'),sub=bl&&APP.Fin?APP.Fin.stageText(bl,APP.finCatalog):'';
+      const W=Math.min(70,p.hw*1.15),lab=this._label(short+' '+p.phase,{sx:W,sy:W/3.55*1.05,fs:46,bg:'rgba(67,56,202,0.93)',fg:'#fff',sub});
+      lab.userData.stage=sub;
       lab.position.set(p.cx,0.2+p.maxH+W*0.22+4,p.cz);lab.userData.phase=p.phase;lab.userData.hideBelow=110;lab.renderOrder=12;lab.material.depthTest=false;
       this.labelGroup.add(lab);this.clickSprites.push(lab);this.phaseSprites.push(lab);});
   },

@@ -6,7 +6,7 @@ import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER, type UnitStatus } from 
 import { formatArea } from '../../lib/format';
 import { Badge, Button, EmptyState, Input, NumberInput, Select, Spinner, StatusBadge, Table, TBody, Td, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader, WithComplex } from '../PageHeader';
-import { errorText, FINISH_SHORT, keys, mln, ok, useInvalidateComplex, useMortgagePrograms } from '../api';
+import { errorText, FINISH_SHORT, keys, mln, ok, useFinance, useInvalidateComplex, useMortgagePrograms } from '../api';
 import { SPOT_LABEL } from '../parking';
 
 type Filters = { buildingId: string; category: string; status: string; rooms: number[]; floorMin: number | null; floorMax: number | null; priceMin: number | null; priceMax: number | null; areaMin: number | null; areaMax: number | null; mortgage: string };
@@ -80,6 +80,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
   const toast = useToast();
   const invalidate = useInvalidateComplex();
   const programs = useMortgagePrograms().data ?? [];
+  const quotas = useFinance().data?.quotas ?? [];
   const [f, setF] = useState<Filters>(EMPTY);
   const [limit, setLimit] = useState(50);
   const [offset, setOffset] = useState(0);
@@ -171,7 +172,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
           <TBody>
             {items.map((u) =>
               editId === u.id ? (
-                <EditRow key={u.id} unit={u} programs={programs} onCancel={() => setEditId(null)} onSave={(b) => save(u.id, b)} bName={bName} />
+                <EditRow key={u.id} unit={u} programs={programs} onCancel={() => setEditId(null)} onSave={(b) => save(u.id, b)} bName={bName} quotas={quotas} />
               ) : (
                 <Tr key={u.id} aria-selected={picked.has(u.id)} data-unit={u.number}>
                   <Td><input type="checkbox" aria-label={`Выбрать ${u.number}`} checked={picked.has(u.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(u.id); else n.delete(u.id); return n; })} /></Td>
@@ -190,6 +191,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
                     <div className="flex flex-wrap gap-1">
                       {u.mortgage.map((m) => <Badge key={m} tone={u.mortgageOverride ? 'warn' : 'neutral'}>{pName(m)}</Badge>)}
                       {u.mortgageOverride && <span className="text-xs text-amber-300">вручную</span>}
+                      {u.quotas?.map((qid) => <Badge key={qid} tone="info"><span data-testid="unit-quota">{quotas.find((x) => x.id === qid)?.name ?? qid}</span></Badge>)}
                     </div>
                   </Td>
                   <Td className="text-right"><Button size="sm" aria-label={`Изменить ${u.number}`} onClick={() => setEditId(u.id)}><Pencil className="size-4" /></Button></Td>
@@ -243,7 +245,7 @@ function BulkBar({ count, onStatus, onPercent }: { count: number; onStatus: (s: 
   );
 }
 
-function EditRow({ unit, programs, onSave, onCancel, bName }: { unit: Unit; programs: MortgageProgram[]; onSave: (b: UnitInput) => void; onCancel: () => void; bName: (id: string) => string }) {
+function EditRow({ unit, programs, quotas, onSave, onCancel, bName }: { unit: Unit; programs: MortgageProgram[]; quotas: { id: string; name: string }[]; onSave: (b: UnitInput) => void; onCancel: () => void; bName: (id: string) => string }) {
   const [status, setStatus] = useState(unit.status);
   const [price, setPrice] = useState<number | null>(unit.price);
   const [area, setArea] = useState<number | null>(unit.area);
@@ -252,13 +254,14 @@ function EditRow({ unit, programs, onSave, onCancel, bName }: { unit: Unit; prog
   const [view, setView] = useState(unit.view ?? '');
   const [auto, setAuto] = useState(unit.mortgageOverride == null);
   const [manual, setManual] = useState<string[]>(unit.mortgageOverride ?? unit.mortgage);
+  const [qs, setQs] = useState<string[]>(unit.quotas ?? []);
   const [err, setErr] = useState<string | null>(null);
 
   function submit() {
     if (price === null || price < 0) return setErr('Цена: число от 0');
     if (area === null || area <= 0) return setErr('Площадь больше 0');
     if (rooms === null || !Number.isInteger(rooms) || rooms < 0 || rooms > 10) return setErr('Комнаты: целое 0–10');
-    onSave({ status, price, area, rooms, purpose: purpose.trim() || null, view: view.trim() || null, mortgageOverride: auto ? null : manual });
+    onSave({ status, price, area, rooms, purpose: purpose.trim() || null, view: view.trim() || null, mortgageOverride: auto ? null : manual, quotas: qs });
   }
 
   return (
@@ -289,6 +292,14 @@ function EditRow({ unit, programs, onSave, onCancel, bName }: { unit: Unit; prog
               </label>
             ))}
           </div>
+        )}
+        {quotas.length > 0 && (
+          <fieldset className="mt-2 flex flex-col gap-1" data-testid="unit-quotas">
+            <legend className="sr-only">Квоты</legend>
+            {quotas.map((x) => (
+              <label key={x.id} className="flex items-center gap-2 text-xs"><input type="checkbox" data-testid={`quota-${x.id}`} checked={qs.includes(x.id)} onChange={(e) => setQs((m) => (e.target.checked ? [...m, x.id] : m.filter((y) => y !== x.id)))} /> Квота: {x.name}</label>
+            ))}
+          </fieldset>
         )}
         {auto && <p className="mt-1 text-xs text-slate-400">Сейчас: {unit.mortgage.join(', ') || 'нет'}</p>}
         {err && <p role="alert" className="mt-1 text-xs text-rose-400">{err}</p>}

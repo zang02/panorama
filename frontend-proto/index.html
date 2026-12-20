@@ -6,12 +6,14 @@
 <title>3D-витрина квартир — выбор</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/tailwind.css">
+<link rel="stylesheet" href="css/buy.css">
 <link rel="stylesheet" href="vendor/fonts/manrope/manrope.css">
 <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/three/OrbitControls.js"></script>
 <script src="js/shared/textures.js"></script>
 <script src="js/shared/sun.js"></script>
+<script src="js/shared/finance.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
@@ -80,8 +82,10 @@
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Тип объекта</label><div class="grid grid-cols-2 gap-1.5" id="f-cat"></div>
       <button id="b-pp-filter" onclick="openParkPlan()" class="hidden mt-1.5 w-full py-1.5 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold items-center justify-center gap-2 hover:bg-ink-800/60"><i class="fa-solid fa-map text-sky-400"></i>План паркинга</button></div>
     <div id="f-phase-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5">Очередь</label><div class="flex flex-wrap gap-1.5" id="f-phase"></div></div>
-    <div><label class="block text-[11px] text-slate-400 mb-1.5">Ипотечная программа</label>
-      <select id="f-mort" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
+    <div><label class="block text-[11px] text-slate-400 mb-1.5" for="f-method">Способ покупки</label>
+      <select id="f-method" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
+    <div><label class="block text-[11px] text-slate-400 mb-1.5" for="f-prog">Программа</label>
+      <select id="f-prog" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
     <div id="f-fin-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5">Отделка</label><div class="grid grid-cols-2 gap-1.5" id="f-fin"></div></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Статус</label><div class="grid grid-cols-2 gap-1.5" id="f-status"></div></div>
     <div id="f-view-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Вид</label><div class="grid grid-cols-4 gap-1" id="f-view"></div></div>
@@ -159,8 +163,10 @@
 <script src="js/core/demo-data.js"></script>
 <script src="js/core/units.js"></script>
 <script src="js/core/api.js"></script>
+<script src="js/core/finance-store.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/ui/plans.js"></script>
+<script src="js/ui/buy.js"></script>
 <script src="js/ui/parkplan.js"></script>
 <script src="js/scene/engine.js"></script>
 <script src="vendor/three/GLTFLoader.js"></script>
@@ -184,7 +190,7 @@
 const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
 const SunMode=APP.SunMode;window.SunMode=SunMode;
 let state=null, active=null, selectedId=null;
-let filters={sun:'all',phases:[],cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+let filters={sun:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
 let phaseOfB={}; // buildingId → буква очереди
 function buildPhaseMap(){phaseOfB={};active.buildings.forEach(b=>{if(b.phase)phaseOfB[b.id]=b.phase;});}
@@ -205,7 +211,9 @@ function matches(u){
   if(filters.phases.length&&!filters.phases.includes(phaseOfB[u.buildingId]))return false;
   if(filters.cat!=='all'&&u.category!==filters.cat)return false;
   if(filters.sun!=='all'&&!(u.category==='apartment'&&SunMode.cachedClass(u,SunMode.filterDate())===filters.sun))return false;
-  if(filters.mort!=='all'&&!(u.mortgage||[]).includes(filters.mort))return false;
+  if(filters.method!=='all'||filters.program!=='all'){const fn=APP.Fin.of(u,active);
+    if(filters.method!=='all'&&!fn.methods.includes(filters.method))return false;
+    if(filters.program!=='all'&&!fn.programs.includes(filters.program))return false;}
   if(filters.status!=='all'&&u.status!==filters.status)return false;
   if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
   if(filters.rooms.length&&!(u.category==='apartment'&&filters.rooms.includes(u.rooms)))return false; // комнатность — только у квартир: коммерция и места не проходят
@@ -247,7 +255,7 @@ function parkTipHTML(u){const c=STATUS[u.status];
     <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена</span><b class="text-emerald-400">${fmtMln(u.price)}</b></div>
   </div>`;}
 APP.parkTipHTML=parkTipHTML;
-function tipHTML(u){const c=STATUS[u.status];const progs=(u.mortgage||[]).length;
+function tipHTML(u){const c=STATUS[u.status];const progs=APP.Fin.of(u,active).programs.length;
   if(isSpotU(u))return parkTipHTML(u);
   const fp=u.finishPrices?Object.keys(u.finishPrices).length>1:false;
   return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm">${u.number}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
@@ -260,16 +268,14 @@ function tipHTML(u){const c=STATUS[u.status];const progs=(u.mortgage||[]).length
     <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена${fp?' от':''}</span><b class="text-emerald-400">${fmtPrice(u)}</b></div>
   </div>`;
 }
-function selectUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;selectedId=id;Scene.refresh();if(!(APP.ParkPlan.isOpen()&&isSpotU(u)))Scene.focusUnit(id);cardFinish=null;
+function selectUnit(id){const u=active.units.find(z=>z.id===id);if(!u)return;if(selectedId!==id)leadFin=null;selectedId=id;Scene.refresh();if(!(APP.ParkPlan.isOpen()&&isSpotU(u)))Scene.focusUnit(id);cardFinish=null;
   const el=$('card');el.classList.remove('hidden');el.classList.add('flex');renderCard(u);APP.ParkPlan.select(isSpotU(u)?id:null);APP.ParkPlan.layout();}
 APP.onParkSpot=selectUnit;
 function deselect(){selectedId=null;Scene.refresh();const el=$('card');el.classList.add('hidden');el.classList.remove('flex');if(APP.ParkPlan){APP.ParkPlan.select(null);APP.ParkPlan.layout();}}
 window.deselect=deselect;
 
-let cardFinish=null;
-const CALC={p72025:{rate:7,down:20,years:25},nauryz:{rate:9,down:20,years:19}};
-/** Ежемесячный платёж по аннуитету, ₸ (ориентир): price — млн ₸. */
-function monthly(price,c){const P=price*1e6*(1-c.down/100),r=c.rate/1200,n=c.years*12;return Math.round(P*r/(1-Math.pow(1+r,-n)));}
+let cardFinish=null,leadFin=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function finishOf(u){const keys=u.finishPrices?Object.keys(u.finishPrices):[];if(!keys.length)return null;
   const list=(APP.finishList||[]).map(f=>f.id).filter(k=>keys.includes(k));const ordered=list.length?list.concat(keys.filter(k=>!list.includes(k))):keys;
   if(!cardFinish||!keys.includes(cardFinish))cardFinish=(filters.finish!=='all'&&keys.includes(filters.finish))?filters.finish:ordered[0];
@@ -277,7 +283,6 @@ function finishOf(u){const keys=u.finishPrices?Object.keys(u.finishPrices):[];if
 /** Блок цены: выбор отделки, что входит, цена, программы ипотеки для выбранной отделки. */
 function priceBlock(u){
   const F=finishOf(u),price=F?u.finishPrices[F.cur]:u.price;
-  const mort=(F&&u.mortgageByFinish&&u.mortgageByFinish[F.cur])||u.mortgage||[];
   const FIN_ONE={rough:'черновая',whitebox:'предчистовая',turnkey:'чистовая'};
   const fin=F&&F.keys.length===1?`<div class="flex items-center justify-between text-xs" data-finish-fixed="${F.cur}"><span class="text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-paint-roller text-indigo-400"></i>Отделка</span><span class="font-semibold text-slate-100">${FIN_ONE[F.cur]||(((APP.finishes||{})[F.cur]||{}).title||F.cur).toLowerCase()}</span></div>
     <ul class="text-[11px] text-slate-300 space-y-0.5 list-disc pl-4" data-includes>${(((APP.finishes||{})[F.cur]||{}).includes||[]).map(t=>`<li>${t}</li>`).join('')}</ul>`
@@ -285,13 +290,12 @@ function priceBlock(u){
     <div class="grid grid-cols-${Math.min(3,F.keys.length)} gap-1.5">${F.keys.map(k=>{const f=(APP.finishes||{})[k]||{title:k,short:k};
       return `<button type="button" onclick="setFinish('${u.id}','${k}')" data-fin="${k}" class="py-2 px-1.5 rounded-xl text-center border ${k===F.cur?'bg-indigo-600 border-indigo-400 text-white':'bg-ink-800 border-white/10 text-slate-300'}"><div class="text-[11px] font-semibold leading-tight">${f.short||f.title}</div><div class="text-[11px] ${k===F.cur?'text-indigo-100':'text-slate-400'} mt-0.5">${fmtMln(u.finishPrices[k])}</div></button>`;}).join('')}</div>
     <ul class="text-[11px] text-slate-300 space-y-0.5 list-disc pl-4" data-includes>${(((APP.finishes||{})[F.cur]||{}).includes||[]).map(t=>`<li>${t}</li>`).join('')}</ul></div>`:'';
-  const prog=u.category==='parking'?'':`<div class="space-y-2"><div class="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-indigo-400"></i>Проходит по ипотеке и рассрочке</div>
-    ${mort.length?mort.map(id=>{const p=MORTGAGE.find(m=>m.id===id),c=CALC[id];
-      return `<div class="rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-2.5 py-1.5"><div class="text-xs font-semibold text-indigo-200">${p?p.name:id}</div>${p&&p.note?`<div class="text-[11px] text-slate-400 leading-snug">${p.note}</div>`:''}${c?`<div class="text-[11px] text-emerald-300 mt-0.5">≈ ${monthly(price,c).toLocaleString('ru-RU')} ₸/мес (взнос ${c.down} %, ${c.rate} %, ${c.years} лет)</div>`:''}</div>`;}).join(''):'<div class="text-xs text-slate-400">Нет подходящих программ</div>'}</div>`;
-  return `<div id="price-block" class="space-y-3">${fin}${prog}<div class="flex items-baseline justify-between"><span class="text-xs text-slate-400">Стоимость${F?' · '+(((APP.finishes||{})[F.cur]||{}).short||''):''}</span><span class="text-xl font-bold text-emerald-400">${fmtKzt(price)}</span></div>
+  return `<div id="price-block" class="space-y-3">${fin}<div class="flex items-baseline justify-between"><span class="text-xs text-slate-400">Стоимость${F?' · '+(((APP.finishes||{})[F.cur]||{}).short||''):''}</span><span class="text-xl font-bold text-emerald-400">${fmtKzt(price)}</span></div>
     <div class="flex items-baseline justify-between text-[11px] text-slate-400"><span>за м²</span><span>${fmtSqm(price,u.area)}</span></div></div>`;
 }
-function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);}}
+function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);if(window.ZBuy&&$('buy-block'))ZBuy.setPrice(priceOf(u));}}
+/** Цена выбранной отделки, млн ₸. */
+function priceOf(u){const F=finishOf(u);return F?u.finishPrices[F.cur]:u.price;}
 window.setFinish=setFinish;
 function sunLineHTML(u){
   if(u.category!=='apartment')return '';const L=SunMode.sunLine(u);if(!L)return '';
@@ -309,6 +313,7 @@ function renderCard(u){
       <input name="name" autocomplete="name" placeholder="Ваше имя" maxlength="120" class="${fld}">
       <input name="phone" type="tel" autocomplete="tel" placeholder="Телефон" maxlength="30" class="${fld}">
       <textarea name="comment" rows="2" placeholder="Комментарий (необязательно)" maxlength="1000" class="${fld} resize-none"></textarea>
+      <div id="lead-fin" class="${leadFin?'':'hidden '}rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-2.5 py-1.5 text-[11px] text-indigo-100 flex items-start gap-2"><i class="fa-solid fa-calculator mt-0.5 text-indigo-300"></i><span id="lead-fin-t" class="flex-1 leading-snug">${leadFin?esc(ZBuy.leadText(leadFin)):''}</span><button type="button" onclick="setLeadFinance(null)" aria-label="Убрать расчёт из заявки" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
       <div id="lead-err" class="hidden text-xs text-rose-300" role="alert"></div>
       <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25"><i class="fa-solid fa-paper-plane"></i>Отправить заявку</button>
     </form>`
@@ -329,14 +334,24 @@ function renderCard(u){
   $('card').firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-3">
       <div><div class="flex items-center gap-2"><span class="text-lg font-bold">${u.number}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
-      <p class="text-xs text-slate-400 mt-1">${sub}</p></div>
+      <p class="text-xs text-slate-400 mt-1">${sub}</p>${bld&&bld.kind=='residential'?`<p data-stage="${bld.salesStage||'ddu'}" class="text-[11px] text-indigo-300 mt-0.5">${APP.Fin.stageText(bld,APP.finCatalog)}</p>`:''}</div>
       <button onclick="deselect()" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="bg-gradient-to-r from-ink-800 to-ink-850 border border-white/10 rounded-2xl p-3.5">${priceBlock(u)}</div>
+    ${isSpot?'':`<div id="buy-box" class="bg-ink-900/70 border border-white/10 rounded-2xl p-3.5">${ZBuy.html(u,active,priceOf(u))}</div>`}
     ${sunLineHTML(u)}
     ${top}
     <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3.5">${book}</div>`;
+  if(!isSpot&&window.ZBuy)ZBuy.mounted();
 }
+/** Расчёт «Оставить заявку с этим расчётом» / «Заявка на оценку»: показывается в форме заявки и уходит в LeadInput.finance. null — убрать. */
+function setLeadFinance(f,text){
+  leadFin=f||null;const el=$('lead-fin');
+  if(el){el.classList.toggle('hidden',!f);$('lead-fin-t').textContent=f?text:'';
+    if(f){const form=$('lead-form');if(form){form.scrollIntoView({block:'nearest',behavior:'smooth'});
+      if(f.method==='tradein'&&form.comment&&!form.comment.value)form.comment.value='Trade-in: прошу связаться для оценки моей квартиры';}}}
+}
+window.setLeadFinance=setLeadFinance;
 /* Заявка: в API-режиме — POST /leads (422 подсвечивает поля, 429 — просит подождать); в демо-режиме — бронь в localStorage */
 const LEAD_FIELDS=['name','phone','comment'];
 function leadError(form,text,fields){
@@ -348,11 +363,13 @@ async function sendLead(ev,id){
   const form=ev.target,u=active.units.find(z=>z.id===id);if(!u)return false;
   const data={unitId:id,name:form.name.value.trim(),phone:form.phone.value.trim(),comment:form.comment.value.trim()||null};
   const F=finishOf(u);if(F)data.finish=F.cur;
+  if(leadFin)data.finance=Object.assign({},leadFin);
   leadError(form,'');
   if(APP.mode==='demo'){
     const bad=['name','phone'].filter(n=>data[n].length<(n==='phone'?5:1));
     if(bad.length){leadError(form,'Укажите имя и телефон',bad);return false;}
-    u.status='reserved';APP.save(state);Scene.refresh();renderCard(u);toast(`${u.number} — бронь`);return false;
+    APP.Fin.addDemoLead({unitId:id,complexId:active.id,name:data.name,phone:data.phone,comment:data.comment,finish:data.finish||null,finance:data.finance||null});
+    u.status='reserved';APP.save(state);Scene.refresh();leadFin=null;renderCard(u);toast(`${u.number} — бронь`);return false;
   }
   const btn=form.querySelector('button[type=submit]');btn.disabled=true;
   try{
@@ -484,7 +501,15 @@ function buildUI(){
   $('f-sun').innerHTML=[['all','Любая'],['sunny','Солнечная'],['partial','Частично'],['shade','Теневая']]
     .map(([v,t])=>`<button onclick="setSunFilter('${v}')" data-sn="${v}" class="sn-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   sunUI.init();
-  $('f-mort').innerHTML=`<option value="all">Любая</option>`+MORTGAGE.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  buildFinFilters();
+}
+/** Фильтры «Способ покупки» и «Программа» (по банкам каталога); вызывается и после правки каталога. */
+function buildFinFilters(){
+  const cat=APP.finCatalog,mv=$('f-method').value||'all',pv=$('f-prog').value||'all';
+  $('f-method').innerHTML=[['all','Любой'],['installment','Рассрочка'],['tradein','Trade-in'],['mortgage','Ипотека']].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  $('f-prog').innerHTML=`<option value="all">Любая</option>`+(cat?APP.Fin.programsByBank(cat).map(g=>`<optgroup label="${esc(g.bank.name)}">${g.programs.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>`).join(''):'');
+  $('f-method').value=[...$('f-method').options].some(o=>o.value===mv)?mv:'all';
+  $('f-prog').value=[...$('f-prog').options].some(o=>o.value===pv)?pv:'all';
 }
 function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';
   // категории «Паркинг» и «Кладовые» сами включают режим «Паркинг» (места и кладовые под землёй), уход с неё — возвращает обычный вид
@@ -506,7 +531,7 @@ function readFilters(){
   filters.fmin=Math.max(1,parseInt($('f-fmin').value,10)||1);filters.fmax=parseInt($('f-fmax').value,10)||99;
   filters.priceMin=numOr('f-pmin',0);filters.priceMax=numOr('f-pmax',Infinity);
   filters.areaMin=numOr('f-amin',0);filters.areaMax=numOr('f-amax',Infinity);
-  filters.mort=$('f-mort').value;
+  filters.method=$('f-method').value;filters.program=$('f-prog').value;
   $('f-floor-lbl').textContent=`${filters.fmin} — ${filters.fmax}`;
   Scene.refresh();
 }
@@ -514,9 +539,9 @@ window.readFilters=readFilters;window.setView=setView;
 function resetFilters(){
   const fl=Math.max(...active.buildings.map(b=>b.floors));
   buildPhaseMap();
-  filters={sun:'all',phases:[],cat:'all',finish:'all',mort:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+  filters={sun:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
   ['f-pmin','f-pmax','f-amin','f-amax'].forEach(id=>$(id).value='');
-  $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-mort').value='all';
+  $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-method').value='all';$('f-prog').value='all';
   $('f-fin-wrap').classList.toggle('hidden',!active.units.some(u=>u.finishPrices));
   renderPhaseFilter();setSunFilter('all');setCat('all');setFinishFilter('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
 }
@@ -591,15 +616,17 @@ function setBadge(){const api=APP.mode==='api';
   $('mode-badge').dataset.mode=APP.mode;}
 
 /* обновление данных (API-режим): при фокусе вкладки, раз в 30 с и сразу по сигналу из админки */
-const unitsSnap=()=>active?active.units.map(u=>[u.id,u.status,u.price,u.area,u.rooms,u.mortgage.join('+')].join()).join(';'):'';
+const unitsSnap=()=>active?active.units.map(u=>[u.id,u.status,u.price,u.area,u.rooms,u.mortgage.join('+'),(u.financing?u.financing.programs.join('+'):'')].join()).join(';'):'';
 let refreshing=false;
 async function refreshData(announce){
   if(APP.mode!=='api'||refreshing||!state)return;
   refreshing=true;
   try{
     const before=unitsSnap(),hadId=active&&active.id;
+    await APP.reloadFinance(state);buildFinFilters();
     const r=await APP.reloadActive(state);
     await APP.reloadList(state);
+    if((active&&active.id)!==hadId)return; // пока шло обновление, пользователь переключил ЖК — не сбрасываем его выбор
     active=state.active;
     if(r.gone||!active||active.id!==hadId){
       if(active&&active.id!==hadId)await APP.activate(state,active.id);

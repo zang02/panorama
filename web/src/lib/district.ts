@@ -31,6 +31,11 @@ export function districtBounds(buildings: Building[], neighbors: Complex[]) {
   return siteBounds([...buildings, ...neighborBuildings(neighbors)], []);
 }
 
+/** Границы всего видимого района: корпуса и объекты активного ЖК, корпуса и объекты соседей (общие улицы и т. п.) — для камеры, тумана и дальней плоскости. */
+export function districtExtent(buildings: Building[], env: Complex['env'], neighbors: Complex[]) {
+  return siteBounds([...buildings, ...neighborBuildings(neighbors)], [...env, ...neighbors.flatMap((n) => n.env)]);
+}
+
 /** Корпуса всех соседей (жилые) одним списком. */
 export const neighborBuildings = (neighbors: Complex[]): Building[] => neighbors.flatMap((n) => n.buildings.filter((b) => b.kind === 'residential'));
 

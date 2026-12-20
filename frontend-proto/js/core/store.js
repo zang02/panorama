@@ -20,9 +20,22 @@ function normBuilding(b){
 function normalize(st){
   st.complexes.forEach(c=>{if(!c.env)c.env=[];c.buildings.forEach(b=>{if(b.ptype==null)b.ptype='above';if(b.rot==null)b.rot=0;});
     c.buildings.forEach(normBuilding);
-    c.units.forEach(u=>{if(!u.mortgage)u.mortgage=eligiblePrograms(u);if(!u.category)u.category='apartment';});});
+    c.units.forEach(u=>{if(!u.mortgage)u.mortgage=eligiblePrograms(u);if(!u.category)u.category='apartment';});
+    fillSales(c);});
   st.active=st.complexes.find(c=>c.id===st.activeId)||st.complexes[0]||null;st.activeId=st.active?st.active.id:null;
   return st;
+}
+/** Контракт 1.9: сохранение браузера без salesStage/handover (корпуса), quotas (объекты) и finance (ЖК) дополняется из встроенной витрины по названию ЖК и id (для объектов — ещё по номеру);
+    ЖК без пары в витрине: стадия ДДУ, без срока сдачи, без квот, все программы. Ничего не затирается — берутся только отсутствующие поля. */
+function fillSales(c){
+  const needB=c.buildings.some(b=>b.salesStage===undefined),needU=c.units.some(u=>u.quotas===undefined),needC=c.finance===undefined;
+  if(!needB&&!needU&&!needC)return;
+  const sc=demoByName().get(c.name)||null;
+  if(needB){const byId=new Map(),byCode=new Map();((sc&&sc.buildings)||[]).forEach(b=>{byId.set(b.id,b);byCode.set((b.phase||'')+'|'+(b.code||''),b);});
+    c.buildings.forEach(b=>{if(b.salesStage!==undefined)return;const s=byId.get(b.id)||byCode.get((b.phase||'')+'|'+(b.code||''));b.salesStage=s&&s.salesStage?s.salesStage:'ddu';b.handover=s&&s.handover!==undefined?s.handover:null;});}
+  if(needU){const byId=new Map(),byNum=new Map();((sc&&sc.units)||[]).forEach(u=>{byId.set(u.id,u);byNum.set(u.number,u);});
+    c.units.forEach(u=>{if(u.quotas!==undefined)return;const s=byId.get(u.id)||byNum.get(u.number);u.quotas=s&&s.quotas?s.quotas.slice():[];});}
+  if(needC)c.finance=sc&&sc.finance!==undefined?sc.finance:null;
 }
 /** ЖК встроенной витрины (js/core/demo-data.js) по названию — для дополнения сохранённого проекта и восстановления ссылок. */
 function demoByName(){const d=demoProject();const m=new Map();(d.complexes||[]).forEach(c=>m.set(c.name,c));return m;}
@@ -43,11 +56,16 @@ function demoNeighbors(st,active){
 function load(){
   let st=null;
   try{const raw=localStorage.getItem(STORE);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.complexes)&&p.complexes.length)st=mergeDemo(p);}}catch(e){}
-  st=normalize(st||demoProject());st.neighbors=demoNeighbors(st,st.active);return st;
+  st=normalize(st||demoProject());st.neighbors=demoNeighbors(st,st.active);
+  initFinance(st,st.finance);return st;
+}
+/** Каталог способов покупки: сохранённый (правки админки) или встроенный; Unit.financing считается в браузере (в хранилище не пишется). */
+function initFinance(st,cat){
+  st.finance=cat||APP.Fin.embedded();APP.finCatalog=st.finance;APP.Fin.invalidate();
 }
 function save(st){
   if(APP.mode==='api'){try{localStorage.setItem(ACTIVE_KEY,st.activeId||'');}catch(e){}return;}
-  const put=cs=>localStorage.setItem(STORE,JSON.stringify({v:st.v,activeId:st.activeId,complexes:cs}));
+  const put=cs=>localStorage.setItem(STORE,JSON.stringify({v:st.v,activeId:st.activeId,finance:st.finance||null,complexes:cs}));
   try{put(st.complexes);return;}catch(e){}
   // не помещается в хранилище браузера (~5 МБ): ЖК витрины, кроме активного, сохраняются ссылкой и при загрузке берутся из витрины
   const seed=demoByName();
@@ -86,6 +104,12 @@ async function loadPrograms(){
   const progs=await APP.API.get('/mortgage/programs');
   APP.applyPrograms(progs.map(p=>({id:p.id,name:p.name,short:p.short,note:p.note,all:[]})));
 }
+/** Перечитать каталог с сервера (API-режим): правка в админке в другой вкладке. */
+async function reloadFinance(st){if(APP.mode!=='api')return;st.finance=await loadFinance();APP.finCatalog=st.finance;APP.Fin.invalidate();}
+/** Каталог GET /finance (контракт 1.9); сервер без него — встроенный каталог, расчёт вычисляется в браузере. */
+async function loadFinance(){
+  try{return await APP.API.get('/finance');}catch(e){return APP.Fin.embedded();}
+}
 async function loadUnits(id){
   const items=[];
   for(let offset=0;;offset+=PAGE){
@@ -98,7 +122,7 @@ async function loadUnits(id){
 /** Полный ЖК в структуре прототипа: корпуса и район из /complexes/{id}, все квартиры постранично. */
 async function fetchComplex(id){
   const [c,units]=await Promise.all([APP.API.get('/complexes/'+id),loadUnits(id)]);
-  return {id:c.id,name:c.name,district:c.district||null,geo:c.geo||null,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
+  return {id:c.id,name:c.name,district:c.district||null,geo:c.geo||null,finance:c.finance===undefined?null:c.finance,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
     buildings:c.buildings.map(b=>normBuilding(Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0}))),
     env:c.env,units};
 }
@@ -126,13 +150,15 @@ function phasesOf(c){const s=new Set();(c&&c.buildings||[]).forEach(b=>{if(b.pha
 /** Загрузка всего состояния. В API-режиме полностью загружается только активный ЖК, остальные — краткие сводки. */
 async function loadAsync(preferId){
   if(APP.mode!=='api'){await seedDemo();return load();}
-  const [list]=await Promise.all([APP.API.get('/complexes'),loadPrograms()]);
+  const [list,fin]=await Promise.all([APP.API.get('/complexes'),loadFinance(),loadPrograms()]);
+  APP.finCatalog=fin;APP.Fin.invalidate();
   let want=preferId;
   if(!want){try{want=localStorage.getItem(ACTIVE_KEY);}catch(e){}}
   const st={v:3,activeId:null,active:null,complexes:list.map(summaryOf),neighbors:[]};
   const target=st.complexes.find(c=>c.id===want)||st.complexes[0];
   if(target){const [full,nb]=await Promise.all([fetchComplex(target.id),loadNeighbors(st,target)]);
     st.complexes[st.complexes.indexOf(target)]=full;st.active=full;st.activeId=full.id;st.neighbors=nb;}
+  st.finance=fin;
   return st;
 }
 /** Загрузить ЖК, если он ещё в виде сводки, и сделать активным. */
@@ -154,7 +180,7 @@ async function reloadActive(st){
   else{ // геометрия та же — обновляем поля на месте, чтобы ссылки сцены остались верными
     const byId=new Map(old.units.map(u=>[u.id,u]));
     fresh.units.forEach(u=>Object.assign(byId.get(u.id),u));
-    old.name=fresh.name;old.updatedAt=fresh.updatedAt;
+    old.name=fresh.name;old.updatedAt=fresh.updatedAt;old.finance=fresh.finance;APP.Fin.invalidate();
   }
   return {geometry};
 }
@@ -192,5 +218,5 @@ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('zhk'):n
 function notify(what){if(channel)channel.postMessage({t:what||'changed',at:Date.now()});}
 function onChange(fn){if(channel)channel.addEventListener('message',e=>fn(e.data));}
 
-Object.assign(APP,{loadNeighbors,shortName,phasesOf,loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
+Object.assign(APP,{reloadFinance,loadNeighbors,shortName,phasesOf,loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
 })();

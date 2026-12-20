@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Download, Landmark, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type ComplexInput, type ComplexSummary } from '../../api/client';
 import { useAuth } from '../../auth/store';
 import { Button, ConfirmDialog, EmptyState, Field, Input, Modal, Spinner, Table, TBody, Td, Th, THead, Tooltip, Tr, useToast } from '../../ui';
 import { PageHeader } from '../PageHeader';
-import { downloadFile, errorText, keys, ok, useComplexes, useSelectedComplex } from '../api';
+import { downloadFile, errorText, keys, ok, useComplexes, useFinance, useSelectedComplex } from '../api';
+import { groupByBank, type Prog } from '../../lib/finance';
 
 export function ComplexesPage() {
   const toast = useToast();
@@ -15,6 +16,7 @@ export function ComplexesPage() {
   const list = useComplexes();
   const [editing, setEditing] = useState<ComplexSummary | 'new' | null>(null);
   const [removing, setRemoving] = useState<ComplexSummary | null>(null);
+  const [programsOf, setProgramsOf] = useState<ComplexSummary | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: keys.complexes }), qc.invalidateQueries({ queryKey: keys.audit })]);
@@ -97,6 +99,9 @@ export function ComplexesPage() {
                 <Td className="text-right tabular-nums">{c.freeCount}</Td>
                 <Td>
                   <div className="flex justify-end gap-1.5">
+                    <Button size="sm" aria-label={`Программы ${c.name}`} title="Программы ипотеки ЖК" data-testid={`complex-programs-${c.id}`} onClick={() => setProgramsOf(c)}>
+                      <Landmark className="size-4" />
+                    </Button>
                     <Button size="sm" aria-label={`Переименовать ${c.name}`} onClick={() => setEditing(c)}>
                       <Pencil className="size-4" />
                     </Button>
@@ -116,6 +121,7 @@ export function ComplexesPage() {
         </Table>
       )}
 
+      {programsOf && <ProgramsDialog target={programsOf} onClose={() => setProgramsOf(null)} onSaved={refresh} />}
       {editing && <NameDialog target={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
       <ConfirmDialog
         open={!!removing}
@@ -174,7 +180,7 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
         select(c.id);
         toast.show(`ЖК «${c.name}» создан`);
       } else {
-        ok(await api.PUT('/complexes/{complexId}', { params: { path: { complexId: target.id } }, body: { name: n, district: dist || null, geo: parsed } }));
+        ok(await api.PUT('/complexes/{complexId}', { params: { path: { complexId: target.id } }, body: { name: n, district: dist || null, geo: parsed, finance: cur.data?.finance ?? null } }));
         toast.show('ЖК сохранён');
       }
       await onSaved();
@@ -249,4 +255,67 @@ export function parseGeo(f: { lat: string; lon: string; northDeg: string; utcOff
   const utcOffset = f.utcOffset.trim() ? num(f.utcOffset) : 5;
   if (!Number.isFinite(utcOffset) || utcOffset < -12 || utcOffset > 14) return 'Часовой пояс — от −12 до 14 ч';
   return { lat, lon, northDeg, utcOffset };
+}
+
+/** v1.9: «Программы ЖК» — все программы каталога или выбранные; варианты ставок (variants) сохраняются как есть. */
+function ProgramsDialog({ target, onClose, onSaved }: { target: ComplexSummary; onClose: () => void; onSaved: () => Promise<unknown> }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const cat = useFinance();
+  const cur = useQuery({
+    queryKey: ['complex-fin', target.id],
+    gcTime: 0,
+    queryFn: async () => ok(await api.GET('/complexes/{complexId}', { params: { path: { complexId: target.id } } })),
+  });
+  const [all, setAll] = useState(true);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!cur.data || ready) return;
+    const ids = cur.data.finance?.programs ?? null;
+    setAll(ids == null);
+    setPicked(ids ?? []);
+    setReady(true);
+  }, [cur.data, ready]);
+  const groups = cat.data ? groupByBank(cat.data, (cat.data.programs as unknown as Prog[]).filter((p) => p.kind !== 'todo').map((p) => p.id)) : [];
+
+  async function save() {
+    if (!cur.data) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const d = cur.data;
+      ok(await api.PUT('/complexes/{complexId}', { params: { path: { complexId: d.id } }, body: { name: d.name, district: d.district ?? null, geo: d.geo ?? null, finance: { programs: all ? null : picked, variants: d.finance?.variants ?? {} } } }));
+      toast.show('Программы ЖК сохранены');
+      await Promise.all([onSaved(), qc.invalidateQueries({ queryKey: ['units'] }), qc.invalidateQueries({ queryKey: ['complex'] })]);
+      onClose();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`Программы ЖК «${target.name}»`} width="md"
+      footer={<><Button onClick={onClose}>Отмена</Button><Button variant="primary" loading={busy} disabled={!ready} onClick={save} data-testid="complex-programs-save">Сохранить</Button></>}>
+      <div data-testid="complex-programs" className="grid gap-3">
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="radio" name="progs" className="size-4 accent-indigo-400" checked={all} onChange={() => setAll(true)} data-testid="complex-programs-all" /> Все программы каталога</label>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="radio" name="progs" className="size-4 accent-indigo-400" checked={!all} onChange={() => setAll(false)} data-testid="complex-programs-some" /> Только выбранные</label>
+        {!all && groups.map((g) => (
+          <fieldset key={g.bank.id} className="rounded-xl border border-white/10 p-3">
+            <legend className="px-1 text-xs font-semibold text-slate-400">{g.bank.name}</legend>
+            <div className="grid gap-1.5">
+              {g.programs.map((p) => (
+                <label key={p.id} className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-indigo-400" data-testid={`complex-program-${p.id}`} checked={picked.includes(p.id)} onChange={(e) => setPicked((s) => (e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id)))} />{p.name}{p.enabled === false && <span className="text-xs text-slate-500">(выключена)</span>}</label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        {error && <p role="alert" data-testid="complex-programs-error" className="text-sm text-rose-400">{error}</p>}
+      </div>
+    </Modal>
+  );
 }

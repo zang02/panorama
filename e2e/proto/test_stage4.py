@@ -67,13 +67,13 @@ def test_finish_changes_price_and_tenge(page, all_units):
     p2 = page.inner_text('#price-block')
     assert p1 != p2
     assert f"{round(u['finishPrices'][keys[-1]] * 1e6):,}".replace(',', ' ') in p2.replace(' ', ' ')
-    assert 'Ипотека банков' in p2 or 'Рассрочка' in p2
+    assert 'Ипотека' in page.inner_text('#buy-block') or 'Рассрочка' in page.inner_text('#buy-block')
 
 
 def test_finish_filter_and_kz_programs(page, all_units, programs):
     open_page(page, 'index.html')
-    names = [o for o in page.locator('#f-mort option').all_inner_texts()]
-    assert any('Наурыз' in n for n in names) and any('7-20-25' in n for n in names), names
+    names = [o for o in page.locator('#f-prog option').all_inner_texts()]  # этап 10: фильтр «Программа» по каталогу 1.9
+    assert any('Наурыз' in n for n in names) and any('Ұмай' in n for n in names), names
     assert not any('Семейная' in n or 'Военная' in n for n in names)
     page.click('.fn-b[data-f="rough"]')
     exp = sum(1 for u in all_units if u['category'] == 'apartment' and u.get('finishPrices') and 'rough' in u['finishPrices'])

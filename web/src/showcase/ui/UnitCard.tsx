@@ -10,8 +10,10 @@ import { CATEGORY } from '../../lib/status';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { priceIn } from '../../lib/filters';
 import { levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
-import { useFinishCatalog, useMortgagePrograms } from '../data';
+import { useFinanceCatalog, useFinishCatalog } from '../data';
 import { unitPlaceLine } from '../../lib/phases';
+import { programName, stageLine, tenge, type LeadFinance } from '../../lib/finance';
+import { BuyBlock } from './Buy';
 import { useShowcase } from '../store';
 import { SUN_LABEL, dayLabel, geoOfComplex, hoursText, klassOf, windowsText } from '../../lib/sun';
 import { unitSunHours } from '../sunCompute';
@@ -61,13 +63,14 @@ function leadError(e: unknown): string {
   return 'Не удалось отправить заявку. Проверьте соединение.';
 }
 
-export function LeadForm({ unit, finish }: { unit: Unit; finish?: string | null }) {
+export function LeadForm({ unit, finish, finance, onClearFinance }: { unit: Unit; finish?: string | null; finance?: LeadFinance | null; onClearFinance?: () => void }) {
+  const cat = useFinanceCatalog().data;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [comment, setComment] = useState('');
   const send = useMutation({
     mutationFn: async () =>
-      unwrap(await api.POST('/leads', { body: { unitId: unit.id, name: name.trim(), phone: phone.trim(), comment: comment.trim() || null, ...(finish ? { finish: finish as FinishId } : {}) } })),
+      unwrap(await api.POST('/leads', { body: { unitId: unit.id, name: name.trim(), phone: phone.trim(), comment: comment.trim() || null, ...(finish ? { finish: finish as FinishId } : {}), ...(finance ? { finance } : {}) } })),
   });
   const input = 'w-full rounded-lg bg-ink-950/70 px-3 py-2.5 text-sm text-white ring-1 ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400';
 
@@ -91,6 +94,12 @@ export function LeadForm({ unit, finish }: { unit: Unit; finish?: string | null 
         send.mutate();
       }}
     >
+      {finance && (
+        <div className="flex items-start gap-2 rounded-xl bg-indigo-500/10 px-3 py-2 text-[13px] text-indigo-100 ring-1 ring-indigo-400/25" data-testid="lead-finance" data-method={finance.method}>
+          <div className="min-w-0 flex-1"><LeadFinanceText finance={finance} cat={cat} /></div>
+          <button type="button" onClick={onClearFinance} aria-label="Убрать расчёт из заявки" data-testid="lead-finance-clear" className="grid size-8 shrink-0 place-items-center rounded-lg text-indigo-200 hover:bg-white/10"><X className="size-4" /></button>
+        </div>
+      )}
       <input className={input} placeholder="Ваше имя" aria-label="Имя" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} data-testid="lead-name" maxLength={120} />
       <input className={input} placeholder="Телефон" aria-label="Телефон" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="lead-phone" maxLength={30} />
       <textarea className={`${input} min-h-16 resize-none`} placeholder="Комментарий (необязательно)" aria-label="Комментарий" value={comment} onChange={(e) => setComment(e.target.value)} data-testid="lead-comment" maxLength={1000} />
@@ -109,6 +118,20 @@ export function LeadForm({ unit, finish }: { unit: Unit; finish?: string | null 
       </button>
       <p className="text-center text-[11px] text-slate-500">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
     </form>
+  );
+}
+
+function LeadFinanceText({ finance, cat }: { finance: LeadFinance; cat: ReturnType<typeof useFinanceCatalog>['data'] }) {
+  const m = finance.method;
+  if (m === 'tradein') return <><b>Trade-in</b> · заявка на оценку вашей квартиры</>;
+  const prog = m === 'mortgage' && finance.programId ? programName(cat, finance.programId) : m === 'installment' ? 'Рассрочка' : '100 % оплата';
+  return (
+    <>
+      <b>{prog}</b>
+      {finance.dp != null && <> · взнос {Math.round(finance.dp * 100)} %</>}
+      {finance.term != null && <> · {finance.term} мес.</>}
+      {finance.monthly != null && <> · {tenge(finance.monthly)}/мес.</>}
+    </>
   );
 }
 
@@ -136,7 +159,8 @@ function SunLine({ unit }: { unit: Unit }) {
 export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () => void; onLocate: () => void }) {
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit.buildingId));
   const units = useShowcase((s) => s.units);
-  const programs = useMortgagePrograms();
+  const complex = useShowcase((s) => s.complex);
+  const [leadFin, setLeadFin] = useState<LeadFinance | null>(null);
   const finCat = useFinishCatalog();
   const filterFinish = useShowcase((s) => s.filters.finish);
   const openPlan = useShowcase((s) => s.openParkingPlan);
@@ -147,8 +171,16 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit.id, filterFinish]);
   const price = priceIn(unit, finish);
-  const progIds = (finish && unit.mortgageByFinish?.[finish]) || unit.mortgage || [];
-  const progs = progIds.map((id) => programs.data?.find((p) => p.id === id) ?? { id, name: id, note: undefined });
+  useEffect(() => setLeadFin(null), [unit.id]);
+  const pickFinance = (f: LeadFinance) => {
+    setLeadFin(f);
+    // форма заявки — внизу карточки: показываем её и ставим курсор в имя
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>('[data-testid=lead-form]');
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.querySelector<HTMLInputElement>('[data-testid=lead-name]')?.focus({ preventScroll: true });
+    }, 30);
+  };
   const finInfo = finish ? finCat.data?.finishes.find((f) => f.id === finish) : undefined;
   const isStorage = unit.category === 'storage';
   const isSpot = unit.category === 'parking' || isStorage;
@@ -161,6 +193,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{CATEGORY[unit.category].label} №{unit.number}</div>
           <h2 className="text-xl font-extrabold leading-tight text-white" data-testid="card-title">{unitKind(unit)}</h2>
           {building?.phase && !isSpot && <div className="mt-0.5 text-[13px] font-semibold text-indigo-200" data-testid="card-place">{unitPlaceLine(unit, building, unit.ceiling ?? null)}</div>}
+          {building && building.kind !== 'parking' && <div className="mt-0.5 text-[12px] font-semibold text-sky-200" data-testid="card-stage" data-stage={building.salesStage ?? 'ddu'}>{stageLine(building)}</div>}
           {building?.phase && isSpot && <div className="mt-0.5 text-[13px] font-semibold text-indigo-200" data-testid="card-place">Очередь {building.phase} · паркинг {building.code} · уровень {levelLabel(unit.floor)}</div>}
           <div className="mt-1.5"><StatusBadge status={unit.status} /></div>
         </div>
@@ -221,18 +254,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
 
       {building && building.kind !== 'parking' && <LocatorSVG building={building} units={units} unit={unit} />}
 
-      <section>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Ипотечные программы</h3>
-        <ul className="space-y-1.5" data-testid="card-mortgage">
-          {progs.map((p) => (
-            <li key={p.id} className="rounded-xl bg-indigo-500/10 px-3 py-2 ring-1 ring-indigo-400/20" data-testid="mortgage-item">
-              <div className="text-[13px] font-semibold text-indigo-100" data-testid="mortgage-name">{p.name}</div>
-              {p.note && <div className="mt-0.5 text-xs leading-snug text-slate-400">{p.note}</div>}
-            </li>
-          ))}
-          {!progs.length && <li className="text-sm text-slate-500">Нет доступных программ</li>}
-        </ul>
-      </section>
+      <BuyBlock key={unit.id} unit={unit} price={price} building={building} complex={complex} onLead={pickFinance} />
 
       <section className="border-t border-white/10 pt-4">
         {sold ? (
@@ -240,7 +262,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         ) : (
           <>
             <h3 className="mb-2.5 text-sm font-bold text-white">{unit.status === 'reserved' ? 'Объект в брони — встать в очередь' : 'Записаться на просмотр'}</h3>
-            <LeadForm key={unit.id} unit={unit} finish={finish} />
+            <LeadForm key={unit.id} unit={unit} finish={finish} finance={leadFin} onClearFinance={() => setLeadFin(null)} />
           </>
         )}
       </section>

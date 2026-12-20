@@ -3,7 +3,7 @@ import { eq, sql as dsql } from 'drizzle-orm';
 import argon2 from 'argon2';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { db, config, newId } from './lib.ts';
-import { users, complexes } from './db/schema.ts';
+import { users, complexes, financeCatalog } from './db/schema.ts';
 import { importExport } from './importer.ts';
 
 export async function bootstrap() {
@@ -12,6 +12,9 @@ export async function bootstrap() {
     const [ex] = await db.select().from(users).where(eq(users.email, u.email));
     if (!ex) await db.insert(users).values({ id: newId('usr'), email: u.email, passwordHash: await argon2.hash(u.password), role });
   }
+  // каталог способов покупки: на пустой базе — из contract/finance-programs.json
+  const [cat] = await db.select({ id: financeCatalog.id }).from(financeCatalog);
+  if (!cat) await db.insert(financeCatalog).values({ id: 1, data: JSON.parse(readFileSync(config.financePath, 'utf8')) }).onConflictDoNothing();
   const [{ n }] = await db.select({ n: dsql<number>`count(*)::int` }).from(complexes);
   if (n !== 0 && process.env.SEED_SYNC === '0') return;
   // пустая база — весь сид; иначе (SEED_SYNC, по умолчанию включено) — только ЖК сида, которых нет в базе по названию

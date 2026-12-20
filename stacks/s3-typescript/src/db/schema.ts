@@ -12,6 +12,8 @@ export const complexes = pgTable('complexes', {
   name: text('name').notNull(),
   district: text('district'),
   geo: jsonb('geo'),
+  /** v1.9: набор программ ЖК { programs, variants } или null. */
+  finance: jsonb('finance').$type<{ programs?: string[] | null; variants?: Record<string, string> } | null>(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -43,6 +45,8 @@ export const buildings = pgTable('buildings', {
   rampAt: doublePrecision('ramp_at'),
   storageBays: integer('storage_bays'),
   phase: text('phase'),
+  salesStage: text('sales_stage').notNull().default('ddu'),
+  handover: text('handover'),
   finishes: jsonb('finishes').$type<string[]>().notNull().default([]),
   geometry: jsonb('geometry').$type<any>(),
 }, (t) => [index('buildings_complex_idx').on(t.complexId)]);
@@ -64,6 +68,7 @@ export const units = pgTable('units', {
   purpose: text('purpose'),
   mortgageOverride: jsonb('mortgage_override').$type<string[] | null>(),
   mortgage: jsonb('mortgage').$type<string[]>().notNull().default([]),
+  quotas: jsonb('quotas').$type<string[]>().notNull().default([]),
   section: integer('section'),
   side: text('side'),
   corner: boolean('corner').notNull().default(false),
@@ -100,6 +105,7 @@ export const leads = pgTable('leads', {
   phone: text('phone').notNull(),
   comment: text('comment'),
   finish: text('finish'),
+  finance: jsonb('finance').$type<any>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -150,3 +156,10 @@ export const audit = pgTable('audit', {
   entityId: text('entity_id'),
   complexId: text('complex_id'),
 }, (t) => [index('audit_complex_idx').on(t.complexId)]);
+
+/** v1.9: каталог способов покупки — одна запись (id = 1), на пустой базе из contract/finance-programs.json. */
+export const financeCatalog = pgTable('finance_catalog', {
+  id: integer('id').primaryKey().default(1),
+  data: jsonb('data').$type<any>().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

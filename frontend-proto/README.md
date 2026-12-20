@@ -67,3 +67,11 @@ tools/                vendor.sh, конфиг Tailwind, test_core.js
 - Админка: материал, облицовка первого этажа, доля чистовых (`finishMix`, %), шаблоны сгруппированы по классам (`business`, `comfort-plus`, `comfort-lite`).
 - Отладка и тесты: `window.__zhk.scene` ({complex, buildings: {id → материалы, текстуры, floorY}, env}) и `body[data-scene-complex]` обновляются при каждой перестройке сцены.
 - Копии контракта в `data/` (`env-catalog.json`, `layouts.json`, `demo-project.json`) обновляются копированием из `contract/`; после — `tools/gen_layouts_js.py` и `tools/gen_demo_js.py`.
+
+## Способы покупки и ипотека (контракт 1.9, этап 10)
+- `js/shared/finance.js` (`ZHK3D.finance`) — порт `contract/tools/finance.py` один к одному: `quote`, `installment`, `eligible`, `financing`, `validateCatalog`, `handoverMonths`, `rnd` (+ `quoteById`, `catalogError`). Работает в окне и в Node (`require`); сверка — `data/finance-fixtures.json`.
+- `js/core/finance-store.js` (`APP.Fin`) — каталог (`APP.finCatalog`), `Unit.financing` (API — поле сервера, демо и файл — считается в браузере и не пишется в localStorage), подписи стадий («ДДУ · сдача IV кв. 2027»), заявки демо-режима.
+- `js/ui/buy.js` — блок «Способы покупки» карточки (вкладки; ≤ 639 px — аккордеон), `css/buy.css`; `js/ui/fin-admin.js` — админка «Ипотека» и «Программы ЖК».
+- Режим файла: каталог встроен в `js/core/demo-data.js` (`APP.DEMO_FINANCE`, `tools/gen_demo_js.py`); правки админки лежат в сохранении проекта (`finance`); старое сохранение без `salesStage`/`handover`/`quotas` дополняется из витрины по названию ЖК.
+- С сервером: `GET/PUT /finance`, `financing` из API; расчёт всегда локальный.
+- Тесты: `e2e/proto/test_stage10.py` (большая часть — `file://`, сервер не нужен).

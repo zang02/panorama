@@ -5,7 +5,7 @@ import { invalidate, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { flybyRig, siteBounds } from '../../lib/layout';
-import { districtBounds } from '../../lib/district';
+import { districtExtent } from '../../lib/district';
 import { phasesOf } from '../../lib/phases';
 import { useShowcase } from '../store';
 import { PRESETS, viewAt } from './views';
@@ -38,8 +38,23 @@ export function CameraRig() {
   const buildingsKey = buildings.map((b) => b.id).join(',');
   const neighbors = useShowcase((s) => s.neighbors);
   // район: камера и панорамирование — по всему району (активный ЖК и соседи); ЖК с очередями — по корпусам, объекты улиц длиннее квартала
-  const bounds = useMemo(() => (neighbors.length || phasesOf(buildings).length ? districtBounds(buildings, neighbors) : siteBounds(buildings, env)), [buildings, env, neighbors]);
+  const bounds = useMemo(() => (neighbors.length || phasesOf(buildings).length ? districtExtent(buildings, env, neighbors) : siteBounds(buildings, env)), [buildings, env, neighbors]);
   const rig = useMemo(() => flybyRig(buildings), [buildings]);
+  const scene = useThree((s) => s.scene);
+  // дальняя плоскость — с запасом за концом тумана района (соседи подгружаются после создания камеры)
+  useEffect(() => {
+    camera.far = Math.max(2400, bounds.radius * 7 * 1.5);
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, bounds.radius, invalidate]);
+  // отладочный доступ для e2e: дальность камеры, туман, пределы орбиты
+  useEffect(() => {
+    (window as unknown as Record<string, unknown>).__cam = () => {
+      const c = controls.current;
+      const f = scene.fog as THREE.Fog | null;
+      return { pos: camera.position.toArray(), target: c?.target.toArray(), maxDistance: c?.maxDistance, far: camera.far, fogNear: f?.near, fogFar: f?.far, radius: bounds.radius, cx: bounds.cx, cz: bounds.cz };
+    };
+  }, [camera, scene, bounds]);
 
   // центр кадра смещается в свободную от панелей область
   useEffect(() => {

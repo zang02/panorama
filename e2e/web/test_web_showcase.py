@@ -78,8 +78,9 @@ def test_filters_match_api(page, api, complex_id):
     page.fill('[data-testid=filter-area-max]', '90')
     assert count(page) == api_total(api, complex_id, category='apartment', rooms='2,3', priceMin=12, priceMax=30, areaMin=50, areaMax=90)
 
-    page.select_option('[data-testid=filter-mortgage]', 'nauryz')
-    assert count(page) == api_total(api, complex_id, category='apartment', rooms='2,3', priceMin=12, priceMax=30, areaMin=50, areaMax=90, mortgage='nauryz')
+    # этап 10: старый фильтр ипотеки v1.3 заменён фильтрами «Способ покупки» и «Программа» (по Unit.financing)
+    page.select_option('[data-testid=filter-program]', 'otbasy-nauryz')
+    assert count(page) == api_total(api, complex_id, category='apartment', rooms='2,3', priceMin=12, priceMax=30, areaMin=50, areaMax=90, program='otbasy-nauryz')
 
     page.click('[data-testid=filter-reset]')
     assert count(page) == api_total(api, complex_id, category='apartment', status='free')
@@ -92,17 +93,18 @@ def test_filters_match_api(page, api, complex_id):
 
 def test_unit_card_and_lead(page, api, complex_id, units):
     open_showcase(page)
-    programs = {p['id']: p['name'] for p in api.get('/mortgage/programs').json()}
     page.locator('[data-testid=result-row]').nth(1).click()
     card = page.locator('[data-testid=unit-card]')
     card.wait_for(timeout=15_000)
     unit = next(u for u in units if u['id'] == card.get_attribute('data-unit-id'))
     assert card.locator('svg').count() >= 1  # планировка
-    shown = [t.strip() for t in page.locator('[data-testid=mortgage-name]').all_inner_texts()]
-    fp = unit.get('finishPrices') or {}
-    first = next((f for f in ('rough', 'whitebox', 'turnkey') if f in fp), None)
-    ids = (unit.get('mortgageByFinish') or {}).get(first) or unit['mortgage']
-    assert sorted(shown) == sorted(programs[i] for i in ids)  # названия, а не id; по отделке
+    # этап 10: блок «Способы покупки» — вкладки и программы по Unit.financing
+    page.wait_for_selector('[data-testid=buy-tabs]', timeout=15_000)
+    assert page.locator('[data-testid=buy]').get_attribute('data-methods') == ','.join(unit['financing']['methods'])
+    if 'mortgage' in unit['financing']['methods']:
+        page.click('[data-testid=buy-tab-mortgage]')
+        shown = page.eval_on_selector_all('[data-testid=buy-program] option', 'els => els.map(e => e.value)')
+        assert sorted(shown) == sorted(unit['financing']['programs'])
 
     # 422: пустая форма
     page.click('[data-testid=lead-submit]')
@@ -397,7 +399,7 @@ def test_finish_filter_changes_price(page, units):
     page.evaluate("id => window.__showcase.getState().select(id)", three['id'])
     expect(page.locator('[data-testid=card-finish]')).to_be_visible()
     expect(page.locator('[data-testid=finish-includes] li').first).to_be_visible()
-    assert page.locator('[data-testid=mortgage-item]').count() > 0
+    assert page.locator('[data-testid=buy-tab-mortgage]').count() == 1
     assert page.locator('[data-testid=plan-real]').first.get_attribute('data-finish') == 'turnkey'
     page.locator('[data-testid=finish-rough]').click()
     assert page.locator('[data-testid=plan-real]').first.get_attribute('data-finish') == 'rough'
@@ -499,10 +501,11 @@ def test_storage_card_and_plan_tab(page, api, complex_id, units):
     expect(page.locator('[data-testid=card-title]')).to_have_text('Кладовая')
     expect(page.locator('[data-testid=storage-facts]')).to_be_visible()
     t = card.inner_text().lower()  # заголовки в карточке набраны капителью
-    assert 'уровень' in t and '8,5' in t and '₸' in t and 'за м²' in t and 'ипотечные программы' in t
+    assert 'уровень' in t and '8,5' in t and '₸' in t and 'за м²' in t and 'способы покупки' in t
     assert 'лифт' in t and 'комнат' not in t
     assert page.locator('[data-testid=card-finish]').count() == 0
-    assert page.locator('[data-testid=mortgage-item]').count() >= 1
+    # этап 10: у кладовой способы покупки по Unit.financing (программы каталога — для квартир и коммерции)
+    expect(page.locator('[data-testid=buy-tab-full]')).to_be_visible()
     # окно плана открылось сразу на вкладке «Кладовые», кладовая выбрана
     win = page.locator('[data-testid=parking-plan]')
     expect(win).to_be_visible()

@@ -37,6 +37,7 @@ export const keys = {
   leads: ['leads'] as const,
   audit: ['audit'] as const,
   mortgage: ['mortgage'] as const,
+  finance: ['finance'] as const,
 };
 
 /** После правки геометрии обновляем всё, что от неё зависит. */
@@ -62,6 +63,10 @@ export const useComplex = (id: string | null) =>
 
 export const useMortgagePrograms = () =>
   useQuery({ queryKey: keys.mortgage, staleTime: Infinity, queryFn: async () => ok(await api.GET('/mortgage/programs')) });
+
+/** v1.9: каталог способов покупки и ипотеки (общий для витрины и админки). */
+export const useFinance = () =>
+  useQuery({ queryKey: keys.finance, staleTime: 30_000, queryFn: async () => ok(await api.GET('/finance')) as import('../lib/finance').FinanceCatalog });
 
 export const useAssets = (id: string | null) =>
   useQuery({

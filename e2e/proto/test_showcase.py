@@ -48,9 +48,8 @@ def test_unit_card_with_mortgage_programs(page, all_units, programs):
     card.wait_for(state='visible')
     text = card.text_content()
     assert u['number'] in text
-    assert 'Проходит по ипотеке' in text
-    for pid in u['mortgage']:
-        assert programs[pid]['name'] in text
+    assert 'Способы покупки' in text  # этап 10: вместо списка программ v1.3 — блок «Способы покупки»
+    assert card.locator('[data-buy-tab]').count() >= 2
     assert f"{u['area']} м²" in text.replace('\xa0', ' ')
     assert card.locator('svg').count() >= 2  # планировка и локатор
 

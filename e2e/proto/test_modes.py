@@ -34,7 +34,7 @@ def test_admin_demo_mode_has_no_login(page):
     open_page(page, 'admin.html')
     assert page.get_attribute('body', 'data-mode') == 'demo'
     assert not page.is_visible('#login-modal') and not page.is_visible('#user-box')
-    assert not page.is_visible('#t-leads')
+    assert page.is_visible('#t-leads') and not page.is_visible('#t-audit')  # этап 10: заявки с расчётом видны и в демо-режиме
     before = page.evaluate('state.active.units.length')
     nb = page.evaluate('state.active.buildings.length')  # демо-квартал из data/demo-project.json
     assert nb >= 4

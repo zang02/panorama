@@ -21,6 +21,8 @@ export interface LabelSpec {
   testId?: string;
   /** Полное название для подсказки и скринридера, когда на экране сокращённая подпись. */
   title?: string;
+  /** Вторая строка мелким шрифтом (стадия и срок сдачи очереди): рисуется CSS из data-sub, в textContent не входит. */
+  sub?: string;
   /** Подпись не участвует в разведении подписей корпусов. */
   free?: boolean;
 }
@@ -45,7 +47,7 @@ let layerEl: HTMLDivElement | null = null;
 
 /** Регистрирует подпись объекта сцены на время жизни компонента. */
 export function useLabel(id: string, spec: LabelSpec | null) {
-  const key = spec ? `${spec.pos.join(',')}|${spec.text}|${spec.title ?? ''}|${spec.className ?? ''}|${spec.maxDist ?? ''}|${spec.toParking ?? ''}|${spec.action ?? ''}` : '';
+  const key = spec ? `${spec.pos.join(',')}|${spec.text}|${spec.title ?? ''}|${spec.className ?? ''}|${spec.maxDist ?? ''}|${spec.toParking ?? ''}|${spec.action ?? ''}|${spec.sub ?? ''}` : '';
   useEffect(() => {
     if (!spec) return;
     useLabels.getState().put(id, spec);
@@ -87,7 +89,7 @@ export function LabelLayer() {
       {Object.entries(items).map(([id, l]) => (
         <div key={id} data-label={id} data-x={l.pos[0]} data-y={l.pos[1]} data-z={l.pos[2]} data-max={l.maxDist ?? ''} className="absolute left-0 top-0 hidden will-change-transform">
           {l.action
-            ? <button type="button" data-testid={l.testId} data-action={l.action} title={l.title} aria-label={l.title} onClick={() => runAction(l.action!)} className={(l.className ?? PILL) + ' pointer-events-auto cursor-pointer hover:bg-indigo-500/80'}>{l.text}</button>
+            ? <button type="button" data-testid={l.testId} data-action={l.action} data-sub={l.sub} title={l.title} aria-label={l.title} onClick={() => runAction(l.action!)} className={(l.className ?? PILL) + (l.sub ? ' !rounded-2xl text-center leading-tight after:block after:text-[10px] after:font-semibold after:opacity-90 after:content-[attr(data-sub)]' : '') + ' pointer-events-auto cursor-pointer hover:bg-indigo-500/80'}>{l.text}</button>
             : l.toParking
             ? <button type="button" data-testid="parking-entrance-label" onClick={() => useShowcase.getState().set({ mode: 'parking' })} className={(l.className ?? PILL) + ' pointer-events-auto cursor-pointer hover:bg-indigo-500/80'}>{l.text}</button>
             : <div className={l.className ?? PILL}>{l.text}</div>}

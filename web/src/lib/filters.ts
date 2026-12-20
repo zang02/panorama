@@ -1,6 +1,7 @@
 /* Фильтры витрины. Семантика совпадает с query-параметрами GET /complexes/{id}/units:
-   границы цены и площади включительные, rooms — точное совпадение из списка, mortgage — id программы из unit.mortgage. */
+   границы цены и площади включительные, rooms — точное совпадение из списка, method и program — по Unit.financing (способ оплаты и id программы каталога /finance). */
 import type { FinishId, Unit } from '../api/client';
+import type { PayMethod } from './finance';
 import type { UnitCategory, UnitStatus } from './status';
 import type { SunClass } from './sun';
 
@@ -13,7 +14,9 @@ export interface Filters {
   priceMax: string;
   areaMin: string;
   areaMax: string;
-  mortgage: string | 'all';
+  /** v1.9: способ покупки (рассрочка, trade-in, ипотека) и программа каталога — по Unit.financing. */
+  method: Exclude<PayMethod, 'full'> | 'all';
+  program: string | 'all';
   /** v1.2: вид из окон — по полям side и corner квартиры (во двор = фасад back, на город = front, сквозная подходит под оба). */
   view: ViewFilter;
   /** v1.3: отделка. С выбранной цена — в ней, квартиры корпусов без этой отделки скрываются. */
@@ -34,7 +37,8 @@ export const DEFAULT_FILTERS: Filters = {
   priceMax: '',
   areaMin: '',
   areaMax: '',
-  mortgage: 'all',
+  method: 'all',
+  program: 'all',
   view: 'all',
   finish: 'any',
   phases: [],
@@ -68,7 +72,8 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
   if (f.category !== 'all' && u.category !== f.category) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;
   if (f.rooms.length && (u.category !== 'apartment' || !f.rooms.includes(u.rooms))) return false;
-  if (f.mortgage !== 'all' && !u.mortgage.includes(f.mortgage)) return false;
+  if (f.method !== 'all' && !u.financing?.methods.includes(f.method)) return false;
+  if (f.program !== 'all' && !u.financing?.programs.includes(f.program)) return false;
   if (f.view !== 'all') {
     if (f.view === 'corner' ? !u.corner : f.view === 'courtyard' ? u.side !== 'back' && u.side !== 'through' : u.side !== 'front' && u.side !== 'through') return false;
   }
@@ -95,7 +100,8 @@ export function filtersToQuery(f: Filters): Record<string, string> {
   if (f.category !== 'all') q.category = f.category;
   if (f.status !== 'all') q.status = f.status;
   if (f.rooms.length) q.rooms = [...f.rooms].sort((a, b) => a - b).join(',');
-  if (f.mortgage !== 'all') q.mortgage = f.mortgage;
+  if (f.method !== 'all') q.method = f.method;
+  if (f.program !== 'all') q.program = f.program;
   const pairs: [string, string][] = [['priceMin', f.priceMin], ['priceMax', f.priceMax], ['areaMin', f.areaMin], ['areaMax', f.areaMax]];
   for (const [k, v] of pairs) if (parseBound(v) !== null) q[k] = String(parseBound(v));
   return q;

@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, unwrap, type Complex, type ComplexSummary, type EnvCatalog, type FinishCatalog, type MortgageProgram, type RenderJob, type Unit } from '../api/client';
 import type { ModelCatalog } from './store';
+import type { FinanceCatalog } from '../lib/finance';
 import { serverUrl } from '../lib/base';
 
 export const useComplexes = () =>
@@ -80,3 +81,7 @@ export const useNeighbors = (id: string | null) => {
     queryFn: async (): Promise<Complex[]> => Promise.all(ids.map(async (cid) => unwrap(await api.GET('/complexes/{complexId}', { params: { path: { complexId: cid } } })))),
   });
 };
+
+/** v1.9: каталог способов покупки и ипотеки (банки, программы с сетками, квоты, рассрочка, скидка). */
+export const useFinanceCatalog = () =>
+  useQuery({ queryKey: ['finance'], staleTime: 120_000, queryFn: async (): Promise<FinanceCatalog> => unwrap(await api.GET('/finance')) });

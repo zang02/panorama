@@ -1,0 +1,479 @@
+{
+ "note": "Контрольные расчёты /finance/quote (contract 1.9). price — млн ₸ (цена без надбавки), суммы — ₸. Совпадение: целые суммы — точно, ставки — точно; steps — целиком.",
+ "quotes": [
+  {
+   "name": "БЦК Супер, ДДУ, 30 млн, 20 %, 35 мес",
+   "source": "Калькулятор для ОП, D10",
+   "input": {
+    "programId": "bcc-super",
+    "price": 30,
+    "dp": 0.2,
+    "term": 35
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 6300000,
+    "loan": 25200000,
+    "rate": 0.126,
+    "monthly": 864117,
+    "overpay": 5044095,
+    "errors": []
+   }
+  },
+  {
+   "name": "Оңай, 30 млн, 20 %, 35 мес",
+   "source": "Калькулятор для ОП, E10",
+   "input": {
+    "programId": "altyn-onay",
+    "price": 30,
+    "dp": 0.2,
+    "term": 35
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 6300000,
+    "loan": 25200000,
+    "rate": 0.135,
+    "monthly": 875019,
+    "overpay": 5425665,
+    "errors": []
+   }
+  },
+  {
+   "name": "Фридом Цифровая, 30 млн, 20 %, 120 мес",
+   "source": "Калькулятор для ОП, F10",
+   "input": {
+    "programId": "ffb-digital",
+    "price": 30,
+    "dp": 0.2,
+    "term": 120
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 6300000,
+    "loan": 25200000,
+    "rate": 0.163,
+    "monthly": 426856,
+    "overpay": 26022720,
+    "errors": []
+   }
+  },
+  {
+   "name": "Халык, 30 млн, 20 %, 120 мес",
+   "source": "Калькулятор для ОП, G10",
+   "input": {
+    "programId": "halyk-partner",
+    "price": 30,
+    "dp": 0.2,
+    "term": 120
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 6300000,
+    "loan": 25200000,
+    "rate": 0.17,
+    "monthly": 437970,
+    "overpay": 27356400,
+    "errors": []
+   }
+  },
+  {
+   "name": "Форте, 30 млн, 20 %, 120 мес",
+   "source": "по сетке Форте (в сводном листе ошибочно ставка Халыка)",
+   "input": {
+    "programId": "forte-standard",
+    "price": 30,
+    "dp": 0.2,
+    "term": 120
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 6300000,
+    "loan": 25200000,
+    "rate": 0.165,
+    "monthly": 430019,
+    "overpay": 26402280,
+    "errors": []
+   }
+  },
+  {
+   "name": "Отбасы 30/70, 30 млн",
+   "source": "Калькулятор для ОП, K10/L10/K11",
+   "input": {
+    "programId": "otbasy-30-70",
+    "price": 30,
+    "dp": 0.3,
+    "term": 144,
+    "op": 5
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 9450000,
+    "loan": 22050000,
+    "rate": 0.085,
+    "monthly": 267750,
+    "overpay": 21475440,
+    "steps": [
+     {
+      "from": 1,
+      "to": 36,
+      "rate": 0.085,
+      "monthly": 267750,
+      "note": "промежуточный заём, только вознаграждение"
+     },
+     {
+      "from": 37,
+      "to": 144,
+      "rate": 0.042,
+      "monthly": 211680,
+      "note": "жилищный заём"
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "Отбасы 50/50, 30 млн",
+   "source": "Калькулятор для ОП, M10/N10/M11",
+   "input": {
+    "programId": "otbasy-50-50",
+    "price": 30,
+    "dp": 0.5,
+    "term": 144,
+    "op": 5
+   },
+   "expect": {
+    "priceFull": 30000000,
+    "down": 15000000,
+    "loan": 15000000,
+    "rate": 0.085,
+    "monthly": 212500,
+    "overpay": 18294000,
+    "steps": [
+     {
+      "from": 1,
+      "to": 36,
+      "rate": 0.085,
+      "monthly": 212500,
+      "note": "промежуточный заём, только вознаграждение"
+     },
+     {
+      "from": 37,
+      "to": 144,
+      "rate": 0.042,
+      "monthly": 168000,
+      "note": "жилищный заём"
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "Каскадная, ДДУ, 30 млн, 50 %, 180 мес",
+   "source": "лист «Каскад»: 215 172 / 231 097 / 312 112 (лист считает первый месяц по дням)",
+   "input": {
+    "programId": "ffb-cascade",
+    "price": 30,
+    "dp": 0.5,
+    "term": 180,
+    "object": "ddu"
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 15750000,
+    "loan": 15750000,
+    "rate": 0.155,
+    "monthly": 215081,
+    "overpay": 34992680,
+    "steps": [
+     {
+      "from": 1,
+      "to": 36,
+      "rate": 0.155,
+      "monthly": 215081
+     },
+     {
+      "from": 37,
+      "to": 60,
+      "rate": 0.165,
+      "monthly": 231097
+     },
+     {
+      "from": 61,
+      "to": 180,
+      "rate": 0.23,
+      "monthly": 312112
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "Көркем, 30 млн, 30 %, депозит 96 мес",
+   "source": "лист korkem new, C41",
+   "input": {
+    "programId": "ffb-korkem",
+    "price": 30,
+    "dp": 0.3,
+    "term": 240,
+    "deposit": 96
+   },
+   "expect": {
+    "priceFull": 32400000,
+    "down": 9720000,
+    "loan": 22680000,
+    "rate": 0.105,
+    "monthly": 323475,
+    "overpay": 27191808,
+    "steps": [
+     {
+      "from": 1,
+      "to": 96,
+      "rate": 0.105,
+      "monthly": 323475,
+      "note": "копите на депозите до 50 %"
+     },
+     {
+      "from": 97,
+      "to": 132,
+      "rate": 0.1,
+      "monthly": 522728
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "Алтын ұя, 40 млн, 180 мес",
+   "source": "лист «Алтын Ұя», F14 (40 млн — цена с надбавкой)",
+   "input": {
+    "programId": "altyn-uya",
+    "price": 38.095238095238095,
+    "dp": 0,
+    "term": 180
+   },
+   "expect": {
+    "priceFull": 40000000,
+    "down": 0,
+    "loan": 40000000,
+    "rate": 0.07,
+    "monthly": 296432,
+    "overpay": 33357818,
+    "deposit": 20000000,
+    "errors": []
+   }
+  },
+  {
+   "name": "БЦК Супер, сдан, 25 млн, 50 %, 180 мес",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "bcc-super",
+    "price": 25,
+    "dp": 0.5,
+    "term": 180,
+    "object": "ready"
+   },
+   "expect": {
+    "priceFull": 26250000,
+    "down": 13125000,
+    "loan": 13125000,
+    "rate": 0.186,
+    "monthly": 217058,
+    "overpay": 25945440,
+    "errors": []
+   }
+  },
+  {
+   "name": "Оңай без подтверждения дохода, 45 млн, 40 %, 180 мес",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "altyn-onay",
+    "price": 45,
+    "dp": 0.4,
+    "term": 180,
+    "income": "unconfirmed"
+   },
+   "expect": {
+    "priceFull": 47250000,
+    "down": 18900000,
+    "loan": 28350000,
+    "rate": 0.12,
+    "monthly": 340248,
+    "overpay": 32894640,
+    "errors": []
+   }
+  },
+  {
+   "name": "Наурыз, льготная категория, 35 млн, 10 %, 228 мес",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "otbasy-nauryz",
+    "price": 35,
+    "dp": 0.1,
+    "term": 228,
+    "social": true
+   },
+   "expect": {
+    "priceFull": 35000000,
+    "down": 3500000,
+    "loan": 31500000,
+    "rate": 0.07,
+    "monthly": 250171,
+    "overpay": 25538988,
+    "errors": []
+   }
+  },
+  {
+   "name": "Ұмай, 30 млн, 15 %, 300 мес",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "otbasy-umay",
+    "price": 30,
+    "dp": 0.15,
+    "term": 300
+   },
+   "expect": {
+    "priceFull": 30000000,
+    "down": 4500000,
+    "loan": 25500000,
+    "rate": 0.148,
+    "monthly": 322660,
+    "overpay": 71298000,
+    "errors": []
+   }
+  },
+  {
+   "name": "Лизинг БЦК, 60 млн, 30 %, 84 мес",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "bcc-leasing",
+    "price": 60,
+    "dp": 0.3,
+    "term": 84,
+    "object": "ready"
+   },
+   "expect": {
+    "priceFull": 60000000,
+    "down": 18000000,
+    "loan": 42000000,
+    "rate": 0.235,
+    "monthly": 1023145,
+    "overpay": 43944180,
+    "errors": []
+   }
+  },
+  {
+   "name": "Бизнес ипотека, 64 млн, 50 %, 120 мес",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "altyn-business",
+    "price": 64,
+    "dp": 0.5,
+    "term": 120
+   },
+   "expect": {
+    "priceFull": 67200000,
+    "down": 33600000,
+    "loan": 33600000,
+    "rate": 0.185,
+    "monthly": 616280,
+    "overpay": 40353600,
+    "errors": []
+   }
+  },
+  {
+   "name": "Ошибки: Халык, взнос 10 %, 300 мес",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "halyk-partner",
+    "price": 30,
+    "dp": 0.1,
+    "term": 300
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 3150000,
+    "loan": 28350000,
+    "errors": [
+     "взнос меньше 20 %",
+     "срок больше 240 мес.",
+     "нет ставки для такого взноса и срока"
+    ]
+   }
+  },
+  {
+   "name": "Ошибки: 30/70 при ОП 3",
+   "source": "эталон finance.py",
+   "input": {
+    "programId": "otbasy-30-70",
+    "price": 30,
+    "dp": 0.3,
+    "term": 144,
+    "op": 3
+   },
+   "expect": {
+    "priceFull": 31500000,
+    "down": 9450000,
+    "loan": 22050000,
+    "rate": 0.1,
+    "monthly": 315000,
+    "overpay": 23176440,
+    "steps": [
+     {
+      "from": 1,
+      "to": 36,
+      "rate": 0.1,
+      "monthly": 315000,
+      "note": "промежуточный заём, только вознаграждение"
+     },
+     {
+      "from": 37,
+      "to": 144,
+      "rate": 0.042,
+      "monthly": 211680,
+      "note": "жилищный заём"
+     }
+    ],
+    "errors": [
+     "оценочный показатель меньше 5"
+    ]
+   }
+  }
+ ],
+ "installment": [
+  {
+   "name": "Рассрочка 40 млн, 30 %, 24 мес",
+   "input": {
+    "programId": "installment",
+    "price": 40,
+    "dp": 0.3,
+    "term": 24
+   },
+   "expect": {
+    "down": 12000000,
+    "months": 24,
+    "monthly": 1166667,
+    "overpay": 0,
+    "errors": []
+   }
+  },
+  {
+   "name": "Рассрочка: взнос 20 % — ошибка",
+   "input": {
+    "programId": "installment",
+    "price": 40,
+    "dp": 0.2,
+    "term": 12
+   },
+   "expect": {
+    "down": 8000000,
+    "months": 12,
+    "monthly": 2666667,
+    "overpay": 0,
+    "errors": [
+     "взнос меньше 30 %"
+    ]
+   }
+  }
+ ]
+}

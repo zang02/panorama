@@ -15,6 +15,7 @@ import { EnvObjects } from './Env';
 import { PILL_BUILDING, PILL_NEIGHBOR, PILL_NEIGHBOR_COMPACT, PILL_PHASE, PILL_PHASE_COMPACT, useLabel } from './labels';
 import { useMediaQuery } from '../ui/common';
 import { shortComplexName } from '../../lib/phases';
+import { stageLine } from '../../lib/finance';
 
 /** Узкий экран (< 768 px): подписи сокращаются. */
 const useNarrow = () => useMediaQuery('(max-width: 767px)');
@@ -26,11 +27,13 @@ function PhaseLabel({ phase }: { phase: string }) {
   const active = useShowcase((s) => s.filters.phases.includes(phase));
   const narrow = useNarrow();
   const b = useMemo(() => phaseBounds(buildings, phase), [buildings, phase]);
+  const stage = useMemo(() => stageLine(phaseBuildings(buildings, phase)[0]), [buildings, phase]);
   const top = useMemo(() => Math.max(...phaseBuildings(buildings, phase).map(buildingTop)), [buildings, phase]);
   useLabel(`ph-${phase}`, {
     pos: [b.cx, PIVOT_Y + top + 9, b.cz],
     text: narrow ? phase : phaseTitle(name, phase),
-    title: narrow ? phaseTitle(name, phase) : undefined,
+    title: narrow ? `${phaseTitle(name, phase)} · ${stage}` : `${phaseTitle(name, phase)} · ${stage}`,
+    sub: narrow ? undefined : stage,
     className: (narrow ? PILL_PHASE_COMPACT : PILL_PHASE) + (active ? ' !bg-emerald-600/90 ring-emerald-200/70' : ''),
     action: `phase:${phase}`,
     testId: 'phase-label',

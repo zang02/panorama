@@ -1,0 +1,1 @@
+2026-12-20T11:13:50+05:00 finance.js готов: ZHK3D.finance (frontend-proto/js/shared/finance.js), порт finance.py; 20/20 фикстур и financing сида (11 204 объекта) совпадают; данные: frontend-proto/data/finance-programs.json, finance-fixtures.json

@@ -38,6 +38,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://zhk@127.0.0.1:5432/zhk_s3',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-secret-change-me-please-0123456789',
   rulesPath: process.env.MORTGAGE_RULES_PATH ?? path.resolve(root, '../../contract/mortgage-rules.json'),
+  financePath: process.env.FINANCE_PATH ?? path.resolve(root, '../../contract/finance-programs.json'),
   layoutsPath: process.env.LAYOUTS_PATH ?? path.resolve(root, '../../contract/layouts.json'),
   finishesPath: process.env.FINISHES_PATH ?? path.resolve(root, '../../contract/finishes.json'),
   envCatalogPath: process.env.ENV_CATALOG_PATH ?? path.resolve(root, '../../contract/env-catalog.json'),

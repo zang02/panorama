@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sky } from '@react-three/drei';
 import type { Building, Unit } from '../../api/client';
 import { PIVOT_Y, buildingTop, siteBounds } from '../../lib/layout';
-import { districtBounds } from '../../lib/district';
+import { districtExtent } from '../../lib/district';
 import { phasesOf } from '../../lib/phases';
 import { useShowcase } from '../store';
 import { CameraRig } from './CameraRig';
@@ -171,12 +171,13 @@ export default function Scene3D() {
   const mobileEco = useQuality((s) => s.eco); // «Экономия»: соседние ЖК не рисуются
   const buildingsAll = useShowcase((s) => s.buildings);
   const neighborsAll = useShowcase((s) => s.neighbors);
+  const envAll = useShowcase((s) => s.env);
   // туман: у одиночного ЖК — как раньше; у района — дальше, иначе вид сверху тонет в дымке
   const [fogNear, far] = useMemo(() => {
-    if (!neighborsAll.length) return [150, 520];
-    const r = districtBounds(buildingsAll, neighborsAll).radius;
-    return [r * 1.6, r * 3.4];
-  }, [buildingsAll, neighborsAll]);
+    // камера уходит до ~3,2 радиуса района, поэтому туман начинается за дальним краем района, а кончается не раньше 1,5 диаметра
+    const r = districtExtent(buildingsAll, envAll, neighborsAll).radius;
+    return [Math.max(150, r * 4.2), Math.max(520, r * 7)];
+  }, [buildingsAll, envAll, neighborsAll]);
   const down = useRef<{ x: number; y: number } | null>(null);
   const sunScene = useSunScene();
   const sceneCenter = useMemo<[number, number]>(() => {
@@ -221,7 +222,7 @@ export default function Scene3D() {
         frameloop="demand"
         shadows="percentage"
         dpr={[1, q.dpr]}
-        camera={{ fov: 42, near: 0.5, far: Math.max(1400, far * 3), position: [60, 40, 70] }}
+        camera={{ fov: 42, near: 0.5, far: Math.max(2400, far * 2), position: [60, 40, 70] }}
         gl={{ antialias: q.antialias, powerPreference: 'high-performance' }}
         onPointerMissed={(e) => {
           const d = down.current;

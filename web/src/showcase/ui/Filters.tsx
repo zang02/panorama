@@ -1,11 +1,12 @@
-/* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), ипотечная программа. */
+/* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), способ покупки и ипотечная программа. */
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { useMemo } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { filtersChanged } from '../../lib/filters';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
 import { phasesOf } from '../../lib/phases';
-import { useMortgagePrograms } from '../data';
+import { useFinanceCatalog } from '../data';
+import { PAY_LABEL, groupByBank, stageLine, stageOf, type Prog } from '../../lib/finance';
 import { useShowcase } from '../store';
 import { SUN_CLASSES, SUN_COLOR, SUN_LABEL, dayLabel, quickDates } from '../../lib/sun';
 import { Segmented } from './common';
@@ -78,9 +79,17 @@ export function Filters() {
   const setFilters = useShowcase((s) => s.setFilters);
   const reset = useShowcase((s) => s.resetFilters);
   const hasView = useShowcase((s) => s.buildings.some((b) => !!b.geometry));
-  const programs = useMortgagePrograms();
+  const cat = useFinanceCatalog().data;
+  const complexFin = useShowcase((s) => s.complex?.finance);
+  const progGroups = useMemo(() => {
+    if (!cat) return [];
+    const allowed = complexFin?.programs ?? null;
+    const ids = (cat.programs as unknown as Prog[]).filter((p) => p.kind !== 'todo' && (!allowed || allowed.includes(p.id))).map((p) => p.id);
+    return groupByBank(cat, ids);
+  }, [cat, complexFin]);
   const buildings = useShowcase((s) => s.buildings);
   const phases = useMemo(() => phasesOf(buildings), [buildings]);
+  const phaseInfo = useMemo(() => new Map(phases.map((p) => [p, buildings.find((b) => b.kind === 'residential' && b.phase === p)])), [phases, buildings]);
   const togglePhase = (p: string) => setFilters({ phases: f.phases.includes(p) ? f.phases.filter((x) => x !== p) : [...f.phases, p] });
   const toggleRoom = (n: number) => setFilters({ rooms: f.rooms.includes(n) ? f.rooms.filter((r) => r !== n) : [...f.rooms, n] });
 
@@ -114,21 +123,26 @@ export function Filters() {
       {phases.length > 0 && (
         <div className="grid gap-1" data-testid="filter-phase-group">
           <span className="text-xs font-semibold text-slate-400">Очередь</span>
-          <div className="flex gap-1.5" role="group" aria-label="Очередь" data-testid="filter-phase">
-            {phases.map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={f.phases.includes(p)}
-                data-testid={`filter-phase-${p}`}
-                onClick={() => togglePhase(p)}
-                className={`min-h-8 flex-1 rounded-lg px-1 text-[13px] font-semibold ring-1 transition-colors ${
-                  f.phases.includes(p) ? 'bg-indigo-500 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
+          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Очередь" data-testid="filter-phase">
+            {phases.map((p) => {
+              const b = phaseInfo.get(p);
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={f.phases.includes(p)}
+                  data-testid={`filter-phase-${p}`}
+                  onClick={() => togglePhase(p)}
+                  title={b ? `${p}: ${stageLine(b)}` : undefined}
+                  className={`flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-left ring-1 transition-colors ${
+                    f.phases.includes(p) ? 'bg-indigo-500 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="text-[15px] font-extrabold">{p}</span>
+                  {b && <span className="min-w-0 text-[11px] font-semibold leading-tight opacity-85" data-testid={`filter-phase-${p}-stage`} data-stage={stageOf(b)}>{stageLine(b).replace(' · сдача', ' ·')}</span>}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -181,16 +195,30 @@ export function Filters() {
       <Range id="filter-price" label="Цена" unit="млн ₸" min={f.priceMin} max={f.priceMax} onMin={(v) => setFilters({ priceMin: v })} onMax={(v) => setFilters({ priceMax: v })} />
       <Range id="filter-area" label="Площадь" unit="м²" min={f.areaMin} max={f.areaMax} onMin={(v) => setFilters({ areaMin: v })} onMax={(v) => setFilters({ areaMax: v })} />
       <label className="grid grid-cols-[68px_1fr] items-center gap-2">
-        <span className="text-xs font-semibold text-slate-400">Ипотека</span>
+        <span className="text-xs font-semibold leading-tight text-slate-400">Способ покупки</span>
         <select
           className="w-full rounded-lg bg-ink-950/70 px-3 py-2 text-sm text-white ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-          value={f.mortgage}
-          data-testid="filter-mortgage"
-          onChange={(e) => setFilters({ mortgage: e.target.value })}
+          value={f.method}
+          data-testid="filter-method"
+          onChange={(e) => setFilters({ method: e.target.value as typeof f.method })}
+        >
+          <option value="all">Любой</option>
+          {(['installment', 'tradein', 'mortgage'] as const).map((m) => <option key={m} value={m}>{PAY_LABEL[m]}</option>)}
+        </select>
+      </label>
+      <label className="grid grid-cols-[68px_1fr] items-center gap-2">
+        <span className="text-xs font-semibold text-slate-400">Программа</span>
+        <select
+          className="w-full rounded-lg bg-ink-950/70 px-3 py-2 text-sm text-white ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          value={f.program}
+          data-testid="filter-program"
+          onChange={(e) => setFilters({ program: e.target.value })}
         >
           <option value="all">Любая программа</option>
-          {programs.data?.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
+          {progGroups.map((g) => (
+            <optgroup key={g.bank.id} label={g.bank.name}>
+              {g.programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </optgroup>
           ))}
         </select>
       </label>

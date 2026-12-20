@@ -1,5 +1,6 @@
 import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
+import { STAGE_LABEL, stageLine, type SalesStage } from '../../lib/finance';
 import { api, type Building, type BuildingInput, type FinishId } from '../../api/client';
 import { Badge, Button, ConfirmDialog, EmptyState, Field, Input, Modal, NumberInput, Select, Table, TBody, Td, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader, WithComplex } from '../PageHeader';
@@ -26,6 +27,8 @@ type Form = {
   w: number | null; d: number | null; rampSide: 'start' | 'end'; rampAt: number | null; finishes: FinishId[];
   /** v1.7: очередь (буква) и число блоков под кладовые у подземного паркинга. */
   phase: string; storageBays: number | null;
+  /** v1.9: стадия продаж и срок сдачи (год и квартал, пусто — не задан). */
+  salesStage: SalesStage; hoYear: string; hoQ: string;
   /** Материал первого этажа ('' — как у корпуса) и доля чистовых квартир, % (null — покупатель выбирает любую отделку). */
   groundMaterial: '' | NonNullable<BuildingInput['material']>; finishMix: number | null;
 };
@@ -38,6 +41,7 @@ const fromBuilding = (b?: Building): Form => ({
   w: b?.w ?? null, d: b?.d ?? null, rampSide: b?.rampSide ?? 'end', rampAt: b?.rampAt ?? 0,
   finishes: b ? (b.finishes ?? []) : ['rough', 'whitebox', 'turnkey'],
   phase: b?.phase ?? '', storageBays: b?.storageBays ?? null,
+  salesStage: (b?.salesStage as SalesStage | undefined) ?? 'ddu', hoYear: b?.handover?.slice(0, 4) ?? '', hoQ: b?.handover?.slice(-1) ?? '',
   groundMaterial: b?.groundMaterial ?? '', finishMix: b?.finishMix != null ? Math.round(b.finishMix * 1000) / 10 : null,
 });
 
@@ -64,6 +68,7 @@ export function validate(f: Form): Partial<Record<keyof Form, string>> {
     if (!int(f.floors)) e.floors = 'Целое число от 1 до 60';
     if (!int(f.perFloor)) e.perFloor = 'Целое число от 1 до 60';
   }
+  if (!!f.hoYear !== !!f.hoQ) e.hoYear = 'Укажите год и квартал или оба пусто';
   if (f.finishMix !== null && (f.finishMix < 0 || f.finishMix > 100)) e.finishMix = 'От 0 до 100 %';
   if (f.x === null) e.x = 'Введите число';
   if (f.z === null) e.z = 'Введите число';
@@ -77,6 +82,8 @@ const toInput = (f: Form): BuildingInput => {
   const base = { name: f.name.trim(), code: f.code.trim(), kind: f.kind, frame: f.frame, material: f.material, color: f.color, x: f.x!, z: f.z!, rot: f.rot!, ptype: f.kind === 'parking' ? f.ptype : null,
     w: gen(f) ? f.w : null, d: gen(f) ? f.d : null, rampSide: gen(f) && f.w !== null ? f.rampSide : null, rampAt: gen(f) && f.w !== null ? f.rampAt : null,
     phase: f.phase.trim() || null,
+    salesStage: f.salesStage,
+    handover: f.hoYear && f.hoQ ? `${f.hoYear}-Q${f.hoQ}` : null,
     storageBays: gen(f) && f.w !== null ? f.storageBays : null,
     finishes: f.kind === 'residential' ? f.finishes : [],
     groundMaterial: f.kind === 'residential' && f.groundMaterial ? f.groundMaterial : null,
@@ -154,7 +161,7 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
             <Table caption="Корпуса">
               <THead>
                 <tr>
-                  <Th>Код</Th><Th>Название</Th><Th>Тип</Th><Th>Шаблон</Th><Th className="text-right">Этажей</Th><Th className="text-right">На этаже</Th><Th className="text-right">x / z, м</Th><Th className="text-right">Действия</Th>
+                  <Th>Код</Th><Th>Название</Th><Th>Тип</Th><Th>Стадия</Th><Th>Шаблон</Th><Th className="text-right">Этажей</Th><Th className="text-right">На этаже</Th><Th className="text-right">x / z, м</Th><Th className="text-right">Действия</Th>
                 </tr>
               </THead>
               <TBody>
@@ -163,6 +170,7 @@ function Content({ complexId, buildings, env }: { complexId: string; buildings: 
                     <Td className="font-bold">{b.code}</Td>
                     <Td>{b.name}</Td>
                     <Td><Badge tone={b.kind === 'parking' ? 'neutral' : 'info'}>{b.kind === 'parking' ? 'паркинг' : 'жилой'}</Badge></Td>
+                    <Td className="whitespace-nowrap text-xs" data-testid="stage-cell">{stageLine(b)}</Td>
                     <Td data-testid="layout-cell">{b.layout ? `${b.layout} × ${b.sections}` : 'сетка'}</Td>
                     <Td className="text-right tabular-nums">{b.sectionFloors?.length && b.layout ? b.sectionFloors.join(' / ') : b.floors}</Td>
                     <Td className="text-right tabular-nums">{isUnderground(b) && b.w ? `${b.perFloor} (${b.w}×${b.d} м)` : b.perFloor}</Td>
@@ -323,6 +331,13 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
           <Field label="Название" error={errors.name}><Input value={f.name} onChange={(e) => set('name', e.target.value)} /></Field>
           <Field label="Код (до 3 символов)" error={errors.code}><Input value={f.code} maxLength={6} onChange={(e) => set('code', e.target.value)} /></Field>
           <Field label="Очередь" error={errors.phase} hint="буква очереди: A, B, … (пусто — без очереди)"><Input aria-label="Очередь" data-testid="building-phase" value={f.phase} maxLength={8} onChange={(e) => set('phase', e.target.value.toUpperCase())} /></Field>
+          <Field label="Стадия продаж" hint="от неё зависят рассрочка и программы ипотеки"><Select aria-label="Стадия продаж" data-testid="building-stage" options={(['presale', 'ddu', 'ready'] as SalesStage[]).map((v) => ({ value: v, label: STAGE_LABEL[v] }))} value={f.salesStage} onChange={(e) => set('salesStage', e.target.value as SalesStage)} /></Field>
+          <Field label="Срок сдачи" error={errors.hoYear} hint="рассрочка — до конца этого квартала">
+            <div className="flex gap-2">
+              <Select aria-label="Год сдачи" data-testid="building-ho-year" placeholder="год" value={f.hoYear} onChange={(e) => set('hoYear', e.target.value)} options={Array.from({ length: 12 }, (_, i) => String(2026 + i)).map((y) => ({ value: y, label: y }))} />
+              <Select aria-label="Квартал сдачи" data-testid="building-ho-q" placeholder="кв." value={f.hoQ} onChange={(e) => set('hoQ', e.target.value)} options={['1', '2', '3', '4'].map((q) => ({ value: q, label: `${q} кв.` }))} />
+            </div>
+          </Field>
           <Field label="Тип"><Select options={KIND} value={f.kind} onChange={(e) => set('kind', e.target.value as Form['kind'])} /></Field>
           {f.kind === 'parking' && <Field label="Вид паркинга"><Select options={PTYPE} value={f.ptype} onChange={(e) => set('ptype', e.target.value as Form['ptype'])} /></Field>}
           <Field label="Каркас"><Select options={FRAME} value={f.frame} onChange={(e) => set('frame', e.target.value as Form['frame'])} /></Field>

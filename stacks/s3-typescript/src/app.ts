@@ -10,7 +10,8 @@ import { mkdir, writeFile, rm, unlink } from 'node:fs/promises';
 import { and, asc, desc, eq, gte, lte, inArray, sql as dsql, type SQL } from 'drizzle-orm';
 import { createRenderJob, onComplexDeleted, startRenderPoller, stopRenderPoller } from './render.ts';
 import { db, sql, config, newId, filesUrl, ASSET_EXT, programs, computeMortgage, slots, defaults, geometryHash, HttpError, ENV_MODEL_PATTERN, ENV_MODEL_MAX } from './lib.ts';
-import { users, complexes, buildings, units, env, leads, assets, audit, renderJobs } from './db/schema.ts';
+import { users, complexes, buildings, units, env, leads, assets, audit, renderJobs, financeCatalog } from './db/schema.ts';
+import { quote, installment, financing, validateCatalog, FINANCE_CATALOG_SCHEMA, QUOTE_BODY, COMPLEX_FINANCE, LEAD_FINANCE, SALES_STAGES, HANDOVER_RE } from './finance.ts';
 import { importExport } from './importer.ts';
 import { layoutsCatalog, buildingGeometry, normalizeBuilding, layoutUnitRows, MATERIALS, LAYOUTS, sectionFloors, unitCeiling } from './layouts.ts';
 import { parkingUnitRows } from './parking.ts';
@@ -28,7 +29,7 @@ const BUILDING_BODY = {
   type: 'object', required: ['name', 'code', 'kind', 'floors'],
   properties: {
     name: { type: 'string', minLength: 1 }, code: { type: 'string', minLength: 1, maxLength: 3 },
-    kind: { enum: ['residential', 'parking'] }, frame: { enum: ['tower', 'slab', 'terraced', 'lshape'], default: 'slab' },
+    kind: { enum: ['residential', 'parking'] }, salesStage: { enum: SALES_STAGES }, handover: nul('string', { pattern: '^20[0-9]{2}-Q[1-4]$' }), frame: { enum: ['tower', 'slab', 'terraced', 'lshape'], default: 'slab' },
     material: { enum: MATERIALS, default: 'glass' }, groundMaterial: { type: ['string', 'null'], enum: [...MATERIALS, null] }, finishMix: nul('number', { minimum: 0, maximum: 1 }), color: nul('integer'),
     floors: { type: 'integer', minimum: 1, maximum: 60 }, perFloor: { type: 'integer', minimum: 0, maximum: 2000 },
     w: nul('number', { minimum: 20, maximum: 300 }), d: nul('number', { minimum: 20, maximum: 300 }),
@@ -46,6 +47,7 @@ const UNIT_BODY = {
     status: { enum: ['free', 'reserved', 'sold'] }, price: { type: 'number', minimum: 0 }, area: { type: 'number', exclusiveMinimum: 0 },
     rooms: { type: 'integer', minimum: 0, maximum: 10 }, purpose: nul('string'), view: nul('string'),
     mortgageOverride: { type: ['array', 'null'], items: { type: 'string' } },
+    quotas: { type: 'array', uniqueItems: true, items: { type: 'string' } },
   },
 };
 const ENV_BODY = {
@@ -67,10 +69,10 @@ const DISTRICT = nul('string', { maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$' 
 const GEO = { type: ['object', 'null'], required: ['lat', 'lon', 'northDeg', 'utcOffset'], additionalProperties: false, properties: {
   lat: { type: 'number', minimum: -90, maximum: 90 }, lon: { type: 'number', minimum: -180, maximum: 180 },
   northDeg: { type: 'number', minimum: 0, maximum: 360, exclusiveMaximum: 360 }, utcOffset: { type: 'number', minimum: -12, maximum: 14 } } };
-const COMPLEX_BODY = { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1, maxLength: 120 }, district: DISTRICT, geo: GEO } };
+const COMPLEX_BODY = { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1, maxLength: 120 }, district: DISTRICT, geo: GEO, finance: COMPLEX_FINANCE } };
 const LEAD_BODY = {
   type: 'object', required: ['unitId', 'name', 'phone'],
-  properties: { unitId: { type: 'string' }, name: { type: 'string', minLength: 1, maxLength: 120 }, phone: { type: 'string', minLength: 5, maxLength: 30 }, comment: nul('string', { maxLength: 1000 }), finish: { enum: [...FINISH_IDS, null] } },
+  properties: { unitId: { type: 'string' }, name: { type: 'string', minLength: 1, maxLength: 120 }, phone: { type: 'string', minLength: 5, maxLength: 30 }, comment: nul('string', { maxLength: 1000 }), finish: { enum: [...FINISH_IDS, null] }, finance: LEAD_FINANCE },
 };
 const UNITS_QUERY = {
   type: 'object',
@@ -78,7 +80,7 @@ const UNITS_QUERY = {
     category: { enum: ['apartment', 'commercial', 'parking', 'storage'] }, status: { enum: ['free', 'reserved', 'sold'] }, buildingId: { type: 'string' },
     rooms: { type: 'string', pattern: '^\\d+(,\\d+)*$' }, floorMin: { type: 'integer' }, floorMax: { type: 'integer' },
     priceMin: { type: 'number' }, priceMax: { type: 'number' }, areaMin: { type: 'number' }, areaMax: { type: 'number' },
-    mortgage: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
+    mortgage: { type: 'string' }, program: { type: 'string' }, method: { enum: ['full', 'installment', 'tradein', 'mortgage'] }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
   },
 };
 
@@ -88,12 +90,13 @@ const bOut = (b: typeof buildings.$inferSelect): S['Building'] => ({
   id: b.id, complexId: b.complexId, name: b.name, code: b.code, kind: b.kind as any, frame: b.frame as any, material: b.material as any,
   color: b.color, floors: b.floors, perFloor: b.perFloor, x: b.x, z: b.z, rot: b.rot, ptype: b.ptype as any, model: b.model,
   layout: b.layout, sections: b.sections, sectionFloors: b.sectionFloors ?? null, w: b.w, d: b.d, rampSide: b.rampSide as any, rampAt: b.rampAt, storageBays: b.storageBays ?? null, phase: b.phase ?? null,
+  salesStage: (b.salesStage ?? 'ddu') as any, handover: b.handover ?? null,
   finishes: b.finishes as any, groundMaterial: b.groundMaterial as any, finishMix: b.finishMix, geometry: (b.geometry ?? buildingGeometry(b)) as any,
 });
 const eOut = (e: typeof env.$inferSelect): S['EnvObject'] => ({
   id: e.id, complexId: e.complexId, type: e.type as any, name: e.name, x: e.x, z: e.z, rot: e.rot, css: e.css, customCss: e.customCss, model: e.model, w: e.w, d: e.d, floors: e.floors,
 });
-type BI = { kind: string; finishes: string[]; finishMix: number | null; layout: string | null; sections: number; sectionFloors: number[] | null; floors: number };
+type BI = { kind: string; salesStage: string; finishes: string[]; finishMix: number | null; layout: string | null; sections: number; sectionFloors: number[] | null; floors: number };
 type BInfo = Map<string, BI>;
 const ceilingOf = (u: typeof units.$inferSelect, b: BI | undefined): number | null => {
   const lay = b?.layout ? LAYOUTS.get(b.layout) : undefined;
@@ -101,10 +104,12 @@ const ceilingOf = (u: typeof units.$inferSelect, b: BI | undefined): number | nu
   const sf = sectionFloors({ ...b, code: "" })[(u.section ?? 1) - 1] ?? b.floors;
   return unitCeiling(lay, u.category, u.floor, sf, u.side ?? 'front');
 };
-const uOut = (u: typeof units.$inferSelect, bi: BInfo): S['Unit'] => ({
+type FC = { catalog: any; cfin: any };
+const uOut = (u: typeof units.$inferSelect, bi: BInfo, fc: FC): S['Unit'] => ({
   id: u.id, complexId: u.complexId, buildingId: u.buildingId, category: u.category as any, number: u.number, floor: u.floor, idx: u.idx,
   rooms: u.rooms, area: u.area, price: u.price, status: u.status as any, view: u.view, purpose: u.purpose,
-  mortgageOverride: u.mortgageOverride ?? null, mortgage: u.mortgage,
+  mortgageOverride: u.mortgageOverride ?? null, mortgage: u.mortgage, quotas: u.quotas ?? [],
+  financing: financing(fc.catalog, { category: u.category, price: u.price, quotas: u.quotas }, { salesStage: bi.get(u.buildingId)?.salesStage }, { finance: fc.cfin }),
   section: u.section, side: u.side as any, corner: u.corner, facade: u.facade as any, plan: u.plan, depth: u.depth,
   spotType: u.spotType as any, nearLift: u.nearLift, ceiling: ceilingOf(u, bi.get(u.buildingId)), ...finishFields(u, bi.get(u.buildingId)),
 });
@@ -156,8 +161,21 @@ export async function buildApp() {
     await db.insert(audit).values({ id: newId('a'), user: who(req), action, entity, entityId, complexId });
   };
   const binfo = async (where: SQL | undefined): Promise<BInfo> =>
-    new Map((await db.select({ id: buildings.id, kind: buildings.kind, finishes: buildings.finishes, finishMix: buildings.finishMix, layout: buildings.layout, sections: buildings.sections, sectionFloors: buildings.sectionFloors, floors: buildings.floors }).from(buildings).where(where)).map((b) => [b.id, b]));
+    new Map((await db.select({ id: buildings.id, salesStage: buildings.salesStage, kind: buildings.kind, finishes: buildings.finishes, finishMix: buildings.finishMix, layout: buildings.layout, sections: buildings.sections, sectionFloors: buildings.sectionFloors, floors: buildings.floors }).from(buildings).where(where)).map((b) => [b.id, b]));
   const touch = (cid: string) => db.update(complexes).set({ updatedAt: new Date() }).where(eq(complexes.id, cid));
+  const catalogOf = async (): Promise<any> => {
+    const [row] = await db.select().from(financeCatalog);
+    if (!row) throw new HttpError(500, 'internal', 'Каталог способов покупки не заполнен');
+    return row.data;
+  };
+  const fcOf = async (c: { finance: unknown }): Promise<FC> => ({ catalog: await catalogOf(), cfin: c.finance ?? null });
+  const checkFinance = (f: any, catalog: any) => {
+    if (f?.programs != null) {
+      const ids = new Set<string>(catalog.programs.map((p: any) => p.id));
+      const bad = f.programs.filter((x: string) => !ids.has(x));
+      if (bad.length) throw new HttpError(422, 'validation', `finance.programs: неизвестная программа ${bad.join(', ')}`);
+    }
+  };
   const needComplex = async (id: string) => {
     const [c] = await db.select().from(complexes).where(eq(complexes.id, id));
     if (!c) throw new HttpError(404, 'not_found', 'ЖК не найден');
@@ -169,14 +187,15 @@ export async function buildApp() {
       db.select().from(buildings).where(eq(buildings.complexId, id)).orderBy(asc(buildings.seq)),
       db.select().from(env).where(eq(env.complexId, id)).orderBy(asc(env.seq)),
     ]);
-    return { id: c.id, name: c.name, district: c.district ?? null, geo: (c.geo as any) ?? null, buildings: bs.map(bOut), env: es.map(eOut), geometryHash: geometryHash(bs, es), updatedAt: iso(c.updatedAt) };
+    return { id: c.id, name: c.name, district: c.district ?? null, geo: (c.geo as any) ?? null, finance: (c.finance as any) ?? null, buildings: bs.map(bOut), env: es.map(eOut), geometryHash: geometryHash(bs, es), updatedAt: iso(c.updatedAt) };
   };
   /** Элемент ComplexExport.complexes: экспорт и снимок для сервиса рендера. */
   const exportComplex = async (id: string) => {
     const c = await fullComplex(id);
     const us = await db.select().from(units).where(eq(units.complexId, id)).orderBy(asc(units.seq));
-    const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { kind: b.kind, finishes: (b.finishes ?? []) as string[], finishMix: b.finishMix ?? null, layout: b.layout ?? null, sections: b.sections ?? 1, sectionFloors: b.sectionFloors ?? null, floors: b.floors }]));
-    return { complex: c, item: { id, name: c.name, district: c.district ?? null, geo: c.geo ?? null, buildings: c.buildings, units: us.map((u) => uOut(u, bi)), env: c.env } };
+    const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { salesStage: b.salesStage ?? 'ddu', kind: b.kind, finishes: (b.finishes ?? []) as string[], finishMix: b.finishMix ?? null, layout: b.layout ?? null, sections: b.sections ?? 1, sectionFloors: b.sectionFloors ?? null, floors: b.floors }]));
+    const fc = await fcOf({ finance: c.finance });
+    return { complex: c, item: { id, name: c.name, district: c.district ?? null, geo: c.geo ?? null, finance: c.finance ?? null, buildings: c.buildings, units: us.map((u) => uOut(u, bi, fc)), env: c.env } };
   };
   /** Внешний адрес сайта: PUBLIC_URL, иначе схема и хост запроса (X-Forwarded-*, если прокси доверенный). */
   const publicBase = (req: FastifyRequest) => config.publicUrl ?? `${req.protocol}://${req.host}`;
@@ -200,6 +219,39 @@ export async function buildApp() {
     r.get('/env-catalog', async () => envCatalog);
     r.get('/mortgage/programs', async () => programs);
 
+    // ---- способы покупки (v1.9) ----
+    r.get('/finance', async () => catalogOf());
+    r.put('/finance', { ...admin, schema: { body: FINANCE_CATALOG_SCHEMA } }, async (req) => {
+      const cat = req.body as any;
+      const why = validateCatalog(cat);
+      if (why) throw new HttpError(422, 'validation', why);
+      await db.insert(financeCatalog).values({ id: 1, data: cat }).onConflictDoUpdate({ target: financeCatalog.id, set: { data: cat, updatedAt: new Date() } });
+      await log(req, 'update', 'finance', null, null);
+      return catalogOf();
+    });
+    r.post('/finance/quote', { schema: { body: QUOTE_BODY } }, async (req) => {
+      const b = req.body as any;
+      if (b.unitId == null && b.price == null) throw new HttpError(422, 'validation', 'Нужен unitId или price');
+      const catalog = await catalogOf();
+      const prog = b.programId === 'installment' ? null : catalog.programs.find((p: any) => p.id === b.programId && p.enabled !== false);
+      if (b.programId !== 'installment' && !prog) throw new HttpError(404, 'not_found', 'Программа не найдена');
+      let priceMln: number = b.price, stage = 'ddu', cvars: Record<string, string> = {};
+      if (b.unitId != null) {
+        const [u] = await db.select({ price: units.price, buildingId: units.buildingId, complexId: units.complexId }).from(units).where(eq(units.id, b.unitId));
+        if (!u) throw new HttpError(404, 'not_found', 'Объект не найден');
+        const [[bl], [cx]] = await Promise.all([
+          db.select({ salesStage: buildings.salesStage }).from(buildings).where(eq(buildings.id, u.buildingId)),
+          db.select({ finance: complexes.finance }).from(complexes).where(eq(complexes.id, u.complexId)),
+        ]);
+        priceMln = u.price; stage = bl?.salesStage ?? 'ddu'; cvars = (cx?.finance as any)?.variants ?? {};
+      }
+      if (!prog) return installment(catalog, priceMln, b.dp, b.term);
+      return quote(prog, priceMln * 1e6, b.dp, b.term, {
+        income: b.income, object: b.object ?? (stage === 'ready' ? 'ready' : 'ddu'), variant: b.variant ?? cvars[prog.id] ?? 'standard',
+        op: b.op, social: b.social, deposit: b.deposit,
+      });
+    });
+
     // ---- ЖК ----
     r.get('/complexes', async () => {
       const rows = await sql`select c.id, c.name, c.district,
@@ -211,7 +263,8 @@ export async function buildApp() {
     });
     r.post('/complexes', { ...editor, schema: { body: COMPLEX_BODY } }, async (req, reply) => {
       const id = newId('c');
-      await db.insert(complexes).values({ id, name: (req.body as any).name, district: (req.body as any).district ?? null, geo: (req.body as any).geo ?? null });
+      checkFinance((req.body as any).finance, await catalogOf());
+      await db.insert(complexes).values({ id, name: (req.body as any).name, district: (req.body as any).district ?? null, geo: (req.body as any).geo ?? null, finance: (req.body as any).finance ?? null });
       await log(req, 'create', 'complex', id, id);
       return reply.status(201).send(await fullComplex(id));
     });
@@ -223,7 +276,8 @@ export async function buildApp() {
     r.get('/complexes/:cid', async (req) => fullComplex((req.params as any).cid));
     r.put('/complexes/:cid', { ...editor, schema: { body: COMPLEX_BODY } }, async (req) => {
       const { cid } = req.params as any; await needComplex(cid);
-      await db.update(complexes).set({ name: (req.body as any).name, district: (req.body as any).district ?? null, ...((req.body as any).geo !== undefined ? { geo: (req.body as any).geo } : {}), updatedAt: new Date() }).where(eq(complexes.id, cid));
+      if ((req.body as any).finance !== undefined) checkFinance((req.body as any).finance, await catalogOf());
+      await db.update(complexes).set({ name: (req.body as any).name, district: (req.body as any).district ?? null, ...((req.body as any).geo !== undefined ? { geo: (req.body as any).geo } : {}), ...((req.body as any).finance !== undefined ? { finance: (req.body as any).finance } : {}), updatedAt: new Date() }).where(eq(complexes.id, cid));
       await log(req, 'update', 'complex', cid, cid);
       return fullComplex(cid);
     });
@@ -244,6 +298,7 @@ export async function buildApp() {
     const bvals = (b: any) => ({
       name: b.name, code: b.code, kind: b.kind, frame: b.frame ?? 'slab', material: b.material ?? 'glass', color: b.color ?? null,
       ...(({ generated: _g, ...n }) => n)(normalizeBuilding(b)), geometry: null as any, x: b.x ?? 0, z: b.z ?? 0, rot: b.rot ?? 0, ptype: b.kind === 'parking' ? (b.ptype ?? null) : null, model: b.model ?? null,
+      salesStage: b.salesStage ?? 'ddu', handover: b.handover ?? null,
     });
     /** Правило 2: перегенерация объектов, совпавшие по number сохраняют правки. */
     const regenerate = async (tx: typeof db, row0: typeof buildings.$inferSelect) => {
@@ -322,7 +377,7 @@ export async function buildApp() {
     // ---- объекты ----
     r.get('/complexes/:cid/units', { schema: { querystring: UNITS_QUERY } }, async (req) => {
       const { cid } = req.params as any; const q = req.query as any;
-      await needComplex(cid);
+      const cx = await needComplex(cid);
       const w: (SQL | undefined)[] = [eq(units.complexId, cid)];
       if (q.category) w.push(eq(units.category, q.category));
       if (q.status) w.push(eq(units.status, q.status));
@@ -339,17 +394,26 @@ export async function buildApp() {
         w.push(dsql`${units.mortgage} @> ${JSON.stringify([q.mortgage])}::jsonb`);
       }
       const where = and(...w);
+      const order = [asc(units.buildingId), asc(units.floor), asc(units.idx), asc(units.id)];
+      const [bi, fc] = await Promise.all([binfo(eq(buildings.complexId, cid)), fcOf(cx)]);
+      if (q.program || q.method) {
+        // v1.9: фильтры по вычисляемому Unit.financing — считаем по всем объектам выборки, затем страница
+        if (q.program && !fc.catalog.programs.some((p: any) => p.id === q.program)) throw new HttpError(422, 'validation', 'Неизвестная программа каталога');
+        const all = (await db.select().from(units).where(where).orderBy(...order)).map((u) => uOut(u, bi, fc))
+          .filter((u) => (!q.program || u.financing.programs.includes(q.program)) && (!q.method || u.financing.methods.includes(q.method)));
+        return { items: all.slice(q.offset, q.offset + q.limit), total: all.length, limit: q.limit, offset: q.offset };
+      }
       const [items, [{ n }]] = await Promise.all([
-        db.select().from(units).where(where).orderBy(asc(units.buildingId), asc(units.floor), asc(units.idx), asc(units.id)).limit(q.limit).offset(q.offset),
+        db.select().from(units).where(where).orderBy(...order).limit(q.limit).offset(q.offset),
         db.select({ n: dsql<number>`count(*)::int` }).from(units).where(where),
       ]);
-      const bi = await binfo(eq(buildings.complexId, cid));
-      return { items: items.map((u) => uOut(u, bi)), total: n, limit: q.limit, offset: q.offset };
+      return { items: items.map((u) => uOut(u, bi, fc)), total: n, limit: q.limit, offset: q.offset };
     });
     r.get('/units/:id', async (req) => {
       const [u] = await db.select().from(units).where(eq(units.id, (req.params as any).id));
       if (!u) throw new HttpError(404, 'not_found', 'Объект не найден');
-      return uOut(u, await binfo(eq(buildings.id, u.buildingId)));
+      const [cx] = await db.select({ finance: complexes.finance }).from(complexes).where(eq(complexes.id, u.complexId));
+      return uOut(u, await binfo(eq(buildings.id, u.buildingId)), await fcOf(cx));
     });
     r.put('/units/:id', { ...editor, schema: { body: UNIT_BODY } }, async (req) => {
       const { id } = req.params as any; const body = req.body as any;
@@ -357,13 +421,17 @@ export async function buildApp() {
       if (!u) throw new HttpError(404, 'not_found', 'Объект не найден');
       if (Array.isArray(body.mortgageOverride) && body.mortgageOverride.some((m: string) => !programs.some((p) => p.id === m)))
         throw new HttpError(422, 'validation', 'Неизвестная программа ипотеки в mortgageOverride');
+      const catalog = await catalogOf();
+      if (Array.isArray(body.quotas) && body.quotas.some((x: string) => !catalog.quotas.some((q: any) => q.id === x)))
+        throw new HttpError(422, 'validation', 'Неизвестная квота в quotas');
       const patch: Partial<typeof units.$inferInsert> = {};
-      for (const k of ['status', 'price', 'area', 'rooms', 'purpose', 'view', 'mortgageOverride'] as const) if (k in body) (patch as any)[k] = body[k];
+      for (const k of ['status', 'price', 'area', 'rooms', 'purpose', 'view', 'mortgageOverride', 'quotas'] as const) if (k in body) (patch as any)[k] = body[k];
       const merged = { ...u, ...patch };
       patch.mortgage = merged.mortgageOverride ?? computeMortgage(merged);
       const [row] = await db.update(units).set(patch).where(eq(units.id, id)).returning();
       await touch(u.complexId); await log(req, 'update', 'unit', id, u.complexId);
-      return uOut(row, await binfo(eq(buildings.id, row.buildingId)));
+      const [cx] = await db.select({ finance: complexes.finance }).from(complexes).where(eq(complexes.id, u.complexId));
+      return uOut(row, await binfo(eq(buildings.id, row.buildingId)), { catalog, cfin: cx?.finance ?? null });
     });
 
     // ---- район ----
@@ -388,18 +456,19 @@ export async function buildApp() {
     });
 
     // ---- заявки ----
+    const lOut = (l: typeof leads.$inferSelect) => ({ id: l.id, complexId: l.complexId, unitId: l.unitId, name: l.name, phone: l.phone, comment: l.comment, finish: l.finish as any, finance: (l.finance ?? null) as any, createdAt: iso(l.createdAt) });
     r.post('/leads', { schema: { body: LEAD_BODY }, config: { rateLimit: { max: config.leadsRateLimit, timeWindow: '1 minute' } } }, async (req, reply) => {
       const b = req.body as any;
       const [u] = await db.select({ complexId: units.complexId }).from(units).where(eq(units.id, b.unitId));
       if (!u) throw new HttpError(404, 'not_found', 'Объект не найден');
-      const [l] = await db.insert(leads).values({ id: newId('l'), complexId: u.complexId, unitId: b.unitId, name: b.name, phone: b.phone, comment: b.comment ?? null, finish: b.finish ?? null }).returning();
+      const [l] = await db.insert(leads).values({ id: newId('l'), complexId: u.complexId, unitId: b.unitId, name: b.name, phone: b.phone, comment: b.comment ?? null, finish: b.finish ?? null, finance: b.finance ?? null }).returning();
       await log(req, 'create', 'lead', l.id, u.complexId);
-      return reply.status(201).send({ id: l.id, complexId: l.complexId, unitId: l.unitId, name: l.name, phone: l.phone, comment: l.comment, finish: l.finish as any, createdAt: iso(l.createdAt) });
+      return reply.status(201).send(lOut(l));
     });
     r.get('/leads', { ...editor, schema: { querystring: { type: 'object', properties: { complexId: { type: 'string' } } } } }, async (req) => {
       const { complexId } = req.query as any;
       const rows = await db.select().from(leads).where(complexId ? eq(leads.complexId, complexId) : undefined).orderBy(desc(leads.createdAt));
-      return rows.map((l) => ({ id: l.id, complexId: l.complexId, unitId: l.unitId, name: l.name, phone: l.phone, comment: l.comment, finish: l.finish as any, createdAt: iso(l.createdAt) }));
+      return rows.map(lOut);
     });
 
     // ---- файлы ----
