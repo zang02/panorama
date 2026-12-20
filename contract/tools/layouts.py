@@ -37,6 +37,23 @@ HERE = pathlib.Path(__file__).resolve().parent
 LAYOUTS_PATH = HERE.parent / 'layouts.json'
 NET = 0.94  # доля полезной площади от площади в осях (стены, перегородки)
 
+# v1.9 (этап 10): цены по классу и комнатности, млн ₸ за м² в черновой отделке (ключ — число комнат, 0 — студия),
+# и коммерция на первом этаже (млн ₸ за м², фасад на улицу; во двор — × 0,85).
+# Источник — цены застройщика «от» на kn.kz (декабрь 2026) по реальным ЖК Arena City, приведённые к черновой
+# (минус доплата отделки из finishes.json: предчистовая 0,035, чистовая 0,085 млн ₸/м²):
+#   бизнес — среднее Park (18.12) и Life (17.11), предчистовая; комфорт+ — Balance B (18.12), чистовая;
+#   комфорт — Sport (1 и 3 комн. — 18.12, 2 и 4 комн. — 14.07, предчистовая); студия — как 1-комнатная × 1,05.
+#   Премиум — ориентир 1,6 млн ₸/м² (1st by BI, krisha.kz) минус чистовая. Коммерция: бизнес — Life (1,2–1,35),
+#   комфорт — Sport (0,6–1,15); комфорт+ — оценка между ними.
+PRICE_BY_ROOMS = {
+    'business': {'0': 0.815, '1': 0.776, '2': 0.751, '3': 0.697, '4': 0.628},
+    'comfort-plus': {'0': 0.806, '1': 0.768, '2': 0.663, '3': 0.589, '4': 0.524},
+    'comfort-lite': {'0': 0.800, '1': 0.762, '2': 0.674, '3': 0.556, '4': 0.447},
+    'comfort': {'0': 0.800, '1': 0.762, '2': 0.674, '3': 0.556, '4': 0.447},
+    'premium': {'0': 1.515, '1': 1.515, '2': 1.515, '3': 1.515, '4': 1.515},
+}
+COMMERCIAL_PER_M2 = {'business': 1.25, 'comfort-plus': 1.0, 'comfort-lite': 0.85, 'comfort': 0.85}
+
 # Компактное описание шаблонов: пролёты по фасадам в координатах секции (x от 0 до sectionLength).
 # Слот: (x0, x1, комнаты, угол) — угол 's' — у первой секции корпуса есть окна и на торце start, 'e' — на торце end.
 SPECS = [
@@ -145,7 +162,10 @@ def build_catalog() -> dict:
             'id': s['id'], 'title': s['title'], 'class': s['class'],
             'sectionLength': s['sectionLength'], 'depth': d, 'corridor': c,
             'floorHeight': s['floorHeight'], 'groundFloorHeight': s['groundFloorHeight'], 'ceiling': s['ceiling'],
-            'groundCommercial': s['groundCommercial'], 'pricePerM2': s['pricePerM2'],
+            'groundCommercial': s['groundCommercial'],
+            'pricePerM2': PRICE_BY_ROOMS[s['class']]['2'] if s['class'] in PRICE_BY_ROOMS else s['pricePerM2'],
+            **({'pricePerM2ByRooms': PRICE_BY_ROOMS[s['class']]} if s['class'] in PRICE_BY_ROOMS else {}),
+            **({'commercialPerM2': COMMERCIAL_PER_M2[s['class']]} if s['class'] in COMMERCIAL_PER_M2 and s['groundCommercial'] else {}),
             **({'edgeFloorHeight': s['edgeFloorHeight'], 'edgeCeiling': s['edgeCeiling'], 'groundCeilings': s['groundCeilings']}
                if 'edgeFloorHeight' in s else {}),
             'perFloor': len(slots), 'mix': mix,
@@ -157,6 +177,7 @@ def build_catalog() -> dict:
         'description': 'Секционные шаблоны корпусов (контракт 1.2). Координаты слотов — в системе секции: x от 0 до sectionLength, z от −depth/2 до +depth/2, фасад front при z = +depth/2.',
         'sources': [
             'Высота потолков и площади квартир: объявления новостроек BI Group (Астана), krisha.kz и kn.kz, 2026',
+            'Цены м² по классу и комнатности (v1.9): цены застройщика «от» на kn.kz по ЖК Arena City Park, Life, Balance B, Sport, декабрь 2026, приведённые к черновой отделке',
             'Ширина межквартирного коридора не менее 1,8 м и понятие секции: нормы проектирования жилых зданий',
         ],
         'layouts': out,
@@ -237,8 +258,19 @@ def _price(lay: dict, area: float, rooms: int, floor: int, side: str, corner: st
     k = 1 + 0.004 * max(0, floor - 2)
     k *= 1.02 if side in ('back', 'through') else 1.0
     k *= 1.03 if corner else 1.0
+    by = lay.get('pricePerM2ByRooms')
+    if by:  # v1.9: цена м² по комнатности; без таблицы — pricePerM2 и надбавка студии 8 %
+        return round(area * by.get(str(min(rooms, 4)), lay['pricePerM2']) * k, 1)
     k *= 1.08 if rooms == 0 else 1.0
     return round(area * lay['pricePerM2'] * k, 1)
+
+
+def _commercial_price(lay: dict, area: float, back: bool) -> float:
+    """Цена коммерческого помещения первого этажа, млн ₸: commercialPerM2 (фасад 1,0, двор 0,85) или по-старому от pricePerM2."""
+    cp = lay.get('commercialPerM2')
+    if cp:
+        return round(area * cp * (0.85 if back else 1.0), 1)
+    return round(area * lay['pricePerM2'] * (0.75 if back else 0.9), 1)
 
 
 def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
@@ -271,7 +303,7 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'facade': [{'side': gsl['side'], 'from': _r(x0), 'to': _r(x1)}],
                     'plan': [[_r(x0), gsl['z0']], [_r(x1), gsl['z0']], [_r(x1), gsl['z1']], [_r(x0), gsl['z1']]],
                     'depth': _r(gsl['z1'] - gsl['z0']), 'view': 'во двор' if back else 'на город', 'purpose': None,
-                    'price': round(gsl['area'] * lay['pricePerM2'] * (0.75 if back else 0.9), 1),
+                    'price': _commercial_price(lay, gsl['area'], back),
                     'ceiling': unit_ceiling(lay, 'commercial', 1, floors[si], gsl['side']),
                 })
     order = sorted(lay['slots'], key=lambda s: ({'front': 0, 'through': 0, 'back': 1}[s['side']], s['x0']))

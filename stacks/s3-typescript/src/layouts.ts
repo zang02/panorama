@@ -8,7 +8,7 @@ export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number;
 export type Ground = { side: 'front' | 'back'; x0: number; x1: number; z0: number; z1: number; area: number };
 export type Layout = {
   id: string; title: string; class: string; sectionLength: number; depth: number; corridor: number; floorHeight: number;
-  groundFloorHeight: number; ceiling: number; groundCommercial: boolean; pricePerM2: number; perFloor: number;
+  groundFloorHeight: number; ceiling: number; groundCommercial: boolean; pricePerM2: number; pricePerM2ByRooms?: Record<string, number>; commercialPerM2?: number; perFloor: number;
   core: { x0: number; x1: number; z0: number; z1: number }; slots: Slot[]; ground: Ground[];
   edgeFloorHeight?: number; edgeCeiling?: number; groundCeilings?: { front: number; back: number };
 };
@@ -82,8 +82,15 @@ function price(lay: Layout, area: number, rooms: number, floor: number, side: st
   let k = 1 + 0.004 * Math.max(0, floor - 2);
   if (side === 'back' || side === 'through') k *= 1.02;
   if (corner) k *= 1.03;
+  const by = lay.pricePerM2ByRooms;
+  if (by) return r1(area * (by[String(Math.min(rooms, 4))] ?? lay.pricePerM2) * k); // v1.9: цена м² по комнатности
   if (rooms === 0) k *= 1.08;
   return r1(area * lay.pricePerM2 * k);
+}
+
+function commercialPrice(lay: Layout, area: number, back: boolean) {
+  if (lay.commercialPerM2) return r1(area * lay.commercialPerM2 * (back ? 0.85 : 1.0));
+  return r1(area * lay.pricePerM2 * (back ? 0.75 : 0.9));
 }
 
 /** Квартиры и помещения корпуса с шаблоном в порядке номеров (эталон: generate_units). */
@@ -104,7 +111,7 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
         category: 'commercial', number: `${b.code}-К${n}`, floor: 1, idx: n - 1, rooms: 0, area: g.area, section: si + 1, side: g.side, corner: false,
         facade: [{ side: g.side, from: r2(x0), to: r2(x1) }],
         plan: [[r2(x0), g.z0], [r2(x1), g.z0], [r2(x1), g.z1], [r2(x0), g.z1]],
-        depth: r2(g.z1 - g.z0), view: back ? 'во двор' : 'на город', purpose: null, price: r1(g.area * lay.pricePerM2 * (back ? 0.75 : 0.9)),
+        depth: r2(g.z1 - g.z0), view: back ? 'во двор' : 'на город', purpose: null, price: commercialPrice(lay, g.area, back),
         ceiling: unitCeiling(lay, 'commercial', 1, floors[si], g.side),
       });
     }
@@ -193,7 +200,7 @@ export function normalizeBuilding(b: any) {
   return { layout, sections, sectionFloors: sf, floors, perFloor: sections * lay!.perFloor, ...base };
 }
 
-export type Keep = { id?: string; status?: string; price?: number; purpose?: string | null; mortgageOverride?: string[] | null };
+export type Keep = { id?: string; status?: string; price?: number; purpose?: string | null; mortgageOverride?: string[] | null; quotas?: string[] };
 
 /** Строки units корпуса с шаблоном. keep — правки по номеру: сохраняются id, status, price, purpose, mortgageOverride. */
 export function layoutUnitRows(b: LayoutBuilding & { id: string; complexId: string }, keep: Map<string, Keep>, newId: (p: string) => string, computeMortgage: (u: any) => string[]) {
@@ -202,7 +209,7 @@ export function layoutUnitRows(b: LayoutBuilding & { id: string; complexId: stri
     const row = {
       id: k?.id ?? newId('u'), complexId: b.complexId, buildingId: b.id, category: g.category, number: g.number, floor: g.floor, idx: g.idx,
       rooms: g.rooms, area: g.area, price: typeof k?.price === 'number' ? k.price : g.price, status: k?.status ?? 'free', view: g.view,
-      purpose: k?.purpose ?? g.purpose, mortgageOverride: k?.mortgageOverride ?? null,
+      purpose: k?.purpose ?? g.purpose, mortgageOverride: k?.mortgageOverride ?? null, quotas: k?.quotas ?? ([] as string[]),
       section: g.section, side: g.side, corner: g.corner, facade: g.facade, plan: g.plan, depth: g.depth,
     };
     return { ...row, mortgage: row.mortgageOverride ?? computeMortgage(row) };

@@ -103,7 +103,7 @@ def quote(p, price, dp, term, income='confirmed', object='ddu', variant='standar
         m = annuity(loan, rate, term)
         res.update(rate=rate, monthly=m, overpay=m * term - rnd(loan), grid=g['label'])
     elif kind == 'cascade':
-        c = next(c for c in p['cascades'] if c['object'] == object)
+        c = next((c for c in p['cascades'] if c['object'] == object), p['cascades'][0])
         col = max(i for i, d in enumerate(c['dp']) if dp + EPS >= d) if dp + EPS >= c['dp'][0] else None
         if col is None:
             return res
@@ -113,7 +113,7 @@ def quote(p, price, dp, term, income='confirmed', object='ddu', variant='standar
         bal, pays = loan, []
         for k in range(1, term + 1):
             prin = a - bal * base / 12
-            r = next(rt for lim, rt in zip(c['periods'], rates) if k <= lim)
+            r = next((rt for lim, rt in zip(c['periods'], rates) if k <= lim), rates[-1])
             pays.append(prin + bal * r / 12)
             bal -= prin
         steps = []
@@ -153,7 +153,10 @@ def quote(p, price, dp, term, income='confirmed', object='ddu', variant='standar
         r1 = ok[-1]['rate'] if ok else p['bridgeRateByOP'][0]['rate']
         hy = p['housingYears']
         r2 = next(x['rate'] for x in p['housingRateByTerm'] if x['years'] >= hy)
-        pct = HOUSING_PCT[hy]
+        pct = HOUSING_PCT.get(hy)
+        if pct is None:
+            err.append(f'нет взноса по жилищному займу на {hy} лет')
+            return res
         # как в калькуляторе: 30/70 считается от цены с надбавкой плюс 20 %, 50/50 — от цены
         base = full * 1.2 if p['id'] == 'otbasy-30-70' else full
         m1 = base * r1 / 12

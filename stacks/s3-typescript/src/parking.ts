@@ -7,7 +7,7 @@ export const COL = 0.6, SPOT_W = 2.5, WIDE_W = 3.0, ACC_W = 3.6, BAY = 3 * SPOT_
 export const RAMP_SLOPE = 0.18, RAMP_EASE = 3.6, GAP = 0.2;
 const PRICE: Record<number, number> = { 1: 5.0, 2: 4.3, 3: 3.8 };
 export const STORAGE_BAYS = 4, STORAGE_DEPTH = 3.4;
-const STORAGE_PRICE: Record<number, number> = { 1: 0.42, 2: 0.38, 3: 0.34 };
+const STORAGE_PRICE: Record<number, number> = { 1: 0.2, 2: 0.18, 3: 0.16 }; // v1.9: kn.kz, Arena City
 const KIND_K: Record<string, number> = { standard: 1.0, wide: 1.2, accessible: 1.0 };
 
 export type Rect = { x0: number; x1: number; z0: number; z1: number };
@@ -274,7 +274,7 @@ export const parkingPerFloor = (b: ParkingInput, residential: Residential[]) => 
   return g ? g.levels[0].spots : Number(b.perFloor || 0);
 };
 
-export type Keep = { id?: string; status?: string; price?: number; purpose?: string | null; mortgageOverride?: string[] | null };
+export type Keep = { id?: string; status?: string; price?: number; purpose?: string | null; mortgageOverride?: string[] | null; quotas?: string[] };
 
 /** Геометрия и строки units подземного паркинга. keep — правки по номеру: id, status, price, purpose, mortgageOverride. */
 export function parkingUnitRows(b: ParkingInput & { id: string; complexId: string }, residential: Residential[], keep: Map<string, Keep>,
@@ -285,7 +285,7 @@ export function parkingUnitRows(b: ParkingInput & { id: string; complexId: strin
     const row = {
       id: k?.id ?? newId('u'), complexId: b.complexId, buildingId: b.id, category: g.category, number: g.number, floor: g.floor, idx: g.idx,
       rooms: g.rooms, area: g.area, price: typeof k?.price === 'number' ? k.price : g.price, status: k?.status ?? 'free', view: g.view,
-      purpose: k?.purpose ?? g.purpose, mortgageOverride: k?.mortgageOverride ?? null,
+      purpose: k?.purpose ?? g.purpose, mortgageOverride: k?.mortgageOverride ?? null, quotas: k?.quotas ?? ([] as string[]),
       section: g.section, side: g.side, corner: g.corner, facade: g.facade, plan: g.plan, depth: g.depth, spotType: g.spotType, nearLift: g.nearLift,
     };
     return { ...row, mortgage: row.mortgageOverride ?? computeMortgage(row) };

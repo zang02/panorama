@@ -3,6 +3,7 @@
  "description": "Секционные шаблоны корпусов (контракт 1.2). Координаты слотов — в системе секции: x от 0 до sectionLength, z от −depth/2 до +depth/2, фасад front при z = +depth/2.",
  "sources": [
   "Высота потолков и площади квартир: объявления новостроек BI Group (Астана), krisha.kz и kn.kz, 2026",
+  "Цены м² по классу и комнатности (v1.9): цены застройщика «от» на kn.kz по ЖК Arena City Park, Life, Balance B, Sport, декабрь 2026, приведённые к черновой отделке",
   "Ширина межквартирного коридора не менее 1,8 м и понятие секции: нормы проектирования жилых зданий"
  ],
  "layouts": [
@@ -17,7 +18,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.52,
+   "pricePerM2": 0.674,
+   "pricePerM2ByRooms": {
+    "0": 0.8,
+    "1": 0.762,
+    "2": 0.674,
+    "3": 0.556,
+    "4": 0.447
+   },
+   "commercialPerM2": 0.85,
    "perFloor": 8,
    "mix": {
     "1": 2,
@@ -159,7 +168,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.54,
+   "pricePerM2": 0.674,
+   "pricePerM2ByRooms": {
+    "0": 0.8,
+    "1": 0.762,
+    "2": 0.674,
+    "3": 0.556,
+    "4": 0.447
+   },
+   "commercialPerM2": 0.85,
    "perFloor": 4,
    "mix": {
     "1": 1,
@@ -244,7 +261,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.5,
+   "pricePerM2": 0.674,
+   "pricePerM2ByRooms": {
+    "0": 0.8,
+    "1": 0.762,
+    "2": 0.674,
+    "3": 0.556,
+    "4": 0.447
+   },
+   "commercialPerM2": 0.85,
    "perFloor": 11,
    "mix": {
     "1": 5,
@@ -421,7 +446,14 @@
    "groundFloorHeight": 3.6,
    "ceiling": 3.3,
    "groundCommercial": false,
-   "pricePerM2": 1.0,
+   "pricePerM2": 1.515,
+   "pricePerM2ByRooms": {
+    "0": 1.515,
+    "1": 1.515,
+    "2": 1.515,
+    "3": 1.515,
+    "4": 1.515
+   },
    "perFloor": 2,
    "mix": {
     "4": 2
@@ -471,7 +503,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 3.0,
    "groundCommercial": true,
-   "pricePerM2": 0.7,
+   "pricePerM2": 0.751,
+   "pricePerM2ByRooms": {
+    "0": 0.815,
+    "1": 0.776,
+    "2": 0.751,
+    "3": 0.697,
+    "4": 0.628
+   },
+   "commercialPerM2": 1.25,
    "edgeFloorHeight": 3.6,
    "edgeCeiling": 3.3,
    "groundCeilings": {
@@ -585,7 +625,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 3.0,
    "groundCommercial": true,
-   "pricePerM2": 0.58,
+   "pricePerM2": 0.663,
+   "pricePerM2ByRooms": {
+    "0": 0.806,
+    "1": 0.768,
+    "2": 0.663,
+    "3": 0.589,
+    "4": 0.524
+   },
+   "commercialPerM2": 1.0,
    "edgeFloorHeight": 3.6,
    "edgeCeiling": 3.3,
    "groundCeilings": {
@@ -699,7 +747,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.47,
+   "pricePerM2": 0.674,
+   "pricePerM2ByRooms": {
+    "0": 0.8,
+    "1": 0.762,
+    "2": 0.674,
+    "3": 0.556,
+    "4": 0.447
+   },
+   "commercialPerM2": 0.85,
    "edgeFloorHeight": 3.3,
    "edgeCeiling": 3.0,
    "groundCeilings": {
@@ -813,7 +869,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 3.0,
    "groundCommercial": true,
-   "pricePerM2": 0.7,
+   "pricePerM2": 0.751,
+   "pricePerM2ByRooms": {
+    "0": 0.815,
+    "1": 0.776,
+    "2": 0.751,
+    "3": 0.697,
+    "4": 0.628
+   },
+   "commercialPerM2": 1.25,
    "edgeFloorHeight": 3.6,
    "edgeCeiling": 3.3,
    "groundCeilings": {
@@ -940,7 +1004,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 3.0,
    "groundCommercial": true,
-   "pricePerM2": 0.58,
+   "pricePerM2": 0.663,
+   "pricePerM2ByRooms": {
+    "0": 0.806,
+    "1": 0.768,
+    "2": 0.663,
+    "3": 0.589,
+    "4": 0.524
+   },
+   "commercialPerM2": 1.0,
    "edgeFloorHeight": 3.6,
    "edgeCeiling": 3.3,
    "groundCeilings": {
@@ -1067,7 +1139,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.47,
+   "pricePerM2": 0.674,
+   "pricePerM2ByRooms": {
+    "0": 0.8,
+    "1": 0.762,
+    "2": 0.674,
+    "3": 0.556,
+    "4": 0.447
+   },
+   "commercialPerM2": 0.85,
    "edgeFloorHeight": 3.3,
    "edgeCeiling": 3.0,
    "groundCeilings": {
@@ -1194,7 +1274,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 3.0,
    "groundCommercial": true,
-   "pricePerM2": 0.7,
+   "pricePerM2": 0.751,
+   "pricePerM2ByRooms": {
+    "0": 0.815,
+    "1": 0.776,
+    "2": 0.751,
+    "3": 0.697,
+    "4": 0.628
+   },
+   "commercialPerM2": 1.25,
    "edgeFloorHeight": 3.6,
    "edgeCeiling": 3.3,
    "groundCeilings": {
@@ -1333,7 +1421,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 3.0,
    "groundCommercial": true,
-   "pricePerM2": 0.58,
+   "pricePerM2": 0.663,
+   "pricePerM2ByRooms": {
+    "0": 0.806,
+    "1": 0.768,
+    "2": 0.663,
+    "3": 0.589,
+    "4": 0.524
+   },
+   "commercialPerM2": 1.0,
    "edgeFloorHeight": 3.6,
    "edgeCeiling": 3.3,
    "groundCeilings": {
@@ -1472,7 +1568,15 @@
    "groundFloorHeight": 4.5,
    "ceiling": 2.7,
    "groundCommercial": true,
-   "pricePerM2": 0.47,
+   "pricePerM2": 0.674,
+   "pricePerM2ByRooms": {
+    "0": 0.8,
+    "1": 0.762,
+    "2": 0.674,
+    "3": 0.556,
+    "4": 0.447
+   },
+   "commercialPerM2": 0.85,
    "edgeFloorHeight": 3.3,
    "edgeCeiling": 3.0,
    "groundCeilings": {
