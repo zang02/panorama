@@ -62,3 +62,21 @@ for b in c['buildings']:
         assert sum(u['category']=='commercial' for u in us) == b['perFloor']
         assert all(u['floor'] >= 2 for u in us if u['category']=='apartment')
 print('OK состав объектов: сетка floors*perFloor, корпуса с шаблоном — эталон layouts.py, подземный паркинг — parking.py, цены отделок — finishes.py')
+
+# v1.9: каталог способов покупки и Unit.financing демо по эталону finance.py
+import finance as FINANCE
+cat = json.loads((R/'finance-programs.json').read_text(encoding='utf8'))
+check('FinanceCatalog', cat)
+FINANCE.validate_catalog(cat)
+bs = {b['id']: b for b in c['buildings']}
+bad = [u['number'] for u in c['units'] if u['financing'] != FINANCE.financing(cat, u, bs[u['buildingId']], c)]
+if bad: raise SystemExit('FAIL financing расходится с finance.py: ' + ', '.join(bad[:5]))
+fx = json.loads((R/'finance-fixtures.json').read_text(encoding='utf8'))
+P = {p['id']: p for p in cat['programs']}
+for case in fx['quotes']:
+    inp = case['input']
+    got = FINANCE.quote(P[inp['programId']], inp['price'] * 1e6, inp['dp'], inp['term'],
+                        **{k: v for k, v in inp.items() if k in ('income', 'object', 'variant', 'op', 'social', 'deposit')})
+    for k, v in case['expect'].items():
+        assert got.get(k) == v, (case['name'], k, got.get(k), v)
+print('OK каталог /finance:', len(cat['programs']), 'программ; financing демо и', len(fx['quotes']), 'контрольных расчётов совпадают с finance.py')

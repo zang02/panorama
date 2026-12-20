@@ -125,6 +125,8 @@ def main():
         FIN.annotate(u, p, rules)
         units.append(u)
     proj = {'v': 3, 'complexes': [{'id': 'cx_aurora', 'name': 'ЖК «Аврора»', 'buildings': buildings, 'units': units, 'env': ENV}]}
+    import finance as FINANCE  # v1.9: стадии продаж, квоты, способы покупки
+    FINANCE.annotate_project(proj)
     (R / 'seed' / 'demo-project.json').write_text(json.dumps(proj, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     from collections import Counter
     print('корпусов', len(buildings), 'объектов', len(units), dict(Counter(u['category'] for u in units)),

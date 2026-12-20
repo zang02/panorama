@@ -317,6 +317,8 @@ def main():
     print('район: фасады', [round(v, 1) for v in bounds['facade']], 'улицы', [round(v, 1) for v in bounds['roads']])
     demo = json.loads((R / 'seed' / 'demo-project.json').read_text(encoding='utf-8'))
     out = {'v': 3, 'complexes': demo['complexes'] + cxs}
+    import finance as FINANCE  # v1.9: стадии продаж, квоты, способы покупки
+    FINANCE.annotate_project(out, with_financing=False)
     (R / 'seed' / 'showcase.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
 
 
