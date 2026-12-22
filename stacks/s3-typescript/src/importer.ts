@@ -4,6 +4,7 @@ import { complexes, buildings, units, env, financeCatalog } from './db/schema.ts
 import { SALES_STAGES, HANDOVER_RE } from './finance.ts';
 import { MATERIALS, normalizeBuilding, layoutUnitRows, type Keep } from './layouts.ts';
 import { parkingUnitRows } from './parking.ts';
+import { renumberComplex } from './numbering.ts';
 import { FINISH_IDS, ENV_TYPES } from './finishes.ts';
 
 const BKINDS = ['residential', 'parking'], FRAMES = ['tower', 'slab', 'terraced', 'lshape'], MATS = MATERIALS;
@@ -104,6 +105,7 @@ export async function importExport(data: any): Promise<string[]> {
         css: e.css ?? null, customCss: e.customCss ?? null, model: e.model ?? null,
         w: e.w ?? null, d: e.d ?? null, floors: e.floors ?? null,
       })));
+      await renumberComplex(tx, cid); // номера из файла игнорируются, считаются заново
       created.push(cid);
     }
   });

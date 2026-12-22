@@ -1,0 +1,4 @@
+2026-12-20 ENG: ZHK3D.interior готов — frontend-proto/js/shared/interior3d.js (+ roomlayout.js, numbering.js; dp_min_for/default_finish/finish в finance.js).
+API: interior.build(unit, building, finish, {furniture, labels}) → THREE.Group; interior.dispose(group); interior.layout(unit, building); interior.finishesOf(unit);
+готовое окно: interior.viewer(container, {unit, building, finish, furniture}) → {set({finish,furniture}), rotate(±1), stats(), dispose()}; interior.configure({materials, furniture}) — подмена таблиц (CC0).
+Подключение: three.min.js + OrbitControls.js (глобальные, r13x), затем roomlayout.js, interior3d.js. Предпросмотр: frontend-proto/tools/interior-preview.html. Финальная полировка вида продолжается, API не изменится.

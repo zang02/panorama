@@ -76,7 +76,14 @@ P = {p['id']: p for p in cat['programs']}
 for case in fx['quotes']:
     inp = case['input']
     got = FINANCE.quote(P[inp['programId']], inp['price'] * 1e6, inp['dp'], inp['term'],
-                        **{k: v for k, v in inp.items() if k in ('income', 'object', 'variant', 'op', 'social', 'deposit')})
+                        **{k: v for k, v in inp.items() if k in ('income', 'object', 'variant', 'op', 'social', 'deposit', 'finish')})
     for k, v in case['expect'].items():
         assert got.get(k) == v, (case['name'], k, got.get(k), v)
 print('OK каталог /finance:', len(cat['programs']), 'программ; financing демо и', len(fx['quotes']), 'контрольных расчётов совпадают с finance.py')
+
+# v1.10: реальная нумерация демо по эталону numbering.py
+import numbering as NUM
+nums = NUM.number_units(c['buildings'], c['units'])
+bad = [u['number'] for u in c['units'] if {k: u.get(k) for k in ('no', 'npNo', 'label')} != nums[u['id']]]
+if bad: raise SystemExit('FAIL нумерация расходится с numbering.py: ' + ', '.join(bad[:5]))
+print('OK нумерация демо:', sum(u['category'] == 'apartment' for u in c['units']), 'квартир,', sum(u['category'] != 'apartment' for u in c['units']), 'нежилых')

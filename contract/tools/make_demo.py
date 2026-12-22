@@ -127,6 +127,11 @@ def main():
     proj = {'v': 3, 'complexes': [{'id': 'cx_aurora', 'name': 'ЖК «Аврора»', 'buildings': buildings, 'units': units, 'env': ENV}]}
     import finance as FINANCE  # v1.9: стадии продаж, квоты, способы покупки
     FINANCE.annotate_project(proj)
+    import numbering as NUM  # v1.10: реальная нумерация
+    for c in proj['complexes']:
+        nums = NUM.number_units(c['buildings'], c['units'])
+        for u in c['units']:
+            u.update(nums[u['id']])
     (R / 'seed' / 'demo-project.json').write_text(json.dumps(proj, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     from collections import Counter
     print('корпусов', len(buildings), 'объектов', len(units), dict(Counter(u['category'] for u in units)),

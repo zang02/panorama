@@ -251,7 +251,7 @@ def build(path):
     ws = wb['Наурыз Отбасы банк']
     P.append({
         'id': 'otbasy-nauryz', 'bank': 'otbasy', 'name': 'Наурыз', 'kind': 'nauryz', 'quota': 'nauryz-umay',
-        'stages': ['ddu', 'ready'], 'markup': 0.0, 'dpMin': 0.1, 'dpMinRough': 0.2, 'termMax': 228,
+        'stages': ['ddu', 'ready'], 'markup': 0.0, 'dpMin': 0.1, 'dpMinByFinish': {'rough': 0.2, 'whitebox': 0.2, 'turnkey': 0.1}, 'termMax': 228,
         'loanMaxByCity': {'Астана': 36_000_000, 'Алматы': 36_000_000, '*': 30_000_000},
         'rates': {'social': 0.07, 'other': 0.09}, 'bridgeMonths': 96, 'housingRate': 0.035, 'age': [18, 63],
         'depositMin': 2_000_000,

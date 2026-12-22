@@ -70,15 +70,23 @@ def _base(p, price, dp):
     return full, down, full - down
 
 
+def dp_min_for(p, income='confirmed', finish=None):
+    """Минимальный взнос: по доходу (dpMinUnconfirmed) и по отделке (dpMinByFinish, v1.10 — Наурыз: чистовая 10 %, иначе 20 %)."""
+    d = p.get('dpMinUnconfirmed' if income == 'unconfirmed' else 'dpMin', p.get('dpMin', 0))
+    if finish and p.get('dpMinByFinish') and finish in p['dpMinByFinish']:
+        d = max(d, p['dpMinByFinish'][finish]) if income == 'unconfirmed' else p['dpMinByFinish'][finish]
+    return d
+
+
 def quote(p, price, dp, term, income='confirmed', object='ddu', variant='standard',
-          op=5.0, social=False, deposit=None):
+          op=5.0, social=False, deposit=None, finish=None):
     kind = p['kind']
     res = {'program': p['id'], 'errors': []}
     err = res['errors']
     if kind == 'todo':
         err.append('условия не заданы')
         return res
-    dp_min = p.get('dpMinUnconfirmed' if income == 'unconfirmed' else 'dpMin', p.get('dpMin', 0))
+    dp_min = dp_min_for(p, income, finish)
     if dp + EPS < dp_min:
         err.append(f'взнос меньше {rnd(dp_min * 100)} %')
     if p.get('dpMax') is not None and dp > p['dpMax'] + EPS:
@@ -192,6 +200,14 @@ def loan_limit(p, object='ddu'):
     return p.get('loanMax')
 
 
+def default_finish(unit, building):
+    """Отделка, в которой продаётся объект по умолчанию (Unit.price): finishes.unit_finish или первая отделка корпуса; не квартира — None."""
+    if unit['category'] != 'apartment':
+        return None
+    import finishes as FIN
+    return FIN.unit_finish(building, unit['floor'], unit['idx']) or (FIN.offered(building) or [None])[0]
+
+
 def eligible(p, unit, building, complex):
     """Проходит ли объект по программе (правило контракта 1.9, Unit.financing.programs).
     unit.price — в млн ₸. Порядок проверок любой; все должны выполниться."""
@@ -208,13 +224,14 @@ def eligible(p, unit, building, complex):
     if fin.get('programs') is not None and p['id'] not in fin['programs']:
         return False
     full = unit['price'] * 1e6 * (1 + p.get('markup', 0))
-    loan = full * (1 - p.get('dpMin', 0))   # заём при минимальном взносе
+    dmin = dp_min_for(p, 'confirmed', default_finish(unit, building))
+    loan = full * (1 - dmin)   # заём при минимальном взносе (в отделке объекта по умолчанию)
     lmax = loan_limit(p, 'ready' if stage == 'ready' else 'ddu')
     if lmax and loan > lmax + 0.5:
         return False
     if p.get('loanMin'):
         top = full * (1 - p.get('dpMax', p.get('dpMin', 0)))  # самый маленький заём при допустимом взносе
-        if full * (1 - p.get('dpMin', 0)) < p['loanMin'] - 0.5 and top < p['loanMin'] - 0.5:
+        if full * (1 - dmin) < p['loanMin'] - 0.5 and top < p['loanMin'] - 0.5:
             return False
     if p.get('priceMax') and full > p['priceMax'] + 0.5:
         return False

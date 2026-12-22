@@ -4,6 +4,7 @@ import argon2 from 'argon2';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { db, config, newId } from './lib.ts';
 import { users, complexes, financeCatalog } from './db/schema.ts';
+import { renumberComplex } from './numbering.ts';
 import { importExport } from './importer.ts';
 
 export async function bootstrap() {
@@ -15,6 +16,8 @@ export async function bootstrap() {
   // каталог способов покупки: на пустой базе — из contract/finance-programs.json
   const [cat] = await db.select({ id: financeCatalog.id }).from(financeCatalog);
   if (!cat) await db.insert(financeCatalog).values({ id: 1, data: JSON.parse(readFileSync(config.financePath, 'utf8')) }).onConflictDoNothing();
+  // базы до 1.10: нумерация ещё не посчитана
+  for (const r of await db.execute(dsql`select distinct complex_id as id from units where label is null`) as unknown as { id: string }[]) await renumberComplex(db, r.id);
   const [{ n }] = await db.select({ n: dsql<number>`count(*)::int` }).from(complexes);
   if (n !== 0 && process.env.SEED_SYNC === '0') return;
   // пустая база — весь сид; иначе (SEED_SYNC, по умолчанию включено) — только ЖК сида, которых нет в базе по названию

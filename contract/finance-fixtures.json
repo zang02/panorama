@@ -438,6 +438,69 @@
      "оценочный показатель меньше 5"
     ]
    }
+  },
+  {
+   "name": "v1.10 Наурыз, предчистовая, взнос 10 % — ошибка",
+   "source": "эталон finance.py (v1.10: взнос по отделке)",
+   "input": {
+    "programId": "otbasy-nauryz",
+    "price": 35,
+    "dp": 0.1,
+    "term": 228,
+    "finish": "whitebox"
+   },
+   "expect": {
+    "priceFull": 35000000,
+    "down": 3500000,
+    "loan": 31500000,
+    "rate": 0.09,
+    "monthly": 288822,
+    "overpay": 34351416,
+    "errors": [
+     "взнос меньше 20 %"
+    ]
+   }
+  },
+  {
+   "name": "v1.10 Наурыз, предчистовая, взнос 20 %",
+   "source": "эталон finance.py (v1.10: взнос по отделке)",
+   "input": {
+    "programId": "otbasy-nauryz",
+    "price": 35,
+    "dp": 0.2,
+    "term": 228,
+    "finish": "whitebox"
+   },
+   "expect": {
+    "priceFull": 35000000,
+    "down": 7000000,
+    "loan": 28000000,
+    "rate": 0.09,
+    "monthly": 256731,
+    "overpay": 30534668,
+    "errors": []
+   }
+  },
+  {
+   "name": "v1.10 Наурыз, чистовая, взнос 10 %",
+   "source": "эталон finance.py (v1.10: взнос по отделке)",
+   "input": {
+    "programId": "otbasy-nauryz",
+    "price": 35,
+    "dp": 0.1,
+    "term": 228,
+    "finish": "turnkey",
+    "social": true
+   },
+   "expect": {
+    "priceFull": 35000000,
+    "down": 3500000,
+    "loan": 31500000,
+    "rate": 0.07,
+    "monthly": 250171,
+    "overpay": 25538988,
+    "errors": []
+   }
   }
  ],
  "installment": [

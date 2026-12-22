@@ -58,6 +58,10 @@ export const units = pgTable('units', {
   buildingId: text('building_id').notNull().references(() => buildings.id, { onDelete: 'cascade' }),
   category: text('category').notNull(),
   number: text('number').notNull(),
+  /** v1.10: реальная нумерация (numbering.ts), пересчитывается по ЖК целиком. */
+  no: integer('no'),
+  npNo: integer('np_no'),
+  label: text('label'),
   floor: integer('floor').notNull(),
   idx: integer('idx').notNull(),
   rooms: integer('rooms').notNull().default(0),
@@ -77,7 +81,7 @@ export const units = pgTable('units', {
   depth: doublePrecision('depth'),
   spotType: text('spot_type'),
   nearLift: jsonb('near_lift').$type<{ code: string; section: number; distance: number } | null>(),
-}, (t) => [index('units_complex_idx').on(t.complexId, t.buildingId, t.floor, t.idx)]);
+}, (t) => [index('units_complex_idx').on(t.complexId, t.buildingId, t.floor, t.idx), index('units_no_idx').on(t.complexId, t.category, t.no)]);
 
 export const env = pgTable('env', {
   id: text('id').primaryKey(),

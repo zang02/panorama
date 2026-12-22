@@ -90,6 +90,9 @@ class Unit(Base):
     spot_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     near_lift: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     quotas: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
+    no: Mapped[int | None] = mapped_column(Integer, nullable=True)  # v1.10: реальная нумерация (contract/tools/numbering.py)
+    np_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    label: Mapped[str | None] = mapped_column(String(80), nullable=True)
     __table_args__ = (Index("ix_units_filter", "complex_id", "category", "status"),)
 
 

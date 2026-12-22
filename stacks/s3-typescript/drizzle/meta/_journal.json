@@ -57,6 +57,13 @@
       "when": 1797505472971,
       "tag": "0007_v19_finance",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797592000000,
+      "tag": "0008_v110_numbering",
+      "breakpoints": true
     }
   ]
 }

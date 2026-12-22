@@ -1,5 +1,6 @@
 /** Контракт 1.9: расчёт способов покупки — порт contract/tools/finance.py один к одному. Доли (0.165), месяцы, тенге. */
 export type Obj = Record<string, any>;
+import { unitFinish, offered, FINISH_IDS } from './finishes.ts';
 const EPS = 1e-9;
 const CITY = 'Алматы'; // все ЖК витрины — в Алматы; у ЖК пока нет поля «город»
 
@@ -36,15 +37,23 @@ function pickGrid(p: Obj, income = 'confirmed', object?: string | null, variant 
   return c[0] ?? null;
 }
 
-export type QuoteOpts = { income?: string; object?: string; variant?: string; op?: number; social?: boolean; deposit?: number | null };
+/** Минимальный взнос: по доходу (dpMinUnconfirmed) и по отделке (dpMinByFinish, v1.10 — Наурыз: чистовая 10 %, иначе 20 %). */
+export function dpMinFor(p: Obj, income = 'confirmed', finish: string | null = null): number {
+  let d: number = income === 'unconfirmed' ? (p.dpMinUnconfirmed ?? p.dpMin ?? 0) : (p.dpMin ?? 0);
+  const byF = p.dpMinByFinish as Record<string, number> | undefined;
+  if (finish && byF && finish in byF) d = income === 'unconfirmed' ? Math.max(d, byF[finish]) : byF[finish];
+  return d;
+}
+
+export type QuoteOpts = { finish?: string | null; income?: string; object?: string; variant?: string; op?: number; social?: boolean; deposit?: number | null };
 
 export function quote(p: Obj, price: number, dp: number, term: number, o: QuoteOpts = {}): Obj {
-  const { income = 'confirmed', object = 'ddu', variant = 'standard', op = 5.0, social = false, deposit = null } = o;
+  const { finish = null, income = 'confirmed', object = 'ddu', variant = 'standard', op = 5.0, social = false, deposit = null } = o;
   const kind = p.kind;
   const res: Obj = { program: p.id, errors: [] as string[] };
   const err: string[] = res.errors;
   if (kind === 'todo') { err.push('условия не заданы'); return res; }
-  const dpMin = income === 'unconfirmed' ? (p.dpMinUnconfirmed ?? p.dpMin ?? 0) : (p.dpMin ?? 0);
+  const dpMin = dpMinFor(p, income, finish);
   if (dp + EPS < dpMin) err.push(`взнос меньше ${rnd(dpMin * 100)} %`);
   if (p.dpMax != null && dp > p.dpMax + EPS) err.push(`взнос больше ${rnd(p.dpMax * 100)} %`);
   const tmax = income === 'unconfirmed' ? (p.termMaxUnconfirmed ?? p.termMax) : p.termMax;
@@ -137,6 +146,12 @@ function loanLimit(p: Obj, object: string) {
 }
 
 /** Проходит ли объект по программе (Unit.financing.programs). unit.price — млн ₸. */
+/** Отделка, в которой продаётся объект по умолчанию (Unit.price): unitFinish или первая отделка корпуса; не квартира — null. */
+export function defaultFinish(unit: Obj, building: Obj): string | null {
+  if (unit.category !== 'apartment') return null;
+  return unitFinish(building, unit.floor, unit.idx) ?? offered(building)[0] ?? null;
+}
+
 export function eligible(p: Obj, unit: Obj, building: Obj, complex: Obj): boolean {
   const stage = building.salesStage || 'ddu';
   const fin = complex.finance || {};
@@ -146,12 +161,13 @@ export function eligible(p: Obj, unit: Obj, building: Obj, complex: Obj): boolea
   if (p.quota && !(unit.quotas || []).includes(p.quota)) return false;
   if (fin.programs != null && !fin.programs.includes(p.id)) return false;
   const full = unit.price * 1e6 * (1 + (p.markup ?? 0));
-  const loan = full * (1 - (p.dpMin ?? 0)); // заём при минимальном взносе
+  const dmin = dpMinFor(p, 'confirmed', defaultFinish(unit, building));
+  const loan = full * (1 - dmin); // заём при минимальном взносе (в отделке объекта по умолчанию)
   const lmax = loanLimit(p, stage === 'ready' ? 'ready' : 'ddu');
   if (lmax && loan > lmax + 0.5) return false;
   if (p.loanMin) {
     const top = full * (1 - (p.dpMax ?? p.dpMin ?? 0)); // самый маленький заём при допустимом взносе
-    if (full * (1 - (p.dpMin ?? 0)) < p.loanMin - 0.5 && top < p.loanMin - 0.5) return false;
+    if (full * (1 - dmin) < p.loanMin - 0.5 && top < p.loanMin - 0.5) return false;
   }
   if (p.priceMax && full > p.priceMax + 0.5) return false;
   return true;
@@ -230,6 +246,7 @@ const PROGRAM = {
     enabled: { type: 'boolean' }, category: { enum: ['apartment', 'commercial'] },
     stages: { type: 'array', minItems: 1, uniqueItems: true, items: STAGE },
     quota: nul('string'), markup: { type: 'number', minimum: 0, maximum: 0.5 },
+    dpMinByFinish: { type: 'object', additionalProperties: { type: 'number', minimum: 0, maximum: 1 } },
     dpMin: { type: 'number', minimum: 0, maximum: 1 }, dpMax: { type: 'number', minimum: 0, maximum: 1 },
     termMax: { type: 'integer', minimum: 1, maximum: 360 }, loanMin: { type: 'number', minimum: 0 }, loanMax: { type: 'number', minimum: 0 },
     priceMax: { type: 'number', minimum: 0 }, extra: { type: 'array', items: { type: 'string' } },
@@ -259,7 +276,7 @@ export const FINANCE_CATALOG_SCHEMA = {
 export const QUOTE_BODY = {
   type: 'object', required: ['programId', 'dp', 'term'],
   properties: {
-    programId: { type: 'string' }, unitId: nul('string'), price: nul('number', { exclusiveMinimum: 0 }),
+    programId: { type: 'string' }, unitId: nul('string'), finish: { enum: [...FINISH_IDS, null] }, price: nul('number', { exclusiveMinimum: 0 }),
     dp: { type: 'number', minimum: 0, maximum: 1 }, term: { type: 'integer', minimum: 1, maximum: 360 },
     income: { enum: ['confirmed', 'unconfirmed'] }, object: { enum: ['ddu', 'ready', null] }, variant: { type: 'string' },
     op: { type: 'number', minimum: 0, maximum: 30 }, social: { type: 'boolean' }, deposit: nul('integer'),

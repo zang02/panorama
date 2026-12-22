@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Quer
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
-from sqlalchemy import create_engine, delete, insert, func, or_, select, and_
+from sqlalchemy import bindparam, create_engine, delete, insert, func, or_, select, and_, update
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -28,13 +28,14 @@ CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "con
 LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
 LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
 RENDERER_URL = os.environ.get("RENDERER_URL", "").rstrip("/")
-VERSION = "1.9.0"
+VERSION = "1.10.0"
 
 sys.path.insert(0, str(CONTRACT / "tools"))
 import layouts as LAY  # эталонный генератор контракта 1.2
 import finishes as FIN  # отделки 1.3
 import parking as PK  # подземный паркинг 1.3
 import finance as FX  # эталон способов покупки 1.9
+import numbering as NUM  # эталон нумерации 1.10
 import yaml
 from jsonschema import Draft202012Validator
 
@@ -181,12 +182,12 @@ def catalog_ids(cat):
 def fin_ctx(db, cid, c: Complex | None = None):
     """Каталог, корпуса и финансы ЖК — один раз на запрос."""
     c = c or load_complex(db, cid)
-    st = {b.id: {"salesStage": b.sales_stage} for b in buildings_of(db, cid)}
+    st = {b.id: {**fin_of(b), "salesStage": b.sales_stage} for b in buildings_of(db, cid)}
     return {"cat": get_catalog(db), "bs": st, "cx": {"finance": c.finance}}
 
 
 def unit_financing(fc, u: Unit):
-    return FX.financing(fc["cat"], {"price": u.price, "category": u.category, "quotas": u.quotas or []},
+    return FX.financing(fc["cat"], {"price": u.price, "category": u.category, "quotas": u.quotas or [], "floor": u.floor, "idx": u.idx},
                         fc["bs"].get(u.building_id, {}), fc["cx"])
 
 
@@ -238,6 +239,7 @@ def ser_unit(u: Unit, b=None, fc=None):
             "view": u.view, "purpose": u.purpose, "mortgageOverride": u.mortgage_override, "mortgage": mortgage_of(u),
             "section": u.section, "side": u.side, "corner": bool(u.corner), "facade": u.facade, "plan": u.plan, "depth": u.depth,
             "ceiling": unit_ceiling(u, b) if b is not None else None,
+            "no": u.no, "npNo": u.np_no, "label": u.label,
             "quotas": list(u.quotas or []), "financing": unit_financing(fc, u) if fc is not None else None}
 
 
@@ -276,8 +278,8 @@ def ser_env(e: EnvObject):
             "css": e.css, "customCss": e.custom_css, "model": e.model, "w": e.w, "d": e.d, "floors": e.floors}
 
 
-def ser_lead(l: Lead):
-    return {"id": l.id, "complexId": l.complex_id, "unitId": l.unit_id, "name": l.name, "phone": l.phone,
+def ser_lead(l: Lead, label=None):
+    return {"unitLabel": label, "id": l.id, "complexId": l.complex_id, "unitId": l.unit_id, "name": l.name, "phone": l.phone,
             "comment": l.comment, "finish": l.finish, "finance": l.finance, "createdAt": l.created_at.isoformat()}
 
 
@@ -475,6 +477,21 @@ def regen_units(db, b: Building, overrides: dict | None = None, reset_price: boo
         db.execute(insert(Unit), fresh)
 
 
+def renumber(db, cid):
+    """Нумерация 1.10: пересчёт всего ЖК одной операцией по эталону contract/tools/numbering.py."""
+    db.flush()
+    bs = [{"id": b.id, "code": b.code, "phase": b.phase} for b in buildings_of(db, cid)]
+    rows = db.execute(select(Unit.id, Unit.building_id, Unit.category, Unit.number, Unit.floor, Unit.idx, Unit.section,
+                             Unit.no, Unit.np_no, Unit.label).where(Unit.complex_id == cid)).all()
+    us = [{"id": r.id, "buildingId": r.building_id, "category": r.category, "number": r.number, "floor": r.floor,
+           "idx": r.idx, "section": r.section} for r in rows]
+    new = NUM.number_units(bs, us)
+    ch = [{"k": r.id, "n": new[r.id]["no"], "p": new[r.id]["npNo"], "l": new[r.id]["label"]} for r in rows
+          if (r.no, r.np_no, r.label) != (new[r.id]["no"], new[r.id]["npNo"], new[r.id]["label"])]
+    if ch:
+        db.connection().execute(update(Unit).where(Unit.id == bindparam("k")).values(no=bindparam("n"), np_no=bindparam("p"), label=bindparam("l")), ch)
+
+
 # ---------- роутер ----------
 api = APIRouter()
 _hits = defaultdict(deque)
@@ -548,7 +565,13 @@ def finance_quote(body: QuoteIn, db: Session = Depends(get_db)):
         x = db.get(Unit, body.unitId)
         if not x:
             raise not_found("Объект")
-        price, stage = x.price, db.get(Building, x.building_id).sales_stage
+        bq = db.get(Building, x.building_id)
+        price, stage = x.price, bq.sales_stage
+        if body.finish:
+            fp = FIN.finish_prices({"category": x.category, "price": x.price, "area": x.area, "floor": x.floor, "idx": x.idx}, fin_of(bq)) if x.category == "apartment" else None
+            if not fp or body.finish not in fp:
+                raise validation(f"У объекта нет отделки {body.finish}")
+            price = fp[body.finish]
     if price is None:
         raise validation("Нужен unitId или price")
     if prog is None:
@@ -557,7 +580,7 @@ def finance_quote(body: QuoteIn, db: Session = Depends(get_db)):
     obj = body.object or ("ready" if stage == "ready" else "ddu")
     try:
         return FX.quote(prog, price * 1e6, body.dp, body.term, income=body.income, object=obj, variant=body.variant,
-                        op=body.op, social=body.social, deposit=body.deposit)
+                        op=body.op, social=body.social, deposit=body.deposit, finish=body.finish)
     except (StopIteration, KeyError, ValueError, TypeError):
         raise validation("Программа не поддерживает такие параметры расчёта")
 
@@ -653,6 +676,7 @@ def do_import(db, user, data: ImportIn):
                     rows.append(dict(r, id=uid("u"), complex_id=c.id, building_id=b.id))
         if rows:
             db.execute(insert(Unit), rows)
+        renumber(db, c.id)
         audit(db, user, "import", "complex", c.id, c.id)
         result.append(c)
     db.commit()
@@ -720,6 +744,7 @@ def create_building(cid: str, body: BuildingIn, u=Depends(editor_user), db: Sess
     db.flush()
     finalize_parking(db, b)
     regen_units(db, b)
+    renumber(db, cid)
     touch(db, cid)
     audit(db, u, "create", "building", b.id, cid)
     db.commit()
@@ -746,6 +771,7 @@ def update_building(bid: str, body: BuildingIn, u=Depends(editor_user), db: Sess
     db.flush()
     finalize_parking(db, b)
     regen_units(db, b, reset_price=before != (b.finishes, b.finish_mix))
+    renumber(db, b.complex_id)
     touch(db, b.complex_id)
     audit(db, u, "update", "building", bid, b.complex_id)
     db.commit()
@@ -758,6 +784,8 @@ def delete_building(bid: str, u=Depends(editor_user), db: Session = Depends(get_
     if not b:
         raise not_found("Корпус")
     db.delete(b)
+    db.flush()
+    renumber(db, b.complex_id)
     touch(db, b.complex_id)
     audit(db, u, "delete", "building", bid, b.complex_id)
     db.commit()
@@ -775,7 +803,7 @@ def parse_rooms(s):
 def list_units(cid: str, category: Category | None = None, status: Status | None = None, buildingId: str | None = None,
                rooms: str | None = None, floorMin: int | None = None, floorMax: int | None = None,
                priceMin: float | None = None, priceMax: float | None = None, areaMin: float | None = None,
-               areaMax: float | None = None, mortgage: str | None = None, program: str | None = None,
+               areaMax: float | None = None, mortgage: str | None = None, no: int | None = Query(None, ge=1), program: str | None = None,
                method: PayMethod | None = None, limit: int = Query(100, ge=1, le=500),
                offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     load_complex(db, cid)
@@ -793,6 +821,8 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
             w.append(col <= hi)
     if mortgage is not None:
         w.append(mortgage_sql(mortgage))
+    if no is not None:
+        w.append(Unit.no == no)
     fc = fin_ctx(db, cid)
     if program is not None and program not in catalog_ids(fc["cat"])[0]:
         raise validation(f"Неизвестная программа: {program}")
@@ -908,7 +938,7 @@ def create_lead(body: LeadIn, request: Request, db: Session = Depends(get_db)):
     audit(db, "anonymous", "create", "lead", l.id, x.complex_id)
     db.commit()
     db.refresh(l)
-    return ser_lead(l)
+    return ser_lead(l, x.label)
 
 
 @api.get("/leads")
@@ -916,7 +946,9 @@ def list_leads(complexId: str | None = None, u=Depends(editor_user), db: Session
     q = select(Lead).order_by(Lead.created_at.desc())
     if complexId:
         q = q.where(Lead.complex_id == complexId)
-    return [ser_lead(l) for l in db.scalars(q)]
+    ls = db.scalars(q).all()
+    lb = dict(db.execute(select(Unit.id, Unit.label).where(Unit.id.in_([l.unit_id for l in ls]))).all()) if ls else {}
+    return [ser_lead(l, lb.get(l.unit_id)) for l in ls]
 
 
 # ----- файлы -----
@@ -1043,6 +1075,9 @@ def startup():
                 db.add(User(id=uid("usr"), email=email, role=role, password_hash=ph.hash(os.environ.get(f"ZHK_{env}_PASSWORD", pw))))
         if not db.get(FinanceCatalogRow, 1):
             db.add(FinanceCatalogRow(id=1, data=json.loads(FINANCE_FILE.read_text(encoding="utf8"))))
+        db.commit()
+        for cid in db.scalars(select(Unit.complex_id).where(Unit.label.is_(None)).distinct()).all():  # v1.10: заполнить старые ЖК
+            renumber(db, cid)
         db.commit()
         seed = pathlib.Path(os.environ.get("SEED_PATH") or CONTRACT / "seed" / "showcase.json")
         empty = not db.scalar(select(func.count()).select_from(Complex))

@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.9.0
+  version: 1.10.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₸ (с 1.3; цена квартиры — в первой отделке корпуса), area — м², x/z — метры в сцене, rot — градусы.
+    v1.10: реальная нумерация помещений — Unit.no, Unit.npNo, Unit.label (эталон contract/tools/numbering.py: квартиры сквозь очередь по подъездам; нежилые — номер внутри типа и сквозной номер нежилых очереди в скобках, порядок «коммерция → кладовые → паркинг»), фильтр no, Lead.unitLabel; взнос по отделке (FinanceProgram.dpMinByFinish — Наурыз: чистовая 10 %, иначе 20 %) и QuoteInput.finish — цена расчёта в выбранной отделке.
     v1.9: цены по классу и комнатности (Layout.pricePerM2ByRooms, commercialPerM2, кладовые 0,16–0,2 млн ₸/м²; источник — kn.kz, декабрь 2026); способы покупки и ипотека — каталог банков и программ GET/PUT /finance (исходное содержимое contract/finance-programs.json из калькулятора отдела продаж), расчёт POST /finance/quote (эталон contract/tools/finance.py, контрольные значения contract/finance-fixtures.json), стадия продаж очереди Building.salesStage (presale — pre-sales, ddu — ДДУ, ready — сдан) и срок сдачи Building.handover, набор программ ЖК Complex.finance, квоты квартир Unit.quotas (Наурыз/Ұмай — одни и те же квартиры), вычисляемое Unit.financing (способы оплаты и подходящие программы), фильтр program, способ оплаты в заявке. Старое поле mortgage (v1.3) остаётся без изменений.
     v1.8: солнце и гостевые стоянки — Complex.geo (широта, долгота, поворот севера сцены, часовой пояс) для положения солнца, восхода/заката и инсоляции окон (эталон contract/tools/sun.py, контрольные значения contract/sun-fixtures.json); EnvType guest_parking (наземная гостевая стоянка); паркинги Arena City по соотношению мест к квартирам очереди (бизнес 0,5–0,7, комфорт+ 0,3–0,5), у Arena City Sport подземного паркинга нет.
     v1.7: очереди — Building.phase (квадрат корпусов вокруг своего двора); район — ЖК с одинаковым Complex.district стоят в одной системе координат (соседние ЖК видны в сцене, улицы считаются по всему району); число кладовых паркинга Building.storageBays (остаток сверх ряда — у противоположной стены); объекты района lane (малая улица) и promenade (прогулочная аллея). Эталон — contract/tools/make_arena.py (район Arena City), parking.py.
@@ -217,6 +218,7 @@ paths:
         - {name: areaMin, in: query, schema: {type: number}}
         - {name: areaMax, in: query, schema: {type: number}}
         - {name: mortgage, in: query, description: 'id программы; вернутся только подходящие', schema: {type: string}}
+        - {name: 'no', in: query, description: 'v1.10. Реальный номер (Unit.no); вместе с category — однозначно в очереди', schema: {type: integer, minimum: 1}}
         - {name: program, in: query, description: 'v1.9. id программы каталога /finance; вернутся объекты, у которых она есть в financing.programs', schema: {type: string}}
         - {name: method, in: query, description: 'v1.9. Способ оплаты; вернутся объекты, у которых он есть в financing.methods', schema: {$ref: '#/components/schemas/PayMethod'}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
@@ -708,7 +710,7 @@ components:
         quotas: {type: array, uniqueItems: true, items: {type: string}, description: 'v1.9. Квоты объекта (id из FinanceCatalog.quotas, иначе 422), например nauryz-umay — квартира проходит по Наурыз и Ұмай. Сохраняются при перегенерации по номеру'}
     Unit:
       type: object
-      required: [id, complexId, buildingId, category, number, floor, idx, rooms, area, price, status, mortgage, quotas, financing]
+      required: [id, complexId, buildingId, category, number, 'no', label, floor, idx, rooms, area, price, status, mortgage, quotas, financing]
       properties:
         id: {type: string}
         complexId: {type: string}
@@ -727,6 +729,9 @@ components:
         mortgage: {type: array, readOnly: true, items: {type: string}}
         quotas: {type: array, items: {type: string}, description: 'v1.9. Квоты объекта; по умолчанию []'}
         financing: {$ref: '#/components/schemas/UnitFinancing'}
+        'no': {type: integer, minimum: 1, readOnly: true, description: 'v1.10. Реальный номер: у квартиры — сквозной по очереди (по подъездам снизу вверх), у нежилого — внутри своего типа в очереди. Вычисляет сервер по contract/tools/numbering.py при каждом изменении состава помещений; number (код A1-306) остаётся внутренним ключом'}
+        npNo: {type: [integer, 'null'], minimum: 1, readOnly: true, description: 'v1.10. Сквозной номер нежилого помещения в очереди (коммерция → кладовые → паркинг); у квартир null'}
+        label: {type: string, readOnly: true, description: 'v1.10. Подпись для людей: «кв. 125», «Коммерческое помещение № 3 (3)», «Кладовая № 7 (17)», «Машино-место № 15 (215)» — показывать везде вместо number'}
         section: {type: [integer, 'null'], readOnly: true, description: 'v1.2. Номер секции (с 1); null — корпус без шаблона'}
         side: {type: [string, 'null'], readOnly: true, enum: [front, back, through, null], description: 'v1.2. Основной фасад квартиры; through — сквозная (только premium). v1.3: у машино-места — куда оно открыто к проезду (front = +z, back = −z)'}
         corner: {type: boolean, readOnly: true, description: 'v1.2. Угловая: есть окна на торце корпуса'}
@@ -804,7 +809,7 @@ components:
         - {$ref: '#/components/schemas/LeadInput'}
         - type: object
           required: [id, complexId, createdAt]
-          properties: {id: {type: string}, complexId: {type: string}, createdAt: {type: string, format: date-time}}
+          properties: {id: {type: string}, complexId: {type: string}, createdAt: {type: string, format: date-time}, unitLabel: {type: [string, 'null'], readOnly: true, description: 'v1.10. Unit.label помещения заявки (с названием очереди нет), null — без помещения'}}
     SalesStage: {type: string, enum: [presale, ddu, ready], default: ddu, description: 'v1.9. Стадия продаж очереди: presale — pre-sales (до ДДУ), ddu — продажи по договору долевого участия, ready — дом сдан. Программы ипотеки и рассрочка доступны по стадии (FinanceProgram.stages, payment.installment.stages). Нет значения — ddu'}
     PayMethod: {type: string, enum: [full, installment, tradein, mortgage], description: 'v1.9. full — 100 % оплата, installment — рассрочка застройщика, tradein — trade-in, mortgage — ипотека'}
     ComplexFinance:
@@ -851,6 +856,7 @@ components:
         markup: {type: number, minimum: 0, maximum: 0.5, default: 0, description: 'Надбавка к цене при покупке в ипотеку (0.05 — +5 %)'}
         dpMin: {type: number, minimum: 0, maximum: 1}
         dpMax: {type: number, minimum: 0, maximum: 1}
+        dpMinByFinish: {type: object, additionalProperties: {type: number, minimum: 0, maximum: 1}, description: 'v1.10. Минимальный взнос по отделке (FinishId → доля), заменяет dpMin для этой отделки (Наурыз: turnkey 0.1, rough и whitebox 0.2). Подбор (financing) — по отделке объекта по умолчанию (finance.py default_finish)'}
         termMax: {type: integer, minimum: 1, maximum: 360}
         loanMin: {type: number, minimum: 0}
         loanMax: {type: number, minimum: 0}
@@ -890,6 +896,7 @@ components:
         op: {type: number, minimum: 0, maximum: 30, default: 5, description: 'Оценочный показатель Отбасы'}
         social: {type: boolean, default: false, description: 'Наурыз: льготная категория (7 %)'}
         deposit: {type: [integer, 'null'], description: 'Көркем: срок депозита, мес (36–96)'}
+        finish: {anyOf: [{$ref: '#/components/schemas/FinishId'}, {type: 'null'}], description: 'v1.10. Отделка: с unitId цена берётся из Unit.finishPrices[finish] (отделки нет у объекта — 422); влияет на минимальный взнос (dpMinByFinish). null — отделка объекта по умолчанию (Unit.price)'}
     Quote:
       type: object
       required: [program, errors]

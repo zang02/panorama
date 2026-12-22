@@ -155,6 +155,7 @@ class QuoteIn(BaseModel):
     op: float = Field(5, ge=0, le=30)
     social: bool = False
     deposit: int | None = None
+    finish: Literal["rough", "whitebox", "turnkey"] | None = None
 
 
 class LeadIn(BaseModel):
@@ -169,3 +170,7 @@ class LeadIn(BaseModel):
 class RenderIn(BaseModel):
     kind: Literal["frames", "panos"]
     quality: Literal["preview", "final"] = "preview"
+
+
+# v1.10: поля нумерации Unit (readOnly, вычисляются сервером по contract/tools/numbering.py при изменении состава помещений)
+UNIT_NUMBERING_FIELDS = ("no", "npNo", "label")
