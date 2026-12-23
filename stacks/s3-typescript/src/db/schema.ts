@@ -47,6 +47,8 @@ export const buildings = pgTable('buildings', {
   phase: text('phase'),
   salesStage: text('sales_stage').notNull().default('ddu'),
   handover: text('handover'),
+  /** v1.12: линия уличного фасада (first | alley | inner). */
+  line: text('line'),
   /** v1.11: квартиры с террасами [{unit, kind}]. */
   terraces: jsonb('terraces').$type<{ unit: string; kind: string }[]>().notNull().default([]),
   finishes: jsonb('finishes').$type<string[]>().notNull().default([]),

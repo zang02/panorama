@@ -35,6 +35,8 @@ import finishes as FIN  # noqa: E402
 import terraces as TER  # noqa: E402
 import make_demo as D  # noqa: E402
 
+NO_MARKET = dict(kitchen=None, line=None, liquid=False)  # v1.12: паркинг и кладовые
+
 R = HERE.parent
 lays = L.load_layouts()
 rules = D.rules
@@ -134,6 +136,20 @@ def letter_order(blds, cx, cz):
     return sorted(blds, key=key)
 
 
+def front_line(b, gl):
+    """Building.line (v1.12): куда смотрит уличный фасад. Наружу района — первая линия; бульвар и аллея ЖК между рядами — alley;
+    улицы между столбцами и центральная улица района — inner."""
+    a = math.radians(b['rot'])
+    nx, nz = round(math.sin(a)), round(math.cos(a))
+    if nx:
+        x = b['x'] + nx * (DEPTH / 2 + 1)
+        outer = x < gl['x0'] if gl['west'] else x > gl['x0'] + gl['gw']
+        return 'first' if outer else 'inner'
+    z = b['z'] + nz * (DEPTH / 2 + 1)
+    outer = z < gl['z0'] if gl['north'] else z > gl['z0'] + gl['gh']
+    return 'first' if outer else 'alley'
+
+
 def env_item(id_, t, name, x, z, rot=0.0, w=None, d=None):
     return dict(id=id_, type=t, name=name, x=round(x, 2), z=round(z, 2), rot=rot, w=w, d=d, floors=None, model=None)
 
@@ -179,7 +195,7 @@ def complex_for(cfg):
             gm = cfg['ground'][(pi + n) % len(cfg['ground'])]
             bd = dict(id=f'b_{slug}_{ph.lower()}{n}', name=f"{cfg['short']} {ph}, корпус {n}", code=f'{ph}{n}', phase=ph,
                       kind='residential', frame='slab', material=cfg['material'], color=cfg['colors'][(pi + n) % len(cfg['colors'])],
-                      groundMaterial=gm, layout=f"arena-{cfg['cls']}-{b['k']}", sections=len(sf), sectionFloors=sf, floors=max(sf),
+                      groundMaterial=gm, layout=f"arena-{cfg['cls']}-{b['k']}{'t' if (pi + n) % 3 == 0 else ''}", line=front_line(b, gl), sections=len(sf), sectionFloors=sf, floors=max(sf),
                       x=b['x'], z=b['z'], rot=b['rot'], finishes=['whitebox', 'turnkey'], finishMix=round(1 / 3, 4),
                       ptype=None, model=None, w=None, d=None, rampSide=None, rampAt=None, storageBays=None)
             bd['perFloor'] = L.per_floor(bd, lays)
@@ -221,14 +237,14 @@ def complex_for(cfg):
             px, pz, _ = to_world(cxl, 0.0, 0.0, mirror, ox, oz)
             park = dict(id=f'b_{slug}_p{ph.lower()}', name=f"{cfg['short']} {ph}, подземный паркинг", code=f'P{ph}', phase=ph, kind='parking',
                         frame='slab', material='concrete', color=None, groundMaterial=None, floors=1, perFloor=0, x=px, z=pz, rot=0.0,
-                        ptype='underground', layout=None, terraces=[], sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
+                        ptype='underground', layout=None, line=None, terraces=[], sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
                         rampSide='start' if mirror else 'end', rampAt=round(ramp_z, 2), finishes=[], finishMix=None,
                         storageBays=pk['bays'], model=None)
             park['perFloor'] = PK.per_floor(park, res, lays)
             park['geometry'] = PK.parking_geometry(park, res, lays)
             for u in PK.generate_parking_units(park, res, lays):
                 u.update(id=f"u_{slug}_p{ph.lower()}_{u['number'].lower().replace('-', '_')}", buildingId=park['id'],
-                         status=D.status(f"{cfg['id']}{u['number']}"), terrace=None)
+                         status=D.status(f"{cfg['id']}{u['number']}"), terrace=None, **NO_MARKET)
                 FIN.annotate(u, park, rules)
                 units.append(u)
             buildings.append(park)

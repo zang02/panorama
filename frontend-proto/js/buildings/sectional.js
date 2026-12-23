@@ -66,7 +66,7 @@ function sectional(b,pivot,active){
   const mGround=stdM(gKey?'wall_'+gKey:wallName,gColor,gInfo.rough,gInfo.metal);
   mats.trim=stdM('trim',mixc(trim0,0xd8d6d0,0.5),0.6);mats.cap=stdM('trim',0xe4e2dc,0.6);
   mats.frame=stdM('frame',0xeceae4,0.5);mats.dark=stdM('frame',0x20262e,0.5,0.4);mats.roof=stdM('roof',0x555a60,0.95);
-  mats.interior=stdM('interior',0x141a24,1);mats.glass=new T.MeshPhysicalMaterial({name:'glass',color:matInfo.glass,transparent:true,opacity:0.4,roughness:0.08,metalness:0.1});
+  mats.interior=stdM('interior',0x141a24,1);mats.glass=new T.MeshPhysicalMaterial({name:'glass',color:matInfo.glass,transparent:true,opacity:0.4,roughness:0.08,metalness:0.1,depthWrite:false}); // без записи глубины: иначе ограждения и лоджии гасят подсветку окон за ними
   mats.stair=new T.MeshPhysicalMaterial({name:'window',color:0x3b4a5c,transparent:true,opacity:0.88,roughness:0.15,metalness:0.2});
   mats.shop=new T.MeshPhysicalMaterial({name:'shopglass',color:0xcfe3ee,emissive:0x6b5a38,emissiveIntensity:0.35,transparent:true,opacity:0.55,roughness:0.08,metalness:0.1});
   mats.awning=stdM('trim',0x2b3138,0.5,0.3);mats.step=stdM('path',0xaaa292,0.9);mats.door=new T.MeshPhysicalMaterial({name:'door',color:0x101722,metalness:0.4,roughness:0.2});
@@ -299,6 +299,21 @@ function sectional(b,pivot,active){
       box(B(mats.dark),mr+1.0,mr+1.1,y0+3.3,y0+8.5,-D/2+1.2,-D/2+1.3);}
   });
 
+  /** Терраса как часть квартиры: область наведения и подсветка цветом статуса (видна при фильтре террас, наведении и выборе). */
+  function terraceMark(u,cfg){
+    const sec=secs[u.section-1];if(!sec)return null;
+    const t=u.terrace,xs=t.plan.map(p=>p[0]),zs=t.plan.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+    const y=t.kind==='roof'?hS0(sec):t.kind==='garden'?0:fyOf(sec,u.floor)+0.02,h=t.kind==='garden'?1.8:1.35,e=0.06;
+    const geoB=new T.BoxGeometry(x1-x0+2*e,h,z1-z0+2*e),at=[(x0+x1)/2,y+h/2,(z0+z1)/2];
+    const fill=new T.Mesh(geoB,new T.MeshBasicMaterial({name:'terraceMark',color:cfg.base,transparent:true,opacity:0.3,depthWrite:false}));
+    const line=new T.LineSegments(new T.EdgesGeometry(geoB),new T.LineBasicMaterial({color:cfg.base,transparent:true,opacity:0.95}));
+    const g=new T.Group();g.add(fill,line);g.position.set(at[0],at[1],at[2]);g.visible=false;g.renderOrder=2;fill.renderOrder=line.renderOrder=2;pivot.add(g);
+    const hb=new T.Mesh(geoB,hitMat);hb.position.set(at[0],at[1],at[2]);hb.visible=false;
+    hb.userData={id:u.id,side:u.side,nrm:[0,0,u.side==='back'?-1:1],terrace:t.kind};pivot.add(hb);this.hitboxes.push(hb);
+    return {g,fill,line};
+  }
+  const hS0=sec=>sec.height+0.25;
+
   /* ---------- мэши ---------- */
   const castMats=new Set([mats.glass,mats.shop,mats.stair]);
   lists.forEach((mb,mat)=>{if(!mb.idx.length)return;
@@ -324,7 +339,7 @@ function sectional(b,pivot,active){
     });
     const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lines,3));
     const edge=new T.LineSegments(lg,new T.LineBasicMaterial({color:cfg.base,transparent:true,opacity:0.7}));pivot.add(edge);
-    this.unitMeshes.set(u.id,{grp:first,mat:gm,edges:edge,facade:true});
+    this.unitMeshes.set(u.id,{grp:first,mat:gm,edges:edge,facade:true,ter:u.terrace&&TR?terraceMark.call(this,u,cfg):null});
   });
   occluders.forEach(o=>this.occluders.push(o));
   return geo;

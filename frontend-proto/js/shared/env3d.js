@@ -146,7 +146,7 @@ function block(K,o){
   return H;}
 /** Вход со стеклом и козырьком (на фасаде z=zf, центр x), ширина ew. */
 function entrance(K,x,zf,ew,hgt,depth,canopyColor){
-  const glass=K.batch('glass',0x8fb8d0,{m:{transparent:true,opacity:0.55,roughness:0.05,metalness:0.4}}),metal=K.batch('metal',0x4a4f57,{m:{metalness:0.6,roughness:0.4}}),
+  const glass=K.batch('glass',0x8fb8d0,{m:{transparent:true,depthWrite:false,opacity:0.55,roughness:0.05,metalness:0.4}}),metal=K.batch('metal',0x4a4f57,{m:{metalness:0.6,roughness:0.4}}),
     can=K.batch('wall-accent',canopyColor||0x2a7f8e),paving=K.batch('paving',0xbdb6a8,{photo:'tiles-sand'});
   glass.box(ew,hgt,0.15,x,0,zf+depth*0.55);glass.box(0.15,hgt,depth*0.55,x-ew/2,0,zf+depth*0.27);glass.box(0.15,hgt,depth*0.55,x+ew/2,0,zf+depth*0.27);
   for(let i=0;i<=4;i++)metal.box(0.1,hgt,0.12,x-ew/2+ew*i/4,0,zf+depth*0.55);
@@ -178,7 +178,7 @@ function clinicLike(K,env,r,hospital){
     const can=K.batch('wall-accent',0x2f7bb7);can.box(cw,0.35,apron-0.9,cx,4.4,zf+(apron-0.9)/2+0.2);
     [-1,1].forEach(sx=>{[0,1].forEach(k=>metal.cyl(0.14,4.4,cx+sx*(cw/2-0.5),0,zf+0.8+k*(apron-2.6),8));});
     K.batch('window',0x4e6c85,{m:{roughness:0.18,metalness:0.55}}).box(5,2.6,0.1,cx-2.5,0.4,zf+0.52);
-    const gl=K.batch('glass',0x8fb8d0,{m:{transparent:true,opacity:0.5}});gl.box(4,3.0,0.1,cx+2.8,0.1,zf+0.55);
+    const gl=K.batch('glass',0x8fb8d0,{m:{transparent:true,depthWrite:false,opacity:0.5}});gl.box(4,3.0,0.1,cx+2.8,0.1,zf+0.55);
     asph.box(cw+2,0.05,apron-0.5,cx,0,zf+(apron-0.5)/2);
     for(let i=0;i<3;i++)K.batch('line',0xf2f2f2).box(0.12,0.02,apron-1.6,cx-4+i*4,0.06,zf+(apron-0.5)/2);
     const sg2=K.sign('Приёмное отделение',9,1.0,{bg:'#2f7bb7',fg:'#ffffff'});sg2.position.set(cx,3.6,zf+0.66);K.grp.add(sg2);
@@ -251,7 +251,7 @@ function shop(K,env,r){
   const {w,d,floors,floorHeight:fh}=r,bd=17,zc=-d/2+bd/2,zf=-d/2+bd,bw=w-4,bx=-2;
   const wall=K.batch('wall-plaster',0xe5e2da),roof=K.batch('roof-tile',0x4b5058,{photo:['roof-tiles',{tint:0.25}]}),orange=K.batch('wall-accent',0xf08a24);
   wall.box(bw,fh,bd,bx,0,zc);roof.box(bw+0.4,0.4,bd+0.4,bx,fh,zc);orange.box(bw+0.2,1.3,bd+0.2,bx,fh-1.3,zc);
-  const gl=K.batch('glass',0x6f9bb5,{m:{transparent:true,opacity:0.6,roughness:0.08,metalness:0.4}}),fr=K.batch('metal',0x3c4148,{m:{metalness:0.5}});
+  const gl=K.batch('glass',0x6f9bb5,{m:{transparent:true,depthWrite:false,opacity:0.6,roughness:0.08,metalness:0.4}}),fr=K.batch('metal',0x3c4148,{m:{metalness:0.5}});
   const n=6,sw=(bw-4)/n;for(let i=0;i<n;i++){const x=bx-(bw-4)/2+sw*(i+0.5);gl.box(sw-0.25,3.3,0.12,x,0.3,zf+0.04);fr.box(0.12,3.6,0.16,x-sw/2,0.2,zf+0.06);}
   fr.box(0.12,3.6,0.16,bx+(bw-4)/2,0.2,zf+0.06);fr.box(bw-4,0.12,0.16,bx,3.6,zf+0.06);
   // навес над входом
@@ -303,7 +303,7 @@ function park(K,env,r){
   [[-14,-9],[14,-9],[-14,9],[14,9],[-8,-11],[9,11],[-17,0],[17,1],[0,-12],[0,12]].forEach(p=>{if(Math.abs(p[0])<w/2-2&&Math.abs(p[1])<d/2-2)tree(trunk,leaf,p[0],p[1],6+rr()*3,4+rr()*1.5,rr);});
   [[-6,4,0],[6,-4,Math.PI],[4,-8.5,Math.PI/2],[-4,8.5,-Math.PI/2]].forEach(b=>bench(wood,metal,b[0]*1.0,b[1]*1.0,b[2]));
   lamp(metal,glow,-3,-3,4.5,0.9);lamp(metal,glow,3,3,4.5,-0.9);
-  K.batch('wall-plaster',0xd9d6cc).cyl(1.6,0.5,0,0.06,0,16);K.batch('glass',0x6fb0d8,{m:{transparent:true,opacity:0.75}}).cyl(1.35,0.1,0,0.4,0,16);
+  K.batch('wall-plaster',0xd9d6cc).cyl(1.6,0.5,0,0.06,0,16);K.batch('glass',0x6fb0d8,{m:{transparent:true,depthWrite:false,opacity:0.75}}).cyl(1.35,0.1,0,0.4,0,16);
 }
 function playground(K,env,r){
   const {w,d}=r,rr=rng(hash(env.id||'pg'));
@@ -341,7 +341,7 @@ function sports(K,env,r){
   wm.box(x1-x0,3.8,0.02,0,0.2,z0);wm.box(x1-x0,3.8,0.02,0,0.2,z1);wm.box(0.02,3.8,z1-z0,x0,0.2,0);wm.box(0.02,3.8,z1-z0,x1,0.2,0);
 }
 function guard(K,env,r){
-  const w=K.batch('wall-cladding',0xe9e6df,{photo:['cladding-grey',{tint:0.25}]}),roof=K.batch('roof-tile',0x2f6fa5,{photo:['roof-tiles',{tint:0.35}]}),gl=K.batch('glass',0x8fb8d0,{m:{transparent:true,opacity:0.55}});
+  const w=K.batch('wall-cladding',0xe9e6df,{photo:['cladding-grey',{tint:0.25}]}),roof=K.batch('roof-tile',0x2f6fa5,{photo:['roof-tiles',{tint:0.35}]}),gl=K.batch('glass',0x8fb8d0,{m:{transparent:true,depthWrite:false,opacity:0.55}});
   w.box(1.3,0.9,1.3,-0.9,0,0);gl.box(1.34,1.1,1.34,-0.9,0.9,0);w.box(1.3,0.5,1.3,-0.9,2.0,0);roof.box(1.7,0.12,1.7,-0.9,2.5,0);
   const red=K.batch('metal',0xd6453d),wh=K.batch('metal',0xf2f2f2);red.box(0.3,1.1,0.3,0.0,0,0.8);
   for(let i=0;i<6;i++)(i%2?wh:red).box(0.4,0.1,0.06,0.15+i*0.4,1.0,0.8);
@@ -349,7 +349,7 @@ function guard(K,env,r){
 }
 function stop(K,env,r){
   const {w,d}=r,pw=5.8,pd=1.8,px=0,pz=-d/2+pd/2+0.15;
-  const gl=K.batch('glass',0x9cc4da,{m:{transparent:true,opacity:0.38,roughness:0.05,metalness:0.4}}),metal=K.batch('metal',0x3c4148,{m:{metalness:0.6,roughness:0.4}}),
+  const gl=K.batch('glass',0x9cc4da,{m:{transparent:true,depthWrite:false,opacity:0.38,roughness:0.05,metalness:0.4}}),metal=K.batch('metal',0x3c4148,{m:{metalness:0.6,roughness:0.4}}),
     roof=K.batch('roof',0x2f6fa5,{m:{roughness:0.5}}),wood=K.batch('wood',0x8a6a3f);
   K.plane(K.mat('asphalt',0x4a4d52),w,d-2.4,0,0.04,d/2-(d-2.4)/2);
   K.plane(K.tileMat('paving','#cdc7b9','#a9a397',0,'paving-grey'),w,2.4,0,0.1,-d/2+1.2,1);
@@ -582,7 +582,7 @@ function buildPorch(T,porch,opts){
   const H=P.height,pw=P.platformWidth,pd=P.platformDepth,rw=P.rampWidth,L=H/P.rampSlope,tr=0.3,ns=P.steps,ri=H/ns;
   const conc=K.batch('paving',0xddd6c6,{m:{roughness:0.95},photo:['tiles-sand',{tint:0.3}]}),curb=K.batch('paving',0xaaa59a,{m:{roughness:0.95},k:'edge',photo:['concrete-smooth',{tint:0.3}]}),
     metal=K.batch('metal',0x9aa1aa,{m:{metalness:0.8,roughness:0.3}}),dark=K.batch('metal',0x2b3036,{m:{metalness:0.6,roughness:0.4},k:'dark'}),
-    glass=K.batch('glass',0x9cc4da,{m:{transparent:true,opacity:0.45,roughness:0.05,metalness:0.4}}),
+    glass=K.batch('glass',0x9cc4da,{m:{transparent:true,depthWrite:false,opacity:0.45,roughness:0.05,metalness:0.4}}),
     lamp=K.batch('lamp',0xfff1c4,{m:{emissive:0xffe9a8,emissiveIntensity:0.9}}),
     mark=K.batch('line',0xf2c230,{k:'tact'});
   // площадка и ступени
@@ -705,7 +705,7 @@ function promenade(K,env,r){
     bloomA=K.batch('leaf',0xd45a7a,{k:'bloomA'}),bloomB=K.batch('leaf',0xf2c230,{k:'bloomB'}),green=K.batch('leaf',0x3f8a42,{m:{roughness:0.9},k:'bush'}),
     stone=K.batch('wall-stone',0xb4b2aa,{m:{roughness:0.9},k:'curb',photo:['concrete-smooth',{tint:0.3}]}),
     kiosk=K.batch('wall-plaster',0xf1efe8),awn=K.batch('roof',0x2f7bb7,{k:'awn'}),awn2=K.batch('roof',0xc2492f,{k:'awn2'}),
-    glass=K.batch('glass',0x6fb0d8,{m:{transparent:true,opacity:0.7}}),sunshade=K.batch('roof',0xe8d9b0,{k:'sun'});
+    glass=K.batch('glass',0x6fb0d8,{m:{transparent:true,depthWrite:false,opacity:0.7}}),sunshade=K.batch('roof',0xe8d9b0,{k:'sun'});
   const strip=(m,a,b,z0,z1,y,tile)=>K.plane(m,b-a,z1-z0,(a+b)/2,y,(z0+z1)/2,tile);
   P.forEach(pc=>{const a=pc[0],b=pc[1],L=b-a,cx=(a+b)/2;
     strip(terr,a,b,-h,zS0,0.05,1);strip(serv,a,b,zS0,zT1,0.05);strip(grass,a,b,zT1,zA0,0.06);strip(alleyM,a,b,zA0,zA1,0.05,1);

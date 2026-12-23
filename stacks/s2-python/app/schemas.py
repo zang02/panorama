@@ -72,6 +72,7 @@ class BuildingIn(BaseModel):
     finishes: list[str] | None = Field(None, max_length=3)
     storageBays: int | None = Field(None, ge=0, le=60)
     phase: str | None = Field(None, max_length=8, pattern=r"^[A-Z0-9]+$")
+    line: Literal["first", "alley", "inner"] | None = None  # v1.12
     terraces: list[TerraceIn] | None = Field(None, max_length=500)  # v1.11
     salesStage: Literal["presale", "ddu", "ready"] = "ddu"
     handover: str | None = Field(None, pattern=r"^20[0-9]{2}-Q[1-4]$")

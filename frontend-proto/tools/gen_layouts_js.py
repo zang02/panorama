@@ -7,5 +7,5 @@ body = json.dumps({l['id']: l for l in cat['layouts']}, ensure_ascii=False, sepa
 out = root / 'frontend-proto' / 'js' / 'buildings' / 'layouts-data.js'
 out.write_text("/* buildings/layouts-data.js — каталог секционных шаблонов (копия contract/layouts.json; генерация: tools/gen_layouts_js.py).\n"
                "   Нужен демо-режиму без API: геометрию корпуса считает APP.geometryOf так же, как contract/tools/layouts.py. */\n"
-               "(function(){'use strict';const APP=window.APP=window.APP||{};APP.LAYOUTS=" + body + ";})();\n", encoding='utf-8')
+               "(function(){'use strict';const APP=window.APP=window.APP||{};APP.LAYOUTS=" + body + ";APP.LIQUIDITY=" + json.dumps(cat["liquidity"], ensure_ascii=False) + ";})();\n", encoding='utf-8')
 print('written', out, out.stat().st_size)

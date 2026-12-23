@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Box, CheckCircle2, Crosshair, X } from 'lucide-react';
 import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
 import { formatArea, formatNumber, formatPerSqm, formatPriceShort, formatRub, unitKind } from '../../lib/format';
+import { market } from '../../lib/market';
 import { terraces } from '../../lib/terraces';
 import { LocatorSVG, PlanSVG } from '../../lib/plan';
 import clsx from 'clsx';
@@ -227,6 +228,14 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         {unit.section != null && <Fact label="Секция" value={unit.section} testId="card-section" />}
         {unit.depth != null && <Fact label="Глубина" value={`${formatNumber(unit.depth, 1)} м`} testId="card-depth" />}
         {unit.ceiling != null && !isSpot && <Fact label="Потолок" value={`${formatNumber(unit.ceiling, 1)} м`} testId="card-ceiling" />}
+        {unit.kitchen === 'studio' && <Fact label="Кухня" value={market().KITCHEN.studio} testId="card-kitchen" />}
+        {unit.line && <Fact label="Расположение" value={market().LINE[unit.line]} testId="card-line" />}
+        {unit.liquid && (
+          <div className="col-span-2 rounded-xl bg-indigo-500/15 px-3 py-2.5 ring-1 ring-indigo-400/30" data-testid="card-liquid">
+            <b className="block text-[13px] text-indigo-200">Высоколиквидный вариант</b>
+            <span className="text-[12px] text-slate-300">{market().why(unit)}</span>
+          </div>
+        )}
         {unit.terrace && (
           <div className="col-span-2 flex items-center justify-between gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 ring-1 ring-emerald-400/25" data-testid="card-terrace" data-kind={unit.terrace.kind}>
             <span className="text-[13px] font-semibold text-emerald-200">{terraces().NAME[unit.terrace.kind]}</span>

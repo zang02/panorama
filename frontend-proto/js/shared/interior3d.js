@@ -37,6 +37,7 @@ const MATERIALS={
       'Столовая':{color:'#e8dfcf',map:'plaster',tex:'plaster',tile:[2.4,2.4],rough:0.9},
       'Спальня':{color:'#dfe3e8',map:'plaster',tex:'plaster',tile:[2.4,2.4],rough:0.9},
       'Мастер-спальня':{color:'#e3dde4',map:'plaster',tex:'plaster',tile:[2.4,2.4],rough:0.9},
+      'Кухня-гостиная':{color:'#e8dfcf',map:'plaster',tex:'plaster',tile:[2.4,2.4],rough:0.9},
       'Кухня':{color:'#efe6cf',map:'plaster',tex:'plaster',tile:[2.4,2.4],rough:0.9},
       'Прихожая':{color:'#e6e2da',map:'plaster',tex:'plaster',tile:[2.4,2.4],rough:0.9},
       'Коридор':{color:'#e6e2da',map:'plaster',tex:'plaster',tile:[2.4,2.4],rough:0.9},
@@ -595,10 +596,22 @@ function addFixtures(ctx,parent,L,M){
 /* ---------- мебель («С мебелью») ---------- */
 function addFurniture(ctx,parent,L,M){
   const MM={};
+  /** Кухонный гарнитур и холодильник вдоль стены; full=false — в кухне-гостиной: до четырёх модулей у глухой стены. */
+  const kitchenIn=(r,S,tall,longest,full)=>{
+      const run=(full?longest[0]||tall[0]:tall[0]||longest[0]);
+      if(run){
+        const al=sideLen(r,run),n=Math.max(2,Math.min(full?5:4,Math.floor((al-0.1-(al>2.4?0.75:0))/0.6+1e-6))),len=n*0.6;MM.modules=n;
+        let k=slot(L,S,run,len,0.62,{at:'start',inset:0.03,tall:true});
+        for(let m=n;!k&&m>=2;m--)for(const s2 of [run,'z0','x0','x1','z1'])for(const at of ['start','end'])if(!k){k=slot(L,S,s2,m*0.6,0.62,{at,inset:0.03,tall:true});if(k)MM.modules=m;}
+        if(k)put(ctx,parent,S,'kitchenRun',k,MM);
+        let f=null;for(const s2 of [run,'x1','x0','z0','z1'])f=f||slot(L,S,s2,0.7,0.7,{at:'end',inset:0.03,tall:true});put(ctx,parent,S,'fridge',f,MM);
+      }
+  };
   L.rooms.forEach(r=>{
     const S=roomState(L,r),n=r.name,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;r.placed=S.placed;
     const longest=freeSides(L,r,false),tall=freeSides(L,r,true);
-    if(n==='Гостиная'||n==='Студия'){
+    if(n==='Гостиная'||n==='Студия'||n==='Кухня-гостиная'){
+      if(n==='Кухня-гостиная')kitchenIn(r,S,tall,longest,false);
       const tvSide=(tall[0]||longest[0]);
       if(tvSide){
         const tv=slot(L,S,tvSide,Math.min(1.8,sideLen(r,tvSide)-0.4),0.42,{at:'center',inset:0.04});put(ctx,parent,S,'tvUnit',tv,MM);
@@ -633,14 +646,7 @@ function addFurniture(ctx,parent,L,M){
       for(const s of tall.concat(longest)){const w=slot(L,S,s,master?2.2:1.8,0.6,{at:'end',tall:true});if(w){put(ctx,parent,S,'wardrobe',w,MM);break;}}
       const rug=placeFree(L,{r,placed:[],zones:[]},cx,cz,1.8,1.2,0);if(rug&&bed)put(ctx,parent,{placed:[]},'rugSmall',rug,MM);
     }else if(n==='Кухня'){
-      const run=longest[0]||tall[0];
-      if(run){
-        const al=sideLen(r,run),n=Math.max(2,Math.min(5,Math.floor((al-0.1-(al>2.4?0.75:0))/0.6+1e-6))),len=n*0.6;MM.modules=n;
-        let k=slot(L,S,run,len,0.62,{at:'start',inset:0.03,tall:true});
-        for(let m=n;!k&&m>=2;m--)for(const s2 of [run,'z0','x0','x1','z1'])for(const at of ['start','end'])if(!k){k=slot(L,S,s2,m*0.6,0.62,{at,inset:0.03,tall:true});if(k)MM.modules=m;}
-        if(k)put(ctx,parent,S,'kitchenRun',k,MM);
-        let f=null;for(const s2 of [run,'x1','x0','z0','z1'])f=f||slot(L,S,s2,0.7,0.7,{at:'end',inset:0.03,tall:true});put(ctx,parent,S,'fridge',f,MM);
-      }
+      kitchenIn(r,S,tall,longest,true);
       if(r.w>=2.8&&r.d>=2.4){const t=placeFree(L,S,cx,cz+0.35,1.2,0.8,0);if(t){put(ctx,parent,S,'diningTable',t,MM);}}
     }else if(n==='Столовая'){
       const t=placeFree(L,S,cx,cz,1.6,0.9,0);if(t)put(ctx,parent,S,'diningTable',t,MM);

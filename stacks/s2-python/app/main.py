@@ -28,7 +28,7 @@ CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "con
 LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
 LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
 RENDERER_URL = os.environ.get("RENDERER_URL", "").rstrip("/")
-VERSION = "1.11.0"
+VERSION = "1.12.0"
 
 sys.path.insert(0, str(CONTRACT / "tools"))
 import layouts as LAY  # эталонный генератор контракта 1.2
@@ -37,6 +37,7 @@ import parking as PK  # подземный паркинг 1.3
 import finance as FX  # эталон способов покупки 1.9
 import numbering as NUM  # эталон нумерации 1.10
 import terraces as TER  # эталон террас 1.11
+import market as MKT  # эталон 1.12: линия, кухня-студия, ликвидность
 import yaml
 from jsonschema import Draft202012Validator
 
@@ -240,7 +241,7 @@ def ser_unit(u: Unit, b=None, fc=None):
             "view": u.view, "purpose": u.purpose, "mortgageOverride": u.mortgage_override, "mortgage": mortgage_of(u),
             "section": u.section, "side": u.side, "corner": bool(u.corner), "facade": u.facade, "plan": u.plan, "depth": u.depth,
             "ceiling": unit_ceiling(u, b) if b is not None else None,
-            "terrace": unit_terrace(u, b) if b is not None else None,
+            "terrace": unit_terrace(u, b) if b is not None else None, **unit_market(u, b),
             "no": u.no, "npNo": u.np_no, "label": u.label,
             "quotas": list(u.quotas or []), "financing": unit_financing(fc, u) if fc is not None else None}
 
@@ -249,12 +250,23 @@ def bdict(b: Building):
     return {"id": b.id, "code": b.code, "kind": b.kind, "floors": b.floors, "layout": b.layout, "sections": b.sections,
             "sectionFloors": b.section_floors, "x": b.x, "z": b.z, "rot": b.rot, "ptype": b.ptype, "perFloor": b.per_floor,
             "w": b.w, "d": b.d, "rampSide": b.ramp_side, "rampAt": b.ramp_at, "storageBays": b.storage_bays, "finishes": b.finishes,
-            "finishMix": b.finish_mix, "material": b.material, "groundMaterial": b.ground_material, "terraces": b.terraces or []}
+            "finishMix": b.finish_mix, "material": b.material, "groundMaterial": b.ground_material, "terraces": b.terraces or [], "line": b.line}
 
 
 def fin_of(b: Building):
     return {"kind": b.kind, "finishes": b.finishes, "finishMix": b.finish_mix, "layout": b.layout, "terraces": b.terraces or [],
-            "floors": b.floors, "sections": b.sections, "sectionFloors": b.section_floors}
+            "floors": b.floors, "sections": b.sections, "sectionFloors": b.section_floors, "line": b.line}
+
+
+def unit_market(u, bf: dict | None) -> dict:
+    """Unit.kitchen, line, liquid (v1.12) — по шаблону и линии корпуса."""
+    lay = LAYS.get((bf or {}).get("layout") or "")
+    if not lay or not u.plan or u.category not in ("apartment", "commercial"):
+        return {"kitchen": None, "line": None, "liquid": False}
+    sf = LAY.section_floors(bf)
+    ln = lay["sectionLength"] * len(sf)
+    geo = {"length": ln, "sections": [{"x0": round(-ln / 2 + i * lay["sectionLength"], 2)} for i in range(len(sf))]}
+    return MKT.fields({"category": u.category, "plan": u.plan, "side": u.side, "section": u.section, "floor": u.floor, "rooms": u.rooms, "area": u.area}, bf, lay, geo, sf)
 
 
 def unit_terrace(u: Unit, bf: dict):
@@ -273,7 +285,7 @@ def unit_ceiling(u: Unit, bf: dict):
 
 
 def ser_building(b: Building):
-    return {"layout": b.layout, "terraces": b.terraces or [], "sections": b.sections, "sectionFloors": b.section_floors,
+    return {"layout": b.layout, "line": b.line, "terraces": b.terraces or [], "sections": b.sections, "sectionFloors": b.section_floors,
             "geometry": b.geometry if b.kind == "parking" else LAY.building_geometry(bdict(b), LAYS),
             "finishes": FIN.offered(fin_of(b)), "w": b.w, "d": b.d, "rampSide": b.ramp_side, "rampAt": b.ramp_at, "storageBays": b.storage_bays, "phase": b.phase, "salesStage": b.sales_stage, "handover": b.handover,
             "id": b.id, "complexId": b.complex_id, "name": b.name, "code": b.code, "kind": b.kind, "frame": b.frame,
@@ -385,6 +397,8 @@ def normalize_building(d: dict) -> dict:
         d["rampAt"] = d.get("rampAt") if d.get("rampAt") is not None else 0.0
     else:
         d["layout"], d["sectionFloors"], d["sections"] = None, None, 1
+        if d.get("line") is not None and d["kind"] != "residential":
+            raise validation("line допустима только у жилого корпуса")
         if d.get("floors") is None or d.get("perFloor") is None:
             raise validation("Без layout обязательны floors и perFloor")
         if not 1 <= d["perFloor"] <= 60:
@@ -735,7 +749,7 @@ def delete_complex(cid: str, u=Depends(admin_user), db: Session = Depends(get_db
 def export_of(db, c: Complex):
     bs = buildings_of(db, c.id)
     us = db.execute(select(Unit).join(Building, Building.id == Unit.building_id).where(Unit.complex_id == c.id)
-                    .order_by(Building.seq, Unit.floor, Unit.idx)).scalars().all()
+                    .order_by(Building.seq, Unit.floor, Unit.idx, Unit.id)).scalars().all()
     bm = {b.id: fin_of(b) for b in bs}
     fc = fin_ctx(db, c.id, c)
     return {"id": c.id, "name": c.name, "district": c.district, "geo": c.geo, "finance": c.finance, "buildings": [ser_building(b) for b in bs],
@@ -774,7 +788,7 @@ def update_building(bid: str, body: BuildingIn, u=Depends(editor_user), db: Sess
            "floors": b.floors, "perFloor": b.per_floor, "layout": b.layout, "sections": b.sections,
            "sectionFloors": b.section_floors, "x": b.x, "z": b.z, "rot": b.rot, "ptype": b.ptype, "model": b.model, "w": b.w, "d": b.d, "rampSide": b.ramp_side,
            "rampAt": b.ramp_at, "finishes": b.finishes, "groundMaterial": b.ground_material, "finishMix": b.finish_mix,
-           "storageBays": b.storage_bays, "phase": b.phase, "terraces": b.terraces or []}
+           "storageBays": b.storage_bays, "phase": b.phase, "line": b.line, "terraces": b.terraces or []}
     before = (b.finishes, b.finish_mix)
     merged = {**cur, **{k: v for k, v in body.model_dump().items() if k in body.model_fields_set}}
     if "layout" in body.model_fields_set and "sectionFloors" not in body.model_fields_set and body.sectionFloors is None:
@@ -789,6 +803,8 @@ def update_building(bid: str, body: BuildingIn, u=Depends(editor_user), db: Sess
     finalize_parking(db, b)
     was, now_ = TER.kinds_of(cur), TER.kinds_of({"terraces": b.terraces})
     changed = {f"{b.code}-{k}" for k in was.keys() | now_.keys() if was.get(k) != now_.get(k)}
+    if cur["line"] != b.line:  # v1.12: другая линия — цены коммерции заново
+        changed |= {x.number for x in db.scalars(select(Unit).where(Unit.building_id == b.id, Unit.category == "commercial"))}
     regen_units(db, b, reset_price=before != (b.finishes, b.finish_mix), reset_numbers=changed)
     renumber(db, b.complex_id)
     touch(db, b.complex_id)
@@ -824,7 +840,8 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
                priceMin: float | None = None, priceMax: float | None = None, areaMin: float | None = None,
                areaMax: float | None = None, mortgage: str | None = None, no: int | None = Query(None, ge=1),
                terrace: str | None = Query(None, pattern=r"^(any|garden|setback|roof|cantilever)(,(any|garden|setback|roof|cantilever))*$"),
-               finish: str | None = None,
+               finish: str | None = None, kitchen: Literal["studio", "separate"] | None = None, liquid: bool | None = None,
+               line: str | None = Query(None, pattern=r"^(first|alley|inner|yard)(,(first|alley|inner|yard))*$"),
                plan: str | None = Query(None, pattern=r"^(through|corner|single)(,(through|corner|single))*$"), program: str | None = None,
                method: PayMethod | None = None, limit: int = Query(100, ge=1, le=500),
                offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
@@ -858,13 +875,18 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
     fc = fin_ctx(db, cid)
     if program is not None and program not in catalog_ids(fc["cat"])[0]:
         raise validation(f"Неизвестная программа: {program}")
-    q = select(Unit).join(Building, Building.id == Unit.building_id).where(*w).order_by(Building.seq, Unit.floor, Unit.idx)
+    q = select(Unit).join(Building, Building.id == Unit.building_id).where(*w).order_by(Building.seq, Unit.floor, Unit.idx, Unit.id)
     bm = {b.id: fin_of(b) for b in buildings_of(db, cid)}
-    if program is not None or method is not None or fset is not None:  # financing вычисляемое — фильтруем в Python
+    market = kitchen is not None or line is not None or liquid is not None  # v1.12: вычисляемые поля
+    if program is not None or method is not None or fset is not None or market:  # financing вычисляемое — фильтруем в Python
         rows = []
         for x in db.scalars(q):
             if fset is not None and not fset & set(FIN.finish_prices({"category": x.category, "price": x.price, "area": x.area, "floor": x.floor, "idx": x.idx}, bm[x.building_id]) or ()):
                 continue
+            if market:
+                m = unit_market(x, bm[x.building_id])
+                if (kitchen is not None and m["kitchen"] != kitchen) or (line is not None and m["line"] not in line.split(",")) or (liquid is not None and m["liquid"] != liquid):
+                    continue
             f = unit_financing(fc, x)
             if (program is None or program in f["programs"]) and (method is None or method in f["methods"]):
                 rows.append(x)

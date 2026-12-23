@@ -1,3 +1,4 @@
+import { market } from '../../lib/market';
 import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { STAGE_LABEL, stageLine, type SalesStage } from '../../lib/finance';
@@ -31,6 +32,8 @@ type Form = {
   salesStage: SalesStage; hoYear: string; hoQ: string;
   /** Материал первого этажа ('' — как у корпуса) и доля чистовых квартир, % (null — покупатель выбирает любую отделку). */
   groundMaterial: '' | NonNullable<BuildingInput['material']>; finishMix: number | null;
+  /** v1.12: куда смотрит уличный фасад — от этого зависит цена коммерции. */
+  line: '' | NonNullable<BuildingInput['line']>;
 };
 
 const fromBuilding = (b?: Building): Form => ({
@@ -42,7 +45,7 @@ const fromBuilding = (b?: Building): Form => ({
   finishes: b ? (b.finishes ?? []) : ['rough', 'whitebox', 'turnkey'],
   phase: b?.phase ?? '', storageBays: b?.storageBays ?? null,
   salesStage: (b?.salesStage as SalesStage | undefined) ?? 'ddu', hoYear: b?.handover?.slice(0, 4) ?? '', hoQ: b?.handover?.slice(-1) ?? '',
-  groundMaterial: b?.groundMaterial ?? '', finishMix: b?.finishMix != null ? Math.round(b.finishMix * 1000) / 10 : null,
+  line: b?.line ?? '', groundMaterial: b?.groundMaterial ?? '', finishMix: b?.finishMix != null ? Math.round(b.finishMix * 1000) / 10 : null,
 });
 
 const gen = (f: Pick<Form, 'kind' | 'ptype'>) => f.kind === 'parking' && f.ptype === 'underground';
@@ -86,6 +89,7 @@ const toInput = (f: Form): BuildingInput => {
     handover: f.hoYear && f.hoQ ? `${f.hoYear}-Q${f.hoQ}` : null,
     storageBays: gen(f) && f.w !== null ? f.storageBays : null,
     finishes: f.kind === 'residential' ? f.finishes : [],
+    line: f.kind === 'residential' && f.line ? f.line : null,
     groundMaterial: f.kind === 'residential' && f.groundMaterial ? f.groundMaterial : null,
     finishMix: f.kind === 'residential' && f.finishMix !== null ? Math.round(f.finishMix * 10) / 1000 : null };
   if (gen(f) && f.w !== null) return { ...base, layout: null, sections: 1, sectionFloors: null, floors: f.floors!, perFloor: 1 };
@@ -343,6 +347,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
           <Field label="Каркас"><Select options={FRAME} value={f.frame} onChange={(e) => set('frame', e.target.value as Form['frame'])} /></Field>
           <Field label="Материал"><Select options={MATERIAL} value={f.material} onChange={(e) => set('material', e.target.value as Form['material'])} /></Field>
           {f.kind === 'residential' && <Field label="Материал первого этажа" hint="облицовка коммерции и цоколя"><Select aria-label="Материал первого этажа" options={GROUND_MATERIAL} value={f.groundMaterial} onChange={(e) => set('groundMaterial', e.target.value as Form['groundMaterial'])} /></Field>}
+          {f.kind === 'residential' && f.layout && <Field label="Линия уличного фасада" hint="при смене линии цены коммерции считаются заново"><Select aria-label="Линия уличного фасада" data-testid="building-line" options={[{ value: '', label: 'Не задана' }, ...(['first', 'alley', 'inner'] as const).map((k) => ({ value: k, label: market().LINE[k] }))]} value={f.line} onChange={(e) => set('line', e.target.value as Form['line'])} /></Field>}
           <fieldset className="sm:col-span-2">
             <legend className="mb-1.5 text-xs font-semibold tracking-wide text-slate-400">Цвет</legend>
             <div className="flex flex-wrap items-center gap-2">

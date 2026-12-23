@@ -31,13 +31,13 @@ export function loggiaIndex(u: Pick<Unit, 'rooms' | 'idx' | 'side' | 'category'>
 type RawRoom = [x0: number, z0: number, x1: number, z1: number, name: string];
 export interface PlanDoor { a: number; b: number; axis: 'x' | 'z'; fixed: number; c: number; w: number; open: boolean }
 interface RoomLayoutApi {
-  roomsFor(u: { rooms: number; side?: string | null; category: string }, W: number, Dp: number): RawRoom[];
+  roomsFor(u: { kitchen?: string | null; rooms: number; side?: string | null; category: string }, W: number, Dp: number): RawRoom[];
   doorsFor(rooms: RawRoom[]): PlanDoor[];
   windowsFor(rooms: RawRoom[], v: number, a: number, b: number): [number, number][];
   entranceFor(rooms: RawRoom[]): { wall: 'z0' | 'x0' | 'x1'; c: number } | null;
 }
 /** Раскладка комнат, общая с прототипом и 3D-видом (frontend-proto/js/shared/roomlayout.js), м: вход при z = 0, фасад при z = d; все двери — из коридора. */
-export function roomPlan(u: { rooms: number; side?: string | null; category: string }, w: number, d: number) {
+export function roomPlan(u: { kitchen?: string | null; rooms: number; side?: string | null; category: string }, w: number, d: number) {
   const api = (globalThis as unknown as { ZHK3D: { roomLayout: RoomLayoutApi } }).ZHK3D.roomLayout;
   const rooms = api.roomsFor(u, w, d);
   const windows = (v: number) => api.windowsFor(rooms, v, 0, w);

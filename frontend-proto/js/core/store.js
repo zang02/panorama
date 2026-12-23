@@ -50,6 +50,16 @@ function mergeDemo(st){
   seed.forEach((c,name)=>{if(!have.has(name))st.complexes.push(c);});
   return st;
 }
+/** Названия ЖК, которые сохранены в браузере из прежней версии витрины: в них нет новых квартир и цен. */
+function staleSeeds(st){if(APP.mode==='api')return [];const seed=demoByName();return st.complexes.filter(c=>seed.has(c.name)&&c.seedRev!==APP.SEED_REV).map(c=>c.name);}
+/** Обновить такие ЖК из витрины. Статусы помещений переносятся по номеру; правки корпусов, цен и двора заменяются новыми данными. */
+function refreshSeeds(st){
+  const seed=demoByName(),stale=new Set(staleSeeds(st));
+  st.complexes=st.complexes.map(c=>{if(!stale.has(c.name))return c;
+    const f=Object.assign(seed.get(c.name),{id:c.id}),was=new Map((c.units||[]).map(u=>[u.category+u.number,u.status]));
+    f.units.forEach(u=>{const s=was.get(u.category+u.number);if(s)u.status=s;});f.edited=true;return f;});
+  normalize(st);st.neighbors=demoNeighbors(st,st.active);APP.Fin.invalidate();save(st);return st;
+}
 /** Соседи по району в демо-режиме — прямо из проекта (без квартир). */
 function demoNeighbors(st,active){
   if(!active||!active.district)return [];
@@ -66,13 +76,16 @@ function load(){
 function initFinance(st,cat){
   st.finance=cat||APP.Fin.embedded();APP.finCatalog=st.finance;APP.Fin.invalidate();
 }
-function save(st){
+/** edited — вызов после правки активного ЖК (админка, бронь). Нетронутые ЖК витрины сохраняются ссылкой: так они обновляются вместе с проектом. */
+function save(st,edited){
+  if(edited&&st.active)st.active.edited=true;
   if(APP.mode==='api'){try{localStorage.setItem(ACTIVE_KEY,st.activeId||'');}catch(e){}return;}
   const put=cs=>localStorage.setItem(STORE,JSON.stringify({v:st.v,activeId:st.activeId,finance:st.finance||null,complexes:cs}));
-  try{put(st.complexes);return;}catch(e){}
+  const fresh=c=>!c.edited&&c.seedRev===APP.SEED_REV,ref=c=>({id:c.id,name:c.name,_seed:true});
+  try{put(st.complexes.map(c=>fresh(c)?ref(c):c));return;}catch(e){}
   // не помещается в хранилище браузера (~5 МБ): ЖК витрины, кроме активного, сохраняются ссылкой и при загрузке берутся из витрины
   const seed=demoByName();
-  try{put(st.complexes.map(c=>c.id!==st.activeId&&seed.has(c.name)?{id:c.id,name:c.name,_seed:true}:c));}catch(e){}
+  try{put(st.complexes.map(c=>fresh(c)||(c.id!==st.activeId&&seed.has(c.name))?ref(c):c));}catch(e){}
 }
 
 /* ---------- каталог секционных шаблонов ---------- */
@@ -93,7 +106,7 @@ async function seedDemo(){
   let raw=null;try{raw=localStorage.getItem(STORE);}catch(e){}
   if(raw||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('data/showcase.json',{cache:'no-store'});if(!r.ok)return;const p=await r.json();
-    if(p&&Array.isArray(p.complexes)&&p.complexes.length){p.v=p.v||3;p.activeId=p.complexes[0].id;localStorage.setItem(STORE,JSON.stringify(p));}}catch(e){}
+    if(p&&Array.isArray(p.complexes)&&p.complexes.length){p.complexes.forEach(c=>{c.seedRev=APP.SEED_REV;});p.v=p.v||3;p.activeId=p.complexes[0].id;localStorage.setItem(STORE,JSON.stringify(p));}}catch(e){}
 }
 
 /* ---------- API-режим ---------- */
@@ -212,7 +225,7 @@ async function loadRefs(){
   const [env,fin,mr]=await Promise.all([loadRef('/env-catalog','env-catalog.json'),loadRef('/finishes','finishes.json'),
     APP.mode==='api'?Promise.resolve(null):loadRef('','mortgage-rules.json')]);
   if(env&&env.types)APP.envCatalog=env;
-  const list=fin&&(fin.finishes||fin.items||fin);
+  const fd=fin||APP.DEMO_FINISHES,list=fd&&(fd.finishes||fd.items||fd); // страница файлом: названия отделок — из demo-data.js
   if(Array.isArray(list)){APP.finishList=list;APP.finishes={};list.forEach(f=>{APP.finishes[f.id]=f;});}
   if(mr&&mr.programs&&APP.applyPrograms)APP.applyPrograms(mr.programs);
 }
@@ -223,5 +236,5 @@ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('zhk'):n
 function notify(what){if(channel)channel.postMessage({t:what||'changed',at:Date.now()});}
 function onChange(fn){if(channel)channel.addEventListener('message',e=>fn(e.data));}
 
-Object.assign(APP,{renumber,reloadFinance,loadNeighbors,shortName,phasesOf,loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
+Object.assign(APP,{staleSeeds,refreshSeeds,renumber,reloadFinance,loadNeighbors,shortName,phasesOf,loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
 })();

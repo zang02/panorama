@@ -1,6 +1,7 @@
 /* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), способ покупки и ипотечная программа. */
 import clsx from 'clsx';
 import { terraces, TERRACE_KINDS } from '../../lib/terraces';
+import { KITCHENS, market, UNIT_LINES, type LiquidKind } from '../../lib/market';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { useMemo, useEffect } from 'react';
 import { Check, ChevronDown, RotateCcw } from 'lucide-react';
@@ -102,27 +103,37 @@ function MultiChoice<T extends string>({ label, testId, options, value, onChange
 
 const PLANS: PlanType[] = ['through', 'corner', 'single'];
 
-/** Раздел «Дополнительно»: террасы, отделка, планировка. Показываем только то, что есть в этом ЖК. */
+const LIQUID_LABEL: Record<LiquidKind, string> = { apartment: 'Квартиры', commercial: 'Коммерция' };
+
+/** Раздел «Дополнительно»: высоколиквидные варианты, террасы, отделка, планировка, кухня, линия коммерции.
+    Показываем только то, что есть в этом ЖК и относится к выбранной категории. */
 function ExtraFilters() {
   const f = useShowcase((s) => s.filters);
   const setFilters = useShowcase((s) => s.setFilters);
   const units = useShowcase((s) => s.units);
   const has = useMemo(() => {
-    const ap = units.filter((u) => u.category === 'apartment');
+    const show = (c: LiquidKind) => f.category === 'all' || f.category === c;
+    const ap = show('apartment') ? units.filter((u) => u.category === 'apartment') : [];
+    const com = show('commercial') ? units.filter((u) => u.category === 'commercial') : [];
     return {
       terraces: TERRACE_KINDS.filter((k) => ap.some((u) => u.terrace?.kind === k)),
       finishes: FINISH_ORDER.filter((k) => ap.some((u) => u.finishPrices?.[k] != null)),
       plans: PLANS.filter((k) => ap.some((u) => hasPlan(u, k))),
+      kitchens: KITCHENS.filter((k) => ap.some((u) => u.kitchen === k)),
+      lines: UNIT_LINES.filter((k) => com.some((u) => u.line === k)),
+      liquid: (['apartment', 'commercial'] as const).filter((k) => (k === 'apartment' ? ap : com).some((u) => u.liquid)),
     };
-  }, [units]);
-  // в другом ЖК выбранного варианта может не быть — снимаем его, чтобы список не оказался пустым
+  }, [units, f.category]);
+  // в другом ЖК или категории выбранного варианта может не быть — снимаем его, чтобы список не оказался пустым
   useEffect(() => {
     if (!units.length) return;
     const t = f.terraces.filter((k) => has.terraces.includes(k)), n = f.finishes.filter((k) => has.finishes.includes(k)), p = f.plans.filter((k) => has.plans.includes(k));
-    if (t.length !== f.terraces.length || n.length !== f.finishes.length || p.length !== f.plans.length) setFilters({ terraces: t, finishes: n, plans: p });
-  }, [units, has, f.terraces, f.finishes, f.plans, setFilters]);
-  const n = f.terraces.length + f.finishes.length + f.plans.length;
-  if (!has.terraces.length && !has.finishes.length && !has.plans.length) return null;
+    const k = f.kitchens.filter((x) => has.kitchens.includes(x)), l = f.lines.filter((x) => has.lines.includes(x)), q = f.liquid.filter((x) => has.liquid.includes(x));
+    if (t.length !== f.terraces.length || n.length !== f.finishes.length || p.length !== f.plans.length || k.length !== f.kitchens.length || l.length !== f.lines.length || q.length !== f.liquid.length)
+      setFilters({ terraces: t, finishes: n, plans: p, kitchens: k, lines: l, liquid: q });
+  }, [units, has, f.terraces, f.finishes, f.plans, f.kitchens, f.lines, f.liquid, setFilters]);
+  const n = f.terraces.length + f.finishes.length + f.plans.length + f.kitchens.length + f.lines.length + f.liquid.length;
+  if (!Object.values(has).some((l) => l.length)) return null;
   return (
     <details open className="group rounded-xl bg-white/[0.03] ring-1 ring-white/10" data-testid="filter-extra">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-bold text-slate-200">
@@ -131,9 +142,12 @@ function ExtraFilters() {
         <ChevronDown className="ml-auto size-4 text-slate-400 transition-transform group-open:rotate-180" />
       </summary>
       <div className="grid gap-2.5 px-3 pb-3">
+        <MultiChoice label="Высоколиквидные варианты" testId="filter-liquid" options={has.liquid.map((k) => ({ value: k, label: LIQUID_LABEL[k] }))} value={f.liquid} onChange={(v) => setFilters({ liquid: v })} />
         <MultiChoice label="Терраса" testId="filter-terrace" options={has.terraces.map((k) => ({ value: k, label: k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k] }))} value={f.terraces} onChange={(v) => setFilters({ terraces: v })} />
         <MultiChoice label="Отделка" testId="filter-finish" options={has.finishes.map((k) => ({ value: k, label: FINISH_LABEL[k] }))} value={f.finishes} onChange={(v) => setFilters({ finishes: v })} />
         <MultiChoice label="Планировка" testId="filter-plan" options={has.plans.map((k) => ({ value: k, label: PLAN_LABEL[k] }))} value={f.plans} onChange={(v) => setFilters({ plans: v })} />
+        <MultiChoice label="Кухня" testId="filter-kitchen" options={has.kitchens.map((k) => ({ value: k, label: market().KITCHEN[k] }))} value={f.kitchens} onChange={(v) => setFilters({ kitchens: v })} />
+        <MultiChoice label="Коммерция: расположение" testId="filter-line" options={has.lines.map((k) => ({ value: k, label: market().LINE[k] }))} value={f.lines} onChange={(v) => setFilters({ lines: v })} />
         <p className="text-[11px] text-slate-500">Можно выбрать несколько вариантов</p>
       </div>
     </details>

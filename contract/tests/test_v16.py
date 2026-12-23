@@ -15,10 +15,10 @@ LAYS = LAY.load_layouts()
 SHOW = json.loads((ROOT / 'seed/showcase.json').read_text(encoding='utf8'))
 ARENA = {c['id']: c for c in SHOW['complexes'] if c['id'].startswith('cx_arena')}
 EXPECT = {  # id: (квартир, очередей, класс шаблона, потолок типового, крайнего); v1.7: очередь — квадрат на 274 (Life — 339) квартиры
-    'cx_arena_park': (1510, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (1510, 5, 'plus', 3.0, 3.3),
-    'cx_arena_sport': (2107, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (1790, 5, 'biz', 3.0, 3.3),
+    'cx_arena_park': (1498, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (1501, 5, 'plus', 3.0, 3.3),
+    'cx_arena_sport': (2090, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (1785, 5, 'biz', 3.0, 3.3),
 }
-PER_PHASE = {'cx_arena_park': 302, 'cx_arena_balance': 302, 'cx_arena_sport': 301, 'cx_arena_life': 358}  # v1.11: с дворовыми квартирами первого этажа
+PER_PHASE = {'cx_arena_park': 274, 'cx_arena_balance': 274, 'cx_arena_sport': 274, 'cx_arena_life': 339}  # по заданию, этажи 2+; дворовые квартиры первого этажа — сверх
 AMEN = {'cx_arena_park': {'ev_charger', 'amphitheater', 'promenade'}, 'cx_arena_balance': {'playground', 'installation'},
         'cx_arena_sport': {'sports', 'playground'}, 'cx_arena_life': {'bbq', 'lounge', 'promenade'}}
 
@@ -50,7 +50,7 @@ def test_showcase_data_counts_and_features():
             bs = [b for b in res if b['phase'] == ph]
             assert [b['code'] for b in bs] == [f'{ph}{i + 1}' for i in range(len(bs))]
             assert [b['name'] for b in bs] == [f'{short} {ph}, корпус {i + 1}' for i in range(len(bs))]
-            assert sum(1 for u in apts if byid[u['buildingId']]['phase'] == ph) == PER_PHASE[cid]
+            assert sum(1 for u in apts if byid[u['buildingId']]['phase'] == ph and u['floor'] > 1) == PER_PHASE[cid]
         assert all(b['layout'].startswith(f'arena-{cls}-') and b['finishMix'] and b['groundMaterial'] for b in res)
         assert {u['ceiling'] for u in apts} == {ceil, edge, 3.9}  # 3,9 — дворовые квартиры первого этажа (v1.11)
         com = [u for u in c['units'] if u['category'] == 'commercial']

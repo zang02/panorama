@@ -146,6 +146,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description v1.12. Правило высокой ликвидности: note и пороги */
+                            liquidity?: Record<string, never>;
                             layouts: components["schemas"]["Layout"][];
                         };
                     };
@@ -769,6 +771,12 @@ export interface paths {
                     terrace?: string;
                     /** @description v1.11. Отделки через запятую: квартиры, которые продаются хотя бы в одной из них */
                     finish?: string;
+                    /** @description v1.12. Кухня квартиры: studio — объединена с гостиной, separate — отдельная */
+                    kitchen?: "studio" | "separate";
+                    /** @description v1.12. Коммерция по линиям через запятую: first — первая линия, alley — на аллею, inner — внутренняя улица, yard — во двор */
+                    line?: string;
+                    /** @description v1.12. true — только высоколиквидные варианты (квартиры и коммерция), false — остальные */
+                    liquid?: boolean;
                     /** @description v1.11. Тип планировки через запятую: through — сквозная (распашонка), corner — угловая, single — окна на одну сторону */
                     plan?: string;
                     /** @description v1.9. id программы каталога /finance; вернутся объекты, у которых она есть в financing.programs */
@@ -1504,6 +1512,11 @@ export interface components {
              * @enum {string|null}
              */
             groundMaterial?: "glass" | "clinker" | "stone" | "brick" | "concrete" | "acp" | "granite" | "plaster" | null;
+            /**
+             * @description v1.12. Куда смотрит уличный фасад: first — первая линия, alley — аллея или бульвар, inner — внутренняя улица; null — не задано (цена коммерции из commercialPerM2). Не передано в PUT — не меняется. При смене линии цены коммерции корпуса считаются заново
+             * @enum {string|null}
+             */
+            line?: "first" | "alley" | "inner" | null;
             /** @description v1.11. Квартиры корпуса с террасами. garden — только первый этаж, остальные виды — последний этаж секции; иначе 422. Не передано в PUT — не меняется; если сменились шаблон или этажность, а список прежний, неподходящие террасы снимаются. При смене террасы квартиры её цена считается заново. Только жилой корпус с layout */
             terraces?: components["schemas"]["TerraceInput"][];
             /** @description v1.6. Доля квартир корпуса, которые продаются только в последней из Building.finishes (чистовой), остальные — только в первой (предчистовой). Выбор по формуле contract/tools/finishes.py unit_finish: (idx + 5·этаж) mod 12 < round(finishMix·12). Unit.finishPrices тогда содержит одну отделку, Unit.price — цена в ней. null — покупатель выбирает любую отделку */
@@ -1692,6 +1705,10 @@ export interface components {
             };
             /** @description v1.9. Цена м² коммерции первого этажа, млн ₸: фасад × 1,0, двор × 0,85; нет — по-старому от pricePerM2 (× 0,9 / × 0,75) */
             commercialPerM2?: number;
+            /** @description v1.12. Цена м² коммерции по линиям, млн ₸: first, alley, inner, yard (помещения со двора). Применяется, если у корпуса задана line */
+            commercialByLine?: {
+                [key: string]: number;
+            };
             perFloor: number;
             /** @description Квартир на этаже по числу комнат (0 — студия) */
             mix?: {
@@ -1724,6 +1741,11 @@ export interface components {
             width?: number;
             depth?: number;
             area: number;
+            /**
+             * @description v1.12. Кухня-студия или отдельная кухня; студия и коммерция — null
+             * @enum {string|null}
+             */
+            kitchen?: "studio" | "separate" | null;
         };
         UnitInput: {
             /** @enum {string} */
@@ -1821,6 +1843,18 @@ export interface components {
             } | null;
             /** @description v1.6. Высота потолка помещения, м: квартира — по шаблону (крайние этажи выше), коммерция — первая линия 4,2 м и вторая 3,9 м (шаблоны Arena); null — паркинг, корпус без шаблона */
             readonly ceiling?: number | null;
+            /**
+             * @description v1.12. Кухня квартиры с шаблоном: studio — кухня-гостиная, separate — отдельная; у студий, прочих помещений и корпусов без шаблона — null
+             * @enum {string|null}
+             */
+            readonly kitchen?: "studio" | "separate" | null;
+            /**
+             * @description v1.12. Линия коммерческого помещения; у остальных null
+             * @enum {string|null}
+             */
+            readonly line?: "first" | "alley" | "inner" | "yard" | null;
+            /** @description v1.12. Высоколиквидный вариант по правилу liquidity (GET /layouts) */
+            readonly liquid?: boolean;
             /** @description v1.11. Терраса квартиры или null */
             readonly terrace?: components["schemas"]["Terrace"] | null;
             /** @description v1.3. Программы ипотеки по цене в каждой отделке */

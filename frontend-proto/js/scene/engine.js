@@ -227,6 +227,10 @@ const Scene=APP.Scene={
   paint(u,mode){const v=this.unitMeshes.get(u.id);if(!v)return;const cfg=STATUS[u.status];
     if(v.facade&&v.edges)v.edges.visible=(mode==='hover'||mode==='selected'); // 800 контуров в общем виде только тормозят отрисовку
     const edge=(c,o)=>{if(v.edges&&v.edges.material&&v.edges.material.color){v.edges.material.color.setHex(c);v.edges.material.opacity=o;}};
+    if(v.ter){const on=mode==='hover'||mode==='selected'||(this.showTerraces&&mode==='match'),sold=u.status==='sold',c=mode==='selected'?0x818cf8:sold?0x51607a:cfg.base;
+      v.ter.g.visible=on;if(on){v.ter.fill.material.color.setHex(c);v.ter.line.material.color.setHex(c);v.ter.fill.material.opacity=mode==='match'&&!sold?0.3:0.45;}}
+    // при включённых фильтрах проданные светлее обычного: иначе их не отличить от погашенных окон
+    if(mode==='match'&&this.accent&&u.status==='sold'){v.mat.color.setHex(0xa8b8cf);v.mat.opacity=0.95;v.mat.emissive.setHex(0x64748b);v.mat.emissiveIntensity=0.35;edge(0xa8b8cf,0.7);return;}
     if(mode==='selected'){v.mat.color.setHex(cfg.base);v.mat.opacity=1;v.mat.emissive.setHex(0x6366f1);v.mat.emissiveIntensity=0.8;edge(0xffffff,1);}
     else if(mode==='hover'){v.mat.color.setHex(cfg.base);v.mat.opacity=1;v.mat.emissive.setHex(cfg.base);v.mat.emissiveIntensity=0.6;edge(0xffffff,0.9);}
     else if(mode==='match'){v.mat.color.setHex(cfg.base);v.mat.opacity=0.9;v.mat.emissive.setHex(cfg.em);v.mat.emissiveIntensity=0.25;edge(cfg.base,0.7);}

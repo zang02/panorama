@@ -61,7 +61,7 @@ def test_filter_and_arena_only_ground(page):
     r = page.evaluate("()=>{const a=active.units.filter(u=>u.terrace);return [a.length,[...new Set(a.map(u=>u.terrace.kind+u.floor))],active.units.filter(u=>u.category==='apartment'&&u.floor===1).length,active.units.filter(u=>u.category==='commercial'&&u.side==='back').length]}")
     assert r[0] > 0 and r[1] == ['garden1'] and r[0] < r[2] and r[3] == 0
     assert page.evaluate("filters.terraces.length+filters.plans.length") == 0
-    assert page.locator('[data-extra="plans:through"]').count() == 0, 'в Arena сквозных нет — варианта в списке нет'
+    assert page.locator('[data-extra="plans:through"]').count() == 1
     assert page.locator('[data-extra="terraces:roof"]').count() == 0
 
 

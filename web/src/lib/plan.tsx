@@ -44,7 +44,7 @@ function FinishDefs() {
 const TXT = '#94a3b8';
 
 /** Планировка по реальному контуру квартиры (поле plan): комнаты, окна на фасадах, лоджия, вход со стороны коридора. */
-function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' | 'rooms' | 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'> & Partial<Pick<Unit, 'terrace'>>; className: string; finish?: FinishId | null }) {
+function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' | 'rooms' | 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'> & Partial<Pick<Unit, 'terrace' | 'kitchen'>>; className: string; finish?: FinishId | null }) {
   const box = planBox(unit)!;
   const { w, d } = box;
   const through = unit.side === 'through';

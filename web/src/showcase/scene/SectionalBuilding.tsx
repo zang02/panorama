@@ -1,5 +1,6 @@
 /* Секционный корпус (контракт 1.2): статика из sectional.ts + интерактивные окна квартир (Cells). */
 import { terraces } from '../../lib/terraces';
+import { TerraceMarks } from './TerraceMarks';
 import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { Building, Unit } from '../../api/client';
@@ -78,6 +79,7 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
       <mesh geometry={model.glass} material={glass} raycast={() => null} />
       <Porches geo={geo} />
       <Cells building={b} units={units} placements={placements} owners={owners} />
+      <TerraceMarks geo={geo} units={units} />
     </group>
   );
 }

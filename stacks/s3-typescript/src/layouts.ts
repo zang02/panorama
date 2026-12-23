@@ -3,18 +3,19 @@
 import { readFileSync } from 'node:fs';
 import { config, HttpError } from './lib.ts';
 import { TERRACE_COEF, terraceFor, cleanTerraces, kindsOf, type Terrace, type TerraceIn } from './terraces.ts';
+import { LINES, type LiquidityRule } from './market.ts';
 import { firstPrice, FINISH_IDS, defaultFinishes } from './finishes.ts';
 
-export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number };
+export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number; kitchen?: 'studio' | 'separate' | null };
 export type Ground = { side: 'front' | 'back'; x0: number; x1: number; z0: number; z1: number; area: number };
 export type Layout = {
   id: string; title: string; class: string; sectionLength: number; depth: number; corridor: number; floorHeight: number;
-  groundFloorHeight: number; ceiling: number; groundCommercial: boolean; groundApartments?: boolean; pricePerM2: number; pricePerM2ByRooms?: Record<string, number>; commercialPerM2?: number; perFloor: number;
+  groundFloorHeight: number; ceiling: number; groundCommercial: boolean; groundApartments?: boolean; pricePerM2: number; pricePerM2ByRooms?: Record<string, number>; commercialPerM2?: number; commercialByLine?: Record<string, number>; perFloor: number;
   core: { x0: number; x1: number; z0: number; z1: number }; slots: Slot[]; ground: Ground[];
   edgeFloorHeight?: number; edgeCeiling?: number; groundCeilings?: { front: number; back: number };
 };
 export type Span = { side: string; from: number; to: number };
-export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null; finishMix?: number | null; terraces?: TerraceIn[] | null };
+export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null; finishMix?: number | null; terraces?: TerraceIn[] | null; line?: string | null };
 export type GenUnit = {
   category: 'apartment' | 'commercial'; number: string; floor: number; idx: number; rooms: number; area: number; section: number;
   side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number; ceiling: number | null; terrace: Terrace | null;
@@ -22,6 +23,7 @@ export type GenUnit = {
 
 const catalog = JSON.parse(readFileSync(config.layoutsPath, 'utf8')) as { layouts: Layout[] } & Record<string, unknown>;
 export const layoutsCatalog = catalog;
+export const LIQUIDITY = catalog.liquidity as LiquidityRule;
 export const LAYOUTS = new Map<string, Layout>(catalog.layouts.map((l) => [l.id, l]));
 
 const r2 = (v: number) => Math.round((v + 1e-9) * 100) / 100;
@@ -91,7 +93,8 @@ function price(lay: Layout, area: number, rooms: number, floor: number, side: st
   return r1(area * lay.pricePerM2 * k);
 }
 
-function commercialPrice(lay: Layout, area: number, back: boolean) {
+function commercialPrice(lay: Layout, area: number, back: boolean, line?: string | null) {
+  if (lay.commercialByLine && line) return r1(area * lay.commercialByLine[back ? 'yard' : line]); // v1.12
   if (lay.commercialPerM2) return r1(area * lay.commercialPerM2 * (back ? 0.85 : 1.0));
   return r1(area * lay.pricePerM2 * (back ? 0.75 : 0.9));
 }
@@ -114,7 +117,7 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
         category: 'commercial', number: `${b.code}-К${n}`, floor: 1, idx: n - 1, rooms: 0, area: g.area, section: si + 1, side: g.side, corner: false,
         facade: [{ side: g.side, from: r2(x0), to: r2(x1) }],
         plan: [[r2(x0), g.z0], [r2(x1), g.z0], [r2(x1), g.z1], [r2(x0), g.z1]],
-        depth: r2(g.z1 - g.z0), view: back ? 'во двор' : 'на город', purpose: null, price: commercialPrice(lay, g.area, back),
+        depth: r2(g.z1 - g.z0), view: back ? 'во двор' : 'на город', purpose: null, price: commercialPrice(lay, g.area, back, b.line),
         ceiling: unitCeiling(lay, 'commercial', 1, floors[si], g.side), terrace: null,
       });
     }
@@ -190,7 +193,8 @@ export function normalizeBuilding(b: any, strictTerraces = true) {
   }
   const sb = (b.kind === 'parking' && b.ptype === 'underground' ? (b.storageBays ?? null) : null) as number | null;
   if (b.phase != null && !(typeof b.phase === 'string' && b.phase.length <= 8 && /^[A-Z0-9]+$/.test(b.phase))) bad('phase: ^[A-Z0-9]+$, до 8 символов');
-  const gm = { phase: (b.phase ?? null) as string | null, storageBays: sb, groundMaterial: (b.groundMaterial ?? null) as string | null, finishMix: (b.finishMix ?? null) as number | null };
+  if (b.line != null && (!LINES.includes(b.line) || b.kind !== 'residential')) bad('line: first | alley | inner у жилого корпуса');
+  const gm = { line: (b.line ?? null) as string | null, phase: (b.phase ?? null) as string | null, storageBays: sb, groundMaterial: (b.groundMaterial ?? null) as string | null, finishMix: (b.finishMix ?? null) as number | null };
   const hasW = b.w != null, hasD = b.d != null;
   if (hasW || hasD) {
     if (b.kind !== 'parking' || b.ptype !== 'underground') bad('w и d допустимы только для подземного паркинга');

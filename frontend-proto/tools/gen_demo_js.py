@@ -18,5 +18,6 @@ out = root / 'js' / 'core' / 'demo-data.js'
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 out.write_text("/* core/demo-data.js — витрина для режима без API (копия contract/seed/showcase.json и contract/finance-programs.json; генерация: tools/gen_demo_js.py) */\n"
                "window.APP=window.APP||{};window.APP.DEMO_PROJECT=" + dump(data) + ";\n"
-               "window.APP.DEMO_FINANCE=" + dump(fin) + ";\n", encoding='utf-8')
+               "window.APP.DEMO_FINANCE=" + dump(fin) + ";\n"
+               "window.APP.DEMO_FINISHES=" + dump(json.loads((contract / 'finishes.json').read_text(encoding='utf-8'))) + ";\n", encoding='utf-8')
 print(out, out.stat().st_size)

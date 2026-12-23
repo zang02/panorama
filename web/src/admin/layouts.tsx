@@ -42,6 +42,9 @@ export function SectionPlan({ layout, sections = 1, selectedFloors }: { layout: 
   const pad = 2.5;
   const W = L * sections;
   const cells = Array.from({ length: sections }, (_, i) => i);
+  // сквозные квартиры по краям секции: коридор кончается у их входов
+  const thr = layout.slots.filter((s) => s.side === 'through');
+  const c0 = Math.max(0, ...thr.filter((s) => s.x0 < L / 2).map((s) => s.x1)), c1 = Math.min(L, ...thr.filter((s) => s.x0 >= L / 2).map((s) => s.x0));
   const fs = Math.max(0.9, Math.min(1.5, L / 22));
   return (
     <svg data-testid="section-plan" viewBox={`${-pad} ${-D / 2 - pad - 1.5} ${W + pad * 2} ${D + pad * 2 + 3}`} className="w-full rounded-xl bg-ink-950" role="img" aria-label={`План секции ${layout.title}`}>
@@ -53,7 +56,7 @@ export function SectionPlan({ layout, sections = 1, selectedFloors }: { layout: 
           <g key={i} transform={`translate(${o} 0)`}>
             <rect x={0} y={-D / 2} width={L} height={D} fill="#1e293b" stroke="#cbd5e1" strokeWidth={0.3} />
             {/* коридор */}
-            {layout.corridor && layout.slots.every((s) => s.side !== 'through') && <rect x={0} y={-layout.corridor / 2} width={L} height={layout.corridor} fill="#334155" data-testid="corridor" />}
+            {!!layout.corridor && <rect x={c0} y={-layout.corridor / 2} width={c1 - c0} height={layout.corridor} fill="#334155" data-testid="corridor" />}
             {layout.slots.map((s, k) => (
               <g key={k} data-testid="slot">
                 <rect x={s.x0 + 0.1} y={s.z0 + 0.1} width={s.x1 - s.x0 - 0.2} height={s.z1 - s.z0 - 0.2} fill={fillOf(s.rooms)} fillOpacity={0.55} stroke="#e2e8f0" strokeWidth={0.15} />

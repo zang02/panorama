@@ -15,7 +15,7 @@
 <script src="js/shared/textures.js"></script>
 <script src="js/shared/sun.js"></script>
 <script src="js/shared/finance.js"></script>
-<script src="js/shared/numbering.js"></script>
+<script src="js/shared/numbering.js"></script><script src="js/shared/market.js"></script>
 <script src="js/shared/roomlayout.js"></script><script src="js/shared/terraces.js"></script>
 <script src="js/shared/interior-assets.js"></script>
 <script src="js/shared/interior3d.js"></script>
@@ -51,6 +51,9 @@
 <div id="tip" class="fixed z-40 hidden pointer-events-none glass rounded-xl p-3 w-60 shadow-2xl"></div>
 <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2"><div class="glass border-indigo-400/40 rounded-xl px-4 py-2.5 text-sm font-medium flex items-center gap-2.5 shadow-2xl"><i id="toast-i" class="fa-solid fa-circle-check text-indigo-300"></i><span id="toast-m"></span></div></div>
 
+<div id="stale" role="status" style="display:none;position:fixed;left:50%;bottom:5.5rem;transform:translateX(-50%);z-index:45;max-width:min(560px,94vw)" class="glass rounded-2xl p-3.5 shadow-2xl text-xs items-center gap-3 flex-wrap">
+  <div style="flex:1 1 260px"><b class="text-sm">Данные ЖК обновились</b><div class="text-slate-300 mt-0.5">В браузере сохранена прежняя версия: <span id="stale-n"></span>. В новой есть сквозные квартиры и цены коммерции по линиям. Брони и статусы сохранятся, правки корпусов и цен заменятся.</div></div>
+  <button type="button" onclick="takeSeeds()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Обновить</button><button type="button" onclick="$('stale').style.display='none'" class="px-3 py-2 rounded-xl bg-ink-800 border border-white/10 font-semibold">Оставить мои</button></div>
 <header class="fixed top-0 inset-x-0 z-30 p-3 sm:p-4 pointer-events-none">
   <div class="mx-auto max-w-[1700px] flex flex-wrap items-center justify-between gap-2.5">
     <div class="pointer-events-auto glass rounded-2xl px-3.5 py-2 flex items-center gap-3 shadow-xl">
@@ -114,7 +117,7 @@
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">до</span><input id="f-amax" type="number" step="1" min="0" placeholder="∞" oninput="readFilters()" class="w-16 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
       </div></div>
     <details id="f-extra" open class="bg-ink-800/40 border border-white/10 rounded-2xl"><summary class="cursor-pointer select-none px-3 py-2 text-xs font-semibold flex items-center gap-2" style="list-style:none"><i class="fa-solid fa-sliders text-indigo-300"></i>Дополнительно<span id="f-extra-n" class="hidden text-[10px] px-1.5 rounded-full bg-indigo-600 text-white"></span><i class="fa-solid fa-chevron-down text-slate-500" style="margin-left:auto"></i></summary>
-      <div class="px-3 pb-3 space-y-2.5"><div id="f-extra-body" class="space-y-2.5"></div><div class="text-[10px] text-slate-500">Можно выбрать несколько вариантов</div></div></details>
+      <div class="px-3 pb-3 space-y-2.5"><div id="f-show" style="display:none" class="items-center gap-1.5 text-[11px] font-semibold"><button type="button" onclick="showNext(-1)" aria-label="Предыдущий вариант" class="w-9 h-9 rounded-xl bg-ink-800 border border-white/10 grid place-items-center"><i class="fa-solid fa-chevron-left"></i></button><button type="button" onclick="showNext(1)" id="f-show-t" class="flex-1 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white"></button><button type="button" onclick="showNext(1)" aria-label="Следующий вариант" class="w-9 h-9 rounded-xl bg-ink-800 border border-white/10 grid place-items-center"><i class="fa-solid fa-chevron-right"></i></button></div><div id="f-extra-body" class="space-y-2.5"></div><div class="text-[10px] text-slate-500">Можно выбрать несколько вариантов</div></div></details>
     <button onclick="resetFilters()" class="w-full py-2 rounded-xl bg-ink-800 hover:bg-ink-800/60 border border-white/10 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i>Сбросить</button>
   </div>
 </aside>
@@ -200,7 +203,7 @@
 const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
 const SunMode=APP.SunMode;window.SunMode=SunMode;
 let state=null, active=null, selectedId=null;
-let filters={sun:'all',terraces:[],fins:[],plans:[],phases:[],cat:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+let filters={sun:'all',terraces:[],fins:[],plans:[],kitchens:[],lines:[],liquid:[],phases:[],cat:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
 let phaseOfB={}; // buildingId → буква очереди
 function buildPhaseMap(){phaseOfB={};active.buildings.forEach(b=>{if(b.phase)phaseOfB[b.id]=b.phase;});}
@@ -221,21 +224,37 @@ function viewMatch(u,v){
 function finFor(u){return u.category==='apartment'&&u.finishPrices?['rough','whitebox','turnkey'].find(k=>filters.fins.includes(k)&&u.finishPrices[k]!=null)||null:null;}
 /** Тип планировки: through — сквозная (распашонка), corner — угловая, single — окна на одну сторону. */
 function planIs(u,k){if(u.category!=='apartment'||!u.side)return false;return k==='through'?u.side==='through':k==='corner'?!!u.corner:u.side!=='through'&&!u.corner;}
-const EXTRA=[['terraces','Терраса',[['garden','Терраса с садом'],['setback','Отступ фасада'],['roof','Терраса на кровле'],['cantilever','Выносная терраса']],(u,k)=>!!u.terrace&&u.terrace.kind===k],
-  ['fins','Отделка',[['rough','Черновая'],['whitebox','Предчистовая'],['turnkey','Чистовая']],(u,k)=>u.category==='apartment'&&!!u.finishPrices&&u.finishPrices[k]!=null],
-  ['plans','Планировка',[['through','Сквозная (распашонка)'],['corner','Угловая'],['single','На одну сторону']],planIs]];
+/** Группы раздела «Дополнительно»: [поле фильтра, заголовок, варианты, проверка, к чему относится: apartment, commercial или обе]. */
+const EXTRA=[['liquid','Высоколиквидные варианты',[['apartment','Квартиры'],['commercial','Коммерция']],(u,k)=>!!u.liquid&&u.category===k,'both'],
+  ['terraces','Терраса',[['garden','Терраса с садом'],['setback','Отступ фасада'],['roof','Терраса на кровле'],['cantilever','Выносная терраса']],(u,k)=>!!u.terrace&&u.terrace.kind===k,'apartment'],
+  ['fins','Отделка',[['rough','Черновая'],['whitebox','Предчистовая'],['turnkey','Чистовая']],(u,k)=>u.category==='apartment'&&!!u.finishPrices&&u.finishPrices[k]!=null,'apartment'],
+  ['plans','Планировка',[['through','Сквозная (распашонка)'],['corner','Угловая'],['single','На одну сторону']],planIs,'apartment'],
+  ['kitchens','Кухня',[['studio','Кухня-студия'],['separate','Отдельная кухня']],(u,k)=>u.kitchen===k,'apartment'],
+  ['lines','Коммерция: расположение',Object.entries(ZHK3D.market.LINE),(u,k)=>u.line===k,'commercial']];
+const extraN=()=>EXTRA.reduce((s,g)=>s+filters[g[0]].length,0);
+/** Группа видна, если подходит выбранному типу объекта. */
+const extraFor=g=>filters.cat==='all'||g[4]==='both'||g[4]===filters.cat;
 /** Раздел «Дополнительно»: в группе можно выбрать несколько; показываем только то, что есть в этом ЖК. */
 function renderExtra(){
-  let any=false;const n=EXTRA.reduce((s,g)=>s+filters[g[0]].length,0);
-  $('f-extra-body').innerHTML=EXTRA.map(([key,title,opts,test])=>{const have=opts.filter(([k])=>active.units.some(u=>test(u,k)));if(!have.length)return '';any=true;
+  let any=false;const n=extraN();
+  $('f-extra-body').innerHTML=EXTRA.filter(extraFor).map(([key,title,opts,test])=>{const have=opts.filter(([k])=>(key!=='liquid'||filters.cat==='all'||filters.cat===k)&&active.units.some(u=>test(u,k)));if(!have.length)return '';any=true;
     return `<div role="group" aria-label="${title}"><div class="text-[11px] text-slate-400 mb-1.5">${title}</div><div class="flex flex-wrap gap-1.5">${have.map(([k,t])=>{const on=filters[key].includes(k);
       return `<label style="display:inline-flex;align-items:center;gap:6px" class="cursor-pointer py-1.5 px-2 rounded-xl text-[11px] font-semibold border ${on?'bg-indigo-600 border-indigo-400 text-white':'bg-ink-800 border-white/10 text-slate-300'}"><input type="checkbox" data-extra="${key}:${k}" ${on?'checked':''} onchange="toggleExtra('${key}','${k}')">${t}</label>`;}).join('')}</div></div>`;}).join('');
   $('f-extra').classList.toggle('hidden',!any);$('f-extra-n').classList.toggle('hidden',!n);$('f-extra-n').textContent=n;}
 function toggleExtra(key,k){const l=filters[key],i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);
   // меняем плашку на месте: фокус клавиатуры остаётся на флажке
   const inp=document.querySelector(`[data-extra="${key}:${k}"]`),on=l.includes(k);if(inp){inp.checked=on;const c=inp.parentElement.classList;['bg-indigo-600','border-indigo-400','text-white'].forEach(x=>c.toggle(x,on));['bg-ink-800','border-white/10','text-slate-300'].forEach(x=>c.toggle(x,!on));}
-  const n=EXTRA.reduce((q,g)=>q+filters[g[0]].length,0);$('f-extra-n').classList.toggle('hidden',!n);$('f-extra-n').textContent=n;Scene.refresh();}
+  const n=extraN();$('f-extra-n').classList.toggle('hidden',!n);$('f-extra-n').textContent=n;Scene.refresh();}
 window.toggleExtra=toggleExtra;
+/** «Показать на модели»: по одному открывает подходящие варианты — камера сама находит квартиру, даже если она с другой стороны или в другом корпусе. */
+let showAt=null;
+function showNext(d){
+  const ord={free:0,reserved:1,sold:2},list=active.units.filter(matches).sort((a,b)=>ord[a.status]-ord[b.status]);if(!list.length)return;
+  const i=list.findIndex(u=>u.id===showAt),k=i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length;showAt=list[k].id;selectUnit(showAt);paintShow();}
+function paintShow(){const n=extraN(),m=+$('f-count').textContent||0;$('f-show').style.display=n&&m?'flex':'none';if(!n||!m)return;
+  const ord={free:0,reserved:1,sold:2},list=active.units.filter(matches).sort((a,b)=>ord[a.status]-ord[b.status]),i=list.findIndex(u=>u.id===selectedId);
+  $('f-show-t').textContent=i<0?`Показать на модели: ${m}`:`${i+1} из ${m}`;}
+window.showNext=showNext;
 function matches(u){
   if(filters.phases.length&&!filters.phases.includes(phaseOfB[u.buildingId]))return false;
   if(filters.cat!=='all'&&u.category!==filters.cat)return false;
@@ -246,10 +265,22 @@ function matches(u){
   if(filters.status!=='all'&&u.status!==filters.status)return false;
   if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
   if(filters.rooms.length&&!(u.category==='apartment'&&filters.rooms.includes(u.rooms)))return false; // комнатность — только у квартир: коммерция и места не проходят
+  if(filters.liquid.length&&!(u.liquid&&filters.liquid.includes(u.category)))return false;
+  { // условия квартир и коммерции независимы: «Первая линия» вместе со «Сквозной» показывает и те помещения, и те квартиры
+    const ap=filters.terraces.length||filters.plans.length||filters.kitchens.length||filters.fins.length,cm=filters.lines.length;
+    if(cm&&u.category!=='commercial'&&!(ap&&u.category==='apartment'))return false;
+    if(u.category==='commercial'&&cm&&!filters.lines.includes(u.line))return false;
+    if(cm&&u.category==='commercial')return extraBounds(u);
+  }
+  if(filters.kitchens.length&&!filters.kitchens.includes(u.kitchen))return false;
   if(filters.terraces.length&&!(u.terrace&&filters.terraces.includes(u.terrace.kind)))return false;
   if(filters.plans.length&&!filters.plans.some(k=>planIs(u,k)))return false;
-  if(u.floor<filters.fmin||u.floor>filters.fmax)return false;
   const ff=finFor(u);if(filters.fins.length&&!ff)return false;
+  return extraBounds(u,ff);
+}
+/** Границы этажа, цены и площади. */
+function extraBounds(u,ff){
+  if(u.floor<filters.fmin||u.floor>filters.fmax)return false;
   const pr=ff?u.finishPrices[ff]:u.price;
   if(pr<filters.priceMin||pr>filters.priceMax)return false;
   if(u.area<filters.areaMin||u.area>filters.areaMax)return false;
@@ -257,6 +288,7 @@ function matches(u){
 }
 Scene.highlightFn=function(){
   let m=0,free=0,res=0,sold=0;
+  Scene.showTerraces=filters.terraces.length>0;Scene.accent=extraN()>0;
   active.units.forEach(u=>{
     if(u.status==='free')free++;else if(u.status==='reserved')res++;else sold++;
     const ok=matches(u);if(ok)m++;
@@ -266,6 +298,7 @@ Scene.highlightFn=function(){
   });
   if(SunMode.ui)SunMode.ui.legend();
   $('f-count').textContent=m;$('lg-free').textContent=free;$('lg-res').textContent=res;$('lg-sold').textContent=sold;
+  if($('f-show'))paintShow();
 };
 Scene.onHover=(id,x,y)=>{const tip=$('tip');if(!id){tip.classList.add('hidden');return;}
   const u=active.units.find(z=>z.id===id);if(!u)return;tip.innerHTML=tipHTML(u);
@@ -291,12 +324,13 @@ function tipHTML(u){const c=STATUS[u.status];const progs=APP.Fin.of(u,active).pr
   if(isSpotU(u))return parkTipHTML(u);
   const fp=u.finishPrices?Object.keys(u.finishPrices).length>1:false;
   return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm" data-label>${lab(u)}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
-  <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''}</div>
+  <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'&&u.purpose?' · '+u.purpose:''}</div>
   ${planSVG(u,finFor(u))}
   <div class="text-xs text-slate-400 space-y-1 mt-2">
     <div class="flex justify-between"><span>Этаж ${u.floor}</span><span class="text-slate-200 font-medium">${u.category==='apartment'?(u.rooms?u.rooms+'-комн.':'студия'):CATS[u.category]}</span></div>
     <div class="flex justify-between"><span>Площадь</span><span class="text-slate-200 font-medium">${u.area} м²</span></div>
     ${u.terrace?`<div class="flex justify-between"><span>${ZHK3D.terraces.nameOf(u.terrace)}</span><span class="text-emerald-300 font-medium">+ ${String(u.terrace.area).replace('.',',')} м²</span></div>`:''}
+    ${u.line?`<div class="flex justify-between"><span>Расположение</span><span class="text-slate-200 font-medium">${ZHK3D.market.LINE[u.line]}</span></div>`:''}${u.kitchen==='studio'?'<div class="flex justify-between"><span>Кухня</span><span class="text-slate-200 font-medium">студия</span></div>':''}
     ${u.category!=='parking'?`<div class="flex justify-between"><span>Ипотека</span><span class="text-slate-200 font-medium">${progs} прогр.</span></div>`:''}
     <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена${fp?' от':''}</span><b class="text-emerald-400">${fmtPrice(u)}</b></div>
   </div>`;
@@ -361,7 +395,7 @@ function renderCard(u){
     ?`<button disabled class="w-full py-3 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-clock"></i>Забронирована</button>`
     :`<button disabled class="w-full py-3 rounded-xl bg-ink-800 border border-white/10 text-slate-400 font-semibold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-lock"></i>Продана</button>`;
   const bld=active.buildings.find(z=>z.id===u.buildingId),ph=bld&&bld.phase?`Очередь ${bld.phase} · `:'',ceilTxt=u.ceiling!=null?` · потолок ${String(Math.round(u.ceiling*10)/10).replace('.',',')} м`:'';
-  const sub=isSpot?(isStore(u)?`${ph}Кладовая паркинга${bld&&bld.code?' '+bld.code:''} · уровень −${u.floor} · ${String(u.area).replace('.',',')} м²`:`${ph}Машино-место${bld&&bld.code?' '+bld.code:''} · уровень −${u.floor} · ${SPOT_T[u.spotType]||''}`):(bld&&bld.phase?`${ph}корпус ${bld.code} · секция ${u.section||1} · этаж ${u.floor}${ceilTxt}${u.category==='commercial'?' · '+CATS.commercial.toLowerCase()+' · '+u.purpose:''}${u.corner?' · угловая':''}${u.view?' · вид '+u.view:''}`:`${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''} · этаж ${u.floor}${u.section?' · секция '+u.section:''}${u.corner?' · угловая':''}${u.view?' · вид '+u.view:''}`);
+  const sub=isSpot?(isStore(u)?`${ph}Кладовая паркинга${bld&&bld.code?' '+bld.code:''} · уровень −${u.floor} · ${String(u.area).replace('.',',')} м²`:`${ph}Машино-место${bld&&bld.code?' '+bld.code:''} · уровень −${u.floor} · ${SPOT_T[u.spotType]||''}`):(bld&&bld.phase?`${ph}корпус ${bld.code} · секция ${u.section||1} · этаж ${u.floor}${ceilTxt}${u.category==='commercial'?' · '+CATS.commercial.toLowerCase()+(u.purpose?' · '+u.purpose:''):''}${u.corner?' · угловая':''}${u.view?' · вид '+u.view:''}`:`${CATS[u.category]}${u.category==='commercial'&&u.purpose?' · '+u.purpose:''} · этаж ${u.floor}${u.section?' · секция '+u.section:''}${u.corner?' · угловая':''}${u.view?' · вид '+u.view:''}`);
   const tile=(k,v)=>`<div class="bg-ink-800/60 border border-white/10 rounded-xl p-2.5"><div class="text-[11px] text-slate-400">${k}</div><div class="text-sm font-bold">${v}</div></div>`;
   const area=String(u.area).replace('.',',');
   const top=isSpot
@@ -370,7 +404,7 @@ function renderCard(u){
       <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',isStore(u)?'Кладовая':(SPOT_T[u.spotType]||''))}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>${spotRatioHTML(u)}`
     :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div><div id="plan-box">${planSVG(u,curFinish(u))}</div>${u.category==='apartment'||u.category==='commercial'?`<button type="button" class="itr-open" data-open-interior onclick="openInterior('${u.id}')"><i class="fa-solid fa-cube text-indigo-300"></i>3D-вид в отделке</button>`:''}</div>
       <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
-      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}${u.terrace?`<div class="col-span-2 bg-emerald-500/10 border border-emerald-400/25 rounded-xl p-2.5 flex items-center justify-between gap-2" data-terrace-card="${u.terrace.kind}"><span class="text-[11px] text-emerald-200"><i class="fa-solid fa-seedling mr-1"></i>${ZHK3D.terraces.NAME[u.terrace.kind]}</span><b class="text-sm whitespace-nowrap">${String(u.terrace.area).replace('.',',')} м²</b></div>`:''}${u.ceiling!=null?`<div class="col-span-2 bg-ink-800/60 border border-white/10 rounded-xl p-2.5 flex items-center justify-between" data-ceiling="${u.ceiling}"><span class="text-[11px] text-slate-400">Высота помещения</span><b class="text-sm">Потолок ${String(Number(u.ceiling).toFixed(1)).replace('.',',')} м</b></div>`:''}</div>`;
+      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}${u.liquid?`<div class="col-span-2 bg-indigo-500/15 border border-indigo-500/30 rounded-xl p-2.5 text-[11px]" data-liquid><b class="text-indigo-300"><i class="fa-solid fa-chart-line mr-1"></i>Высоколиквидный вариант</b><div class="text-slate-300 mt-0.5">${ZHK3D.market.why(u)}</div></div>`:''}${u.kitchen==='studio'?tile('Кухня','Кухня-студия'):''}${u.line?tile('Расположение',ZHK3D.market.LINE[u.line]):''}${u.terrace?`<div class="col-span-2 bg-emerald-500/10 border border-emerald-400/25 rounded-xl p-2.5 flex items-center justify-between gap-2" data-terrace-card="${u.terrace.kind}"><span class="text-[11px] text-emerald-200"><i class="fa-solid fa-seedling mr-1"></i>${ZHK3D.terraces.NAME[u.terrace.kind]}</span><b class="text-sm whitespace-nowrap">${String(u.terrace.area).replace('.',',')} м²</b></div>`:''}${u.ceiling!=null?`<div class="col-span-2 bg-ink-800/60 border border-white/10 rounded-xl p-2.5 flex items-center justify-between" data-ceiling="${u.ceiling}"><span class="text-[11px] text-slate-400">Высота помещения</span><b class="text-sm">Потолок ${String(Number(u.ceiling).toFixed(1)).replace('.',',')} м</b></div>`:''}</div>`;
   $('card').firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-3">
       <div><div class="flex items-center gap-2"><span class="text-lg font-bold" data-card-title>${esc(lab(u))}${bld?` · ${esc(bld.name)}`:''}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
@@ -409,7 +443,7 @@ async function sendLead(ev,id){
     const bad=['name','phone'].filter(n=>data[n].length<(n==='phone'?5:1));
     if(bad.length){leadError(form,'Укажите имя и телефон',bad);return false;}
     APP.Fin.addDemoLead({unitId:id,complexId:active.id,name:data.name,phone:data.phone,comment:data.comment,finish:data.finish||null,finance:data.finance||null});
-    u.status='reserved';APP.save(state);Scene.refresh();leadFin=null;renderCard(u);toast(`${lab(u)} — бронь`);return false;
+    u.status='reserved';APP.save(state,true);Scene.refresh();leadFin=null;renderCard(u);toast(`${lab(u)} — бронь`);return false;
   }
   const btn=form.querySelector('button[type=submit]');btn.disabled=true;
   try{
@@ -549,7 +583,9 @@ function buildFinFilters(){
   $('f-method').value=[...$('f-method').options].some(o=>o.value===mv)?mv:'all';
   $('f-prog').value=[...$('f-prog').options].some(o=>o.value===pv)?pv:'all';
 }
-function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';
+function setCat(v){filters.cat=v;
+  if(state){EXTRA.forEach(g=>{if(!extraFor(g))filters[g[0]]=[];});if(v!=='all')filters.liquid=filters.liquid.filter(k=>k===v);renderExtra();} // условия другого типа объектов снимаем
+  document.querySelectorAll('.cat-b').forEach(b=>b.className=`cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${b.dataset.c===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);$('f-rooms-wrap').style.display=$('f-view-wrap').style.display=(v==='all'||v==='apartment')?'':'none';
   // категории «Паркинг» и «Кладовые» сами включают режим «Паркинг» (места и кладовые под землёй), уход с неё — возвращает обычный вид
   if(Scene.parkings&&Scene.parkings.length&&APP.Parking3D){
     const pk=v==='parking'||v==='storage';
@@ -590,7 +626,7 @@ window.readFilters=readFilters;window.setView=setView;
 function resetFilters(){
   const fl=Math.max(...active.buildings.map(b=>b.floors));
   buildPhaseMap();
-  filters={sun:'all',terraces:[],fins:[],plans:[],phases:[],cat:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+  filters={sun:'all',terraces:[],fins:[],plans:[],kitchens:[],lines:[],liquid:[],phases:[],cat:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
   ['f-pmin','f-pmax','f-amin','f-amax','f-num'].forEach(id=>$(id).value='');numSearch();
   $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-method').value='all';$('f-prog').value='all';
   renderPhaseFilter();setSunFilter('all');setCat('all');renderExtra();setStatus('all');setView('all');toggleRoom('all');readFilters();
@@ -658,6 +694,10 @@ async function switchCx(id){
   if(!active)return;
   deselect();Scene.rebuild(active,state.neighbors);resetFilters();refreshCxSelect();updateParkUI();Scene.cam('overview');}
 window.switchCx=switchCx;
+/** Сохранение браузера от прежней версии витрины: предлагаем обновить, сами ничего не заменяем. */
+function checkStale(){const n=APP.staleSeeds(state);$('stale-n').textContent=n.map(x=>APP.shortName(x)).join(', ');$('stale').style.display=n.length?'flex':'none';}
+function takeSeeds(){APP.refreshSeeds(state);active=state.active;$('stale').style.display='none';deselect();Scene.rebuild(active,state.neighbors);resetFilters();refreshCxSelect();updateParkUI();toast('Данные ЖК обновлены');}
+window.takeSeeds=takeSeeds;
 let toastT=null;function toast(m,type){const b=$('toast');$('toast-m').textContent=m;$('toast-i').className=type==='warn'?'fa-solid fa-triangle-exclamation text-amber-400':'fa-solid fa-circle-check text-indigo-300';b.classList.remove('opacity-0','-translate-y-2');if(toastT)clearTimeout(toastT);toastT=setTimeout(()=>b.classList.add('opacity-0','-translate-y-2'),2400);}
 function showEmpty(t,m){$('empty-t').textContent=t||'';$('empty-m').innerHTML=m||'';$('empty').classList.toggle('hidden',!t);$('empty').classList.toggle('flex',!!t);}
 function setBadge(){const api=APP.mode==='api';
@@ -698,7 +738,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDat
 setInterval(()=>{if(!document.hidden)refreshData(true);},30000);
 
 // демо-режим: админка изменила данные в другой вкладке
-addEventListener('storage',e=>{if(e.key===APP.STORE&&APP.mode==='demo'){state=APP.load();active=state.active;deselect();Scene.rebuild(active,[]);resetFilters();refreshCxSelect();toast('Данные обновлены из админки');}});
+addEventListener('storage',e=>{if(e.key===APP.STORE&&APP.mode==='demo'){state=APP.load();active=state.active;deselect();Scene.rebuild(active,[]);resetFilters();refreshCxSelect();checkStale();toast('Данные обновлены из админки');}});
 
 window.onload=async function(){
   const tStart=performance.now();let tData=tStart;
@@ -714,6 +754,7 @@ window.onload=async function(){
   const zk=window.__zhk=window.__zhk||{};zk.perf={dataMs:Math.round(tData-tStart),buildMs:Math.round(performance.now()-tData)};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{zk.perf.firstFrameMs=Math.round(performance.now()-tStart);zk.perf.sincePageStartMs=Math.round(performance.now());
     zk.perf.calls=Scene.renderer.info.render.calls;zk.perf.triangles=Scene.renderer.info.render.triangles;}));
+  checkStale();
   document.body.dataset.ready='1';
 };
 </script>

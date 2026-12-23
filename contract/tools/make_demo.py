@@ -40,22 +40,23 @@ def status(number: str) -> str:
 
 PI = math.pi
 # front корпуса смотрит наружу, на улицу; back — во двор. rot — градусы по контракту (поворот вокруг Y: front → (sin rot, 0, cos rot))
+# line (v1.12): главная улица с остановкой — севернее корпуса A; остальные фасады — на внутренние улицы квартала
 BUILDINGS = [
-    dict(id='b_a', name='Корпус A', code='A', kind='residential', frame='slab', material='stone', color=None,
+    dict(id='b_a', name='Корпус A', line='first', code='A', kind='residential', frame='slab', material='stone', color=None,
          layout='comfort-8', sections=3, sectionFloors=[9, 12, 14], x=0.0, z=-40.0, rot=180.0,
          finishes=['rough', 'whitebox', 'turnkey']),
-    dict(id='b_b', name='Корпус B', code='B', kind='residential', frame='slab', material='brick', color=None,
+    dict(id='b_b', name='Корпус B', line='inner', code='B', kind='residential', frame='slab', material='brick', color=None,
          layout='compact-11', sections=2, sectionFloors=None, floors=12, x=54.0, z=0.0, rot=90.0,
          finishes=['whitebox', 'turnkey']),
-    dict(id='b_c', name='Корпус C', code='C', kind='residential', frame='slab', material='clinker', color=None,
+    dict(id='b_c', name='Корпус C', line='inner', code='C', kind='residential', frame='slab', material='clinker', color=None,
          layout='comfort-4', sections=3, sectionFloors=[9, 9, 12], x=0.0, z=45.0, rot=0.0,
          finishes=['rough', 'whitebox', 'turnkey']),
-    dict(id='b_d', name='Башня D', code='D', kind='residential', frame='tower', material='glass', color=None,
+    dict(id='b_d', name='Башня D', line='inner', code='D', kind='residential', frame='tower', material='glass', color=None,
          layout='comfort-6', sections=1, sectionFloors=None, floors=18, x=-58.0, z=-5.0, rot=-90.0,
          finishes=['turnkey']),
 ]
 PARKING = dict(id='b_p', name='Подземный паркинг', code='P', kind='parking', frame='slab', material='concrete', color=None,
-               floors=2, perFloor=0, x=-3.0, z=2.0, rot=0.0, ptype='underground', layout=None, sections=1, sectionFloors=None,
+               floors=2, perFloor=0, x=-3.0, z=2.0, rot=0.0, ptype='underground', layout=None, line=None, sections=1, sectionFloors=None,
                w=86.0, d=100.2, rampSide='end', rampAt=-42.0, finishes=[])
 # Объекты района: габариты по env-catalog.json (w, d, floors = None — по каталогу). Улицы — кольцом вокруг корпусов
 # (подземный паркинг не считается); объекты стоят за улицами: аллея — бульвар от южной улицы между поликлиникой
@@ -149,7 +150,7 @@ def main():
     p['geometry'] = PK.parking_geometry(p, res, lays)
     buildings.append(p)
     for u in PK.generate_parking_units(p, res, lays):
-        u.update(terrace=None, id=f"u_p_{u['number'].lower().replace('-', '_')}", buildingId=p['id'], status=status(u['number']))
+        u.update(terrace=None, kitchen=None, line=None, liquid=False, id=f"u_p_{u['number'].lower().replace('-', '_')}", buildingId=p['id'], status=status(u['number']))
         FIN.annotate(u, p, rules)
         units.append(u)
     proj = {'v': 3, 'complexes': [{'id': 'cx_aurora', 'name': 'ЖК «Аврора»', 'buildings': buildings, 'units': units, 'env': ENV}]}

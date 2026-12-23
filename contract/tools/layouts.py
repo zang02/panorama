@@ -33,6 +33,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import finishes as FIN  # noqa: E402
 import terraces as TER  # noqa: E402
+import market as MKT  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 LAYOUTS_PATH = HERE.parent / 'layouts.json'
@@ -54,6 +55,15 @@ PRICE_BY_ROOMS = {
     'premium': {'0': 1.515, '1': 1.515, '2': 1.515, '3': 1.515, '4': 1.515},
 }
 COMMERCIAL_PER_M2 = {'business': 1.25, 'comfort-plus': 1.0, 'comfort-lite': 0.85, 'comfort': 0.85}
+
+# v1.12: коммерция дороже на первой линии, млн ₸ за м² по линиям (Building.line; двор — yard). Границы — по открытым ценам:
+# бизнес — Life (1,2–1,35), комфорт lite — Sport (0,6–1,15); комфорт+ и доли между линиями — оценка.
+COMMERCIAL_BY_LINE = {
+    'business': {'first': 1.35, 'alley': 1.25, 'inner': 1.2, 'yard': 1.06},
+    'comfort-plus': {'first': 1.2, 'alley': 1.05, 'inner': 0.95, 'yard': 0.8},
+    'comfort-lite': {'first': 1.15, 'alley': 0.95, 'inner': 0.8, 'yard': 0.65},
+    'comfort': {'first': 1.15, 'alley': 0.95, 'inner': 0.8, 'yard': 0.65},
+}
 
 # Компактное описание шаблонов: пролёты по фасадам в координатах секции (x от 0 до sectionLength).
 # Слот: (x0, x1, комнаты, угол) — угол 's' — у первой секции корпуса есть окна и на торце start, 'e' — на торце end.
@@ -120,6 +130,17 @@ _ARENA_SLOTS = {
             front=[(0.0, 8.4, 2, 's'), (8.4, 19.2, 3, ''), (19.2, 30.0, 3, 'e')],
             back=[(0.0, 8.4, 2, 's'), (14.4, 21.6, 1, ''), (21.6, 30.0, 2, 'e')],
             ground=[(0.0, 15.0), (15.0, 30.0)]),
+    # v1.12: те же 4, 5 и 6 квартир на этаже, первая — сквозная трёхкомнатная (окна на улицу и во двор)
+    '4t': dict(sectionLength=21.6, core=(6.6, 12.6), through=[(0.0, 6.6, 3, 's')],
+               front=[(6.6, 13.8, 2, ''), (13.8, 21.6, 2, 'e')], back=[(12.6, 21.6, 2, 'e')],
+               ground=[(0.0, 10.8), (10.8, 21.6)]),
+    '5t': dict(sectionLength=26.4, core=(6.6, 12.6), through=[(0.0, 6.6, 3, 's')],
+               front=[(6.6, 15.0, 2, ''), (15.0, 26.4, 3, 'e')], back=[(12.6, 18.6, 1, ''), (18.6, 26.4, 2, 'e')],
+               ground=[(0.0, 13.2), (13.2, 26.4)]),
+    '6t': dict(sectionLength=30.0, core=(6.6, 12.6), through=[(0.0, 6.6, 3, 's')],
+               front=[(6.6, 13.2, 1, ''), (13.2, 21.6, 2, ''), (21.6, 30.0, 2, 'e')],
+               back=[(12.6, 18.6, 1, ''), (18.6, 30.0, 3, 'e')],
+               ground=[(0.0, 15.0), (15.0, 30.0)]),
 }
 _ARENA_CLASSES = {
     'biz': dict(cls='business', title='Бизнес', price=0.70, ceiling=3.0, edge=3.3),
@@ -129,7 +150,7 @@ _ARENA_CLASSES = {
 for _k, _slots in _ARENA_SLOTS.items():
     for _c, _cl in _ARENA_CLASSES.items():
         SPECS.append({
-            'id': f'arena-{_c}-{_k}', 'title': f"{_cl['title']}: {_k} квартир на этаже, потолки {_cl['ceiling']:g} м (крайние этажи {_cl['edge']:g} м)",
+            'id': f'arena-{_c}-{_k}', 'title': f"{_cl['title']}: {str(_k)[0]} квартир на этаже{', одна сквозная' if str(_k).endswith('t') else ''}, потолки {_cl['ceiling']:g} м (крайние этажи {_cl['edge']:g} м)",
             'class': _cl['cls'], 'depth': 16.2, 'corridor': 1.8,
             'floorHeight': round(_cl['ceiling'] + 0.3, 2), 'groundFloorHeight': 4.5, 'ceiling': _cl['ceiling'],
             'edgeFloorHeight': round(_cl['edge'] + 0.3, 2), 'edgeCeiling': _cl['edge'], 'groundCeilings': {'front': 4.2, 'back': 3.9},
@@ -160,7 +181,7 @@ def build_catalog() -> dict:
                 slots.append({
                     'side': side, 'x0': x0, 'x1': x1, 'z0': _r(z0), 'z1': _r(z1), 'rooms': rooms,
                     'corner': {'s': 'start', 'e': 'end'}.get(corner), 'width': _r(w), 'depth': _r(dep),
-                    'area': round(w * dep * NET, 1),
+                    'area': round(w * dep * NET, 1), 'kitchen': MKT.slot_kitchen(rooms, side, w),
                 })
         ground = [{'side': 'front', 'x0': a, 'x1': b, 'z0': _r(inner), 'z1': _r(half), 'area': round((b - a) * (half - inner) * NET, 1)}
                   for a, b in s['ground']]
@@ -175,6 +196,7 @@ def build_catalog() -> dict:
             'pricePerM2': PRICE_BY_ROOMS[s['class']]['2'] if s['class'] in PRICE_BY_ROOMS else s['pricePerM2'],
             **({'pricePerM2ByRooms': PRICE_BY_ROOMS[s['class']]} if s['class'] in PRICE_BY_ROOMS else {}),
             **({'commercialPerM2': COMMERCIAL_PER_M2[s['class']]} if s['class'] in COMMERCIAL_PER_M2 and s['groundCommercial'] else {}),
+            **({'commercialByLine': COMMERCIAL_BY_LINE[s['class']]} if s['class'] in COMMERCIAL_BY_LINE and s['groundCommercial'] else {}),
             **({'edgeFloorHeight': s['edgeFloorHeight'], 'edgeCeiling': s['edgeCeiling'], 'groundCeilings': s['groundCeilings']}
                if 'edgeFloorHeight' in s else {}),
             'perFloor': len(slots), 'mix': mix,
@@ -189,6 +211,7 @@ def build_catalog() -> dict:
             'Цены м² по классу и комнатности (v1.9): цены застройщика «от» на kn.kz по ЖК Arena City Park, Life, Balance B, Sport, декабрь 2026, приведённые к черновой отделке',
             'Ширина межквартирного коридора не менее 1,8 м и понятие секции: нормы проектирования жилых зданий',
         ],
+        'liquidity': MKT.LIQUIDITY,
         'layouts': out,
     }
 
@@ -277,8 +300,11 @@ def _price(lay: dict, area: float, rooms: int, floor: int, side: str, corner: st
     return round(area * lay['pricePerM2'] * k, 1)
 
 
-def _commercial_price(lay: dict, area: float, back: bool) -> float:
-    """Цена коммерческого помещения первого этажа, млн ₸: commercialPerM2 (фасад 1,0, двор 0,85) или по-старому от pricePerM2."""
+def _commercial_price(lay: dict, area: float, back: bool, line: str | None = None) -> float:
+    """v1.12: линия корпуса задана — цена м² из commercialByLine. Иначе как в v1.9. Цена коммерческого помещения первого этажа, млн ₸: commercialPerM2 (фасад 1,0, двор 0,85) или по-старому от pricePerM2."""
+    by = lay.get('commercialByLine')
+    if by and line:
+        return round(area * by['yard' if back else line], 1)
     cp = lay.get('commercialPerM2')
     if cp:
         return round(area * cp * (0.85 if back else 1.0), 1)
@@ -315,7 +341,7 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'facade': [{'side': gsl['side'], 'from': _r(x0), 'to': _r(x1)}],
                     'plan': [[_r(x0), gsl['z0']], [_r(x1), gsl['z0']], [_r(x1), gsl['z1']], [_r(x0), gsl['z1']]],
                     'depth': _r(gsl['z1'] - gsl['z0']), 'view': 'во двор' if back else 'на город', 'purpose': None,
-                    'price': _commercial_price(lay, gsl['area'], back),
+                    'price': _commercial_price(lay, gsl['area'], back, b.get('line')),
                     'ceiling': unit_ceiling(lay, 'commercial', 1, floors[si], gsl['side']), 'terrace': None,
                 })
     order = sorted(lay['slots'], key=lambda s: ({'front': 0, 'through': 0, 'back': 1}[s['side']], s['x0']))
@@ -356,6 +382,8 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'price': FIN.first_price(b, _price(lay, area, sl['rooms'], floor, sl['side'], corner, ter['area'] if ter else 0.0), area, floor, n - 1),
                     'ceiling': unit_ceiling(lay, 'apartment', floor, f, sl['side']), 'terrace': ter,
                 })
+    for u in out:  # v1.12: кухня-студия, линия коммерции, ликвидность
+        u.update(MKT.fields(u, b, lay, geo, floors))
     return out
 
 

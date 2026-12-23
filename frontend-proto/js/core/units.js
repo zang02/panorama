@@ -61,12 +61,14 @@ function makeComplex(name){
   c.units=[...genUnits(bA),...genUnits(bB),...genUnits(bP)];
   return c;
 }
+/** Версия встроенной витрины: увеличивается, когда у готовых ЖК меняется состав квартир или цены (12 — сквозные квартиры и линии коммерции). */
+const SEED_REV=12;
 /** Демо без API: проект из data/demo-project.json (js/core/demo-data.js, контракт 1.2: секционные корпуса «Аврора»);
     если файл данных не подключён — прежний ЖК-сетка. */
 function demoProject(){
   if(APP.DEMO_PROJECT&&APP.DEMO_PROJECT.complexes&&APP.DEMO_PROJECT.complexes.length){
-    const d=JSON.parse(JSON.stringify(APP.DEMO_PROJECT));return{v:3,activeId:d.complexes[0].id,complexes:d.complexes};}
+    const d=JSON.parse(JSON.stringify(APP.DEMO_PROJECT));d.complexes.forEach(c=>{c.seedRev=SEED_REV;});return{v:3,activeId:d.complexes[0].id,complexes:d.complexes};}
   const c=makeComplex('ЖК «Аврора»');return{v:3,activeId:c.id,complexes:[c]};
 }
-Object.assign(APP,{uid,genUnits,makeBuilding,makeComplex,demoProject,COMM_PURPOSE});
+Object.assign(APP,{SEED_REV,uid,genUnits,makeBuilding,makeComplex,demoProject,COMM_PURPOSE});
 })();

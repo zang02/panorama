@@ -6,6 +6,7 @@ import type { UnitCategory, UnitStatus } from './status';
 import type { SunClass } from './sun';
 import { FINISH_ORDER } from './finish';
 import type { TerraceKind } from './terraces';
+import type { Kitchen, LiquidKind, UnitLine } from './market';
 import { matchNumber, parseNumberQuery } from './numbering';
 
 export interface Filters {
@@ -27,6 +28,10 @@ export interface Filters {
   /** v1.11: раздел «Дополнительно», в каждой группе можно выбрать несколько: виды террас и типы планировок. Пусто — неважно. */
   terraces: TerraceKind[];
   plans: PlanType[];
+  /** v1.12: кухня, линия коммерции и высоколиквидные варианты (квартиры, коммерция). */
+  kitchens: Kitchen[];
+  lines: UnitLine[];
+  liquid: LiquidKind[];
   /** v1.7: очереди (буквы, несколько); пусто — все. Применяется по Building.phase корпуса объекта. */
   phases: string[];
   /** v1.8: солнечная сторона по классу инсоляции на дату режима «Солнце»; клиентский фильтр. */
@@ -63,6 +68,9 @@ export const DEFAULT_FILTERS: Filters = {
   finishes: [],
   terraces: [],
   plans: [],
+  kitchens: [],
+  lines: [],
+  liquid: [],
   phases: [],
   sun: 'all',
   search: '',
@@ -91,15 +99,21 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
     const ph = phaseByBuilding.get(u.buildingId);
     if (!ph || !f.phases.includes(ph)) return false;
   }
+  if (f.liquid.length && !(u.liquid && f.liquid.includes(u.category as LiquidKind))) return false;
+  // условия квартир и коммерции независимы: «Первая линия» вместе со «Сквозной» показывает и те помещения, и те квартиры
+  const forApts = f.terraces.length + f.plans.length + f.kitchens.length > 0;
+  if (u.category === 'apartment' ? f.lines.length > 0 && !forApts : f.lines.length > 0 && !f.lines.includes(u.line as UnitLine)) return false;
+  const lineOk = u.category === 'commercial' && f.lines.length > 0;
+  if (f.kitchens.length && !lineOk && !f.kitchens.includes(u.kitchen as Kitchen)) return false;
   if (f.finishes.length && u.category === 'apartment' && !finishFor(u, f.finishes)) return false;
-  if (f.plans.length && !f.plans.some((p) => hasPlan(u, p))) return false;
+  if (f.plans.length && !lineOk && !f.plans.some((p) => hasPlan(u, p))) return false;
   const nq = f.search.trim() ? parseNumberQuery(f.search) : null;
   if (f.search.trim() && !nq) return false;
   if (nq && !matchNumber(u, nq)) return false;
   if (f.category !== 'all' && u.category !== f.category && !nq?.kind) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;
   if (f.rooms.length && (u.category !== 'apartment' || !f.rooms.includes(u.rooms))) return false;
-  if (f.terraces.length && !(u.terrace && f.terraces.includes(u.terrace.kind))) return false;
+  if (f.terraces.length && !lineOk && !(u.terrace && f.terraces.includes(u.terrace.kind))) return false;
   if (f.method !== 'all' && !u.financing?.methods.includes(f.method)) return false;
   if (f.program !== 'all' && !u.financing?.programs.includes(f.program)) return false;
   if (f.view !== 'all') {
@@ -131,6 +145,9 @@ export function filtersToQuery(f: Filters): Record<string, string> {
   if (f.terraces.length) q.terrace = f.terraces.join(',');
   if (f.finishes.length) q.finish = f.finishes.join(',');
   if (f.plans.length) q.plan = f.plans.join(',');
+  if (f.kitchens.length === 1) q.kitchen = f.kitchens[0];
+  if (f.lines.length) q.line = f.lines.join(',');
+  if (f.liquid.length) q.liquid = 'true';
   if (f.method !== 'all') q.method = f.method;
   if (f.program !== 'all') q.program = f.program;
   const pairs: [string, string][] = [['priceMin', f.priceMin], ['priceMax', f.priceMax], ['areaMin', f.areaMin], ['areaMax', f.areaMax]];
