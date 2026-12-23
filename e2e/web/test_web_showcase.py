@@ -201,7 +201,7 @@ def test_floor_section_plan(page, api, complex_id, units):
     assert present[0] == '0' and '1' in present[1:]
     # первый этаж: коммерция вдоль фасада
     page.locator('[data-testid=floor-pick][data-floor="1"]').click()
-    expect(page.locator('[data-testid=floor-unit][data-side=front]')).to_have_count(len([u for u in units if u['buildingId'] == first['id'] and u['floor'] == 1]))
+    expect(page.locator('[data-testid=floor-unit][data-side=front]')).to_have_count(len([u for u in units if u['buildingId'] == first['id'] and u['floor'] == 1 and u['category'] == 'commercial']))
     assert real_errors(page.errors) == []
 
 
@@ -386,7 +386,7 @@ def test_parking_plan_window(page, units):
 def test_finish_filter_changes_price(page, units):
     open_showcase(page)
     base = page.locator('[data-testid=result-row]').first.inner_text()
-    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Чистовая', exact=True).click()
+    page.locator('[data-testid=filter-finish-turnkey]').first.check()
     page.wait_for_timeout(500)
     st = page.evaluate("""() => { const s = window.__showcase.getState();
         return {n: s.matchIds.size, bad: [...s.matchIds].filter(id => { const u = s.unitById.get(id); return u.category === 'apartment' && (!u.finishPrices || u.finishPrices.turnkey == null); }).length}; }""")

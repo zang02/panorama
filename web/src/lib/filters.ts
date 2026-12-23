@@ -4,6 +4,7 @@ import type { FinishId, Unit } from '../api/client';
 import type { PayMethod } from './finance';
 import type { UnitCategory, UnitStatus } from './status';
 import type { SunClass } from './sun';
+import { FINISH_ORDER } from './finish';
 import type { TerraceKind } from './terraces';
 import { matchNumber, parseNumberQuery } from './numbering';
 
@@ -21,16 +22,29 @@ export interface Filters {
   program: string | 'all';
   /** v1.2: вид из окон — по полям side и corner квартиры (во двор = фасад back, на город = front, сквозная подходит под оба). */
   view: ViewFilter;
-  /** v1.3: отделка. С выбранной цена — в ней, квартиры корпусов без этой отделки скрываются. */
-  finish: FinishId | 'any';
-  /** v1.11: терраса — any (любая) или вид. */
-  terrace: 'all' | 'any' | TerraceKind;
+  /** v1.3 (v1.11 — несколько): отделки. Цена — в первой выбранной из тех, что продаются у квартиры; без них квартира скрывается. */
+  finishes: FinishId[];
+  /** v1.11: раздел «Дополнительно», в каждой группе можно выбрать несколько: виды террас и типы планировок. Пусто — неважно. */
+  terraces: TerraceKind[];
+  plans: PlanType[];
   /** v1.7: очереди (буквы, несколько); пусто — все. Применяется по Building.phase корпуса объекта. */
   phases: string[];
   /** v1.8: солнечная сторона по классу инсоляции на дату режима «Солнце»; клиентский фильтр. */
   sun: SunClass | 'all';
   /** v1.10: поиск по номеру помещения («125», «кв 125», «паркинг 15»); клиентский, в API не уходит. Вид помещения в запросе заменяет фильтр категории. */
   search: string;
+}
+
+/** Тип планировки: сквозная (распашонка), угловая, окна на одну сторону. */
+export type PlanType = 'through' | 'corner' | 'single';
+export const PLAN_LABEL: Record<PlanType, string> = { through: 'Сквозная (распашонка)', corner: 'Угловая', single: 'На одну сторону' };
+export function hasPlan(u: Pick<Unit, 'category' | 'side' | 'corner'>, p: PlanType): boolean {
+  if (u.category !== 'apartment' || !u.side) return false;
+  return p === 'through' ? u.side === 'through' : p === 'corner' ? !!u.corner : u.side !== 'through' && !u.corner;
+}
+/** Отделка для цены и плана при выбранных в фильтре: первая из них, в которой квартира продаётся. */
+export function finishFor(u: Pick<Unit, 'finishPrices'>, list: FinishId[]): FinishId | null {
+  return FINISH_ORDER.find((k) => list.includes(k) && u.finishPrices?.[k] != null) ?? null;
 }
 
 export type ViewFilter = 'all' | 'courtyard' | 'city' | 'corner';
@@ -46,8 +60,9 @@ export const DEFAULT_FILTERS: Filters = {
   method: 'all',
   program: 'all',
   view: 'all',
-  finish: 'any',
-  terrace: 'all',
+  finishes: [],
+  terraces: [],
+  plans: [],
   phases: [],
   sun: 'all',
   search: '',
@@ -76,14 +91,15 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
     const ph = phaseByBuilding.get(u.buildingId);
     if (!ph || !f.phases.includes(ph)) return false;
   }
-  if (f.finish !== 'any' && u.category === 'apartment' && u.finishPrices?.[f.finish] == null) return false;
+  if (f.finishes.length && u.category === 'apartment' && !finishFor(u, f.finishes)) return false;
+  if (f.plans.length && !f.plans.some((p) => hasPlan(u, p))) return false;
   const nq = f.search.trim() ? parseNumberQuery(f.search) : null;
   if (f.search.trim() && !nq) return false;
   if (nq && !matchNumber(u, nq)) return false;
   if (f.category !== 'all' && u.category !== f.category && !nq?.kind) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;
   if (f.rooms.length && (u.category !== 'apartment' || !f.rooms.includes(u.rooms))) return false;
-  if (f.terrace !== 'all' && !(u.terrace && (f.terrace === 'any' || u.terrace.kind === f.terrace))) return false;
+  if (f.terraces.length && !(u.terrace && f.terraces.includes(u.terrace.kind))) return false;
   if (f.method !== 'all' && !u.financing?.methods.includes(f.method)) return false;
   if (f.program !== 'all' && !u.financing?.programs.includes(f.program)) return false;
   if (f.view !== 'all') {
@@ -93,7 +109,7 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
   const pMax = parseBound(f.priceMax);
   const aMin = parseBound(f.areaMin);
   const aMax = parseBound(f.areaMax);
-  const price = priceIn(u, f.finish);
+  const price = priceIn(u, finishFor(u, f.finishes));
   if (pMin !== null && price < pMin) return false;
   if (pMax !== null && price > pMax) return false;
   if (aMin !== null && u.area < aMin) return false;
@@ -112,7 +128,9 @@ export function filtersToQuery(f: Filters): Record<string, string> {
   if (f.category !== 'all') q.category = f.category;
   if (f.status !== 'all') q.status = f.status;
   if (f.rooms.length) q.rooms = [...f.rooms].sort((a, b) => a - b).join(',');
-  if (f.terrace !== 'all') q.terrace = f.terrace;
+  if (f.terraces.length) q.terrace = f.terraces.join(',');
+  if (f.finishes.length) q.finish = f.finishes.join(',');
+  if (f.plans.length) q.plan = f.plans.join(',');
   if (f.method !== 'all') q.method = f.method;
   if (f.program !== 'all') q.program = f.program;
   const pairs: [string, string][] = [['priceMin', f.priceMin], ['priceMax', f.priceMax], ['areaMin', f.areaMin], ['areaMax', f.areaMax]];

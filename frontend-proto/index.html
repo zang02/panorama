@@ -94,9 +94,6 @@
       <select id="f-method" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5" for="f-prog">Программа</label>
       <select id="f-prog" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
-    <div id="f-ter-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5" for="f-ter">Терраса</label>
-      <select id="f-ter" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
-    <div id="f-fin-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5">Отделка</label><div class="grid grid-cols-2 gap-1.5" id="f-fin"></div></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Статус</label><div class="grid grid-cols-2 gap-1.5" id="f-status"></div></div>
     <div id="f-view-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Вид</label><div class="grid grid-cols-4 gap-1" id="f-view"></div></div>
     <div id="f-sun-wrap"><label class="block text-[11px] text-slate-400 mb-1.5 flex items-center justify-between"><span><i class="fa-solid fa-sun text-amber-300 mr-1"></i>Солнце</span><span id="f-sun-d" class="text-slate-500"></span></label><div class="grid grid-cols-4 gap-1" id="f-sun"></div></div>
@@ -116,6 +113,8 @@
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">от</span><input id="f-amin" type="number" step="1" min="0" placeholder="0" oninput="readFilters()" class="w-16 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
         <div class="bg-ink-800/80 border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[11px] text-slate-400">до</span><input id="f-amax" type="number" step="1" min="0" placeholder="∞" oninput="readFilters()" class="w-16 bg-transparent text-right text-xs font-bold focus:outline-none"></div>
       </div></div>
+    <details id="f-extra" open class="bg-ink-800/40 border border-white/10 rounded-2xl"><summary class="cursor-pointer select-none px-3 py-2 text-xs font-semibold flex items-center gap-2" style="list-style:none"><i class="fa-solid fa-sliders text-indigo-300"></i>Дополнительно<span id="f-extra-n" class="hidden text-[10px] px-1.5 rounded-full bg-indigo-600 text-white"></span><i class="fa-solid fa-chevron-down text-slate-500" style="margin-left:auto"></i></summary>
+      <div class="px-3 pb-3 space-y-2.5"><div id="f-extra-body" class="space-y-2.5"></div><div class="text-[10px] text-slate-500">Можно выбрать несколько вариантов</div></div></details>
     <button onclick="resetFilters()" class="w-full py-2 rounded-xl bg-ink-800 hover:bg-ink-800/60 border border-white/10 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i>Сбросить</button>
   </div>
 </aside>
@@ -201,7 +200,7 @@
 const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
 const SunMode=APP.SunMode;window.SunMode=SunMode;
 let state=null, active=null, selectedId=null;
-let filters={terrace:'all',sun:'all',terrace:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+let filters={sun:'all',terraces:[],fins:[],plans:[],phases:[],cat:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
 let phaseOfB={}; // buildingId → буква очереди
 function buildPhaseMap(){phaseOfB={};active.buildings.forEach(b=>{if(b.phase)phaseOfB[b.id]=b.phase;});}
@@ -218,6 +217,22 @@ function viewMatch(u,v){
   if(v==='corner')return !!u.corner;
   return true;
 }
+/** Отделка для цены при выбранных в фильтре: первая из них, в которой квартира продаётся. */
+function finFor(u){return u.category==='apartment'&&u.finishPrices?['rough','whitebox','turnkey'].find(k=>filters.fins.includes(k)&&u.finishPrices[k]!=null)||null:null;}
+/** Тип планировки: through — сквозная (распашонка), corner — угловая, single — окна на одну сторону. */
+function planIs(u,k){if(u.category!=='apartment'||!u.side)return false;return k==='through'?u.side==='through':k==='corner'?!!u.corner:u.side!=='through'&&!u.corner;}
+const EXTRA=[['terraces','Терраса',[['garden','Терраса с садом'],['setback','Отступ фасада'],['roof','Терраса на кровле'],['cantilever','Выносная терраса']],(u,k)=>!!u.terrace&&u.terrace.kind===k],
+  ['fins','Отделка',[['rough','Черновая'],['whitebox','Предчистовая'],['turnkey','Чистовая']],(u,k)=>u.category==='apartment'&&!!u.finishPrices&&u.finishPrices[k]!=null],
+  ['plans','Планировка',[['through','Сквозная (распашонка)'],['corner','Угловая'],['single','На одну сторону']],planIs]];
+/** Раздел «Дополнительно»: в группе можно выбрать несколько; показываем только то, что есть в этом ЖК. */
+function renderExtra(){
+  let any=false;const n=EXTRA.reduce((s,g)=>s+filters[g[0]].length,0);
+  $('f-extra-body').innerHTML=EXTRA.map(([key,title,opts,test])=>{const have=opts.filter(([k])=>active.units.some(u=>test(u,k)));if(!have.length)return '';any=true;
+    return `<div role="group" aria-label="${title}"><div class="text-[11px] text-slate-400 mb-1.5">${title}</div><div class="flex flex-wrap gap-1.5">${have.map(([k,t])=>{const on=filters[key].includes(k);
+      return `<label style="display:inline-flex;align-items:center;gap:6px" class="cursor-pointer py-1.5 px-2 rounded-xl text-[11px] font-semibold border ${on?'bg-indigo-600 border-indigo-400 text-white':'bg-ink-800 border-white/10 text-slate-300'}"><input type="checkbox" data-extra="${key}:${k}" ${on?'checked':''} onchange="toggleExtra('${key}','${k}')">${t}</label>`;}).join('')}</div></div>`;}).join('');
+  $('f-extra').classList.toggle('hidden',!any);$('f-extra-n').classList.toggle('hidden',!n);$('f-extra-n').textContent=n;}
+function toggleExtra(key,k){const l=filters[key],i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);renderExtra();Scene.refresh();}
+window.toggleExtra=toggleExtra;
 function matches(u){
   if(filters.phases.length&&!filters.phases.includes(phaseOfB[u.buildingId]))return false;
   if(filters.cat!=='all'&&u.category!==filters.cat)return false;
@@ -228,10 +243,11 @@ function matches(u){
   if(filters.status!=='all'&&u.status!==filters.status)return false;
   if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
   if(filters.rooms.length&&!(u.category==='apartment'&&filters.rooms.includes(u.rooms)))return false; // комнатность — только у квартир: коммерция и места не проходят
-  if(filters.terrace!=='all'&&!(u.terrace&&(filters.terrace==='any'||u.terrace.kind===filters.terrace)))return false;
+  if(filters.terraces.length&&!(u.terrace&&filters.terraces.includes(u.terrace.kind)))return false;
+  if(filters.plans.length&&!filters.plans.some(k=>planIs(u,k)))return false;
   if(u.floor<filters.fmin||u.floor>filters.fmax)return false;
-  if(filters.finish!=='all'&&!(u.category==='apartment'&&u.finishPrices&&u.finishPrices[filters.finish]!=null))return false;
-  const pr=(filters.finish!=='all'&&u.finishPrices&&u.finishPrices[filters.finish]!=null)?u.finishPrices[filters.finish]:u.price;
+  const ff=finFor(u);if(filters.fins.length&&!ff)return false;
+  const pr=ff?u.finishPrices[ff]:u.price;
   if(pr<filters.priceMin||pr>filters.priceMax)return false;
   if(u.area<filters.areaMin||u.area>filters.areaMax)return false;
   return true;
@@ -273,7 +289,7 @@ function tipHTML(u){const c=STATUS[u.status];const progs=APP.Fin.of(u,active).pr
   const fp=u.finishPrices?Object.keys(u.finishPrices).length>1:false;
   return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm" data-label>${lab(u)}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
   <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''}</div>
-  ${planSVG(u,filters.finish==='all'?null:filters.finish)}
+  ${planSVG(u,finFor(u))}
   <div class="text-xs text-slate-400 space-y-1 mt-2">
     <div class="flex justify-between"><span>Этаж ${u.floor}</span><span class="text-slate-200 font-medium">${u.category==='apartment'?(u.rooms?u.rooms+'-комн.':'студия'):CATS[u.category]}</span></div>
     <div class="flex justify-between"><span>Площадь</span><span class="text-slate-200 font-medium">${u.area} м²</span></div>
@@ -292,7 +308,7 @@ let cardFinish=null,leadFin=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function finishOf(u){const keys=u.finishPrices?Object.keys(u.finishPrices):[];if(!keys.length)return null;
   const list=(APP.finishList||[]).map(f=>f.id).filter(k=>keys.includes(k));const ordered=list.length?list.concat(keys.filter(k=>!list.includes(k))):keys;
-  if(!cardFinish||!keys.includes(cardFinish))cardFinish=(filters.finish!=='all'&&keys.includes(filters.finish))?filters.finish:ordered[0];
+  if(!cardFinish||!keys.includes(cardFinish))cardFinish=finFor(u)||ordered[0];
   return{keys:ordered,cur:cardFinish};}
 /** Блок цены: выбор отделки, что входит, цена, программы ипотеки для выбранной отделки. */
 function priceBlock(u){
@@ -511,8 +527,6 @@ function parkRatioOfUnit(u){const P=(Scene.parkings||[]).find(Q=>Q.b.id===u.buil
 function buildUI(){
   $('f-cat').innerHTML=[['all','Все'],['apartment','Квартиры'],['commercial','Коммерция'],['parking','Паркинг'],['storage','Кладовые']]
     .map(([v,t])=>`<button onclick="setCat('${v}')" data-c="${v}" class="cat-b py-1.5 px-2 rounded-xl text-xs font-semibold ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
-  const fl=APP.finishList||[];
-  $('f-fin').innerHTML=[['all','Любая']].concat(fl.map(f=>[f.id,f.short||f.title])).map(([v,t])=>`<button onclick="setFinishFilter('${v}')" data-f="${v}" class="fn-b py-1.5 px-2 rounded-xl text-xs font-medium ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-status').innerHTML=[['all','Все'],['free','Свободные'],['reserved','Бронь'],['sold','Проданы']]
     .map(([v,t])=>`<button onclick="setStatus('${v}')" data-s="${v}" class="st-b py-1.5 px-2 rounded-xl text-xs font-medium ${v==='all'?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}">${t}</button>`).join('');
   $('f-rooms').innerHTML=[['all','Все'],[0,'Ст'],[1,'1К'],[2,'2К'],[3,'3К'],[4,'4К']]
@@ -540,8 +554,6 @@ function setCat(v){filters.cat=v;document.querySelectorAll('.cat-b').forEach(b=>
     else if(!pk&&Scene.parkingMode&&Scene._parkByCat){APP.Parking3D.setMode(Scene,false);closeParkPlan();updateParkUI();Scene.cam('overview');}
     Scene._parkByCat=pk;}
   Scene.refresh();}
-function setFinishFilter(v){filters.finish=v;document.querySelectorAll('.fn-b').forEach(b=>b.className=`fn-b py-1.5 px-2 rounded-xl text-xs font-medium ${b.dataset.f===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
-window.setFinishFilter=setFinishFilter;
 function setView(v){filters.view=v;document.querySelectorAll('.vw-b').forEach(b=>b.className=`vw-b py-1.5 px-1 rounded-xl text-[11px] font-semibold ${b.dataset.v===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 function setStatus(v){filters.status=v;document.querySelectorAll('.st-b').forEach(b=>b.className=`st-b py-1.5 px-2 rounded-xl text-xs font-medium ${b.dataset.s===v?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`);Scene.refresh();}
 function toggleRoom(v){if(v==='all')filters.rooms=[];else{const r=+v,i=filters.rooms.indexOf(r);if(i>=0)filters.rooms.splice(i,1);else filters.rooms.push(r);}
@@ -552,7 +564,7 @@ function readFilters(){
   filters.fmin=Math.max(1,parseInt($('f-fmin').value,10)||1);filters.fmax=parseInt($('f-fmax').value,10)||99;
   filters.priceMin=numOr('f-pmin',0);filters.priceMax=numOr('f-pmax',Infinity);
   filters.areaMin=numOr('f-amin',0);filters.areaMax=numOr('f-amax',Infinity);
-  filters.method=$('f-method').value;filters.program=$('f-prog').value;filters.terrace=$('f-ter').value||'all';
+  filters.method=$('f-method').value;filters.program=$('f-prog').value;
   $('f-floor-lbl').textContent=`${filters.fmin} — ${filters.fmax}`;
   Scene.refresh();
 }
@@ -575,13 +587,10 @@ window.readFilters=readFilters;window.setView=setView;
 function resetFilters(){
   const fl=Math.max(...active.buildings.map(b=>b.floors));
   buildPhaseMap();
-  filters={sun:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+  filters={sun:'all',terraces:[],fins:[],plans:[],phases:[],cat:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
   ['f-pmin','f-pmax','f-amin','f-amax','f-num'].forEach(id=>$(id).value='');numSearch();
   $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-method').value='all';$('f-prog').value='all';
-  {const ks=['garden','setback','roof','cantilever'].filter(k=>active.units.some(u=>u.terrace&&u.terrace.kind===k)),t=$('f-ter');$('f-ter-wrap').classList.toggle('hidden',!ks.length);
-    t.innerHTML='<option value="all">Неважно</option>'+(ks.length?'<option value="any">С террасой</option>':'')+(ks.length>1?ks.map(k=>`<option value="${k}">${k==='setback'?'Отступ фасада':ZHK3D.terraces.SHORT[k]}</option>`).join(''):'');t.value='all';}
-  $('f-fin-wrap').classList.toggle('hidden',!active.units.some(u=>u.finishPrices));
-  renderPhaseFilter();setSunFilter('all');setCat('all');setFinishFilter('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
+  renderPhaseFilter();setSunFilter('all');setCat('all');renderExtra();setStatus('all');setView('all');toggleRoom('all');readFilters();
 }
 window.resetFilters=resetFilters;
 function resetView(){deselect();Scene.viewAngle=0;Scene.cam('overview');}

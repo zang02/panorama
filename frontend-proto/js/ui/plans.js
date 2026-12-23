@@ -27,7 +27,8 @@ function planByContour(u,finish){
   let rooms=roomsFor(u,W,Dp);
   if(!faceBottom&&u.side!=='through')rooms=rooms.map(([a,b,c,d,n])=>[W-c,Dp-d,W-a,Dp-b,n]); // поворот на 180°, чтобы фасад оказался сверху
   const r2=n=>Math.round(n*10)/10;
-  let svg=`<svg viewBox="0 0 ${r2(VW)} ${r2(VH)}" class="w-full rounded-lg bg-black/30 border border-white/10" data-plan="contour">`;
+  const VX=Math.max(0,(112-VW)/2); // узкая квартира — по центру широкого поля, чтобы план не растягивался на всю высоту
+  let svg=`<svg viewBox="${r2(-VX)} 0 ${r2(VW+2*VX)} ${r2(VH)}" class="w-full rounded-lg bg-black/30 border border-white/10" data-plan="contour">`;
   if(tz){const a=ter.plan.map(p=>p[0]),b=ter.plan.map(p=>p[1]),X=sx(Math.min(...a)),Y=sz(Math.min(...b)),w=(Math.max(...a)-Math.min(...a))*sc,h=ter.depth*sc;
     svg+=`<g data-terrace="${ter.kind}"><rect x="${r2(X)}" y="${r2(Y)}" width="${r2(w)}" height="${r2(h)}" fill="${ter.hedge?'#1f3a22':'#3a2f22'}" stroke="${ter.hedge?'#4d8a3f':'#a9805a'}" stroke-width="${ter.hedge?2.2:0.8}"/><text x="${r2(X+w/2)}" y="${r2(Y+h/2+1.2)}" text-anchor="middle" font-size="${w<32?2.6:3.4}" fill="#d9f0cf">${ZHK3D.terraces.nameOf(ter)} ${String(ter.area).replace('.',',')} м²</text></g>`;}
   if(open)svg+=`<rect data-open-plan x="${r2(sx(x0))}" y="${r2(sz(z0))}" width="${r2(W*sc)}" height="${r2(Dp*sc)}" fill="#0a0f1e"/><text x="${r2(sx(x0)+W*sc/2)}" y="${r2(sz(z0)+Dp*sc/2+1.2)}" text-anchor="middle" font-size="3.6" fill="#94a3b8">${W*sc<40?'Без перегородок':'Без перегородок, только несущие стены'}</text>`;
@@ -53,8 +54,8 @@ function planByContour(u,finish){
   has('start').forEach(f=>winMarks(f.from,f.to).forEach(([a,b])=>{svg+=win(sx(x0),sz(a),sx(x0),sz(b));}));
   has('end').forEach(f=>winMarks(f.from,f.to).forEach(([a,b])=>{svg+=win(sx(x1),sz(a),sx(x1),sz(b));}));
   // входная дверь: в стене у коридора (для сквозных — у ядра, слева)
-  const pr=rooms.find(r=>r[4]==='Прихожая'),doorX=u.side==='through'?sx(x0):pr?sx(x0+(pr[0]+pr[2])/2)-3:sx(x0)+Math.min(W*sc*0.18,9),doorY=u.side==='through'?sz(z0+((entranceFor(rooms)||{}).c||Dp/2)):(faceBottom?sz(z0):sz(z1));
-  svg+=u.side==='through'?`<path d="M${r2(sx(x0))} ${r2(doorY-4)} v8" stroke="#f59e0b" stroke-width="2.2"/>`:
+  const pr=rooms.find(r=>r[4]==='Прихожая'),doorX=u.side==='through'?sx(rooms.mirror?x1:x0):pr?sx(x0+(pr[0]+pr[2])/2)-3:sx(x0)+Math.min(W*sc*0.18,9),doorY=u.side==='through'?sz(z0+((entranceFor(rooms)||{}).c||Dp/2)):(faceBottom?sz(z0):sz(z1));
+  svg+=u.side==='through'?`<path d="M${r2(doorX)} ${r2(doorY-4)} v8" stroke="#f59e0b" stroke-width="2.2"/>`:
     `<path d="M${r2(doorX)} ${r2(doorY)} h6" stroke="#f59e0b" stroke-width="2.2"/><path d="M${r2(doorX)} ${r2(doorY)} a6 6 0 0 ${faceBottom?1:0} 6 ${faceBottom?5:-5}" fill="none" stroke="#f59e0b" stroke-width="0.5"/>`;
   svg+=`<text x="${r2(VW/2)}" y="${r2(VH-2.5)}" text-anchor="middle" font-size="3.8" fill="#64748b">${r2(W)} × ${r2(Dp)} м · окна: ${spans.filter(f=>f.side==='front'||f.side==='back').map(f=>f.side==='front'?'фасад':'двор').filter((v,i,a)=>a.indexOf(v)===i).join(' и ')}${u.corner?' + торец':''}${ter&&ter.kind==='roof'?' · терраса на кровле '+String(ter.area).replace('.',',')+' м²':''}</text>`;
   return svg+'</svg>';

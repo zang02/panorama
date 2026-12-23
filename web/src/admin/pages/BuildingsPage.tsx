@@ -392,7 +392,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
                 <SectionPlan layout={lay} sections={Math.min(f.sections ?? 1, 12)} selectedFloors={sf} />
                 {count && (
                   <p className="mt-1.5 text-xs text-slate-400" data-testid="unit-count">
-                    Будет создано: {count.apartments} квартир и {count.commercial} помещений первого этажа, всего {count.total}. Высота этажа: первый {lay.groundFloorHeight} м, далее {lay.floorHeight} м{lay.edgeFloorHeight != null ? `, второй и последний ${lay.edgeFloorHeight} м` : ''}; потолок {lay.ceiling} м{lay.edgeCeiling != null ? ` (крайние ${lay.edgeCeiling} м)` : ''}.
+                    Будет создано: {count.apartments} квартир и {count.commercial} коммерческих помещений, всего {count.total}. Высота этажа: первый {lay.groundFloorHeight} м, далее {lay.floorHeight} м{lay.edgeFloorHeight != null ? `, второй и последний ${lay.edgeFloorHeight} м` : ''}; потолок {lay.ceiling} м{lay.edgeCeiling != null ? ` (крайние ${lay.edgeCeiling} м)` : ''}.
                   </p>
                 )}
               </div>

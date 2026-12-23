@@ -43,8 +43,8 @@ def test_filter(page, api, world):
     cid = world['park']['c']['id']
     from test_web_showcase import open_showcase
     open_showcase(page, f'/?complex={cid}')
-    page.get_by_test_id('filter-terrace').first.select_option('any')
-    want = api.get(f'/complexes/{cid}/units', params={'terrace': 'any', 'status': 'free', 'limit': 1}).json()['total']
+    page.get_by_test_id('filter-terrace-garden').first.check()
+    want = api.get(f'/complexes/{cid}/units', params={'terrace': 'garden', 'status': 'free', 'limit': 1}).json()['total']
     assert want > 0
     page.wait_for_function("n=>+document.querySelector('[data-testid=results-count-value]').innerText===n", arg=want)
 
@@ -74,3 +74,23 @@ def test_admin_set_and_remove(page, api, world):
         assert api.put(f"/buildings/{u['buildingId']}", json=body, headers=h).status_code == 200
     now = api.get(f"/units/{u['id']}").json()
     assert now['terrace'] is None and now['price'] == u['price']
+
+
+def test_multi_choice_filters(page, api, world):
+    """Раздел «Дополнительно»: внутри группы — любой из выбранных, между группами — все; счёт совпадает с API."""
+    from test_web_showcase import open_showcase
+    cid = world['aurora']['c']['id']
+    open_showcase(page, f'/?complex={cid}')
+    count = lambda **q: api.get(f'/complexes/{cid}/units', params={'status': 'free', 'category': 'apartment', 'limit': 1, **q}).json()['total']
+    shown = lambda n: page.wait_for_function("n=>+document.querySelector('[data-testid=results-count-value]').innerText===n", arg=n)
+    page.get_by_test_id('filter-plan-through').first.check()
+    assert count(plan='through') > 0
+    shown(count(plan='through'))
+    page.get_by_test_id('filter-plan-corner').first.check()
+    shown(count(plan='through,corner'))
+    page.get_by_test_id('filter-finish-rough').first.check()
+    page.get_by_test_id('filter-finish-whitebox').first.check()
+    shown(count(plan='through,corner', finish='rough,whitebox'))
+    expect(page.get_by_test_id('filter-extra-count').first).to_have_text('4')
+    page.get_by_test_id('filter-reset').first.click()
+    shown(count())

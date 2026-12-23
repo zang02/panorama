@@ -85,6 +85,16 @@ SPECS = [
         'core': (12.6, 18.6),
         'ground': [(0.0, 16.8), (16.8, 33.6)],
     },
+    {   # v1.11: распашонки — сквозные трёхкомнатные по краям секции (окна на улицу и во двор), коридор кончается у их входов
+        'id': 'comfort-6', 'title': 'Комфорт: 6 квартир на этаже, две сквозные распашонки', 'class': 'comfort',
+        'sectionLength': 30.0, 'depth': 16.2, 'corridor': 1.8, 'floorHeight': 3.0, 'groundFloorHeight': 4.5, 'ceiling': 2.7,
+        'groundCommercial': True, 'pricePerM2': 0.52,
+        'front': [(6.6, 15.0, 2, ''), (15.0, 23.4, 2, '')],
+        'back': [(12.6, 16.8, 0, ''), (16.8, 23.4, 2, '')],
+        'through': [(0.0, 6.6, 3, 's'), (23.4, 30.0, 3, 'e')],
+        'core': (6.6, 12.6),
+        'ground': [(0.0, 15.0), (15.0, 30.0)],
+    },
     {
         'id': 'premium-2', 'title': 'Премиум: 2 сквозные квартиры на этаже, малоэтажный дом', 'class': 'premium',
         'sectionLength': 26.4, 'depth': 15.0, 'corridor': 0.0, 'floorHeight': 3.6, 'groundFloorHeight': 3.6, 'ceiling': 3.3,

@@ -160,7 +160,7 @@ def test_apartment_ceilings_api_and_card(page, data, arena, key, typical, edge):
     apts = [u for u in d['units'] if u['category'] == 'apartment']
     for u in apts:
         last = top_floor(d['complex'], u['buildingId'], u)
-        assert u['ceiling'] == (edge if u['floor'] in (2, last) else typical), (u['number'], u['floor'], last)
+        assert u['ceiling'] == (3.9 if u['floor'] == 1 else edge if u['floor'] in (2, last) else typical), (u['number'], u['floor'], last)
     first = next(u for u in apts if u['floor'] == 2)
     mid = next(u for u in apts if u['floor'] == 3 and u['buildingId'] == first['buildingId'])
     last = next(u for u in apts if u['floor'] == top_floor(d['complex'], u['buildingId'], u) and u['buildingId'] == first['buildingId'])
@@ -175,10 +175,10 @@ def test_apartment_ceilings_api_and_card(page, data, arena, key, typical, edge):
 
 def test_commercial_ceilings_front_and_back(page, data, arena):
     d = data['park']
-    com = [u for u in d['units'] if u['category'] == 'commercial']
-    front = [u for u in com if u['facade'][0]['side'] == 'front']
-    back = [u for u in com if u['facade'][0]['side'] == 'back']
-    assert front and back and len(front) + len(back) == len(com)
+    # v1.11: с улицы — коммерция, со двора — квартиры первого этажа
+    front = [u for u in d['units'] if u['category'] == 'commercial']
+    back = [u for u in d['units'] if u['category'] == 'apartment' and u['floor'] == 1]
+    assert front and back and all(u['facade'][0]['side'] == 'front' for u in front) and all(u['side'] == 'back' for u in back)
     assert {u['ceiling'] for u in front} == {4.2} and {u['ceiling'] for u in back} == {3.9}
     open_showcase(page)
     to_complex(page, 'Park')
@@ -213,9 +213,10 @@ def test_finish_filter_gives_about_a_third(page, data, arena):
     open_showcase(page)
     to_complex(page, 'Park')
     page.locator('[data-testid=filter-status]').get_by_role('radio', name='Любой').click()
-    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Чистовая', exact=True).click()
+    page.locator('[data-testid=filter-finish-turnkey]').first.check()
     assert count(page) == len(turnkey)
-    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Предчистовая').click()
+    page.locator('[data-testid=filter-finish-turnkey]').first.uncheck()
+    page.locator('[data-testid=filter-finish-whitebox]').first.check()
     assert count(page) == len([u for u in apts if 'whitebox' in u['finishPrices']])
     assert count(page) + len(turnkey) == len(apts)
 
@@ -237,13 +238,13 @@ def test_floor_view_heights_follow_floor_y(page, data, arena):
     shot(page, 'park-floor')
 
 
-def test_ground_floor_back_commercial_is_drawn(page, data, arena):
-    """Витражи второй линии: окна коммерции на дворовой стороне — интерактивные панели, наведение подсвечивает их."""
+def test_ground_floor_garden_apartment_is_drawn(page, data, arena):
+    """Квартира первого этажа с садом со стороны двора: окна — интерактивные панели, карточка и показ в 3D."""
     d = data['park']
-    back = next(u for u in d['units'] if u['category'] == 'commercial' and u['facade'][0]['side'] == 'back')
+    back = next(u for u in d['units'] if u['terrace'])
     open_showcase(page)
     to_complex(page, 'Park')
-    page.evaluate("() => window.__showcase.getState().setFilters({ category: 'commercial', status: 'all' })")
+    page.evaluate("() => window.__showcase.getState().setFilters({ category: 'apartment', status: 'all' })")
     page.get_by_role('button', name='Сверху').click()
     page.wait_for_timeout(2500)
     open_unit(page, back['id'])

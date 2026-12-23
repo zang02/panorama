@@ -26,7 +26,9 @@ const fmt = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 
 export function countUnits(lay: LayoutT, sectionFloors: number[]) {
   const commercial = lay.groundCommercial ? sectionFloors.length * lay.ground.length : 0;
   const start = lay.groundCommercial ? 2 : 1;
-  const apartments = sectionFloors.reduce((s, f) => s + Math.max(0, f - start + 1) * lay.slots.length, 0);
+  // v1.11: на первом этаже со стороны двора — квартиры
+  const ground = lay.groundApartments ? sectionFloors.length * lay.slots.filter((s) => s.side === 'back').length : 0;
+  const apartments = ground + sectionFloors.reduce((s, f) => s + Math.max(0, f - start + 1) * lay.slots.length, 0);
   return { apartments, commercial, total: apartments + commercial, perFloor: sectionFloors.length * lay.perFloor };
 }
 

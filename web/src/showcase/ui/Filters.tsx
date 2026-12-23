@@ -1,9 +1,10 @@
 /* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), способ покупки и ипотечная программа. */
+import clsx from 'clsx';
 import { terraces, TERRACE_KINDS } from '../../lib/terraces';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { useMemo, useEffect } from 'react';
-import { RotateCcw } from 'lucide-react';
-import { filtersChanged } from '../../lib/filters';
+import { ChevronDown, RotateCcw } from 'lucide-react';
+import { filtersChanged, hasPlan, PLAN_LABEL, type PlanType } from '../../lib/filters';
 import { parseNumberQuery } from '../../lib/numbering';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
 import { phasesOf } from '../../lib/phases';
@@ -76,6 +77,68 @@ function SunFilter() {
   );
 }
 
+/** Группа с выбором нескольких вариантов; ничего не выбрано — неважно. */
+function MultiChoice<T extends string>({ label, testId, options, value, onChange }: { label: string; testId: string; options: { value: T; label: string }[]; value: T[]; onChange: (v: T[]) => void }) {
+  if (!options.length) return null;
+  return (
+    <fieldset data-testid={testId}>
+      <legend className="mb-1 text-xs font-semibold text-slate-400">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => {
+          const on = value.includes(o.value);
+          return (
+            <label key={o.value} className={clsx('inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 transition-colors focus-within:ring-2 focus-within:ring-indigo-400',
+              on ? 'bg-indigo-500/25 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white')}>
+              <input type="checkbox" className="size-4 accent-indigo-400" checked={on} data-testid={`${testId}-${o.value}`} onChange={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])} />
+              {o.label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+const PLANS: PlanType[] = ['through', 'corner', 'single'];
+
+/** Раздел «Дополнительно»: террасы, отделка, планировка. Показываем только то, что есть в этом ЖК. */
+function ExtraFilters() {
+  const f = useShowcase((s) => s.filters);
+  const setFilters = useShowcase((s) => s.setFilters);
+  const units = useShowcase((s) => s.units);
+  const has = useMemo(() => {
+    const ap = units.filter((u) => u.category === 'apartment');
+    return {
+      terraces: TERRACE_KINDS.filter((k) => ap.some((u) => u.terrace?.kind === k)),
+      finishes: FINISH_ORDER.filter((k) => ap.some((u) => u.finishPrices?.[k] != null)),
+      plans: PLANS.filter((k) => ap.some((u) => hasPlan(u, k))),
+    };
+  }, [units]);
+  // в другом ЖК выбранного варианта может не быть — снимаем его, чтобы список не оказался пустым
+  useEffect(() => {
+    if (!units.length) return;
+    const t = f.terraces.filter((k) => has.terraces.includes(k)), n = f.finishes.filter((k) => has.finishes.includes(k)), p = f.plans.filter((k) => has.plans.includes(k));
+    if (t.length !== f.terraces.length || n.length !== f.finishes.length || p.length !== f.plans.length) setFilters({ terraces: t, finishes: n, plans: p });
+  }, [units, has, f.terraces, f.finishes, f.plans, setFilters]);
+  const n = f.terraces.length + f.finishes.length + f.plans.length;
+  if (!has.terraces.length && !has.finishes.length && !has.plans.length) return null;
+  return (
+    <details open className="group rounded-xl bg-white/[0.03] ring-1 ring-white/10" data-testid="filter-extra">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-bold text-slate-200">
+        Дополнительно
+        {n > 0 && <span className="rounded-full bg-indigo-500 px-1.5 text-[11px] text-white" data-testid="filter-extra-count">{n}</span>}
+        <ChevronDown className="ml-auto size-4 text-slate-400 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="grid gap-2.5 px-3 pb-3">
+        <MultiChoice label="Терраса" testId="filter-terrace" options={has.terraces.map((k) => ({ value: k, label: k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k] }))} value={f.terraces} onChange={(v) => setFilters({ terraces: v })} />
+        <MultiChoice label="Отделка" testId="filter-finish" options={has.finishes.map((k) => ({ value: k, label: FINISH_LABEL[k] }))} value={f.finishes} onChange={(v) => setFilters({ finishes: v })} />
+        <MultiChoice label="Планировка" testId="filter-plan" options={has.plans.map((k) => ({ value: k, label: PLAN_LABEL[k] }))} value={f.plans} onChange={(v) => setFilters({ plans: v })} />
+        <p className="text-[11px] text-slate-500">Можно выбрать несколько вариантов</p>
+      </div>
+    </details>
+  );
+}
+
 export function Filters() {
   const f = useShowcase((s) => s.filters);
   const setFilters = useShowcase((s) => s.setFilters);
@@ -92,12 +155,6 @@ export function Filters() {
   const buildings = useShowcase((s) => s.buildings);
   const phases = useMemo(() => phasesOf(buildings), [buildings]);
   const phaseInfo = useMemo(() => new Map(phases.map((p) => [p, buildings.find((b) => b.kind === 'residential' && b.phase === p)])), [phases, buildings]);
-  const units = useShowcase((s) => s.units);
-  const terKinds = useMemo(() => TERRACE_KINDS.filter((k) => units.some((u) => u.terrace?.kind === k)), [units]);
-  // в другом ЖК такого вида террас может не быть — фильтр снимаем
-  useEffect(() => {
-    if (units.length && f.terrace !== 'all' && f.terrace !== 'any' && !terKinds.includes(f.terrace)) setFilters({ terrace: 'all' });
-  }, [units, terKinds, f.terrace, setFilters]);
   const togglePhase = (p: string) => setFilters({ phases: f.phases.includes(p) ? f.phases.filter((x) => x !== p) : [...f.phases, p] });
   const toggleRoom = (n: number) => setFilters({ rooms: f.rooms.includes(n) ? f.rooms.filter((r) => r !== n) : [...f.rooms, n] });
 
@@ -201,31 +258,7 @@ export function Filters() {
           ]}
         />
       </div>
-      <div className="grid gap-1">
-        <span className="text-xs font-semibold text-slate-400">Отделка</span>
-        <Segmented
-          label="Отделка"
-          testId="filter-finish"
-          value={f.finish}
-          onChange={(v) => setFilters({ finish: v })}
-          options={[{ value: 'any' as const, label: 'Любая' }, ...FINISH_ORDER.map((id) => ({ value: id, label: FINISH_LABEL[id] }))]}
-        />
-      </div>
-      {terKinds.length > 0 && (
-        <label className="grid grid-cols-[68px_1fr] items-center gap-2">
-          <span className="text-xs font-semibold text-slate-400">Терраса</span>
-          <select
-            className="w-full rounded-lg bg-ink-950/70 px-3 py-2 text-sm text-white ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-            value={f.terrace}
-            data-testid="filter-terrace"
-            onChange={(e) => setFilters({ terrace: e.target.value as typeof f.terrace })}
-          >
-            <option value="all">Неважно</option>
-            <option value="any">С террасой</option>
-            {terKinds.length > 1 && terKinds.map((k) => <option key={k} value={k}>{k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k]}</option>)}
-          </select>
-        </label>
-      )}
+      <ExtraFilters />
       <Range id="filter-price" label="Цена" unit="млн ₸" min={f.priceMin} max={f.priceMax} onMin={(v) => setFilters({ priceMin: v })} onMax={(v) => setFilters({ priceMax: v })} />
       <Range id="filter-area" label="Площадь" unit="м²" min={f.areaMin} max={f.areaMax} onMin={(v) => setFilters({ areaMin: v })} onMax={(v) => setFilters({ areaMax: v })} />
       <label className="grid grid-cols-[68px_1fr] items-center gap-2">

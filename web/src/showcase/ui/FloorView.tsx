@@ -127,7 +127,7 @@ function SectionPlan({ geo: g, floor, units, sec }: PlanProps & { geo: BuildingG
   const here = g.sections.filter((s) => s.floors >= floor);
   const one = sec ? g.sections.find((s) => s.index === sec) : null;
   const shown = one ? units.filter((u) => u.section === one.index) : units;
-  const backShops = units.some((u) => u.category === 'commercial' && u.facade?.[0]?.side === 'back');
+  const backShops = units.some((u) => u.floor === 1 && u.facade?.some((f) => f.side === 'back'));
   const fh = sFloor(g, floor, (one ?? here[0] ?? g.sections[0]).index).h;
   const vx0 = one ? one.x0 - pad : -L - pad;
   const vx1 = one ? one.x1 + pad : L + pad;
@@ -180,6 +180,9 @@ function SectionPlan({ geo: g, floor, units, sec }: PlanProps & { geo: BuildingG
           <rect x={(e.from + e.to) / 2 - 1.2} y={-D - 1.6} width={2.4} height={1.6} fill="none" stroke="#f59e0b" strokeWidth={0.14} />
           <text x={(e.from + e.to) / 2} y={-D - 2.2} textAnchor="middle" fontSize={0.85} fill="#f59e0b">подъезд {i + 1}</text>
         </g>
+      ))}
+      {shown.filter((u) => u.terrace && u.terrace.kind !== 'roof').map((u) => (
+        <polygon key={`t${u.id}`} data-testid="floor-terrace" data-kind={u.terrace!.kind} points={u.terrace!.plan.map((p) => p.join(',')).join(' ')} fill={u.terrace!.hedge ? '#24452a' : '#5a4632'} stroke={u.terrace!.hedge ? '#5b9a4a' : '#b98f66'} strokeWidth={u.terrace!.hedge ? 0.4 : 0.14} />
       ))}
       {shown.map((u) => <UnitPoly key={u.id} u={u} />)}
       {shown.map((u) => <UnitOpenings key={`o${u.id}`} g={g} u={u} />)}

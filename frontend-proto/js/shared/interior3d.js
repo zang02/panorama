@@ -152,7 +152,7 @@ function layout(u,b,finish){
       rl.winMarks(lo,hi).forEach(([p,q])=>windows.push({wall,a:p,b:q}));
     }
   });
-  const L={W,Dp,H,rot,through,commercial,rooms,windows,doors:[],entrance:null,x0,z0};
+  const L={mirror:!!raw.mirror,W,Dp,H,rot,through,commercial,rooms,windows,doors:[],entrance:null,x0,z0};
   doorsOf(L);clipWindows(L);terraceOf(L,u);
   if(open){L.rooms=[{id:0,name:'Без перегородок',x0:0,z0:0,x1:W,z1:Dp,w:W,d:Dp,area:r2(u.area||W*Dp),wet:false}];L.edges=[];L.doors=[];L.open=true;L.stair=null;}
   return L;
@@ -179,7 +179,7 @@ function edgesOf(rooms){
 }
 const isHall=r=>r.name==='Прихожая'||r.name==='Холл'||r.name==='Коридор';
 function doorsOf(L){
-  const rooms=L.rooms,raw=rooms.map(r=>[r.x0,r.z0,r.x1,r.z1,r.name]);L.edges=edgesOf(rooms);
+  const rooms=L.rooms,raw=rooms.map(r=>[r.x0,r.z0,r.x1,r.z1,r.name]);L.edges=edgesOf(rooms);raw.mirror=L.mirror;
   if(L.commercial){L.entrance={wall:'z1',c:L.W/2,w:1.6,glass:true};return;}
   const en=RL().entranceFor(raw)||{wall:'z0',c:L.W/2};L.entrance={wall:en.wall,c:en.c,w:DOOR_W};
   // двери — из коридора/прихожей (js/shared/roomlayout.js); прихожая с коридором — одно помещение без стены
@@ -516,7 +516,8 @@ function roomState(L,r){
   const en=L.entrance;
   if(en&&!L.commercial){const half=en.w/2+0.05,ext=1.0;
     if(en.wall==='z0'&&en.c>r.x0&&en.c<r.x1&&r.z0<EPS)zones.push({x0:en.c-half,x1:en.c+half,z0:0,z1:ext});
-    if(en.wall==='x0'&&en.c>r.z0&&en.c<r.z1&&r.x0<EPS)zones.push({z0:en.c-half,z1:en.c+half,x0:0,x1:ext});}
+    if(en.wall==='x0'&&en.c>r.z0&&en.c<r.z1&&r.x0<EPS)zones.push({z0:en.c-half,z1:en.c+half,x0:0,x1:ext});
+    if(en.wall==='x1'&&en.c>r.z0&&en.c<r.z1&&r.x1>L.W-EPS)zones.push({z0:en.c-half,z1:en.c+half,x0:L.W-ext,x1:L.W});}
   return {r,placed,zones};
 }
 const hit=(a,b)=>a.x0<b.x1-1e-3&&a.x1>b.x0+1e-3&&a.z0<b.z1-1e-3&&a.z1>b.z0+1e-3;

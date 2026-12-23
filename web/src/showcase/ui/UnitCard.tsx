@@ -9,7 +9,7 @@ import { LocatorSVG, PlanSVG } from '../../lib/plan';
 import clsx from 'clsx';
 import { CATEGORY } from '../../lib/status';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
-import { priceIn } from '../../lib/filters';
+import { finishFor, priceIn } from '../../lib/filters';
 import { levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
 import { useFinanceCatalog, useFinishCatalog } from '../data';
 import { unitPlaceLine } from '../../lib/phases';
@@ -166,14 +166,14 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
   const complex = useShowcase((s) => s.complex);
   const [leadFin, setLeadFin] = useState<LeadFinance | null>(null);
   const finCat = useFinishCatalog();
-  const filterFinish = useShowcase((s) => s.filters.finish);
+  const filterFinish = useShowcase((s) => s.filters.finishes);
   const openPlan = useShowcase((s) => s.openParkingPlan);
   const offered = FINISH_ORDER.filter((f) => unit.category === 'apartment' && unit.finishPrices?.[f] != null);
   const [finish, setFinish] = useState<FinishId | null>(null);
   const [view3d, setView3d] = useState(false);
   useEffect(() => setView3d(false), [unit.id]);
   useEffect(() => {
-    setFinish(filterFinish !== 'any' && offered.includes(filterFinish) ? filterFinish : (offered[0] ?? null));
+    setFinish(finishFor(unit, filterFinish) ?? offered[0] ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit.id, filterFinish]);
   const price = priceIn(unit, finish);

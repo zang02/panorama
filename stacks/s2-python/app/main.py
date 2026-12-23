@@ -1,4 +1,3 @@
-from typing import Literal
 import copy, hashlib, json, os, pathlib, re, shutil, sys, threading, time, uuid
 import datetime as dt
 from collections import defaultdict, deque
@@ -824,7 +823,9 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
                rooms: str | None = None, floorMin: int | None = None, floorMax: int | None = None,
                priceMin: float | None = None, priceMax: float | None = None, areaMin: float | None = None,
                areaMax: float | None = None, mortgage: str | None = None, no: int | None = Query(None, ge=1),
-               terrace: Literal["any", "garden", "setback", "roof", "cantilever"] | None = None, program: str | None = None,
+               terrace: str | None = Query(None, pattern=r"^(any|garden|setback|roof|cantilever)(,(any|garden|setback|roof|cantilever))*$"),
+               finish: str | None = None,
+               plan: str | None = Query(None, pattern=r"^(through|corner|single)(,(through|corner|single))*$"), program: str | None = None,
                method: PayMethod | None = None, limit: int = Query(100, ge=1, le=500),
                offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     load_complex(db, cid)
@@ -845,16 +846,25 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
     if no is not None:
         w.append(Unit.no == no)
     if terrace is not None:  # v1.11: номера квартир с террасами — из Building.terraces
-        keys = [f"{b.code}-{t['unit']}" for b in buildings_of(db, cid) for t in (b.terraces or []) if terrace in ("any", t["kind"])]
+        keys = [f"{b.code}-{t['unit']}" for b in buildings_of(db, cid) for t in (b.terraces or []) if {"any", t["kind"]} & set(terrace.split(","))]
         w += [Unit.category == "apartment", Unit.number.in_(keys)]
+    if plan is not None:
+        by = {"through": Unit.side == "through", "corner": Unit.corner.is_(True),
+              "single": and_(Unit.side.in_(("front", "back")), Unit.corner.is_(False))}
+        w += [Unit.category == "apartment", or_(*[by[p] for p in set(plan.split(","))])]
+    fset = set(finish.split(",")) if finish is not None else None
+    if fset is not None and not fset <= set(FIN.IDS):
+        raise validation(f"Неизвестная отделка: {finish}")
     fc = fin_ctx(db, cid)
     if program is not None and program not in catalog_ids(fc["cat"])[0]:
         raise validation(f"Неизвестная программа: {program}")
     q = select(Unit).join(Building, Building.id == Unit.building_id).where(*w).order_by(Building.seq, Unit.floor, Unit.idx)
     bm = {b.id: fin_of(b) for b in buildings_of(db, cid)}
-    if program is not None or method is not None:  # financing вычисляемое — фильтруем в Python
+    if program is not None or method is not None or fset is not None:  # financing вычисляемое — фильтруем в Python
         rows = []
         for x in db.scalars(q):
+            if fset is not None and not fset & set(FIN.finish_prices({"category": x.category, "price": x.price, "area": x.area, "floor": x.floor, "idx": x.idx}, bm[x.building_id]) or ()):
+                continue
             f = unit_financing(fc, x)
             if (program is None or program in f["programs"]) and (method is None or method in f["methods"]):
                 rows.append(x)

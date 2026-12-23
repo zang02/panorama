@@ -765,8 +765,12 @@ export interface paths {
                     mortgage?: string;
                     /** @description v1.10. Реальный номер (Unit.no); вместе с category — однозначно в очереди */
                     no?: number;
-                    /** @description v1.11. Квартиры с террасой: any — любой, иначе вид */
-                    terrace?: "any" | "garden" | "setback" | "roof" | "cantilever";
+                    /** @description v1.11. Квартиры с террасой: any — любой, иначе виды через запятую */
+                    terrace?: string;
+                    /** @description v1.11. Отделки через запятую: квартиры, которые продаются хотя бы в одной из них */
+                    finish?: string;
+                    /** @description v1.11. Тип планировки через запятую: through — сквозная (распашонка), corner — угловая, single — окна на одну сторону */
+                    plan?: string;
                     /** @description v1.9. id программы каталога /finance; вернутся объекты, у которых она есть в financing.programs */
                     program?: string;
                     /** @description v1.9. Способ оплаты; вернутся объекты, у которых он есть в financing.methods */

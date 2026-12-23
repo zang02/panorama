@@ -75,7 +75,7 @@ def test_finish_filter_and_kz_programs(page, all_units, programs):
     names = [o for o in page.locator('#f-prog option').all_inner_texts()]  # этап 10: фильтр «Программа» по каталогу 1.9
     assert any('Наурыз' in n for n in names) and any('Ұмай' in n for n in names), names
     assert not any('Семейная' in n or 'Военная' in n for n in names)
-    page.click('.fn-b[data-f="rough"]')
+    page.check('[data-extra="fins:rough"]')
     exp = sum(1 for u in all_units if u['category'] == 'apartment' and u.get('finishPrices') and 'rough' in u['finishPrices'])
     assert int(page.inner_text('#f-count')) == exp
     assert 'млн ₸' in page.inner_text('#filters')

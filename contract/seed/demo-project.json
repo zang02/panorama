@@ -553,7 +553,7 @@
      "frame": "tower",
      "material": "glass",
      "color": null,
-     "layout": "comfort-8",
+     "layout": "comfort-6",
      "sections": 1,
      "sectionFloors": null,
      "floors": 18,
@@ -563,7 +563,7 @@
      "finishes": [
       "turnkey"
      ],
-     "perFloor": 8,
+     "perFloor": 6,
      "ptype": null,
      "model": null,
      "w": null,
@@ -571,7 +571,7 @@
      "rampSide": null,
      "rampAt": null,
      "geometry": {
-      "layout": "comfort-8",
+      "layout": "comfort-6",
       "length": 30.0,
       "depth": 16.2,
       "floorHeight": 3.0,
@@ -612,8 +612,8 @@
       "cores": [
        {
         "section": 1,
-        "x0": -6.6,
-        "x1": -0.6,
+        "x0": -8.4,
+        "x1": -2.4,
         "z0": -8.1,
         "z1": 0.9
        }
@@ -622,18 +622,14 @@
        {
         "section": 1,
         "side": "back",
-        "from": -6.6,
-        "to": -0.6
+        "from": -8.4,
+        "to": -2.4
        }
       ]
      },
      "terraces": [
       {
-       "unit": "103",
-       "kind": "garden"
-      },
-      {
-       "unit": "104",
+       "unit": "102",
        "kind": "garden"
       },
       {
@@ -641,11 +637,11 @@
        "kind": "cantilever"
       },
       {
-       "unit": "1804",
+       "unit": "1803",
        "kind": "roof"
       },
       {
-       "unit": "1808",
+       "unit": "1806",
        "kind": "setback"
       }
      ],
@@ -25962,9 +25958,7 @@
        "p72025"
       ]
      },
-     "quotas": [
-      "nauryz-umay"
-     ],
+     "quotas": [],
      "financing": {
       "programs": [
        "altyn-onay",
@@ -25975,9 +25969,7 @@
        "forte-standard",
        "halyk-partner",
        "otbasy-30-70",
-       "otbasy-50-50",
-       "otbasy-nauryz",
-       "otbasy-umay"
+       "otbasy-50-50"
       ],
       "methods": [
        "full",
@@ -37288,9 +37280,7 @@
        "p72025"
       ]
      },
-     "quotas": [
-      "nauryz-umay"
-     ],
+     "quotas": [],
      "financing": {
       "programs": [
        "altyn-onay",
@@ -37301,9 +37291,7 @@
        "forte-standard",
        "halyk-partner",
        "otbasy-30-70",
-       "otbasy-50-50",
-       "otbasy-nauryz",
-       "otbasy-umay"
+       "otbasy-50-50"
       ],
       "methods": [
        "full",
@@ -37565,9 +37553,7 @@
        "p72025"
       ]
      },
-     "quotas": [
-      "nauryz-umay"
-     ],
+     "quotas": [],
      "financing": {
       "programs": [
        "altyn-onay",
@@ -37578,9 +37564,7 @@
        "forte-standard",
        "halyk-partner",
        "otbasy-30-70",
-       "otbasy-50-50",
-       "otbasy-nauryz",
-       "otbasy-umay"
+       "otbasy-50-50"
       ],
       "methods": [
        "full",
@@ -63997,92 +63981,6 @@
      "number": "D-101",
      "floor": 1,
      "idx": 0,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 45.1,
-     "ceiling": 3.9,
-     "terrace": null,
-     "id": "u_d_101",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 45.1
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 635,
-     "npNo": null,
-     "label": "кв. 635"
-    },
-    {
-     "category": "apartment",
-     "number": "D-102",
-     "floor": 1,
-     "idx": 1,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -64091,25 +63989,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -64119,7 +64017,7 @@
      "price": 25.6,
      "ceiling": 3.9,
      "terrace": null,
-     "id": "u_d_102",
+     "id": "u_d_101",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -64160,30 +64058,30 @@
        "mortgage"
       ]
      },
-     "no": 636,
+     "no": 635,
      "npNo": null,
-     "label": "кв. 636"
+     "label": "кв. 635"
     },
     {
      "category": "apartment",
-     "number": "D-103",
+     "number": "D-102",
      "floor": 1,
-     "idx": 2,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 1,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -64195,22 +64093,22 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 32.1,
+     "price": 39.4,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
-      "area": 17.3,
+      "area": 23.8,
       "depth": 3.6,
       "plan": [
        [
-        3.6,
+        1.8,
         -11.7
        ],
        [
@@ -64222,32 +64120,28 @@
         -8.1
        ],
        [
-        3.6,
+        1.8,
         -8.1
        ]
       ],
       "hedge": true
      },
-     "id": "u_d_103",
+     "id": "u_d_102",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 32.1
+      "turnkey": 39.4
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -64257,6 +64151,97 @@
        "altyn-uya",
        "bcc-super",
        "ffb-cascade",
+       "ffb-digital",
+       "forte-standard",
+       "halyk-partner",
+       "otbasy-30-70",
+       "otbasy-50-50"
+      ],
+      "methods": [
+       "full",
+       "tradein",
+       "mortgage"
+      ]
+     },
+     "no": 636,
+     "npNo": null,
+     "label": "кв. 636"
+    },
+    {
+     "category": "apartment",
+     "number": "D-201",
+     "floor": 2,
+     "idx": 0,
+     "rooms": 3,
+     "area": 100.5,
+     "section": 1,
+     "side": "through",
+     "corner": true,
+     "facade": [
+      {
+       "side": "front",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
+       "side": "start",
+       "from": -8.1,
+       "to": 8.1
+      }
+     ],
+     "plan": [
+      [
+       -15.0,
+       -8.1
+      ],
+      [
+       -8.4,
+       -8.1
+      ],
+      [
+       -8.4,
+       8.1
+      ],
+      [
+       -15.0,
+       8.1
+      ]
+     ],
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
+     "purpose": null,
+     "price": 67.2,
+     "ceiling": 2.7,
+     "terrace": null,
+     "id": "u_d_201",
+     "buildingId": "b_d",
+     "status": "reserved",
+     "spotType": null,
+     "nearLift": null,
+     "mortgage": [
+      "bank",
+      "install"
+     ],
+     "finishPrices": {
+      "turnkey": 67.2
+     },
+     "mortgageByFinish": {
+      "turnkey": [
+       "bank",
+       "install"
+      ]
+     },
+     "quotas": [],
+     "financing": {
+      "programs": [
+       "altyn-onay",
+       "altyn-uya",
+       "bcc-super",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -64272,203 +64257,6 @@
      "no": 637,
      "npNo": null,
      "label": "кв. 637"
-    },
-    {
-     "category": "apartment",
-     "number": "D-104",
-     "floor": 1,
-     "idx": 3,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 40.5,
-     "ceiling": 3.9,
-     "terrace": {
-      "kind": "garden",
-      "area": 23.8,
-      "depth": 3.6,
-      "plan": [
-       [
-        8.4,
-        -11.7
-       ],
-       [
-        15.0,
-        -11.7
-       ],
-       [
-        15.0,
-        -8.1
-       ],
-       [
-        8.4,
-        -8.1
-       ]
-      ],
-      "hedge": true
-     },
-     "id": "u_d_104",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 40.5
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 638,
-     "npNo": null,
-     "label": "кв. 638"
-    },
-    {
-     "category": "apartment",
-     "number": "D-201",
-     "floor": 2,
-     "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
-     "section": 1,
-     "side": "front",
-     "corner": true,
-     "facade": [
-      {
-       "side": "front",
-       "from": -15.0,
-       "to": -8.4
-      },
-      {
-       "side": "start",
-       "from": 0.9,
-       "to": 8.1
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       0.9
-      ],
-      [
-       -8.4,
-       0.9
-      ],
-      [
-       -8.4,
-       8.1
-      ],
-      [
-       -15.0,
-       8.1
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, на город",
-     "purpose": null,
-     "price": 38.9,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_201",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 38.9
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 639,
-     "npNo": null,
-     "label": "кв. 639"
     },
     {
      "category": "apartment",
@@ -64547,17 +64335,17 @@
        "mortgage"
       ]
      },
-     "no": 640,
+     "no": 638,
      "npNo": null,
-     "label": "кв. 640"
+     "label": "кв. 638"
     },
     {
      "category": "apartment",
      "number": "D-203",
      "floor": 2,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -64565,7 +64353,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -64574,11 +64362,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -64589,7 +64377,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.1,
+     "price": 43.2,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_203",
@@ -64599,19 +64387,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.1
+      "turnkey": 43.2
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -64620,7 +64404,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -64633,9 +64416,9 @@
        "mortgage"
       ]
      },
-     "no": 641,
+     "no": 639,
      "npNo": null,
-     "label": "кв. 641"
+     "label": "кв. 639"
     },
     {
      "category": "apartment",
@@ -64643,44 +64426,49 @@
      "floor": 2,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 48.1,
+     "price": 67.2,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_204",
@@ -64693,7 +64481,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 48.1
+      "turnkey": 67.2
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -64719,101 +64507,15 @@
        "mortgage"
       ]
      },
-     "no": 642,
+     "no": 640,
      "npNo": null,
-     "label": "кв. 642"
+     "label": "кв. 640"
     },
     {
      "category": "apartment",
      "number": "D-205",
      "floor": 2,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 45.1,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_205",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 45.1
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 643,
-     "npNo": null,
-     "label": "кв. 643"
-    },
-    {
-     "category": "apartment",
-     "number": "D-206",
-     "floor": 2,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -64822,25 +64524,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -64850,9 +64552,9 @@
      "price": 25.6,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_206",
+     "id": "u_d_205",
      "buildingId": "b_d",
-     "status": "sold",
+     "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -64891,30 +64593,30 @@
        "mortgage"
       ]
      },
-     "no": 644,
+     "no": 641,
      "npNo": null,
-     "label": "кв. 644"
+     "label": "кв. 641"
     },
     {
      "category": "apartment",
-     "number": "D-207",
+     "number": "D-206",
      "floor": 2,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -64926,19 +64628,19 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.1,
+     "price": 34.5,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_207",
+     "id": "u_d_206",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "sold",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -64948,7 +64650,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.1
+      "turnkey": 34.5
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -64977,110 +64679,19 @@
        "mortgage"
       ]
      },
-     "no": 645,
+     "no": 642,
      "npNo": null,
-     "label": "кв. 645"
-    },
-    {
-     "category": "apartment",
-     "number": "D-208",
-     "floor": 2,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 35.5,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_208",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 35.5
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 646,
-     "npNo": null,
-     "label": "кв. 646"
+     "label": "кв. 642"
     },
     {
      "category": "apartment",
      "number": "D-301",
      "floor": 3,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -65089,19 +64700,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -65112,10 +64728,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 39.0,
+     "price": 67.4,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_301",
@@ -65128,7 +64744,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 39.0
+      "turnkey": 67.4
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -65142,7 +64758,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -65155,9 +64770,9 @@
        "mortgage"
       ]
      },
-     "no": 647,
+     "no": 643,
      "npNo": null,
-     "label": "кв. 647"
+     "label": "кв. 643"
     },
     {
      "category": "apartment",
@@ -65236,17 +64851,17 @@
        "mortgage"
       ]
      },
-     "no": 648,
+     "no": 644,
      "npNo": null,
-     "label": "кв. 648"
+     "label": "кв. 644"
     },
     {
      "category": "apartment",
      "number": "D-303",
      "floor": 3,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -65254,7 +64869,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -65263,11 +64878,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -65278,7 +64893,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.2,
+     "price": 43.3,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_303",
@@ -65288,19 +64903,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.2
+      "turnkey": 43.3
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -65309,7 +64920,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -65322,9 +64932,9 @@
        "mortgage"
       ]
      },
-     "no": 649,
+     "no": 645,
      "npNo": null,
-     "label": "кв. 649"
+     "label": "кв. 645"
     },
     {
      "category": "apartment",
@@ -65332,44 +64942,49 @@
      "floor": 3,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 48.2,
+     "price": 67.4,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_304",
@@ -65382,7 +64997,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 48.2
+      "turnkey": 67.4
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -65408,101 +65023,15 @@
        "mortgage"
       ]
      },
-     "no": 650,
+     "no": 646,
      "npNo": null,
-     "label": "кв. 650"
+     "label": "кв. 646"
     },
     {
      "category": "apartment",
      "number": "D-305",
      "floor": 3,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 45.3,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_305",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 45.3
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 651,
-     "npNo": null,
-     "label": "кв. 651"
-    },
-    {
-     "category": "apartment",
-     "number": "D-306",
-     "floor": 3,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -65511,25 +65040,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -65539,7 +65068,7 @@
      "price": 25.7,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_306",
+     "id": "u_d_305",
      "buildingId": "b_d",
      "status": "reserved",
      "spotType": null,
@@ -65580,30 +65109,30 @@
        "mortgage"
       ]
      },
-     "no": 652,
+     "no": 647,
      "npNo": null,
-     "label": "кв. 652"
+     "label": "кв. 647"
     },
     {
      "category": "apartment",
-     "number": "D-307",
+     "number": "D-306",
      "floor": 3,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -65615,17 +65144,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.2,
+     "price": 34.7,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_307",
+     "id": "u_d_306",
      "buildingId": "b_d",
      "status": "reserved",
      "spotType": null,
@@ -65637,7 +65166,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.2
+      "turnkey": 34.7
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -65666,110 +65195,19 @@
        "mortgage"
       ]
      },
-     "no": 653,
+     "no": 648,
      "npNo": null,
-     "label": "кв. 653"
-    },
-    {
-     "category": "apartment",
-     "number": "D-308",
-     "floor": 3,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 35.6,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_308",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 35.6
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 654,
-     "npNo": null,
-     "label": "кв. 654"
+     "label": "кв. 648"
     },
     {
      "category": "apartment",
      "number": "D-401",
      "floor": 4,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -65778,19 +65216,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -65801,10 +65244,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 39.2,
+     "price": 67.7,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_401",
@@ -65817,7 +65260,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 39.2
+      "turnkey": 67.7
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -65831,7 +65274,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -65844,9 +65286,9 @@
        "mortgage"
       ]
      },
-     "no": 655,
+     "no": 649,
      "npNo": null,
-     "label": "кв. 655"
+     "label": "кв. 649"
     },
     {
      "category": "apartment",
@@ -65925,17 +65367,17 @@
        "mortgage"
       ]
      },
-     "no": 656,
+     "no": 650,
      "npNo": null,
-     "label": "кв. 656"
+     "label": "кв. 650"
     },
     {
      "category": "apartment",
      "number": "D-403",
      "floor": 4,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -65943,7 +65385,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -65952,11 +65394,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -65967,7 +65409,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.3,
+     "price": 43.5,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_403",
@@ -65977,19 +65419,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.3
+      "turnkey": 43.5
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -65998,7 +65436,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -66011,9 +65448,9 @@
        "mortgage"
       ]
      },
-     "no": 657,
+     "no": 651,
      "npNo": null,
-     "label": "кв. 657"
+     "label": "кв. 651"
     },
     {
      "category": "apartment",
@@ -66021,44 +65458,49 @@
      "floor": 4,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 48.4,
+     "price": 67.7,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_404",
@@ -66071,7 +65513,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 48.4
+      "turnkey": 67.7
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -66097,101 +65539,15 @@
        "mortgage"
       ]
      },
-     "no": 658,
+     "no": 652,
      "npNo": null,
-     "label": "кв. 658"
+     "label": "кв. 652"
     },
     {
      "category": "apartment",
      "number": "D-405",
      "floor": 4,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 45.4,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_405",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 45.4
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 659,
-     "npNo": null,
-     "label": "кв. 659"
-    },
-    {
-     "category": "apartment",
-     "number": "D-406",
-     "floor": 4,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -66200,25 +65556,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -66228,9 +65584,9 @@
      "price": 25.8,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_406",
+     "id": "u_d_405",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "reserved",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -66269,30 +65625,30 @@
        "mortgage"
       ]
      },
-     "no": 660,
+     "no": 653,
      "npNo": null,
-     "label": "кв. 660"
+     "label": "кв. 653"
     },
     {
      "category": "apartment",
-     "number": "D-407",
+     "number": "D-406",
      "floor": 4,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -66304,108 +65660,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.3,
+     "price": 34.8,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_407",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 28.3
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 661,
-     "npNo": null,
-     "label": "кв. 661"
-    },
-    {
-     "category": "apartment",
-     "number": "D-408",
-     "floor": 4,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 35.7,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_408",
+     "id": "u_d_406",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -66417,7 +65682,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 35.7
+      "turnkey": 34.8
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -66446,19 +65711,19 @@
        "mortgage"
       ]
      },
-     "no": 662,
+     "no": 654,
      "npNo": null,
-     "label": "кв. 662"
+     "label": "кв. 654"
     },
     {
      "category": "apartment",
      "number": "D-501",
      "floor": 5,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -66467,19 +65732,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -66490,10 +65760,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 39.3,
+     "price": 67.9,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_501",
@@ -66506,7 +65776,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 39.3
+      "turnkey": 67.9
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -66520,7 +65790,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -66533,9 +65802,9 @@
        "mortgage"
       ]
      },
-     "no": 663,
+     "no": 655,
      "npNo": null,
-     "label": "кв. 663"
+     "label": "кв. 655"
     },
     {
      "category": "apartment",
@@ -66614,17 +65883,17 @@
        "mortgage"
       ]
      },
-     "no": 664,
+     "no": 656,
      "npNo": null,
-     "label": "кв. 664"
+     "label": "кв. 656"
     },
     {
      "category": "apartment",
      "number": "D-503",
      "floor": 5,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -66632,7 +65901,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -66641,11 +65910,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -66656,7 +65925,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.4,
+     "price": 43.6,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_503",
@@ -66666,19 +65935,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.4
+      "turnkey": 43.6
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -66687,7 +65952,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -66700,9 +65964,9 @@
        "mortgage"
       ]
      },
-     "no": 665,
+     "no": 657,
      "npNo": null,
-     "label": "кв. 665"
+     "label": "кв. 657"
     },
     {
      "category": "apartment",
@@ -66710,44 +65974,49 @@
      "floor": 5,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 48.6,
+     "price": 67.9,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_504",
@@ -66760,7 +66029,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 48.6
+      "turnkey": 67.9
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -66786,101 +66055,15 @@
        "mortgage"
       ]
      },
-     "no": 666,
+     "no": 658,
      "npNo": null,
-     "label": "кв. 666"
+     "label": "кв. 658"
     },
     {
      "category": "apartment",
      "number": "D-505",
      "floor": 5,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 45.6,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_505",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 45.6
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 667,
-     "npNo": null,
-     "label": "кв. 667"
-    },
-    {
-     "category": "apartment",
-     "number": "D-506",
-     "floor": 5,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -66889,25 +66072,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -66917,9 +66100,9 @@
      "price": 25.9,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_506",
+     "id": "u_d_505",
      "buildingId": "b_d",
-     "status": "reserved",
+     "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -66958,30 +66141,30 @@
        "mortgage"
       ]
      },
-     "no": 668,
+     "no": 659,
      "npNo": null,
-     "label": "кв. 668"
+     "label": "кв. 659"
     },
     {
      "category": "apartment",
-     "number": "D-507",
+     "number": "D-506",
      "floor": 5,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -66993,19 +66176,19 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.4,
+     "price": 34.9,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_507",
+     "id": "u_d_506",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "reserved",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -67015,7 +66198,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.4
+      "turnkey": 34.9
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -67044,110 +66227,19 @@
        "mortgage"
       ]
      },
-     "no": 669,
+     "no": 660,
      "npNo": null,
-     "label": "кв. 669"
-    },
-    {
-     "category": "apartment",
-     "number": "D-508",
-     "floor": 5,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 35.8,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_508",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 35.8
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 670,
-     "npNo": null,
-     "label": "кв. 670"
+     "label": "кв. 660"
     },
     {
      "category": "apartment",
      "number": "D-601",
      "floor": 6,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -67156,19 +66248,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -67179,10 +66276,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 39.4,
+     "price": 68.1,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_601",
@@ -67195,7 +66292,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 39.4
+      "turnkey": 68.1
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -67209,7 +66306,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -67222,9 +66318,9 @@
        "mortgage"
       ]
      },
-     "no": 671,
+     "no": 661,
      "npNo": null,
-     "label": "кв. 671"
+     "label": "кв. 661"
     },
     {
      "category": "apartment",
@@ -67303,17 +66399,17 @@
        "mortgage"
       ]
      },
-     "no": 672,
+     "no": 662,
      "npNo": null,
-     "label": "кв. 672"
+     "label": "кв. 662"
     },
     {
      "category": "apartment",
      "number": "D-603",
      "floor": 6,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -67321,7 +66417,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -67330,11 +66426,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -67345,7 +66441,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.5,
+     "price": 43.8,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_603",
@@ -67355,19 +66451,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.5
+      "turnkey": 43.8
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -67376,7 +66468,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -67389,9 +66480,9 @@
        "mortgage"
       ]
      },
-     "no": 673,
+     "no": 663,
      "npNo": null,
-     "label": "кв. 673"
+     "label": "кв. 663"
     },
     {
      "category": "apartment",
@@ -67399,44 +66490,49 @@
      "floor": 6,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 48.7,
+     "price": 68.1,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_604",
@@ -67449,7 +66545,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 48.7
+      "turnkey": 68.1
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -67475,101 +66571,15 @@
        "mortgage"
       ]
      },
-     "no": 674,
+     "no": 664,
      "npNo": null,
-     "label": "кв. 674"
+     "label": "кв. 664"
     },
     {
      "category": "apartment",
      "number": "D-605",
      "floor": 6,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 45.7,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_605",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 45.7
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 675,
-     "npNo": null,
-     "label": "кв. 675"
-    },
-    {
-     "category": "apartment",
-     "number": "D-606",
-     "floor": 6,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -67578,25 +66588,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -67606,7 +66616,7 @@
      "price": 25.9,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_606",
+     "id": "u_d_605",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -67647,30 +66657,30 @@
        "mortgage"
       ]
      },
-     "no": 676,
+     "no": 665,
      "npNo": null,
-     "label": "кв. 676"
+     "label": "кв. 665"
     },
     {
      "category": "apartment",
-     "number": "D-607",
+     "number": "D-606",
      "floor": 6,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -67682,17 +66692,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.5,
+     "price": 35.0,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_607",
+     "id": "u_d_606",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -67704,7 +66714,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.5
+      "turnkey": 35.0
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -67733,110 +66743,19 @@
        "mortgage"
       ]
      },
-     "no": 677,
+     "no": 666,
      "npNo": null,
-     "label": "кв. 677"
-    },
-    {
-     "category": "apartment",
-     "number": "D-608",
-     "floor": 6,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.0,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_608",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.0
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 678,
-     "npNo": null,
-     "label": "кв. 678"
+     "label": "кв. 666"
     },
     {
      "category": "apartment",
      "number": "D-701",
      "floor": 7,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -67845,19 +66764,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -67868,10 +66792,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 39.6,
+     "price": 68.4,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_701",
@@ -67884,7 +66808,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 39.6
+      "turnkey": 68.4
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -67898,7 +66822,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -67911,9 +66834,9 @@
        "mortgage"
       ]
      },
-     "no": 679,
+     "no": 667,
      "npNo": null,
-     "label": "кв. 679"
+     "label": "кв. 667"
     },
     {
      "category": "apartment",
@@ -67992,17 +66915,17 @@
        "mortgage"
       ]
      },
-     "no": 680,
+     "no": 668,
      "npNo": null,
-     "label": "кв. 680"
+     "label": "кв. 668"
     },
     {
      "category": "apartment",
      "number": "D-703",
      "floor": 7,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -68010,7 +66933,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -68019,11 +66942,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -68034,7 +66957,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.6,
+     "price": 43.9,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_703",
@@ -68044,19 +66967,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.6
+      "turnkey": 43.9
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -68065,7 +66984,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -68078,9 +66996,9 @@
        "mortgage"
       ]
      },
-     "no": 681,
+     "no": 669,
      "npNo": null,
-     "label": "кв. 681"
+     "label": "кв. 669"
     },
     {
      "category": "apartment",
@@ -68088,44 +67006,49 @@
      "floor": 7,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 48.9,
+     "price": 68.4,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_704",
@@ -68138,7 +67061,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 48.9
+      "turnkey": 68.4
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -68164,101 +67087,15 @@
        "mortgage"
       ]
      },
-     "no": 682,
+     "no": 670,
      "npNo": null,
-     "label": "кв. 682"
+     "label": "кв. 670"
     },
     {
      "category": "apartment",
      "number": "D-705",
      "floor": 7,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 45.9,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_705",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 45.9
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 683,
-     "npNo": null,
-     "label": "кв. 683"
-    },
-    {
-     "category": "apartment",
-     "number": "D-706",
-     "floor": 7,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -68267,25 +67104,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -68295,7 +67132,7 @@
      "price": 26.0,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_706",
+     "id": "u_d_705",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -68336,30 +67173,30 @@
        "mortgage"
       ]
      },
-     "no": 684,
+     "no": 671,
      "npNo": null,
-     "label": "кв. 684"
+     "label": "кв. 671"
     },
     {
      "category": "apartment",
-     "number": "D-707",
+     "number": "D-706",
      "floor": 7,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -68371,17 +67208,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.6,
+     "price": 35.1,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_707",
+     "id": "u_d_706",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -68393,7 +67230,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.6
+      "turnkey": 35.1
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -68422,108 +67259,19 @@
        "mortgage"
       ]
      },
-     "no": 685,
+     "no": 672,
      "npNo": null,
-     "label": "кв. 685"
-    },
-    {
-     "category": "apartment",
-     "number": "D-708",
-     "floor": 7,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.1,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_708",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.1
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 686,
-     "npNo": null,
-     "label": "кв. 686"
+     "label": "кв. 672"
     },
     {
      "category": "apartment",
      "number": "D-801",
      "floor": 8,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -68532,19 +67280,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -68555,10 +67308,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 39.7,
+     "price": 68.6,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_801",
@@ -68571,7 +67324,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 39.7
+      "turnkey": 68.6
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -68585,7 +67338,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -68598,9 +67350,9 @@
        "mortgage"
       ]
      },
-     "no": 687,
+     "no": 673,
      "npNo": null,
-     "label": "кв. 687"
+     "label": "кв. 673"
     },
     {
      "category": "apartment",
@@ -68679,17 +67431,17 @@
        "mortgage"
       ]
      },
-     "no": 688,
+     "no": 674,
      "npNo": null,
-     "label": "кв. 688"
+     "label": "кв. 674"
     },
     {
      "category": "apartment",
      "number": "D-803",
      "floor": 8,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -68697,7 +67449,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -68706,11 +67458,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -68721,7 +67473,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.7,
+     "price": 44.1,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_803",
@@ -68731,19 +67483,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.7
+      "turnkey": 44.1
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -68752,7 +67500,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -68765,9 +67512,9 @@
        "mortgage"
       ]
      },
-     "no": 689,
+     "no": 675,
      "npNo": null,
-     "label": "кв. 689"
+     "label": "кв. 675"
     },
     {
      "category": "apartment",
@@ -68775,44 +67522,49 @@
      "floor": 8,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 49.1,
+     "price": 68.6,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_804",
@@ -68825,7 +67577,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 49.1
+      "turnkey": 68.6
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -68851,101 +67603,15 @@
        "mortgage"
       ]
      },
-     "no": 690,
+     "no": 676,
      "npNo": null,
-     "label": "кв. 690"
+     "label": "кв. 676"
     },
     {
      "category": "apartment",
      "number": "D-805",
      "floor": 8,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 46.1,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_805",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 46.1
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 691,
-     "npNo": null,
-     "label": "кв. 691"
-    },
-    {
-     "category": "apartment",
-     "number": "D-806",
-     "floor": 8,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -68954,25 +67620,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -68982,9 +67648,9 @@
      "price": 26.1,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_806",
+     "id": "u_d_805",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "sold",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -69023,30 +67689,30 @@
        "mortgage"
       ]
      },
-     "no": 692,
+     "no": 677,
      "npNo": null,
-     "label": "кв. 692"
+     "label": "кв. 677"
     },
     {
      "category": "apartment",
-     "number": "D-807",
+     "number": "D-806",
      "floor": 8,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -69058,19 +67724,19 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.7,
+     "price": 35.3,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_807",
+     "id": "u_d_806",
      "buildingId": "b_d",
-     "status": "sold",
+     "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -69080,7 +67746,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.7
+      "turnkey": 35.3
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -69109,108 +67775,19 @@
        "mortgage"
       ]
      },
-     "no": 693,
+     "no": 678,
      "npNo": null,
-     "label": "кв. 693"
-    },
-    {
-     "category": "apartment",
-     "number": "D-808",
-     "floor": 8,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.2,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_808",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.2
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 694,
-     "npNo": null,
-     "label": "кв. 694"
+     "label": "кв. 678"
     },
     {
      "category": "apartment",
      "number": "D-901",
      "floor": 9,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -69219,19 +67796,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -69242,10 +67824,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 39.9,
+     "price": 68.8,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_901",
@@ -69258,7 +67840,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 39.9
+      "turnkey": 68.8
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -69272,7 +67854,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -69285,9 +67866,9 @@
        "mortgage"
       ]
      },
-     "no": 695,
+     "no": 679,
      "npNo": null,
-     "label": "кв. 695"
+     "label": "кв. 679"
     },
     {
      "category": "apartment",
@@ -69366,17 +67947,17 @@
        "mortgage"
       ]
      },
-     "no": 696,
+     "no": 680,
      "npNo": null,
-     "label": "кв. 696"
+     "label": "кв. 680"
     },
     {
      "category": "apartment",
      "number": "D-903",
      "floor": 9,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -69384,7 +67965,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -69393,11 +67974,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -69408,7 +67989,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.8,
+     "price": 44.2,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_903",
@@ -69418,19 +67999,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.8
+      "turnkey": 44.2
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -69439,7 +68016,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -69452,9 +68028,9 @@
        "mortgage"
       ]
      },
-     "no": 697,
+     "no": 681,
      "npNo": null,
-     "label": "кв. 697"
+     "label": "кв. 681"
     },
     {
      "category": "apartment",
@@ -69462,44 +68038,49 @@
      "floor": 9,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 49.2,
+     "price": 68.8,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_904",
@@ -69512,7 +68093,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 49.2
+      "turnkey": 68.8
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -69538,101 +68119,15 @@
        "mortgage"
       ]
      },
-     "no": 698,
+     "no": 682,
      "npNo": null,
-     "label": "кв. 698"
+     "label": "кв. 682"
     },
     {
      "category": "apartment",
      "number": "D-905",
      "floor": 9,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 46.2,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_905",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 46.2
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 699,
-     "npNo": null,
-     "label": "кв. 699"
-    },
-    {
-     "category": "apartment",
-     "number": "D-906",
-     "floor": 9,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -69641,25 +68136,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -69669,7 +68164,7 @@
      "price": 26.2,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_906",
+     "id": "u_d_905",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -69710,30 +68205,30 @@
        "mortgage"
       ]
      },
-     "no": 700,
+     "no": 683,
      "npNo": null,
-     "label": "кв. 700"
+     "label": "кв. 683"
     },
     {
      "category": "apartment",
-     "number": "D-907",
+     "number": "D-906",
      "floor": 9,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -69745,17 +68240,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.8,
+     "price": 35.4,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_907",
+     "id": "u_d_906",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -69767,7 +68262,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.8
+      "turnkey": 35.4
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -69796,108 +68291,19 @@
        "mortgage"
       ]
      },
-     "no": 701,
+     "no": 684,
      "npNo": null,
-     "label": "кв. 701"
-    },
-    {
-     "category": "apartment",
-     "number": "D-908",
-     "floor": 9,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.3,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_908",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.3
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 702,
-     "npNo": null,
-     "label": "кв. 702"
+     "label": "кв. 684"
     },
     {
      "category": "apartment",
      "number": "D-1001",
      "floor": 10,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -69906,19 +68312,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -69929,10 +68340,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 40.0,
+     "price": 69.1,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1001",
@@ -69945,7 +68356,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 40.0
+      "turnkey": 69.1
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -69959,7 +68370,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -69972,9 +68382,9 @@
        "mortgage"
       ]
      },
-     "no": 703,
+     "no": 685,
      "npNo": null,
-     "label": "кв. 703"
+     "label": "кв. 685"
     },
     {
      "category": "apartment",
@@ -70053,17 +68463,17 @@
        "mortgage"
       ]
      },
-     "no": 704,
+     "no": 686,
      "npNo": null,
-     "label": "кв. 704"
+     "label": "кв. 686"
     },
     {
      "category": "apartment",
      "number": "D-1003",
      "floor": 10,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -70071,7 +68481,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -70080,11 +68490,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -70095,7 +68505,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.8,
+     "price": 44.4,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1003",
@@ -70105,19 +68515,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.8
+      "turnkey": 44.4
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -70126,7 +68532,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -70139,9 +68544,9 @@
        "mortgage"
       ]
      },
-     "no": 705,
+     "no": 687,
      "npNo": null,
-     "label": "кв. 705"
+     "label": "кв. 687"
     },
     {
      "category": "apartment",
@@ -70149,44 +68554,49 @@
      "floor": 10,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 49.4,
+     "price": 69.1,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1004",
@@ -70199,7 +68609,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 49.4
+      "turnkey": 69.1
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -70225,101 +68635,15 @@
        "mortgage"
       ]
      },
-     "no": 706,
+     "no": 688,
      "npNo": null,
-     "label": "кв. 706"
+     "label": "кв. 688"
     },
     {
      "category": "apartment",
      "number": "D-1005",
      "floor": 10,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 46.4,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1005",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 46.4
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 707,
-     "npNo": null,
-     "label": "кв. 707"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1006",
-     "floor": 10,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -70328,25 +68652,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -70356,9 +68680,9 @@
      "price": 26.3,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1006",
+     "id": "u_d_1005",
      "buildingId": "b_d",
-     "status": "reserved",
+     "status": "sold",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -70397,30 +68721,30 @@
        "mortgage"
       ]
      },
-     "no": 708,
+     "no": 689,
      "npNo": null,
-     "label": "кв. 708"
+     "label": "кв. 689"
     },
     {
      "category": "apartment",
-     "number": "D-1007",
+     "number": "D-1006",
      "floor": 10,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -70432,19 +68756,19 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 28.9,
+     "price": 35.5,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1007",
+     "id": "u_d_1006",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "reserved",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -70454,7 +68778,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 28.9
+      "turnkey": 35.5
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -70483,108 +68807,19 @@
        "mortgage"
       ]
      },
-     "no": 709,
+     "no": 690,
      "npNo": null,
-     "label": "кв. 709"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1008",
-     "floor": 10,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.5,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1008",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.5
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 710,
-     "npNo": null,
-     "label": "кв. 710"
+     "label": "кв. 690"
     },
     {
      "category": "apartment",
      "number": "D-1101",
      "floor": 11,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -70593,19 +68828,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -70616,10 +68856,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 40.1,
+     "price": 69.3,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1101",
@@ -70632,7 +68872,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 40.1
+      "turnkey": 69.3
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -70646,7 +68886,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -70659,9 +68898,9 @@
        "mortgage"
       ]
      },
-     "no": 711,
+     "no": 691,
      "npNo": null,
-     "label": "кв. 711"
+     "label": "кв. 691"
     },
     {
      "category": "apartment",
@@ -70740,17 +68979,17 @@
        "mortgage"
       ]
      },
-     "no": 712,
+     "no": 692,
      "npNo": null,
-     "label": "кв. 712"
+     "label": "кв. 692"
     },
     {
      "category": "apartment",
      "number": "D-1103",
      "floor": 11,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -70758,7 +68997,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -70767,11 +69006,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -70782,7 +69021,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 25.9,
+     "price": 44.5,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1103",
@@ -70792,19 +69031,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 25.9
+      "turnkey": 44.5
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -70813,7 +69048,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -70826,9 +69060,9 @@
        "mortgage"
       ]
      },
-     "no": 713,
+     "no": 693,
      "npNo": null,
-     "label": "кв. 713"
+     "label": "кв. 693"
     },
     {
      "category": "apartment",
@@ -70836,44 +69070,49 @@
      "floor": 11,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 49.6,
+     "price": 69.3,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1104",
@@ -70886,7 +69125,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 49.6
+      "turnkey": 69.3
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -70912,101 +69151,15 @@
        "mortgage"
       ]
      },
-     "no": 714,
+     "no": 694,
      "npNo": null,
-     "label": "кв. 714"
+     "label": "кв. 694"
     },
     {
      "category": "apartment",
      "number": "D-1105",
      "floor": 11,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 46.5,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1105",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 46.5
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 715,
-     "npNo": null,
-     "label": "кв. 715"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1106",
-     "floor": 11,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -71015,25 +69168,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -71043,7 +69196,7 @@
      "price": 26.4,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1106",
+     "id": "u_d_1105",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -71084,30 +69237,30 @@
        "mortgage"
       ]
      },
-     "no": 716,
+     "no": 695,
      "npNo": null,
-     "label": "кв. 716"
+     "label": "кв. 695"
     },
     {
      "category": "apartment",
-     "number": "D-1107",
+     "number": "D-1106",
      "floor": 11,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -71119,17 +69272,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.0,
+     "price": 35.6,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1107",
+     "id": "u_d_1106",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -71141,7 +69294,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 29.0
+      "turnkey": 35.6
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -71170,108 +69323,19 @@
        "mortgage"
       ]
      },
-     "no": 717,
+     "no": 696,
      "npNo": null,
-     "label": "кв. 717"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1108",
-     "floor": 11,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.6,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1108",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.6
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 718,
-     "npNo": null,
-     "label": "кв. 718"
+     "label": "кв. 696"
     },
     {
      "category": "apartment",
      "number": "D-1201",
      "floor": 12,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -71280,19 +69344,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -71303,10 +69372,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 40.3,
+     "price": 69.6,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1201",
@@ -71319,7 +69388,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 40.3
+      "turnkey": 69.6
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -71333,7 +69402,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -71346,9 +69414,9 @@
        "mortgage"
       ]
      },
-     "no": 719,
+     "no": 697,
      "npNo": null,
-     "label": "кв. 719"
+     "label": "кв. 697"
     },
     {
      "category": "apartment",
@@ -71427,17 +69495,17 @@
        "mortgage"
       ]
      },
-     "no": 720,
+     "no": 698,
      "npNo": null,
-     "label": "кв. 720"
+     "label": "кв. 698"
     },
     {
      "category": "apartment",
      "number": "D-1203",
      "floor": 12,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -71445,7 +69513,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -71454,11 +69522,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -71469,7 +69537,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 26.0,
+     "price": 44.7,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1203",
@@ -71479,19 +69547,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 26.0
+      "turnkey": 44.7
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -71500,7 +69564,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -71513,9 +69576,9 @@
        "mortgage"
       ]
      },
-     "no": 721,
+     "no": 699,
      "npNo": null,
-     "label": "кв. 721"
+     "label": "кв. 699"
     },
     {
      "category": "apartment",
@@ -71523,44 +69586,49 @@
      "floor": 12,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 49.7,
+     "price": 69.6,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1204",
@@ -71573,7 +69641,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 49.7
+      "turnkey": 69.6
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -71599,101 +69667,15 @@
        "mortgage"
       ]
      },
-     "no": 722,
+     "no": 700,
      "npNo": null,
-     "label": "кв. 722"
+     "label": "кв. 700"
     },
     {
      "category": "apartment",
      "number": "D-1205",
      "floor": 12,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 46.7,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1205",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 46.7
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 723,
-     "npNo": null,
-     "label": "кв. 723"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1206",
-     "floor": 12,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -71702,25 +69684,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -71730,7 +69712,7 @@
      "price": 26.5,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1206",
+     "id": "u_d_1205",
      "buildingId": "b_d",
      "status": "reserved",
      "spotType": null,
@@ -71771,30 +69753,30 @@
        "mortgage"
       ]
      },
-     "no": 724,
+     "no": 701,
      "npNo": null,
-     "label": "кв. 724"
+     "label": "кв. 701"
     },
     {
      "category": "apartment",
-     "number": "D-1207",
+     "number": "D-1206",
      "floor": 12,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -71806,17 +69788,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.1,
+     "price": 35.8,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1207",
+     "id": "u_d_1206",
      "buildingId": "b_d",
      "status": "reserved",
      "spotType": null,
@@ -71828,7 +69810,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 29.1
+      "turnkey": 35.8
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -71857,108 +69839,19 @@
        "mortgage"
       ]
      },
-     "no": 725,
+     "no": 702,
      "npNo": null,
-     "label": "кв. 725"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1208",
-     "floor": 12,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.7,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1208",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.7
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 726,
-     "npNo": null,
-     "label": "кв. 726"
+     "label": "кв. 702"
     },
     {
      "category": "apartment",
      "number": "D-1301",
      "floor": 13,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -71967,19 +69860,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -71990,10 +69888,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 40.4,
+     "price": 69.8,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1301",
@@ -72006,7 +69904,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 40.4
+      "turnkey": 69.8
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -72020,7 +69918,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -72033,9 +69930,9 @@
        "mortgage"
       ]
      },
-     "no": 727,
+     "no": 703,
      "npNo": null,
-     "label": "кв. 727"
+     "label": "кв. 703"
     },
     {
      "category": "apartment",
@@ -72114,17 +70011,17 @@
        "mortgage"
       ]
      },
-     "no": 728,
+     "no": 704,
      "npNo": null,
-     "label": "кв. 728"
+     "label": "кв. 704"
     },
     {
      "category": "apartment",
      "number": "D-1303",
      "floor": 13,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -72132,7 +70029,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -72141,11 +70038,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -72156,7 +70053,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 26.1,
+     "price": 44.8,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1303",
@@ -72166,19 +70063,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 26.1
+      "turnkey": 44.8
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -72187,7 +70080,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -72200,9 +70092,9 @@
        "mortgage"
       ]
      },
-     "no": 729,
+     "no": 705,
      "npNo": null,
-     "label": "кв. 729"
+     "label": "кв. 705"
     },
     {
      "category": "apartment",
@@ -72210,44 +70102,49 @@
      "floor": 13,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 49.9,
+     "price": 69.8,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1304",
@@ -72260,7 +70157,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 49.9
+      "turnkey": 69.8
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -72286,101 +70183,15 @@
        "mortgage"
       ]
      },
-     "no": 730,
+     "no": 706,
      "npNo": null,
-     "label": "кв. 730"
+     "label": "кв. 706"
     },
     {
      "category": "apartment",
      "number": "D-1305",
      "floor": 13,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 46.9,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1305",
-     "buildingId": "b_d",
-     "status": "sold",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 46.9
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 731,
-     "npNo": null,
-     "label": "кв. 731"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1306",
-     "floor": 13,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -72389,25 +70200,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -72417,7 +70228,7 @@
      "price": 26.6,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1306",
+     "id": "u_d_1305",
      "buildingId": "b_d",
      "status": "sold",
      "spotType": null,
@@ -72458,30 +70269,30 @@
        "mortgage"
       ]
      },
-     "no": 732,
+     "no": 707,
      "npNo": null,
-     "label": "кв. 732"
+     "label": "кв. 707"
     },
     {
      "category": "apartment",
-     "number": "D-1307",
+     "number": "D-1306",
      "floor": 13,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -72493,19 +70304,19 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.2,
+     "price": 35.9,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1307",
+     "id": "u_d_1306",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "sold",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -72515,7 +70326,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 29.2
+      "turnkey": 35.9
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -72544,108 +70355,19 @@
        "mortgage"
       ]
      },
-     "no": 733,
+     "no": 708,
      "npNo": null,
-     "label": "кв. 733"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1308",
-     "floor": 13,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 36.8,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1308",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 36.8
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 734,
-     "npNo": null,
-     "label": "кв. 734"
+     "label": "кв. 708"
     },
     {
      "category": "apartment",
      "number": "D-1401",
      "floor": 14,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -72654,19 +70376,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -72677,10 +70404,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 40.6,
+     "price": 70.0,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1401",
@@ -72693,7 +70420,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 40.6
+      "turnkey": 70.0
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -72707,7 +70434,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -72720,9 +70446,9 @@
        "mortgage"
       ]
      },
-     "no": 735,
+     "no": 709,
      "npNo": null,
-     "label": "кв. 735"
+     "label": "кв. 709"
     },
     {
      "category": "apartment",
@@ -72801,17 +70527,17 @@
        "mortgage"
       ]
      },
-     "no": 736,
+     "no": 710,
      "npNo": null,
-     "label": "кв. 736"
+     "label": "кв. 710"
     },
     {
      "category": "apartment",
      "number": "D-1403",
      "floor": 14,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -72819,7 +70545,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -72828,11 +70554,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -72843,7 +70569,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 26.2,
+     "price": 45.0,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1403",
@@ -72853,19 +70579,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 26.2
+      "turnkey": 45.0
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -72874,7 +70596,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -72887,9 +70608,9 @@
        "mortgage"
       ]
      },
-     "no": 737,
+     "no": 711,
      "npNo": null,
-     "label": "кв. 737"
+     "label": "кв. 711"
     },
     {
      "category": "apartment",
@@ -72897,44 +70618,49 @@
      "floor": 14,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 50.1,
+     "price": 70.0,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1404",
@@ -72947,7 +70673,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 50.1
+      "turnkey": 70.0
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -72973,101 +70699,15 @@
        "mortgage"
       ]
      },
-     "no": 738,
+     "no": 712,
      "npNo": null,
-     "label": "кв. 738"
+     "label": "кв. 712"
     },
     {
      "category": "apartment",
      "number": "D-1405",
      "floor": 14,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 47.0,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1405",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 47.0
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 739,
-     "npNo": null,
-     "label": "кв. 739"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1406",
-     "floor": 14,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -73076,25 +70716,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -73104,9 +70744,9 @@
      "price": 26.7,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1406",
+     "id": "u_d_1405",
      "buildingId": "b_d",
-     "status": "sold",
+     "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -73145,30 +70785,30 @@
        "mortgage"
       ]
      },
-     "no": 740,
+     "no": 713,
      "npNo": null,
-     "label": "кв. 740"
+     "label": "кв. 713"
     },
     {
      "category": "apartment",
-     "number": "D-1407",
+     "number": "D-1406",
      "floor": 14,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -73180,19 +70820,19 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.3,
+     "price": 36.0,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1407",
+     "id": "u_d_1406",
      "buildingId": "b_d",
-     "status": "reserved",
+     "status": "sold",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -73202,7 +70842,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 29.3
+      "turnkey": 36.0
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -73231,108 +70871,19 @@
        "mortgage"
       ]
      },
-     "no": 741,
+     "no": 714,
      "npNo": null,
-     "label": "кв. 741"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1408",
-     "floor": 14,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 37.0,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1408",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 37.0
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 742,
-     "npNo": null,
-     "label": "кв. 742"
+     "label": "кв. 714"
     },
     {
      "category": "apartment",
      "number": "D-1501",
      "floor": 15,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -73341,19 +70892,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -73364,10 +70920,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 40.7,
+     "price": 70.3,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1501",
@@ -73380,7 +70936,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 40.7
+      "turnkey": 70.3
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -73394,7 +70950,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -73407,9 +70962,9 @@
        "mortgage"
       ]
      },
-     "no": 743,
+     "no": 715,
      "npNo": null,
-     "label": "кв. 743"
+     "label": "кв. 715"
     },
     {
      "category": "apartment",
@@ -73488,17 +71043,17 @@
        "mortgage"
       ]
      },
-     "no": 744,
+     "no": 716,
      "npNo": null,
-     "label": "кв. 744"
+     "label": "кв. 716"
     },
     {
      "category": "apartment",
      "number": "D-1503",
      "floor": 15,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -73506,7 +71061,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -73515,11 +71070,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -73530,7 +71085,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 26.3,
+     "price": 45.1,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1503",
@@ -73540,19 +71095,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 26.3
+      "turnkey": 45.1
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -73561,7 +71112,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -73574,9 +71124,9 @@
        "mortgage"
       ]
      },
-     "no": 745,
+     "no": 717,
      "npNo": null,
-     "label": "кв. 745"
+     "label": "кв. 717"
     },
     {
      "category": "apartment",
@@ -73584,44 +71134,49 @@
      "floor": 15,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 50.2,
+     "price": 70.3,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1504",
@@ -73634,7 +71189,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 50.2
+      "turnkey": 70.3
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -73660,101 +71215,15 @@
        "mortgage"
       ]
      },
-     "no": 746,
+     "no": 718,
      "npNo": null,
-     "label": "кв. 746"
+     "label": "кв. 718"
     },
     {
      "category": "apartment",
      "number": "D-1505",
      "floor": 15,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 47.2,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1505",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 47.2
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 747,
-     "npNo": null,
-     "label": "кв. 747"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1506",
-     "floor": 15,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -73763,25 +71232,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -73791,9 +71260,9 @@
      "price": 26.8,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1506",
+     "id": "u_d_1505",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "reserved",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -73832,30 +71301,30 @@
        "mortgage"
       ]
      },
-     "no": 748,
+     "no": 719,
      "npNo": null,
-     "label": "кв. 748"
+     "label": "кв. 719"
     },
     {
      "category": "apartment",
-     "number": "D-1507",
+     "number": "D-1506",
      "floor": 15,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -73867,108 +71336,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.4,
+     "price": 36.1,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1507",
-     "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 29.4
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 749,
-     "npNo": null,
-     "label": "кв. 749"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1508",
-     "floor": 15,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 37.1,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1508",
+     "id": "u_d_1506",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -73979,7 +71357,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 37.1
+      "turnkey": 36.1
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -74007,19 +71385,19 @@
        "mortgage"
       ]
      },
-     "no": 750,
+     "no": 720,
      "npNo": null,
-     "label": "кв. 750"
+     "label": "кв. 720"
     },
     {
      "category": "apartment",
      "number": "D-1601",
      "floor": 16,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -74028,19 +71406,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -74051,10 +71434,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 40.8,
+     "price": 70.5,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1601",
@@ -74067,7 +71450,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 40.8
+      "turnkey": 70.5
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -74081,7 +71464,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -74094,9 +71476,9 @@
        "mortgage"
       ]
      },
-     "no": 751,
+     "no": 721,
      "npNo": null,
-     "label": "кв. 751"
+     "label": "кв. 721"
     },
     {
      "category": "apartment",
@@ -74175,17 +71557,17 @@
        "mortgage"
       ]
      },
-     "no": 752,
+     "no": 722,
      "npNo": null,
-     "label": "кв. 752"
+     "label": "кв. 722"
     },
     {
      "category": "apartment",
      "number": "D-1603",
      "floor": 16,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -74193,7 +71575,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -74202,11 +71584,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -74217,7 +71599,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 26.4,
+     "price": 45.3,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1603",
@@ -74227,19 +71609,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 26.4
+      "turnkey": 45.3
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -74248,7 +71626,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -74261,9 +71638,9 @@
        "mortgage"
       ]
      },
-     "no": 753,
+     "no": 723,
      "npNo": null,
-     "label": "кв. 753"
+     "label": "кв. 723"
     },
     {
      "category": "apartment",
@@ -74271,44 +71648,49 @@
      "floor": 16,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 50.4,
+     "price": 70.5,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1604",
@@ -74321,7 +71703,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 50.4
+      "turnkey": 70.5
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -74347,101 +71729,15 @@
        "mortgage"
       ]
      },
-     "no": 754,
+     "no": 724,
      "npNo": null,
-     "label": "кв. 754"
+     "label": "кв. 724"
     },
     {
      "category": "apartment",
      "number": "D-1605",
      "floor": 16,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 47.3,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1605",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 47.3
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 755,
-     "npNo": null,
-     "label": "кв. 755"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1606",
-     "floor": 16,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -74450,25 +71746,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -74478,9 +71774,9 @@
      "price": 26.9,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1606",
+     "id": "u_d_1605",
      "buildingId": "b_d",
-     "status": "reserved",
+     "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -74519,30 +71815,30 @@
        "mortgage"
       ]
      },
-     "no": 756,
+     "no": 725,
      "npNo": null,
-     "label": "кв. 756"
+     "label": "кв. 725"
     },
     {
      "category": "apartment",
-     "number": "D-1607",
+     "number": "D-1606",
      "floor": 16,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -74554,17 +71850,17 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.5,
+     "price": 36.3,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1607",
+     "id": "u_d_1606",
      "buildingId": "b_d",
      "status": "reserved",
      "spotType": null,
@@ -74572,101 +71868,10 @@
      "mortgage": [
       "bank",
       "install",
-      "nauryz",
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 29.5
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 757,
-     "npNo": null,
-     "label": "кв. 757"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1608",
-     "floor": 16,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 37.2,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1608",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 37.2
+      "turnkey": 36.3
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -74694,19 +71899,19 @@
        "mortgage"
       ]
      },
-     "no": 758,
+     "no": 726,
      "npNo": null,
-     "label": "кв. 758"
+     "label": "кв. 726"
     },
     {
      "category": "apartment",
      "number": "D-1701",
      "floor": 17,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -74715,19 +71920,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -74738,10 +71948,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 41.0,
+     "price": 70.7,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1701",
@@ -74754,7 +71964,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 41.0
+      "turnkey": 70.7
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -74768,7 +71978,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -74781,9 +71990,9 @@
        "mortgage"
       ]
      },
-     "no": 759,
+     "no": 727,
      "npNo": null,
-     "label": "кв. 759"
+     "label": "кв. 727"
     },
     {
      "category": "apartment",
@@ -74862,17 +72071,17 @@
        "mortgage"
       ]
      },
-     "no": 760,
+     "no": 728,
      "npNo": null,
-     "label": "кв. 760"
+     "label": "кв. 728"
     },
     {
      "category": "apartment",
      "number": "D-1703",
      "floor": 17,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -74880,7 +72089,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -74889,11 +72098,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -74904,7 +72113,7 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 26.5,
+     "price": 45.5,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1703",
@@ -74914,19 +72123,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 26.5
+      "turnkey": 45.5
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -74935,7 +72140,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -74948,9 +72152,9 @@
        "mortgage"
       ]
      },
-     "no": 761,
+     "no": 729,
      "npNo": null,
-     "label": "кв. 761"
+     "label": "кв. 729"
     },
     {
      "category": "apartment",
@@ -74958,44 +72162,49 @@
      "floor": 17,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 50.6,
+     "price": 70.7,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1704",
@@ -75008,7 +72217,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 50.6
+      "turnkey": 70.7
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -75034,101 +72243,15 @@
        "mortgage"
       ]
      },
-     "no": 762,
+     "no": 730,
      "npNo": null,
-     "label": "кв. 762"
+     "label": "кв. 730"
     },
     {
      "category": "apartment",
      "number": "D-1705",
      "floor": 17,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 47.5,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1705",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 47.5
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 763,
-     "npNo": null,
-     "label": "кв. 763"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1706",
-     "floor": 17,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -75137,25 +72260,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -75165,7 +72288,7 @@
      "price": 27.0,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1706",
+     "id": "u_d_1705",
      "buildingId": "b_d",
      "status": "free",
      "spotType": null,
@@ -75206,30 +72329,30 @@
        "mortgage"
       ]
      },
-     "no": 764,
+     "no": 731,
      "npNo": null,
-     "label": "кв. 764"
+     "label": "кв. 731"
     },
     {
      "category": "apartment",
-     "number": "D-1707",
+     "number": "D-1706",
      "floor": 17,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 44.7,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
@@ -75241,110 +72364,19 @@
        -0.9
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ]
      ],
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.6,
+     "price": 36.4,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1707",
+     "id": "u_d_1706",
      "buildingId": "b_d",
-     "status": "reserved",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 29.6
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 765,
-     "npNo": null,
-     "label": "кв. 765"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1708",
-     "floor": 17,
-     "idx": 7,
-     "rooms": 2,
-     "area": 44.7,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       15.0,
-       -8.1
-      ],
-      [
-       15.0,
-       -0.9
-      ],
-      [
-       8.4,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 37.4,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1708",
-     "buildingId": "b_d",
-     "status": "reserved",
+     "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -75353,7 +72385,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 37.4
+      "turnkey": 36.4
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -75381,19 +72413,19 @@
        "mortgage"
       ]
      },
-     "no": 766,
+     "no": 732,
      "npNo": null,
-     "label": "кв. 766"
+     "label": "кв. 732"
     },
     {
      "category": "apartment",
      "number": "D-1801",
      "floor": 18,
      "idx": 0,
-     "rooms": 1,
-     "area": 44.7,
+     "rooms": 3,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
@@ -75402,19 +72434,24 @@
        "to": -8.4
       },
       {
+       "side": "back",
+       "from": -15.0,
+       "to": -8.4
+      },
+      {
        "side": "start",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
        -15.0,
-       0.9
+       -8.1
       ],
       [
        -8.4,
-       0.9
+       -8.1
       ],
       [
        -8.4,
@@ -75425,10 +72462,10 @@
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 41.1,
+     "price": 71.0,
      "ceiling": 2.7,
      "terrace": null,
      "id": "u_d_1801",
@@ -75441,7 +72478,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 41.1
+      "turnkey": 71.0
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -75455,7 +72492,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -75468,9 +72504,9 @@
        "mortgage"
       ]
      },
-     "no": 767,
+     "no": 733,
      "npNo": null,
-     "label": "кв. 767"
+     "label": "кв. 733"
     },
     {
      "category": "apartment",
@@ -75572,17 +72608,17 @@
        "mortgage"
       ]
      },
-     "no": 768,
+     "no": 734,
      "npNo": null,
-     "label": "кв. 768"
+     "label": "кв. 734"
     },
     {
      "category": "apartment",
      "number": "D-1803",
      "floor": 18,
      "idx": 2,
-     "rooms": 0,
-     "area": 28.4,
+     "rooms": 2,
+     "area": 56.9,
      "section": 1,
      "side": "front",
      "corner": false,
@@ -75590,7 +72626,7 @@
       {
        "side": "front",
        "from": 0.0,
-       "to": 4.2
+       "to": 8.4
       }
      ],
      "plan": [
@@ -75599,11 +72635,11 @@
        0.9
       ],
       [
-       4.2,
+       8.4,
        0.9
       ],
       [
-       4.2,
+       8.4,
        8.1
       ],
       [
@@ -75614,9 +72650,32 @@
      "depth": 7.2,
      "view": "на город",
      "purpose": null,
-     "price": 26.6,
+     "price": 53.2,
      "ceiling": 2.7,
-     "terrace": null,
+     "terrace": {
+      "kind": "roof",
+      "area": 35.1,
+      "depth": 4.5,
+      "plan": [
+       [
+        0.3,
+        3.2
+       ],
+       [
+        8.1,
+        3.2
+       ],
+       [
+        8.1,
+        7.7
+       ],
+       [
+        0.3,
+        7.7
+       ]
+      ],
+      "hedge": false
+     },
      "id": "u_d_1803",
      "buildingId": "b_d",
      "status": "reserved",
@@ -75624,19 +72683,15 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install",
-      "nauryz",
-      "p72025"
+      "install"
      ],
      "finishPrices": {
-      "turnkey": 26.6
+      "turnkey": 53.2
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install",
-       "nauryz",
-       "p72025"
+       "install"
       ]
      },
      "quotas": [],
@@ -75645,7 +72700,6 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
-       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -75658,9 +72712,9 @@
        "mortgage"
       ]
      },
-     "no": 769,
+     "no": 735,
      "npNo": null,
-     "label": "кв. 769"
+     "label": "кв. 735"
     },
     {
      "category": "apartment",
@@ -75668,69 +72722,51 @@
      "floor": 18,
      "idx": 3,
      "rooms": 3,
-     "area": 73.1,
+     "area": 100.5,
      "section": 1,
-     "side": "front",
+     "side": "through",
      "corner": true,
      "facade": [
       {
        "side": "front",
-       "from": 4.2,
+       "from": 8.4,
+       "to": 15.0
+      },
+      {
+       "side": "back",
+       "from": 8.4,
        "to": 15.0
       },
       {
        "side": "end",
-       "from": 0.9,
+       "from": -8.1,
        "to": 8.1
       }
      ],
      "plan": [
       [
-       4.2,
-       0.9
+       8.4,
+       -8.1
       ],
       [
        15.0,
-       0.9
+       -8.1
       ],
       [
        15.0,
        8.1
       ],
       [
-       4.2,
+       8.4,
        8.1
       ]
      ],
-     "depth": 7.2,
-     "view": "угловая, на город",
+     "depth": 16.2,
+     "view": "угловая, на две стороны",
      "purpose": null,
-     "price": 59.1,
+     "price": 71.0,
      "ceiling": 2.7,
-     "terrace": {
-      "kind": "roof",
-      "area": 45.9,
-      "depth": 4.5,
-      "plan": [
-       [
-        4.5,
-        3.2
-       ],
-       [
-        14.7,
-        3.2
-       ],
-       [
-        14.7,
-        7.7
-       ],
-       [
-        4.5,
-        7.7
-       ]
-      ],
-      "hedge": false
-     },
+     "terrace": null,
      "id": "u_d_1804",
      "buildingId": "b_d",
      "status": "reserved",
@@ -75741,7 +72777,7 @@
       "install"
      ],
      "finishPrices": {
-      "turnkey": 59.1
+      "turnkey": 71.0
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -75767,101 +72803,15 @@
        "mortgage"
       ]
      },
-     "no": 770,
+     "no": 736,
      "npNo": null,
-     "label": "кв. 770"
+     "label": "кв. 736"
     },
     {
      "category": "apartment",
      "number": "D-1805",
      "floor": 18,
      "idx": 4,
-     "rooms": 2,
-     "area": 56.9,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": -15.0,
-       "to": -6.6
-      },
-      {
-       "side": "start",
-       "from": -8.1,
-       "to": -0.9
-      }
-     ],
-     "plan": [
-      [
-       -15.0,
-       -8.1
-      ],
-      [
-       -6.6,
-       -8.1
-      ],
-      [
-       -6.6,
-       -0.9
-      ],
-      [
-       -15.0,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "угловая, во двор",
-     "purpose": null,
-     "price": 47.7,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1805",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install"
-     ],
-     "finishPrices": {
-      "turnkey": 47.7
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 771,
-     "npNo": null,
-     "label": "кв. 771"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1806",
-     "floor": 18,
-     "idx": 5,
      "rooms": 0,
      "area": 28.4,
      "section": 1,
@@ -75870,25 +72820,25 @@
      "facade": [
       {
        "side": "back",
-       "from": -0.6,
-       "to": 3.6
+       "from": -2.4,
+       "to": 1.8
       }
      ],
      "plan": [
       [
-       -0.6,
+       -2.4,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -8.1
       ],
       [
-       3.6,
+       1.8,
        -0.9
       ],
       [
-       -0.6,
+       -2.4,
        -0.9
       ]
      ],
@@ -75898,9 +72848,9 @@
      "price": 27.1,
      "ceiling": 2.7,
      "terrace": null,
-     "id": "u_d_1806",
+     "id": "u_d_1805",
      "buildingId": "b_d",
-     "status": "sold",
+     "status": "free",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -75939,140 +72889,49 @@
        "mortgage"
       ]
      },
-     "no": 772,
+     "no": 737,
      "npNo": null,
-     "label": "кв. 772"
+     "label": "кв. 737"
     },
     {
      "category": "apartment",
-     "number": "D-1807",
+     "number": "D-1806",
      "floor": 18,
-     "idx": 6,
-     "rooms": 1,
-     "area": 32.5,
+     "idx": 5,
+     "rooms": 2,
+     "area": 35.4,
      "section": 1,
      "side": "back",
      "corner": false,
      "facade": [
       {
        "side": "back",
-       "from": 3.6,
+       "from": 1.8,
        "to": 8.4
       }
      ],
      "plan": [
       [
-       3.6,
-       -8.1
+       1.8,
+       -6.6
       ],
-      [
-       8.4,
-       -8.1
-      ],
-      [
-       8.4,
-       -0.9
-      ],
-      [
-       3.6,
-       -0.9
-      ]
-     ],
-     "depth": 7.2,
-     "view": "во двор",
-     "purpose": null,
-     "price": 29.7,
-     "ceiling": 2.7,
-     "terrace": null,
-     "id": "u_d_1807",
-     "buildingId": "b_d",
-     "status": "free",
-     "spotType": null,
-     "nearLift": null,
-     "mortgage": [
-      "bank",
-      "install",
-      "nauryz",
-      "p72025"
-     ],
-     "finishPrices": {
-      "turnkey": 29.7
-     },
-     "mortgageByFinish": {
-      "turnkey": [
-       "bank",
-       "install",
-       "nauryz",
-       "p72025"
-      ]
-     },
-     "quotas": [],
-     "financing": {
-      "programs": [
-       "altyn-onay",
-       "altyn-uya",
-       "bcc-super",
-       "ffb-cascade",
-       "ffb-digital",
-       "forte-standard",
-       "halyk-partner",
-       "otbasy-30-70",
-       "otbasy-50-50"
-      ],
-      "methods": [
-       "full",
-       "tradein",
-       "mortgage"
-      ]
-     },
-     "no": 773,
-     "npNo": null,
-     "label": "кв. 773"
-    },
-    {
-     "category": "apartment",
-     "number": "D-1808",
-     "floor": 18,
-     "idx": 7,
-     "rooms": 2,
-     "area": 35.4,
-     "section": 1,
-     "side": "back",
-     "corner": true,
-     "facade": [
-      {
-       "side": "back",
-       "from": 8.4,
-       "to": 15.0
-      },
-      {
-       "side": "end",
-       "from": -6.6,
-       "to": -0.9
-      }
-     ],
-     "plan": [
       [
        8.4,
        -6.6
       ],
       [
-       15.0,
-       -6.6
-      ],
-      [
-       15.0,
+       8.4,
        -0.9
       ],
       [
-       8.4,
+       1.8,
        -0.9
       ]
      ],
      "depth": 5.7,
-     "view": "угловая, во двор",
+     "view": "во двор",
      "purpose": null,
-     "price": 31.9,
+     "price": 31.1,
      "ceiling": 2.7,
      "terrace": {
       "kind": "setback",
@@ -76080,27 +72939,27 @@
       "depth": 1.5,
       "plan": [
        [
+        1.8,
+        -8.1
+       ],
+       [
         8.4,
         -8.1
        ],
        [
-        15.0,
-        -8.1
-       ],
-       [
-        15.0,
+        8.4,
         -6.6
        ],
        [
-        8.4,
+        1.8,
         -6.6
        ]
       ],
       "hedge": false
      },
-     "id": "u_d_1808",
+     "id": "u_d_1806",
      "buildingId": "b_d",
-     "status": "free",
+     "status": "sold",
      "spotType": null,
      "nearLift": null,
      "mortgage": [
@@ -76110,7 +72969,7 @@
       "p72025"
      ],
      "finishPrices": {
-      "turnkey": 31.9
+      "turnkey": 31.1
      },
      "mortgageByFinish": {
       "turnkey": [
@@ -76139,9 +72998,9 @@
        "mortgage"
       ]
      },
-     "no": 774,
+     "no": 738,
      "npNo": null,
-     "label": "кв. 774"
+     "label": "кв. 738"
     },
     {
      "category": "parking",

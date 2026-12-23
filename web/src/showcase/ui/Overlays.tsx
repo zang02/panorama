@@ -5,7 +5,7 @@ import { useQuality, type Pref } from '../../lib/quality';
 import { ChevronLeft, ChevronRight, Pause, Play, Settings2 } from 'lucide-react';
 import clsx from 'clsx';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
-import { priceIn } from '../../lib/filters';
+import { finishFor, priceIn } from '../../lib/filters';
 import { unitLabel } from '../../lib/numbering';
 import { PlanSVG } from '../../lib/plan';
 import { STATUS, STATUS_ORDER } from '../../lib/status';
@@ -20,7 +20,7 @@ export function HoverCard() {
   const pos = useShowcase((s) => s.hoverPos);
   const unit = useShowcase((s) => (hoverId ? s.unitById.get(hoverId) : undefined));
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit?.buildingId));
-  const finish = useShowcase((s) => s.filters.finish);
+  const finishes = useShowcase((s) => s.filters.finishes);
   if (!unit || !pos) return null;
   if (unit.category === 'parking' || unit.category === 'storage') return <SpotHover unit={unit} pos={pos} />;
   const W = 232;
@@ -39,9 +39,9 @@ export function HoverCard() {
           <div className="truncate text-xs text-slate-400">{unitLabel(unit)} · {building?.name} · {unit.floor} этаж</div>
         </div>
       </div>
-      <PlanSVG unit={unit} finish={finish === 'any' ? null : finish} />
+      <PlanSVG unit={unit} finish={finishFor(unit, finishes)} />
       <div className="mt-2 flex items-center justify-between">
-        <div className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(priceIn(unit, finish))}</div>
+        <div className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(priceIn(unit, finishFor(unit, finishes)))}</div>
         <div className="text-xs font-semibold text-slate-300">{formatArea(unit.area)}</div>
       </div>
       <div className="mt-1.5"><StatusBadge status={unit.status} /></div>

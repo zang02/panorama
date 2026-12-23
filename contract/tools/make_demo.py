@@ -51,7 +51,7 @@ BUILDINGS = [
          layout='comfort-4', sections=3, sectionFloors=[9, 9, 12], x=0.0, z=45.0, rot=0.0,
          finishes=['rough', 'whitebox', 'turnkey']),
     dict(id='b_d', name='Башня D', code='D', kind='residential', frame='tower', material='glass', color=None,
-         layout='comfort-8', sections=1, sectionFloors=None, floors=18, x=-58.0, z=-5.0, rot=-90.0,
+         layout='comfort-6', sections=1, sectionFloors=None, floors=18, x=-58.0, z=-5.0, rot=-90.0,
          finishes=['turnkey']),
 ]
 PARKING = dict(id='b_p', name='Подземный паркинг', code='P', kind='parking', frame='slab', material='concrete', color=None,
@@ -105,7 +105,7 @@ for e in ENV:
 TOP = {'b_a': {1: [(1, 'setback'), (3, 'roof')], 2: [(1, 'cantilever'), (7, 'setback')], 3: [(1, 'setback'), (3, 'roof'), (4, 'cantilever')]},
        'b_b': {1: [(3, 'roof'), (0, 'cantilever')], 2: [(3, 'setback'), (5, 'cantilever'), (10, 'setback')]},
        'b_c': {1: [(1, 'setback')], 2: [(1, 'roof'), (2, 'cantilever')], 3: [(1, 'roof'), (3, 'setback')]},
-       'b_d': {1: [(1, 'cantilever'), (3, 'roof'), (7, 'setback')]}}
+       'b_d': {1: [(1, 'cantilever'), (2, 'roof'), (5, 'setback')]}}
 
 
 def top_terraces(b):

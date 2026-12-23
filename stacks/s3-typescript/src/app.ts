@@ -7,7 +7,7 @@ import argon2 from 'argon2';
 import path from 'node:path';
 import { mkdirSync, existsSync } from 'node:fs';
 import { mkdir, writeFile, rm, unlink } from 'node:fs/promises';
-import { and, asc, desc, eq, gte, lte, inArray, sql as dsql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte, inArray, or, sql as dsql, type SQL } from 'drizzle-orm';
 import { createRenderJob, onComplexDeleted, startRenderPoller, stopRenderPoller } from './render.ts';
 import { db, sql, config, newId, filesUrl, ASSET_EXT, programs, computeMortgage, slots, defaults, geometryHash, HttpError, ENV_MODEL_PATTERN, ENV_MODEL_MAX } from './lib.ts';
 import { users, complexes, buildings, units, env, leads, assets, audit, renderJobs, financeCatalog } from './db/schema.ts';
@@ -83,7 +83,7 @@ const UNITS_QUERY = {
     category: { enum: ['apartment', 'commercial', 'parking', 'storage'] }, status: { enum: ['free', 'reserved', 'sold'] }, buildingId: { type: 'string' },
     rooms: { type: 'string', pattern: '^\\d+(,\\d+)*$' }, floorMin: { type: 'integer' }, floorMax: { type: 'integer' },
     priceMin: { type: 'number' }, priceMax: { type: 'number' }, areaMin: { type: 'number' }, areaMax: { type: 'number' },
-    no: { type: 'integer', minimum: 1 }, terrace: { enum: ['any', ...TERRACE_KINDS] }, mortgage: { type: 'string' }, program: { type: 'string' }, method: { enum: ['full', 'installment', 'tradein', 'mortgage'] }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
+    no: { type: 'integer', minimum: 1 }, terrace: { type: 'string', pattern: '^(any|garden|setback|roof|cantilever)(,(any|garden|setback|roof|cantilever))*$' }, finish: { type: 'string', pattern: '^[a-z]+(,[a-z]+)*$' }, plan: { type: 'string', pattern: '^(through|corner|single)(,(through|corner|single))*$' }, mortgage: { type: 'string' }, program: { type: 'string' }, method: { enum: ['full', 'installment', 'tradein', 'mortgage'] }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
   },
 };
 
@@ -411,9 +411,15 @@ export async function buildApp() {
       if (q.no !== undefined) w.push(eq(units.no, q.no));
       if (q.terrace) { // v1.11: номера квартир с террасами — из Building.terraces
         const bs = await db.select({ code: buildings.code, terraces: buildings.terraces }).from(buildings).where(eq(buildings.complexId, cid));
-        const nums = bs.flatMap((b) => b.terraces.filter((t) => q.terrace === 'any' || t.kind === q.terrace).map((t) => `${b.code}-${t.unit}`));
+        const nums = bs.flatMap((b) => b.terraces.filter((t) => ['any', t.kind].some((k) => q.terrace.split(',').includes(k))).map((t) => `${b.code}-${t.unit}`));
         w.push(eq(units.category, 'apartment'), nums.length ? inArray(units.number, nums) : dsql`false`);
       }
+      if (q.plan) { // v1.11: сквозная, угловая, на одну сторону
+        const by: Record<string, SQL> = { through: eq(units.side, 'through'), corner: eq(units.corner, true), single: and(inArray(units.side, ['front', 'back']), eq(units.corner, false))! };
+        w.push(eq(units.category, 'apartment'), or(...q.plan.split(',').map((p: string) => by[p])));
+      }
+      const fset: string[] | null = q.finish ? q.finish.split(',') : null;
+      if (fset?.some((x) => !FINISH_IDS.includes(x))) throw new HttpError(422, 'validation', 'Неизвестная отделка');
       if (q.buildingId) w.push(eq(units.buildingId, q.buildingId));
       if (q.rooms) { w.push(inArray(units.rooms, q.rooms.split(',').map(Number))); w.push(eq(units.category, 'apartment')); } // v1.4: только квартиры
       if (q.floorMin !== undefined) w.push(gte(units.floor, q.floorMin));
@@ -429,10 +435,11 @@ export async function buildApp() {
       const where = and(...w);
       const order = [asc(units.buildingId), asc(units.floor), asc(units.idx), asc(units.id)];
       const [bi, fc] = await Promise.all([binfo(eq(buildings.complexId, cid)), fcOf(cx)]);
-      if (q.program || q.method) {
+      if (q.program || q.method || fset) {
         // v1.9: фильтры по вычисляемому Unit.financing — считаем по всем объектам выборки, затем страница
         if (q.program && !fc.catalog.programs.some((p: any) => p.id === q.program)) throw new HttpError(422, 'validation', 'Неизвестная программа каталога');
         const all = (await db.select().from(units).where(where).orderBy(...order)).map((u) => uOut(u, bi, fc))
+          .filter((u) => !fset || fset.some((x) => u.finishPrices?.[x] != null))
           .filter((u) => (!q.program || u.financing.programs.includes(q.program)) && (!q.method || u.financing.methods.includes(q.method)));
         return { items: all.slice(q.offset, q.offset + q.limit), total: all.length, limit: q.limit, offset: q.offset };
       }

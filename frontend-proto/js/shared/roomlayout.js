@@ -20,8 +20,13 @@ function strip(list,u0,u1,v0,v1){const sum=list.reduce((a,x)=>a+x[1],0);let x=u0
 function roomsFor(u,W,Dp){
   if(u.category==='commercial')return[[0,0,W*0.7,Dp*0.28,'Подсобное'],[W*0.7,0,W,Dp*0.28,'С/у'],[0,Dp*0.28,W,Dp,'Торговый зал']];
   if(u.side==='through'||Dp>10){ // сквозная: двор — спальни, коридор, санузлы и холл, фасад — гостиная и столовая; холл соединяет коридор с обеими
+    // квартира у начала корпуса: лестница справа — план зеркальный, вход в правом торце коридора
+    const mirror=(u.facade||[]).some(f=>f.side==='start'),out=l=>{const r=mirror?l.map(([p,q,s,t,n])=>[W-s,q,W-p,t,n]):l;r.mirror=mirror;return r;};
+    if(W<8.5){ // распашонка: две спальни во двор, гостиная и кухня на улицу; коридор — напротив межквартирного
+      const a=Dp*0.42,c=a+CORR,e=c+2.1;
+      return out([...strip([['Спальня',1],['Спальня',1]],0,W,0,a),[0,a,W,c,'Коридор'],...strip([['С/у',1],['Гардероб',0.9],['Холл',1.1]],0,W,c,e),...strip([['Кухня',1],['Гостиная',1.35]],0,W,e,Dp)]);}
     const a=Dp*0.36,c=a+CORR,e=c+Dp*0.18;
-    return[...strip([['Спальня',1],['Спальня',1],['Мастер-спальня',1.2]],0,W,0,a),[0,a,W,c,'Коридор'],...strip([['С/у',0.9],['Гардероб',0.8],['Холл',1.4],['С/у',0.9]],0,W,c,e),...strip([['Гостиная',1.5],['Столовая',1]],0,W,e,Dp)];}
+    return out([...strip([['Спальня',1],['Спальня',1],['Мастер-спальня',1.2]],0,W,0,a),[0,a,W,c,'Коридор'],...strip([['С/у',0.9],['Гардероб',0.8],['Холл',1.4],['С/у',0.9]],0,W,c,e),...strip([['Гостиная',1.5],['Столовая',1]],0,W,e,Dp)]);}
   const t=TPL[Math.max(0,Math.min(4,u.rooms|0))],th=Math.min(2.2,Dp*0.3);let top=t.top,bot=t.bot;
   // широкая квартира: кухня — у фасада с окном, на её месте гардероб
   if(bot.length>1&&!bot.some(q=>q[0]==='Кухня')&&W/(bot.length+1)>=2.5){bot=[bot[0],['Кухня',0.9],...bot.slice(1)];top=top.filter(q=>q[0]!=='Кухня');if(!top.some(q=>q[0]==='Гардероб'))top=[...top,['Гардероб',0.9]];}
@@ -48,7 +53,7 @@ function doorsFor(rooms){
 /** Вход: стена квартиры ('z0' — у прихожей, 'x0' — торец коридора у сквозной) и центр двери. */
 function entranceFor(rooms){
   const co=rooms.find(r=>r[4]==='Коридор'),pr=rooms.find(r=>r[4]==='Прихожая');
-  return pr?{wall:'z0',c:(pr[0]+pr[2])/2}:co?{wall:'x0',c:(co[1]+co[3])/2}:null;
+  return pr?{wall:'z0',c:(pr[0]+pr[2])/2}:co?{wall:rooms.mirror?'x1':'x0',c:(co[1]+co[3])/2}:null;
 }
 /** Метки окон по пролёту: ~1 окно на 2,9 м, как в 3D-модели. */
 function winMarks(a,b){const n=Math.max(1,Math.round((b-a)/2.9)),bay=(b-a)/n,ww=Math.max(1.1,Math.min(2.4,bay*0.58)),o=[];for(let i=0;i<n;i++){const c=a+(i+0.5)*bay;o.push([c-ww/2,c+ww/2]);}return o;}

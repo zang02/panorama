@@ -34,7 +34,7 @@ interface RoomLayoutApi {
   roomsFor(u: { rooms: number; side?: string | null; category: string }, W: number, Dp: number): RawRoom[];
   doorsFor(rooms: RawRoom[]): PlanDoor[];
   windowsFor(rooms: RawRoom[], v: number, a: number, b: number): [number, number][];
-  entranceFor(rooms: RawRoom[]): { wall: 'z0' | 'x0'; c: number } | null;
+  entranceFor(rooms: RawRoom[]): { wall: 'z0' | 'x0' | 'x1'; c: number } | null;
 }
 /** Раскладка комнат, общая с прототипом и 3D-видом (frontend-proto/js/shared/roomlayout.js), м: вход при z = 0, фасад при z = d; все двери — из коридора. */
 export function roomPlan(u: { rooms: number; side?: string | null; category: string }, w: number, d: number) {

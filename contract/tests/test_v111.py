@@ -72,7 +72,28 @@ def test_filter(api, bld):
     c, _ = bld
     assert len(units(api, c['id'], terrace='any')) == 4
     assert [u['number'] for u in units(api, c['id'], terrace='garden')] == ['T-103']
-    assert api.get(f"/complexes/{c['id']}/units", params={'terrace': 'x'}).status_code == 422
+    assert {u['number'] for u in units(api, c['id'], terrace='garden,roof')} == {'T-103', 'T-701'}
+    for bad in ({'terrace': 'x'}, {'plan': 'x'}, {'finish': 'x'}):
+        assert api.get(f"/complexes/{c['id']}/units", params=bad).status_code == 422, bad
+
+
+def test_multi_filters_plan_and_finish(api, cx):
+    us = [u for u in units(api, cx['id']) if u['category'] == 'apartment']
+    test = {'through': lambda u: u['side'] == 'through', 'corner': lambda u: u['corner'], 'single': lambda u: u['side'] != 'through' and not u['corner']}
+    for q in ('through', 'corner', 'single', 'through,corner'):
+        want = {u['id'] for u in us if any(test[k](u) for k in q.split(','))}
+        assert want and {u['id'] for u in units(api, cx['id'], plan=q)} == want, q
+    for q in ('rough', 'whitebox', 'rough,whitebox'):
+        want = {u['id'] for u in us if set(q.split(',')) & set(u['finishPrices'] or {})}
+        assert want and len(want) < len(us) and {u['id'] for u in units(api, cx['id'], finish=q)} == want, q
+    both = units(api, cx['id'], plan='through', finish='turnkey', terrace='any')
+    assert all(u['side'] == 'through' and u['terrace'] for u in both)
+
+
+def test_through_layout():
+    lay = LAYS['comfort-6']
+    t = [s for s in lay['slots'] if s['side'] == 'through']
+    assert len(t) == 2 and all(s['depth'] == lay['depth'] and s['rooms'] == 3 for s in t)
 
 
 @pytest.mark.parametrize('t', [{'unit': '202', 'kind': 'garden'}, {'unit': '402', 'kind': 'roof'}, {'unit': '999', 'kind': 'setback'}, {'unit': '103', 'kind': 'roof'}, {'unit': '103', 'kind': 'x'}])

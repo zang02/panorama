@@ -132,7 +132,7 @@ function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' 
       {logI !== null && span && (
         <rect x={lay.centers[logI] - lay.w / 2 - 0.45} y={facadeBottom ? d : -1.3} width={lay.w + 0.9} height={1.3} fill="none" stroke="#a5b4fc" strokeWidth={0.14} strokeDasharray="0.4 0.3" />
       )}
-      {through && full?.entrance && <rect x={-0.2} y={full.entrance.c - 0.45} width={0.4} height={0.9} fill="#f59e0b" />}
+      {through && full?.entrance && <rect x={(full.entrance.wall === 'x1' ? w : 0) - 0.2} y={full.entrance.c - 0.45} width={0.4} height={0.9} fill="#f59e0b" />}
       {!through && !comm && <rect x={px(full?.entrance?.c ?? w * 0.2) - 0.45} y={facadeBottom ? -0.2 : d - 0.2} width={0.9} height={0.4} fill="#f59e0b" />}
       <text x={w / 2} y={d + (ldir > 0 ? (logI !== null ? 3.4 : 2.1) : 2.1) + (facadeBottom ? 0 : 0)} textAnchor="middle" fontSize={0.8} fill="#64748b">{formatNumber(w, 1)} × {formatNumber(d, 1)} м{unit.side === 'through' ? ' · окна на две стороны' : ''}</text>
     </svg>
