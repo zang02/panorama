@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { terraces, TERRACE_KINDS } from '../../lib/terraces';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { useMemo, useEffect } from 'react';
-import { ChevronDown, RotateCcw } from 'lucide-react';
+import { Check, ChevronDown, RotateCcw } from 'lucide-react';
 import { filtersChanged, hasPlan, PLAN_LABEL, type PlanType } from '../../lib/filters';
 import { parseNumberQuery } from '../../lib/numbering';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
@@ -87,9 +87,10 @@ function MultiChoice<T extends string>({ label, testId, options, value, onChange
         {options.map((o) => {
           const on = value.includes(o.value);
           return (
-            <label key={o.value} className={clsx('inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 transition-colors focus-within:ring-2 focus-within:ring-indigo-400',
+            <label key={o.value} className={clsx('relative inline-flex min-h-11 cursor-pointer items-center sm:min-h-9 gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 transition-colors focus-within:ring-2 focus-within:ring-indigo-400',
               on ? 'bg-indigo-500/25 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white')}>
-              <input type="checkbox" className="size-4 accent-indigo-400" checked={on} data-testid={`${testId}-${o.value}`} onChange={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])} />
+              <input type="checkbox" className="peer absolute inset-0 size-full cursor-pointer opacity-0" checked={on} data-testid={`${testId}-${o.value}`} onChange={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])} />
+              <span aria-hidden="true" className={clsx('grid size-4 place-items-center rounded border', on ? 'border-indigo-300 bg-indigo-500' : 'border-white/30')}>{on && <Check className="size-3" />}</span>
               {o.label}
             </label>
           );
@@ -124,7 +125,7 @@ function ExtraFilters() {
   if (!has.terraces.length && !has.finishes.length && !has.plans.length) return null;
   return (
     <details open className="group rounded-xl bg-white/[0.03] ring-1 ring-white/10" data-testid="filter-extra">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-bold text-slate-200">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-bold text-slate-200">
         Дополнительно
         {n > 0 && <span className="rounded-full bg-indigo-500 px-1.5 text-[11px] text-white" data-testid="filter-extra-count">{n}</span>}
         <ChevronDown className="ml-auto size-4 text-slate-400 transition-transform group-open:rotate-180" />
