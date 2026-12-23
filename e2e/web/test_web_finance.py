@@ -127,7 +127,7 @@ def test_browser_quote_matches_api_all_fixtures(page, api, world):
         if 'object' in inp:
             body['object'] = inp['object']
         server = api.post('/finance/quote', json=body).json()
-        opts = {k: inp[k] for k in ('income', 'object', 'variant', 'op', 'social', 'deposit') if k in inp}
+        opts = {k: inp[k] for k in ('income', 'object', 'variant', 'op', 'social', 'deposit', 'finish') if k in inp}
         local = page.evaluate('([p, price, dp, term, opts]) => ZHK3D.finance.quote(p, price, dp, term, opts)',
                               [progs[inp['programId']], inp['price'] * 1e6, inp['dp'], inp['term'], opts])
         for k, v in fx['expect'].items():
@@ -539,8 +539,11 @@ def test_admin_unit_quota(page, api, world):
     cid = w['c']['id']
     h = {'Authorization': 'Bearer ' + token(api, ADMIN)}
     # заём при взносе 10 % не больше 36 млн ₸ — цена до 40 млн ₸; в таблице берём те же фильтры
-    first = api.get(f'/complexes/{cid}/units', params={'limit': 50, 'category': 'apartment', 'priceMax': 38}).json()['items']
-    u = next(x for x in first if not x['quotas'])
+    first = api.get(f'/complexes/{cid}/units', params={'limit': 50, 'category': 'apartment', 'status': 'free', 'priceMax': 38}).json()['items']
+    # после обновления цен все дешёвые квартиры уже с квотой — снимаем её у одной и ставим обратно через админку
+    u = next(x for x in first if x['quotas'] == ['nauryz-umay'])
+    api.put(f"/units/{u['id']}", json={'quotas': []}, headers=h).raise_for_status()
+    u['quotas'] = []
     login(page)
     page.get_by_label('Текущий ЖК').select_option(cid)
     section(page, 'Квартиры')
@@ -548,8 +551,8 @@ def test_admin_unit_quota(page, api, world):
     page.get_by_label('Цена, млн ₸: до').fill('38')
     row = page.locator(f'tr[data-unit="{u["number"]}"]')
     expect(row).to_be_visible()
-    row.get_by_role('button', name=f'Изменить {u["number"]}').click()
-    edit = page.get_by_role('row', name=f'Правка {u["number"]}')
+    row.get_by_role('button', name=f'Изменить {u["label"]}').click()
+    edit = page.get_by_role('row', name=f'Правка {u["label"]}')
     edit.get_by_test_id('quota-nauryz-umay').check()
     edit.get_by_role('button', name='Сохранить').click()
     expect(page.get_by_text('Сохранено')).to_be_visible()
@@ -559,8 +562,8 @@ def test_admin_unit_quota(page, api, world):
         assert {'otbasy-nauryz', 'otbasy-umay'} <= set(got['financing']['programs'])
         expect(page.locator(f'tr[data-unit="{u["number"]}"]').get_by_test_id('unit-quota')).to_be_visible()
     finally:
-        api.put(f"/units/{u['id']}", json={'quotas': []}, headers=h)
-    assert api.get(f"/units/{u['id']}").json()['quotas'] == []
+        api.put(f"/units/{u['id']}", json={'quotas': ['nauryz-umay']}, headers=h)
+    assert api.get(f"/units/{u['id']}").json()['quotas'] == ['nauryz-umay']
 
 
 def test_editor_has_no_mortgage_section(page):

@@ -213,9 +213,9 @@ def test_finish_filter_gives_about_a_third(page, data, arena):
     open_showcase(page)
     to_complex(page, 'Park')
     page.locator('[data-testid=filter-status]').get_by_role('radio', name='Любой').click()
-    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Чистовая').click()
+    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Чистовая', exact=True).click()
     assert count(page) == len(turnkey)
-    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='White Box').click()
+    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Предчистовая').click()
     assert count(page) == len([u for u in apts if 'whitebox' in u['finishPrices']])
     assert count(page) + len(turnkey) == len(apts)
 

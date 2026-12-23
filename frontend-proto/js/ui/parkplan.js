@@ -68,8 +68,8 @@ function planSvg(active,b,level,opts){
     if(st){ // кладовая: дверь на проезд (сторона front — z1), дуга открывания
       const fz=u.side==='back'?r.z0:r.z1,sd=fz===r.z1?-1:1,dw=1.1;
       s+=`<line x1="${r2(cx-dw/2)}" x2="${r2(cx+dw/2)}" y1="${r2(fz)}" y2="${r2(fz)}" stroke="#f8fafc" stroke-width="0.34" stroke-linecap="butt"/><path d="M${r2(cx-dw/2)},${r2(fz)} A${dw},${dw} 0 0 ${sd>0?0:1} ${r2(cx-dw/2+dw*0.7)},${r2(fz+sd*dw*0.7)}" fill="none" stroke="#f8fafc" stroke-width="0.08" opacity="0.7"/>`;
-      if(!mini)s+=`<text x="${r2(cx)}" y="${r2(cz-0.1)}" text-anchor="middle" font-size="0.95" font-weight="800" fill="#f8fafc" pointer-events="none">${u.number.replace(/^[^-]*-/,'')}</text><text x="${r2(cx)}" y="${r2(cz+0.95)}" text-anchor="middle" font-size="0.7" fill="#e2e8f0" pointer-events="none">${fmtM(u.area)} м²</text>`;
-    }else if(!mini){s+=`<text transform="translate(${r2(cx+0.33)} ${r2(cz)}) rotate(-90)" text-anchor="middle" font-size="1.05" font-weight="700" fill="#f8fafc" pointer-events="none">${u.number.replace(/^[^-]*-/,'')}</text>`;
+      if(!mini)s+=`<text x="${r2(cx)}" y="${r2(cz-0.1)}" text-anchor="middle" font-size="0.95" font-weight="800" fill="#f8fafc" pointer-events="none">${ZHK3D.numbering.shortOf(u)}</text><text x="${r2(cx)}" y="${r2(cz+0.95)}" text-anchor="middle" font-size="0.7" fill="#e2e8f0" pointer-events="none">${fmtM(u.area)} м²</text>`;
+    }else if(!mini){s+=`<text transform="translate(${r2(cx+0.33)} ${r2(cz)}) rotate(-90)" text-anchor="middle" font-size="1.05" font-weight="700" fill="#f8fafc" pointer-events="none">${ZHK3D.numbering.shortOf(u)}</text>`;
       if(u.spotType==='accessible')s+=accIcon(cx-0.5,cz+(h/2-0.9)*(cz<0?-1:1),1.1);}
     s+='</g>';
     if(mini&&on)s+=`<circle cx="${r2(cx)}" cy="${r2(cz)}" r="3.2" fill="none" stroke="#fff" stroke-width="0.7"/>`;});
@@ -136,7 +136,7 @@ function bind(svg){
     const g=e.target.closest&&e.target.closest('.pp-spot');
     if(!g){tip.classList.add('hidden');return;}
     const u=state.active.units.find(z=>z.id===g.dataset.id);if(!u)return;
-    tip.innerHTML=APP.parkTipHTML?APP.parkTipHTML(u):u.number;tip.classList.remove('hidden');
+    tip.innerHTML=APP.parkTipHTML?APP.parkTipHTML(u):ZHK3D.numbering.labelOf(u);tip.classList.remove('hidden');
     const wr=win.getBoundingClientRect();let l=e.clientX-wr.left+14,t=e.clientY-wr.top+14;if(l+240>wr.width)l-=260;if(t+170>wr.height)t-=180;tip.style.left=l+'px';tip.style.top=t+'px';});
   svg.addEventListener('pointerleave',()=>{tip.classList.add('hidden');drag=null;});
   svg.addEventListener('pointerup',e=>{const was=moved;drag=null;if(was>4)return;

@@ -13,6 +13,7 @@ import { isTouchEvent } from '../../lib/input';
 import { IconButton } from './common';
 import { Compass, northVec } from './Compass';
 import { geoOfComplex } from '../../lib/sun';
+import { unitShort } from '../../lib/numbering';
 
 interface PlanProps {
   building: Building;
@@ -43,7 +44,7 @@ function UnitShape({ u, x, y, w, h, label }: { u: Unit; x: number; y: number; w:
       <rect x={x} y={y} width={w} height={h} rx={0.25} fill={color} fillOpacity={selected ? 0.7 : hovered ? 0.62 : matched ? 0.42 : 0.12} stroke={hovered || selected ? '#fff' : color} strokeOpacity={matched || hovered || selected ? 0.95 : 0.3} strokeWidth={hovered || selected ? 0.22 : 0.12} />
       {label && (
         <>
-          <text x={x + w / 2} y={y + h / 2 - fs * 0.2} textAnchor="middle" fontSize={fs} fontWeight={800} fill="#fff" fillOpacity={matched ? 1 : 0.45}>{u.number}</text>
+          <text x={x + w / 2} y={y + h / 2 - fs * 0.2} textAnchor="middle" fontSize={fs} fontWeight={800} fill="#fff" fillOpacity={matched ? 1 : 0.45}>{unitShort(u)}</text>
           <text x={x + w / 2} y={y + h / 2 + fs * 1.15} textAnchor="middle" fontSize={fs * 0.78} fill="#e2e8f0" fillOpacity={matched ? 0.85 : 0.4}>
             {formatNumber(u.area, 1)} м²{u.category === 'apartment' ? ` · ${u.rooms === 0 ? 'ст.' : `${u.rooms}к`}` : ''}
           </text>
@@ -87,7 +88,7 @@ function UnitPoly({ u }: { u: Unit }) {
       onClick={() => tapUnit(u.id)}
     >
       <polygon points={poly(p)} fill={color} fillOpacity={selected ? 0.72 : hovered ? 0.62 : matched ? 0.42 : 0.12} stroke={hovered || selected ? '#fff' : color} strokeOpacity={matched || hovered || selected ? 0.95 : 0.35} strokeWidth={hovered || selected ? 0.3 : 0.16} strokeLinejoin="round" />
-      <text x={x0 + w / 2} y={z0 + h / 2 - fs * 0.15} textAnchor="middle" fontSize={fs} fontWeight={800} fill="#fff" fillOpacity={matched ? 1 : 0.5} style={{ pointerEvents: 'none' }}>{u.number.replace(/^[^-]+-/, '')}</text>
+      <text x={x0 + w / 2} y={z0 + h / 2 - fs * 0.15} textAnchor="middle" fontSize={fs} fontWeight={800} fill="#fff" fillOpacity={matched ? 1 : 0.5} style={{ pointerEvents: 'none' }}>{unitShort(u)}</text>
       <text x={x0 + w / 2} y={z0 + h / 2 + fs * 1.1} textAnchor="middle" fontSize={fs * 0.78} fill="#e2e8f0" fillOpacity={matched ? 0.9 : 0.45} style={{ pointerEvents: 'none' }}>{formatNumber(u.area, 1)} м² · {kind}</text>
     </g>
   );

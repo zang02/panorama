@@ -99,8 +99,8 @@ def test_edit_unit_price(page, api, admin_h):
     page.get_by_label('Статус').first.select_option('free')  # фильтр
     row = page.locator(f'tr[data-unit="{unit["number"]}"]')
     expect(row).to_be_visible()
-    row.get_by_role('button', name=f'Изменить {unit["number"]}').click()
-    edit = page.get_by_role('row', name=f'Правка {unit["number"]}')
+    row.get_by_role('button', name=f'Изменить {unit["label"]}').click()
+    edit = page.get_by_role('row', name=f'Правка {unit["label"]}')
     new = round(old + 0.5, 2)
     edit.get_by_label('Цена, млн ₸').fill(str(new).replace('.', ','))
     edit.get_by_role('button', name='Сохранить').click()
@@ -416,7 +416,7 @@ def test_finishes_change_prices(page, api, admin_h, complex_):
     section(page, 'Квартиры')
     page.get_by_label('Категория').select_option('apartment')
     cell = page.get_by_test_id('finish-prices').first
-    expect(cell).to_contain_text('White Box')
+    expect(cell).to_contain_text('Предчистовая')
     expect(cell).to_contain_text('Чистовая')
     expect(cell).not_to_contain_text('Черновая')
     expect(cell).to_contain_text('млн ₸')
@@ -487,12 +487,12 @@ def test_storage_units_in_admin_and_price_edit(page, api, admin_h):
     old = next(u for u in api.get(f"/complexes/{cx['id']}/units", params={'category': 'storage', 'limit': 50}).json()['items'] if u['number'] == first)
     # цена правится как у места
     rows.first.get_by_role('button', name=re.compile('Изменить')).click()
-    edit = page.get_by_role('row', name=f'Правка {first}')
+    edit = page.get_by_role('row', name=f'Правка {old["label"]}')
     price = edit.get_by_label('Цена, млн ₸')
     price.fill('3.9')
     edit.get_by_role('button', name='Сохранить').click()
     try:
-        page.wait_for_function("(n) => !document.querySelector(`tr[aria-label=\"Правка ${n}\"]`)", arg=first, timeout=10_000)
+        page.wait_for_function("(n) => !document.querySelector(`tr[aria-label=\"Правка ${n}\"]`)", arg=old['label'], timeout=10_000)
         got = next(u for u in api.get(f"/complexes/{cx['id']}/units", params={'category': 'storage', 'limit': 50}).json()['items'] if u['number'] == first)
         assert got['price'] == 3.9
     finally:  # вернуть цену демо

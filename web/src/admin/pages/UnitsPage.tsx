@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { api, type Building, type MortgageProgram, type Unit, type UnitInput } from '../../api/client';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER, type UnitStatus } from '../../lib/status';
 import { formatArea } from '../../lib/format';
+import { unitLabel } from '../../lib/numbering';
 import { Badge, Button, EmptyState, Input, NumberInput, Select, Spinner, StatusBadge, Table, TBody, Td, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader, WithComplex } from '../PageHeader';
 import { errorText, FINISH_SHORT, keys, mln, ok, useFinance, useInvalidateComplex, useMortgagePrograms } from '../api';
 import { SPOT_LABEL } from '../parking';
 
-type Filters = { buildingId: string; category: string; status: string; rooms: number[]; floorMin: number | null; floorMax: number | null; priceMin: number | null; priceMax: number | null; areaMin: number | null; areaMax: number | null; mortgage: string };
-const EMPTY: Filters = { buildingId: '', category: '', status: '', rooms: [], floorMin: null, floorMax: null, priceMin: null, priceMax: null, areaMin: null, areaMax: null, mortgage: '' };
+type Filters = { buildingId: string; category: string; status: string; rooms: number[]; floorMin: number | null; floorMax: number | null; priceMin: number | null; priceMax: number | null; areaMin: number | null; areaMax: number | null; mortgage: string; no: string };
+const EMPTY: Filters = { buildingId: '', category: '', status: '', rooms: [], floorMin: null, floorMax: null, priceMin: null, priceMax: null, areaMin: null, areaMax: null, mortgage: '', no: '' };
 const ROOMS = [0, 1, 2, 3, 4];
 
 function toQuery(f: Filters, limit: number, offset: number) {
@@ -24,6 +25,7 @@ function toQuery(f: Filters, limit: number, offset: number) {
     ...(f.priceMin !== null && { priceMin: f.priceMin }), ...(f.priceMax !== null && { priceMax: f.priceMax }),
     ...(f.areaMin !== null && { areaMin: f.areaMin }), ...(f.areaMax !== null && { areaMax: f.areaMax }),
     ...(f.mortgage && { mortgage: f.mortgage }),
+    ...(/^\d{1,6}$/.test(f.no.trim()) && { no: Number(f.no.trim()) }),
   };
 }
 
@@ -134,6 +136,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
     <>
       <PageHeader title="Квартиры и объекты" />
       <section aria-label="Фильтры" className="mb-4 grid gap-3 rounded-2xl border border-white/10 bg-ink-850 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Input aria-label="Поиск по номеру" data-testid="admin-search" inputMode="numeric" placeholder="Номер: 125" value={f.no} onChange={(e) => setFilter('no', e.target.value.replace(/\D/g, '').slice(0, 6))} />
         <Select aria-label="Корпус" placeholder="Все корпуса" value={f.buildingId} onChange={(e) => setFilter('buildingId', e.target.value)} options={buildings.map((b) => ({ value: b.id, label: `${b.code} · ${b.name}` }))} />
         <Select aria-label="Категория" placeholder="Любая категория" value={f.category} onChange={(e) => setFilter('category', e.target.value)} options={CATEGORY_ORDER.map((c) => ({ value: c, label: CATEGORY[c].plural }))} />
         <Select aria-label="Статус" placeholder="Любой статус" value={f.status} onChange={(e) => setFilter('status', e.target.value)} options={STATUS_ORDER.map((s) => ({ value: s, label: STATUS[s].label }))} />
@@ -175,8 +178,8 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
                 <EditRow key={u.id} unit={u} programs={programs} onCancel={() => setEditId(null)} onSave={(b) => save(u.id, b)} bName={bName} quotas={quotas} />
               ) : (
                 <Tr key={u.id} aria-selected={picked.has(u.id)} data-unit={u.number}>
-                  <Td><input type="checkbox" aria-label={`Выбрать ${u.number}`} checked={picked.has(u.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(u.id); else n.delete(u.id); return n; })} /></Td>
-                  <Td className="font-bold">{u.number}</Td>
+                  <Td><input type="checkbox" aria-label={`Выбрать ${unitLabel(u)}`} checked={picked.has(u.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(u.id); else n.delete(u.id); return n; })} /></Td>
+                  <Td><div className="font-bold" data-testid="unit-label">{unitLabel(u)}</div><div className="text-[11px] font-normal text-slate-500" data-testid="unit-code">{u.number}</div></Td>
                   <Td>{bName(u.buildingId)}</Td>
                   <Td>{CATEGORY[u.category].label}</Td>
                   <Td className="text-right tabular-nums">{levelLabel(u)}</Td>
@@ -194,7 +197,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
                       {u.quotas?.map((qid) => <Badge key={qid} tone="info"><span data-testid="unit-quota">{quotas.find((x) => x.id === qid)?.name ?? qid}</span></Badge>)}
                     </div>
                   </Td>
-                  <Td className="text-right"><Button size="sm" aria-label={`Изменить ${u.number}`} onClick={() => setEditId(u.id)}><Pencil className="size-4" /></Button></Td>
+                  <Td className="text-right"><Button size="sm" aria-label={`Изменить ${unitLabel(u)}`} onClick={() => setEditId(u.id)}><Pencil className="size-4" /></Button></Td>
                 </Tr>
               ),
             )}
@@ -265,9 +268,9 @@ function EditRow({ unit, programs, quotas, onSave, onCancel, bName }: { unit: Un
   }
 
   return (
-    <Tr className="bg-indigo-500/5 align-top" aria-label={`Правка ${unit.number}`}>
+    <Tr className="bg-indigo-500/5 align-top" aria-label={`Правка ${unitLabel(unit)}`}>
       <Td />
-      <Td className="font-bold">{unit.number}</Td>
+      <Td><div className="font-bold">{unitLabel(unit)}</div><div className="text-[11px] font-normal text-slate-500">{unit.number}</div></Td>
       <Td>{bName(unit.buildingId)}</Td>
       <Td>{CATEGORY[unit.category].label}</Td>
       <Td className="text-right tabular-nums">{levelLabel(unit)}</Td>

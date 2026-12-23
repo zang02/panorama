@@ -6,6 +6,7 @@ import { Box, Building2, SlidersHorizontal } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../api/client';
 import { matchUnit } from '../lib/filters';
+import { unitLabel } from '../lib/numbering';
 import { fetchCatalog, useAllUnits, useComplex, useComplexes, useEnvCatalog, useNeighbors } from './data';
 import { InfraPanel } from './ui/Infra';
 import { focusOn } from './scene/views';
@@ -275,7 +276,7 @@ export default function ShowcasePage() {
   const header = isMobile && (
     <div className="flex items-center justify-between gap-3 pb-1.5">
       <div className="min-w-0 text-sm font-bold text-white" data-testid="sheet-count">
-        {selected ? `Объект №${selected.number}` : <>Найдено: {results.length}</>}
+        {selected ? unitLabel(selected) : <>Найдено: {results.length}</>}
         {!selected && <span className="font-medium text-slate-500"> из {units.length}</span>}
       </div>
       {selected ? (

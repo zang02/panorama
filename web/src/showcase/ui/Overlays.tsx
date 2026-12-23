@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, Settings2 } from 'lucide-react'
 import clsx from 'clsx';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
 import { priceIn } from '../../lib/filters';
+import { unitLabel } from '../../lib/numbering';
 import { PlanSVG } from '../../lib/plan';
 import { STATUS, STATUS_ORDER } from '../../lib/status';
 import { useShowcase } from '../store';
@@ -35,7 +36,7 @@ export function HoverCard() {
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-sm font-extrabold text-white">{unitKind(unit)}</div>
-          <div className="truncate text-xs text-slate-400">№{unit.number} · {building?.name} · {unit.floor} этаж</div>
+          <div className="truncate text-xs text-slate-400">{unitLabel(unit)} · {building?.name} · {unit.floor} этаж</div>
         </div>
       </div>
       <PlanSVG unit={unit} finish={finish === 'any' ? null : finish} />

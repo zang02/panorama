@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import type { Unit } from '../../api/client';
 import { levelLabel } from '../../lib/parking';
 import { priceIn } from '../../lib/filters';
+import { unitLabel } from '../../lib/numbering';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
 import { useShowcase } from '../store';
 import { StatusDot } from './common';
@@ -38,7 +39,7 @@ export function Results({ onPick, hideCount }: { onPick: (u: Unit) => void; hide
   const sorted = useMemo(() => {
     const l = [...results];
     l.sort((a, b) =>
-      sort === 'price' ? priceIn(a, finish) - priceIn(b, finish) : sort === 'priceDesc' ? priceIn(b, finish) - priceIn(a, finish) : sort === 'area' ? b.area - a.area : b.floor - a.floor || a.number.localeCompare(b.number),
+      sort === 'price' ? priceIn(a, finish) - priceIn(b, finish) : sort === 'priceDesc' ? priceIn(b, finish) - priceIn(a, finish) : sort === 'area' ? b.area - a.area : b.floor - a.floor || (a.no ?? 0) - (b.no ?? 0) || a.number.localeCompare(b.number),
     );
     return l;
   }, [results, sort, finish]);
@@ -80,7 +81,7 @@ export function Results({ onPick, hideCount }: { onPick: (u: Unit) => void; hide
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-white">{unitKind(u)}</span>
                 <span className="block truncate text-xs text-slate-400">
-                  №{u.number} · {formatArea(u.area)} · {u.category === 'parking' || u.category === 'storage' ? `уровень ${levelLabel(u.floor)}` : `${u.floor} этаж`} · {names.get(u.buildingId) ?? ''}
+                  {unitLabel(u)} · {formatArea(u.area)} · {u.category === 'parking' || u.category === 'storage' ? `уровень ${levelLabel(u.floor)}` : `${u.floor} этаж`} · {names.get(u.buildingId) ?? ''}
                 </span>
               </span>
               <span className="shrink-0 text-sm font-bold tabular-nums text-slate-100">{formatPriceShort(priceIn(u, finish))}</span>

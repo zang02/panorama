@@ -4,6 +4,7 @@ import type { FinishId, Unit } from '../api/client';
 import type { PayMethod } from './finance';
 import type { UnitCategory, UnitStatus } from './status';
 import type { SunClass } from './sun';
+import { matchNumber, parseNumberQuery } from './numbering';
 
 export interface Filters {
   category: UnitCategory | 'all';
@@ -25,6 +26,8 @@ export interface Filters {
   phases: string[];
   /** v1.8: солнечная сторона по классу инсоляции на дату режима «Солнце»; клиентский фильтр. */
   sun: SunClass | 'all';
+  /** v1.10: поиск по номеру помещения («125», «кв 125», «паркинг 15»); клиентский, в API не уходит. Вид помещения в запросе заменяет фильтр категории. */
+  search: string;
 }
 
 export type ViewFilter = 'all' | 'courtyard' | 'city' | 'corner';
@@ -43,6 +46,7 @@ export const DEFAULT_FILTERS: Filters = {
   finish: 'any',
   phases: [],
   sun: 'all',
+  search: '',
 };
 
 export const EMPTY_FILTERS: Filters = { ...DEFAULT_FILTERS, category: 'all', status: 'all' };
@@ -69,7 +73,10 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
     if (!ph || !f.phases.includes(ph)) return false;
   }
   if (f.finish !== 'any' && u.category === 'apartment' && u.finishPrices?.[f.finish] == null) return false;
-  if (f.category !== 'all' && u.category !== f.category) return false;
+  const nq = f.search.trim() ? parseNumberQuery(f.search) : null;
+  if (f.search.trim() && !nq) return false;
+  if (nq && !matchNumber(u, nq)) return false;
+  if (f.category !== 'all' && u.category !== f.category && !nq?.kind) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;
   if (f.rooms.length && (u.category !== 'apartment' || !f.rooms.includes(u.rooms))) return false;
   if (f.method !== 'all' && !u.financing?.methods.includes(f.method)) return false;

@@ -1,6 +1,7 @@
 /* Способы покупки и ипотека (контракт 1.9): типы каталога, подписи стадий и сроков сдачи, правила полей калькулятора.
    Сам расчёт — общий модуль ZHK3D.finance (frontend-proto/js/shared/finance.js, порт contract/tools/finance.py), см. financeCalc.ts. */
 import type { Building, Schemas } from '../api/client';
+import { calcDpMin } from './financeCalc';
 
 export type FinanceCatalog = Schemas['FinanceCatalog'];
 export type FinanceProgram = Schemas['FinanceProgram'];
@@ -22,6 +23,8 @@ export interface Prog {
   quota?: string | null;
   markup?: number;
   dpMin?: number;
+  /** v1.10: минимальный взнос по отделке (Наурыз: чистовая 10 %, иначе 20 %). */
+  dpMinByFinish?: Record<string, number>;
   dpMax?: number;
   termMax?: number;
   loanMin?: number;
@@ -104,9 +107,12 @@ export interface Controls {
 
 export const hasUnconfirmed = (p: Prog): boolean => p.kind === 'grid' && !!p.grids?.some((g) => g.income === 'unconfirmed');
 
-export function controlsOf(p: Prog, income: 'confirmed' | 'unconfirmed'): Controls {
+/** Минимальный взнос программы с учётом дохода и отделки (v1.10): общий модуль ZHK3D.finance.dp_min_for. */
+export const dpMinFor = (p: Prog, income: 'confirmed' | 'unconfirmed', finish?: string | null): number => calcDpMin(p, income, finish);
+
+export function controlsOf(p: Prog, income: 'confirmed' | 'unconfirmed', finish?: string | null): Controls {
   const unc = income === 'unconfirmed';
-  const dpMin = (unc ? p.dpMinUnconfirmed : undefined) ?? p.dpMin ?? 0;
+  const dpMin = dpMinFor(p, income, finish);
   const termMax = (unc ? p.termMaxUnconfirmed : undefined) ?? p.termMax ?? 240;
   const base: Controls = {
     dpMin,
@@ -132,6 +138,14 @@ export function controlsOf(p: Prog, income: 'confirmed' | 'unconfirmed'): Contro
 /** Взнос и срок по умолчанию для программы. */
 export function defaultsOf(c: Controls): { dp: number; term: number } {
   return { dp: Math.min(c.dpMax, Math.max(c.dpMin, 0.3)), term: Math.min(c.termMax, Math.max(c.termMin, 180)) };
+}
+
+const FIN_GEN: Record<string, string> = { rough: 'черновой', whitebox: 'предчистовой', turnkey: 'чистовой' };
+/** Подсказка у взноса: «по Наурызу для чистовой — от 10 %»; у программ без зависимости от отделки — null. */
+export function dpHint(p: Prog, finish: string | null | undefined): string | null {
+  if (!finish || !p.dpMinByFinish || p.dpMinByFinish[finish] == null) return null;
+  const word = p.kind === 'nauryz' ? 'Наурызу' : p.name;
+  return `по ${word} для ${FIN_GEN[finish] ?? finish} — от ${pct(p.dpMinByFinish[finish], 0)}`;
 }
 
 /** Банки каталога с программами из ids (в порядке каталога). */

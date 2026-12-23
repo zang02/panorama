@@ -47,7 +47,7 @@ def test_unit_card_with_mortgage_programs(page, all_units, programs):
     card = page.locator('#card')
     card.wait_for(state='visible')
     text = card.text_content()
-    assert u['number'] in text
+    assert (u.get('label') or u['number']) in text  # с 1.10 на карточке реальный номер: «кв. 45»
     assert 'Способы покупки' in text  # этап 10: вместо списка программ v1.3 — блок «Способы покупки»
     assert card.locator('[data-buy-tab]').count() >= 2
     assert f"{u['area']} м²" in text.replace('\xa0', ' ')

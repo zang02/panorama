@@ -1,4 +1,5 @@
 /* План подземного паркинга: уровень по geometry и местам (SVG, метры), сводка по уровням. Система — как у корпуса, ось Z вниз. */
+import { unitLabel } from '../lib/numbering';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, type Building, type ParkingGeometry, type Unit } from '../api/client';
@@ -86,7 +87,7 @@ export function ParkingPlan({ geo, units, level: lv, compact }: { geo: ParkingGe
         {geo.aisles.map((a, i) => <rect key={i} {...r(a)} fill="#334155" />)}
         {geo.tech.map((a, i) => <rect key={i} {...r(a)} fill="#475569" fillOpacity={0.6} />)}
         {spots.map((u) => (
-          <polygon key={u.id} {...(u.category === 'storage' ? { 'data-storage': u.number } : { 'data-spot': u.number })} points={u.plan!.map((p) => p.join(',')).join(' ')} fill={SPOT_FILL[u.category === 'storage' ? 'storage' : (u.spotType ?? 'standard')]} fillOpacity={0.85} stroke="#0f172a" strokeWidth={0.12} />
+          <polygon key={u.id} {...(u.category === 'storage' ? { 'data-storage': u.number } : { 'data-spot': u.number })} points={u.plan!.map((p) => p.join(',')).join(' ')} fill={SPOT_FILL[u.category === 'storage' ? 'storage' : (u.spotType ?? 'standard')]} fillOpacity={0.85} stroke="#0f172a" strokeWidth={0.12}><title>{unitLabel(u)}</title></polygon>
         ))}
         {geo.columns.map((c, i) => <rect key={i} x={c[0] - geo.columnSize / 2} y={c[1] - geo.columnSize / 2} width={geo.columnSize} height={geo.columnSize} fill="#e2e8f0" />)}
         {geo.stairs.map((a, i) => <rect key={i} {...r(a)} fill="#a3e635" fillOpacity={0.8} />)}

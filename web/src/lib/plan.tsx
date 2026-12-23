@@ -1,7 +1,7 @@
 /* Схемы квартир: планировка (как planSVG прототипа) и локатор «этаж × секция» на фасаде корпуса. */
 import type { Building, FinishId, Unit } from '../api/client';
 import { STATUS } from './status';
-import { loggiaIndex, planBox, roomLayout, windowLayout } from './sections';
+import { loggiaIndex, planBox, roomPlan, windowLayout } from './sections';
 import { formatNumber } from './format';
 
 type PlanRoom = [x: number, y: number, w: number, h: number, name: string];
@@ -16,7 +16,7 @@ const STUDIO: PlanRoom[] = [[0, 0, 84, 62, 'Студия'], [84, 0, 36, 40, 'С/
 
 const WALL = '#6366f1';
 
-/** Оформление плана по отделке: черновая — бетон, White Box — белые стены и серая стяжка, чистовая — паркет и плитка в санузле. */
+/** Оформление плана по отделке: черновая — бетон, предчистовая — белые стены и серая стяжка, чистовая — паркет и плитка в санузле. */
 const WET = /с\/у|санузел|ванн/i;
 function finishLook(finish: FinishId | null | undefined, name: string) {
   if (!finish) return { fill: '#0a0f1e', wall: WALL, text: TXT, outer: '#c7d2fe' };
@@ -49,7 +49,11 @@ function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' 
   const through = unit.side === 'through';
   const facadeBottom = unit.side !== 'back'; // front и through: фасад front внизу плана (z растёт вниз)
   const comm = unit.category === 'commercial';
-  const rooms = comm ? [{ u0: 0, u1: 1, v0: 0, v1: 1, name: 'Торговый зал' }] : roomLayout(unit.rooms, through);
+  const plan = comm ? null : roomPlan(unit, w, d);
+  // доли: u — вдоль фасада, v — от фасада (0) ко входу (1); у квартир на двор план повёрнут на 180°, как в 3D-виде
+  const flip = !facadeBottom && !through;
+  const rooms = plan ? plan.rooms.map(([x0, z0, x1, z1, name]) => ({ u0: (flip ? w - x1 : x0) / w, u1: (flip ? w - x0 : x1) / w, v0: 1 - z1 / d, v1: 1 - z0 / d, name })) : [{ u0: 0, u1: 1, v0: 0, v1: 1, name: 'Торговый зал' }];
+  const px = (x: number) => (flip ? w - x : x), py = (z: number) => (flip ? d - z : z);
   const pad = 2.2;
   const Y = (v: number) => (facadeBottom ? d * (1 - v) : d * v);
   const span = unit.facade?.find((f) => f.side === 'front' || f.side === 'back');
@@ -65,7 +69,7 @@ function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' 
       winRects.push(<line key={`s${fi}`} x1={0.3} x2={w - 0.3} y1={fy} y2={fy} stroke={WIN} strokeWidth={0.5} />);
       return;
     }
-    lay.centers.forEach((c, k) => winRects.push(<line key={`${fi}-${k}`} x1={c - lay.w / 2} x2={c + lay.w / 2} y1={fy} y2={fy} stroke={WIN} strokeWidth={0.5} />));
+    plan!.windows(through && fi === 0 ? 0 : d).map(([a, b]) => ({ c: px((a + b) / 2), h: (b - a) / 2 })).forEach(({ c, h }, k) => winRects.push(<line key={`${fi}-${k}`} x1={c - h} x2={c + h} y1={fy} y2={fy} stroke={WIN} strokeWidth={0.5} />));
   });
   if (endWin) {
     const x = endWin.side === 'start' ? 0 : w;
@@ -93,12 +97,28 @@ function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' 
           </g>
         );
       })}
+      {plan?.doors.map((dr) => {
+        const to = plan.rooms[dr.b], alongX = dr.axis === 'x', half = dr.w / 2 - (dr.open ? 0.08 : 0);
+        const look = finishLook(finish, 'Коридор');
+        const pt = (t: number, o: number): [number, number] => (alongX ? [px(dr.c + t), py(dr.fixed + o)] : [px(dr.fixed + o), py(dr.c + t)]);
+        const [a, b] = [pt(-half, 0), pt(half, 0)];
+        const mid = alongX ? (to[1] + to[3]) / 2 : (to[0] + to[2]) / 2;
+        const o = (mid > dr.fixed ? 1 : -1) * (to[4] === 'С/у' ? -1 : 1) * dr.w;
+        const leaf = pt(-half, o);
+        return (
+          <g key={`d${dr.a}-${dr.b}`} data-door={dr.open ? 'open' : 'door'}>
+            <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={look.fill} strokeWidth={0.3} />
+            {!dr.open && <path d={`M${a[0]} ${a[1]}L${leaf[0]} ${leaf[1]}A${dr.w} ${dr.w} 0 0 ${o > 0 === alongX ? 0 : 1} ${b[0]} ${b[1]}`} fill="none" stroke={finish ? look.text : '#a5b4fc'} strokeWidth={0.07} />}
+          </g>
+        );
+      })}
       <rect x={0} y={0} width={w} height={d} fill="none" stroke={finishLook(finish, '').outer} strokeWidth={0.34} />
       {winRects}
       {logI !== null && span && (
         <rect x={lay.centers[logI] - lay.w / 2 - 0.45} y={facadeBottom ? d : -1.3} width={lay.w + 0.9} height={1.3} fill="none" stroke="#a5b4fc" strokeWidth={0.14} strokeDasharray="0.4 0.3" />
       )}
-      {!through && !comm && <rect x={w * 0.18} y={facadeBottom ? -0.2 : d - 0.2} width={0.9} height={0.4} fill="#f59e0b" />}
+      {through && plan?.entrance && <rect x={-0.2} y={plan.entrance.c - 0.45} width={0.4} height={0.9} fill="#f59e0b" />}
+      {!through && !comm && <rect x={px(plan?.entrance?.c ?? w * 0.2) - 0.45} y={facadeBottom ? -0.2 : d - 0.2} width={0.9} height={0.4} fill="#f59e0b" />}
       <text x={w / 2} y={d + (ldir > 0 ? (logI !== null ? 3.4 : 2.1) : 2.1) + (facadeBottom ? 0 : 0)} textAnchor="middle" fontSize={0.8} fill="#64748b">{formatNumber(w, 1)} × {formatNumber(d, 1)} м{unit.side === 'through' ? ' · окна на две стороны' : ''}</text>
     </svg>
   );

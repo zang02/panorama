@@ -49,7 +49,7 @@ def test_parking_plan_window(page):
     free = page.locator('#park-plan svg .pp-spot').first
     free.click(force=True)
     page.wait_for_selector('#card:not(.hidden)')
-    assert re.search(r'P1-\d{3}', page.inner_text('#card'))
+    assert re.search(r'Машино-место № \d+ \(\d+\)', page.inner_text('#card'))
     assert not real_errors(page.errors), page.errors
 
 

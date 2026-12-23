@@ -49,17 +49,34 @@ function base(p,price,dp){
 const HOUSING_PCT={6:0.0081,7:0.007,8:0.0062,9:0.0056,10:0.0051,11:0.0046,12:0.0043,14:0.0038,16:0.0034,18:0.0031,21:0.0028,23:0.0026,25:0.0025};
 const CITY='Алматы'; // все ЖК витрины — в Алматы; у ЖК пока нет поля «город»
 
+/** Минимальный взнос: по доходу (dpMinUnconfirmed) и по отделке (dpMinByFinish, v1.10 — Наурыз: чистовая 10 %, иначе 20 %). */
+function dp_min_for(p,income,finish){
+  let d=get(p,income==='unconfirmed'?'dpMinUnconfirmed':'dpMin',get(p,'dpMin',0));
+  if(finish&&p.dpMinByFinish&&has(p.dpMinByFinish,finish))d=income==='unconfirmed'?Math.max(d,p.dpMinByFinish[finish]):p.dpMinByFinish[finish];
+  return d;
+}
+/** Отделки корпуса: Building.finishes или все три у жилого (порт finishes.offered). */
+const FIN_IDS=['rough','whitebox','turnkey'];
+function offeredFinishes(b){return b.finishes!=null?b.finishes.slice():((b.kind||'residential')==='residential'?FIN_IDS.slice():[]);}
+const pyRound=x=>{const f=Math.floor(x),d=x-f;return d<0.5?f:d>0.5?f+1:(f%2===0?f:f+1);}; // как round() в Python (до чётного)
+/** Отделка объекта по умолчанию (порт finance.default_finish): finishMix или первая отделка корпуса; не квартира — null. */
+function default_finish(unit,b){
+  if(unit.category!=='apartment')return null;
+  const fs=offeredFinishes(b),mix=b.finishMix;
+  if(mix!=null&&fs.length>=2)return ((unit.idx+5*unit.floor)%12<pyRound(+mix*12))?fs[fs.length-1]:fs[0];
+  return fs.length?fs[0]:null;
+}
 /** Расчёт по программе p: {program, errors[], priceFull, down, loan, rate, monthly, overpay, steps?, grid?, deposit?, note?}. */
 function quote(p,price,dp,term,o){
   o=o||{};
   const income=o.income||'confirmed',object=o.object||'ddu',variant=o.variant||'standard';
-  const op=o.op==null?5.0:o.op,social=!!o.social,deposit=o.deposit==null?null:o.deposit;
+  const finish=o.finish||null,op=o.op==null?5.0:o.op,social=!!o.social,deposit=o.deposit==null?null:o.deposit;
   const kind=p.kind;
   const res={program:p.id,errors:[]};
   let err=res.errors;
   if(kind==='todo'){err.push('условия не заданы');return res;}
   const unc=income==='unconfirmed';
-  const dpMin=get(p,unc?'dpMinUnconfirmed':'dpMin',get(p,'dpMin',0));
+  const dpMin=dp_min_for(p,income,finish);
   if(dp+EPS<dpMin)err.push(`взнос меньше ${rnd(dpMin*100)} %`);
   if(p.dpMax!=null&&dp>p.dpMax+EPS)err.push(`взнос больше ${rnd(p.dpMax*100)} %`);
   const tmax=get(p,unc?'termMaxUnconfirmed':'termMax',p.termMax);
@@ -139,7 +156,7 @@ function quote(p,price,dp,term,o){
   }
   return res;
 }
-/** Расчёт по входу как в POST /finance/quote: {programId, price (млн ₸), dp, term, income, object, variant, op, social, deposit}. */
+/** Расчёт по входу как в POST /finance/quote: {programId, price (млн ₸), dp, term, income, object, variant, op, social, deposit, finish}. */
 function quoteById(catalog,inp){
   if(inp.programId==='installment')return installment(catalog,inp.price,inp.dp,inp.term);
   const p=catalog.programs.find(x=>x.id===inp.programId);
@@ -162,7 +179,7 @@ function eligible(p,unit,building,complex){
   if(p.quota&&!(unit.quotas||[]).includes(p.quota))return false;
   if(fin.programs!=null&&!fin.programs.includes(p.id))return false;
   const full=unit.price*1e6*(1+get(p,'markup',0));
-  const dpMin=get(p,'dpMin',0);
+  const dpMin=dp_min_for(p,'confirmed',default_finish(unit,building));
   const loan=full*(1-dpMin);
   const lmax=loanLimit(p,stage==='ready'?'ready':'ddu');
   if(lmax&&loan>lmax+0.5)return false;
@@ -232,7 +249,7 @@ function validateCatalog(cat){
 /** Мягкая проверка: null, если каталог верен, иначе текст причины. */
 function catalogError(cat){try{validateCatalog(cat);return null;}catch(e){return e.message;}}
 
-const api={rnd,annuity,balloonAnnuity,cell,pickGrid,quote,quoteById,eligible,financing,installment,handoverMonths,validateCatalog,catalogError,loanLimit,HOUSING_PCT,CITY,EPS};
+const api={dp_min_for,default_finish,rnd,annuity,balloonAnnuity,cell,pickGrid,quote,quoteById,eligible,financing,installment,handoverMonths,validateCatalog,catalogError,loanLimit,HOUSING_PCT,CITY,EPS};
 Z.finance=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

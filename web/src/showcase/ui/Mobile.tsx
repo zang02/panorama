@@ -6,6 +6,7 @@ import type { Unit } from '../../api/client';
 import { findParking, levelLabel } from '../../lib/parking';
 import { PlanSVG } from '../../lib/plan';
 import { priceIn } from '../../lib/filters';
+import { unitLabel } from '../../lib/numbering';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
 import { shareLink } from '../../lib/native';
 import { useShowcase, type Mode } from '../store';
@@ -126,7 +127,7 @@ export function TapPreview({ bottom }: { bottom: string }) {
             <div className="min-w-0">
               <div className="truncate text-sm font-extrabold text-white">{unitKind(unit)}</div>
               <div className="truncate text-xs text-slate-400">
-                №{unit.number} · {spot ? `уровень ${levelLabel(unit.floor)}` : `${building?.name ?? ''} · ${unit.floor} этаж`}
+                {unitLabel(unit)} · {spot ? `уровень ${levelLabel(unit.floor)}` : `${building?.name ?? ''} · ${unit.floor} этаж`}
               </div>
             </div>
             <button type="button" onClick={clear} aria-label="Закрыть предпросмотр" data-testid="preview-close" className="-mr-1 -mt-1 grid size-11 shrink-0 place-items-center rounded-xl text-slate-400 active:bg-white/10">
@@ -159,7 +160,7 @@ export function CardScreen({ unit, children, onBack }: { unit: Unit; children: R
   const complexId = useShowcase((s) => s.complexId);
   const [done, setDone] = useState<string | null>(null);
   const share = async () => {
-    const r = await shareLink(`${unitKind(unit)} №${unit.number}`, `${unitKind(unit)} ${formatArea(unit.area)}, ${formatPriceShort(unit.price)}`, shareUrl(unit, complexId));
+    const r = await shareLink(`${unitKind(unit)} · ${unitLabel(unit)}`, `${unitKind(unit)} ${formatArea(unit.area)}, ${formatPriceShort(unit.price)}`, shareUrl(unit, complexId));
     if (r === 'copied') {
       setDone('Ссылка скопирована');
       window.setTimeout(() => setDone(null), 2500);

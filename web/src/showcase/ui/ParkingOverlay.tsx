@@ -9,6 +9,7 @@ import { plural } from '../../lib/format';
 import { useShowcase } from '../store';
 import { useParkingSite, useParkingSites } from '../parkingSite';
 import { Segmented, StatusBadge } from './common';
+import { unitLabel } from '../../lib/numbering';
 
 export function ParkingControls({ className }: { className?: string }) {
   const level = useShowcase((s) => s.parkingLevel);
@@ -154,7 +155,7 @@ export function SpotHover({ unit, pos }: { unit: Unit; pos: { x: number; y: numb
     <div className="glass pointer-events-none fixed z-30 rounded-2xl p-3 shadow-2xl" style={{ left, top, width: W }} data-testid="hover-card" data-kind={storage ? 'storage' : 'spot'} role="tooltip">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-sm font-extrabold text-white">{storage ? 'Кладовая' : 'Место'} {unit.number}</div>
+          <div className="text-sm font-extrabold text-white">{unitLabel(unit)}</div>
           <div className="text-xs text-slate-400">Уровень {levelLabel(unit.floor)} · {storage ? 'у проезда, дверь в проезд' : spotKindText(unit)}</div>
         </div>
         <StatusBadge status={unit.status} />

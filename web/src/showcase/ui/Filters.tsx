@@ -3,6 +3,7 @@ import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { useMemo } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { filtersChanged } from '../../lib/filters';
+import { parseNumberQuery } from '../../lib/numbering';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
 import { phasesOf } from '../../lib/phases';
 import { useFinanceCatalog } from '../data';
@@ -95,6 +96,17 @@ export function Filters() {
 
   return (
     <div className="space-y-2.5" data-testid="filters">
+      <label className="grid gap-1">
+        <span className="text-xs font-semibold text-slate-400">Поиск по номеру</span>
+        <input
+          type="search" inputMode="search" enterKeyHint="search" autoComplete="off" value={f.search} maxLength={40}
+          onChange={(e) => setFilters({ search: e.target.value })}
+          placeholder="125, кв 125, паркинг 15, кладовая 7"
+          aria-label="Поиск по номеру помещения" data-testid="filter-search"
+          className="h-11 w-full rounded-xl bg-ink-950/70 px-3 text-sm text-white ring-1 ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        />
+        {f.search.trim() && !parseNumberQuery(f.search) && <span className="text-[11px] text-amber-300" data-testid="filter-search-hint">Введите номер: «125», «кв 125», «паркинг 15»</span>}
+      </label>
       <Segmented
         label="Категория"
         testId="filter-category"

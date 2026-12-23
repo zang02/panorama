@@ -22,7 +22,7 @@ export function LeadsPage() {
   function exportCsv() {
     const rows = leads.data ?? [];
     const head = ['Дата', 'ЖК', 'Объект', 'Отделка', 'Оплата', 'Имя', 'Телефон', 'Комментарий'];
-    const body = rows.map((l) => [fmt(l.createdAt), nameOf(l.complexId), l.unitId, l.finish ? FINISH_SHORT[l.finish] : '', payText(l.finance), l.name, l.phone, l.comment ?? ''].map(csvCell).join(';'));
+    const body = rows.map((l) => [fmt(l.createdAt), nameOf(l.complexId), l.unitLabel ?? l.unitId, l.finish ? FINISH_SHORT[l.finish] : '', payText(l.finance), l.name, l.phone, l.comment ?? ''].map(csvCell).join(';'));
     // BOM, чтобы Excel открыл кириллицу в UTF-8
     downloadFile('zayavki.csv', '﻿' + [head.map(csvCell).join(';'), ...body].join('\r\n'), 'text/csv;charset=utf-8');
     toast.show(`Выгружено заявок: ${rows.length}`);
@@ -60,7 +60,7 @@ export function LeadsPage() {
               <Tr key={l.id}>
                 <Td className="whitespace-nowrap">{fmt(l.createdAt)}</Td>
                 <Td>{nameOf(l.complexId)}</Td>
-                <Td className="font-mono text-xs text-slate-400">{l.unitId}</Td>
+                <Td className="text-sm font-semibold" data-testid="lead-unit" title={l.unitId}>{l.unitLabel ?? <span className="font-mono text-xs font-normal text-slate-400">{l.unitId}</span>}</Td>
                 <Td data-testid="lead-finish">{l.finish ? FINISH_SHORT[l.finish] ?? l.finish : '—'}</Td>
                 <Td className="max-w-xs text-xs" data-testid="lead-pay" data-method={l.finance?.method ?? ''}>{payText(l.finance) || '—'}</Td>
                 <Td>{l.name}</Td>

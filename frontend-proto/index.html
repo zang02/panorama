@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/tailwind.css">
 <link rel="stylesheet" href="css/buy.css">
+<link rel="stylesheet" href="css/interior.css">
 <link rel="stylesheet" href="vendor/fonts/manrope/manrope.css">
 <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
 <script src="vendor/three/three.min.js"></script>
@@ -14,6 +15,10 @@
 <script src="js/shared/textures.js"></script>
 <script src="js/shared/sun.js"></script>
 <script src="js/shared/finance.js"></script>
+<script src="js/shared/numbering.js"></script>
+<script src="js/shared/roomlayout.js"></script>
+<script src="js/shared/interior-assets.js"></script>
+<script src="js/shared/interior3d.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
@@ -78,6 +83,9 @@
       <h2 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-filter text-indigo-400"></i>Подбор</h2>
       <span class="text-xs bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full font-semibold">Найдено: <span id="f-count">0</span></span>
     </div>
+    <div id="f-num-wrap"><label class="block text-[11px] text-slate-400 mb-1.5" for="f-num">Номер помещения</label>
+      <input id="f-num" type="search" inputmode="search" autocomplete="off" placeholder="125 · кв 125 · паркинг 15" oninput="numSearch()" aria-label="Поиск по номеру помещения" class="w-full bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-400">
+      <div id="f-num-res" class="hidden mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-white/10 divide-y divide-white/5 text-xs" role="listbox" aria-label="Найденные помещения"></div></div>
     <div id="f-infra" class="hidden text-[11px] text-slate-300 flex items-center gap-2 bg-ink-800/60 border border-white/10 rounded-xl px-2.5 py-1.5"><i class="fa-solid fa-square-parking text-sky-400"></i><span id="f-guest" data-guest="0"></span></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Тип объекта</label><div class="grid grid-cols-2 gap-1.5" id="f-cat"></div>
       <button id="b-pp-filter" onclick="openParkPlan()" class="hidden mt-1.5 w-full py-1.5 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold items-center justify-center gap-2 hover:bg-ink-800/60"><i class="fa-solid fa-map text-sky-400"></i>План паркинга</button></div>
@@ -167,6 +175,7 @@
 <script src="js/core/store.js"></script>
 <script src="js/ui/plans.js"></script>
 <script src="js/ui/buy.js"></script>
+<script src="js/ui/interior-view.js"></script>
 <script src="js/ui/parkplan.js"></script>
 <script src="js/scene/engine.js"></script>
 <script src="vendor/three/GLTFLoader.js"></script>
@@ -241,12 +250,13 @@ Scene.onHover=(id,x,y)=>{const tip=$('tip');if(!id){tip.classList.add('hidden');
   let l=x+16,t=y+16;if(l+250>innerWidth)l=x-266;if(t+250>innerHeight)t=innerHeight-258;tip.style.left=l+'px';tip.style.top=t+'px';tip.classList.remove('hidden');};
 Scene.onSelect=id=>selectUnit(id);
 
+const lab=u=>ZHK3D.numbering.labelOf(u);
 const SPOT_T={standard:'Стандартное',wide:'Широкое',accessible:'Для МГН'};
 const isStore=u=>u.category==='storage',isSpotU=u=>(u.category==='parking'&&!!u.spotType)||u.category==='storage';
 const liftTxt=u=>u.nearLift?`${u.nearLift.code}·${u.nearLift.section} — ${Math.round(u.nearLift.distance)} м`:'';
 /** Карточка места подземного паркинга: номер, уровень, тип, площадь, цена, расстояние до лифта. */
 function parkTipHTML(u){const c=STATUS[u.status];
-  return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm">${u.number}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
+  return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm" data-label>${lab(u)}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
   <div class="text-xs text-slate-400 space-y-1">
     <div class="flex justify-between"><span>Уровень</span><span class="text-slate-200 font-medium">−${u.floor}</span></div>
     <div class="flex justify-between"><span>Тип</span><span class="text-slate-200 font-medium">${isStore(u)?'Кладовая':(SPOT_T[u.spotType]||'Машино-место')}</span></div>
@@ -258,7 +268,7 @@ APP.parkTipHTML=parkTipHTML;
 function tipHTML(u){const c=STATUS[u.status];const progs=APP.Fin.of(u,active).programs.length;
   if(isSpotU(u))return parkTipHTML(u);
   const fp=u.finishPrices?Object.keys(u.finishPrices).length>1:false;
-  return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm">${u.number}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
+  return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm" data-label>${lab(u)}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
   <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''}</div>
   ${planSVG(u)}
   <div class="text-xs text-slate-400 space-y-1 mt-2">
@@ -293,10 +303,17 @@ function priceBlock(u){
   return `<div id="price-block" class="space-y-3">${fin}<div class="flex items-baseline justify-between"><span class="text-xs text-slate-400">Стоимость${F?' · '+(((APP.finishes||{})[F.cur]||{}).short||''):''}</span><span class="text-xl font-bold text-emerald-400">${fmtKzt(price)}</span></div>
     <div class="flex items-baseline justify-between text-[11px] text-slate-400"><span>за м²</span><span>${fmtSqm(price,u.area)}</span></div></div>`;
 }
-function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);if(window.ZBuy&&$('buy-block'))ZBuy.setPrice(priceOf(u));}}
+function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);if(window.ZBuy&&$('buy-block'))ZBuy.setPrice(priceOf(u),curFinish(u));}}
+/** Выбранная отделка карточки (null — у объекта нет отделок). */
+function curFinish(u){const F=finishOf(u);return F?F.cur:null;}
 /** Цена выбранной отделки, млн ₸. */
 function priceOf(u){const F=finishOf(u);return F?u.finishPrices[F.cur]:u.price;}
 window.setFinish=setFinish;
+/** Окно «3D-вид в отделке»: отделка общая с карточкой (cardFinish); для коммерции — пустой зал. */
+function openInterior(id){const u=active.units.find(z=>z.id===id);if(!u||!APP.InteriorView)return;
+  const F=finishOf(u),b=active.buildings.find(z=>z.id===u.buildingId);
+  APP.InteriorView.open({unit:u,building:b,label:lab(u),finish:F?F.cur:null,onFinish:(uid,k)=>{if(selectedId===uid)setFinish(uid,k);}});}
+window.openInterior=openInterior;
 function sunLineHTML(u){
   if(u.category!=='apartment')return '';const L=SunMode.sunLine(u);if(!L)return '';
   const col={sunny:'text-amber-300',partial:'text-amber-100',shade:'text-slate-400'}[L.cls];
@@ -328,17 +345,17 @@ function renderCard(u){
     ?`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение на уровне −${u.floor}</div>${APP.ParkPlan.miniSvg(active,u)}
         <button onclick="openParkPlan('${u.id}')" class="mt-2 w-full py-2 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold hover:bg-ink-800/60 flex items-center justify-center gap-2"><i class="fa-solid fa-map text-sky-400"></i>Открыть план паркинга${isStore(u)?' (кладовые)':''}</button></div>
       <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',isStore(u)?'Кладовая':(SPOT_T[u.spotType]||''))}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>${spotRatioHTML(u)}`
-    :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}</div>
+    :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}${u.category==='apartment'||u.category==='commercial'?`<button type="button" class="itr-open" data-open-interior onclick="openInterior('${u.id}')"><i class="fa-solid fa-cube text-indigo-300"></i>3D-вид в отделке</button>`:''}</div>
       <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
       <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}${u.ceiling!=null?`<div class="col-span-2 bg-ink-800/60 border border-white/10 rounded-xl p-2.5 flex items-center justify-between" data-ceiling="${u.ceiling}"><span class="text-[11px] text-slate-400">Высота помещения</span><b class="text-sm">Потолок ${String(Number(u.ceiling).toFixed(1)).replace('.',',')} м</b></div>`:''}</div>`;
   $('card').firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-3">
-      <div><div class="flex items-center gap-2"><span class="text-lg font-bold">${u.number}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
+      <div><div class="flex items-center gap-2"><span class="text-lg font-bold" data-card-title>${esc(lab(u))}${bld?` · ${esc(bld.name)}`:''}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
       <p class="text-xs text-slate-400 mt-1">${sub}</p>${bld&&bld.kind=='residential'?`<p data-stage="${bld.salesStage||'ddu'}" class="text-[11px] text-indigo-300 mt-0.5">${APP.Fin.stageText(bld,APP.finCatalog)}</p>`:''}</div>
       <button onclick="deselect()" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="bg-gradient-to-r from-ink-800 to-ink-850 border border-white/10 rounded-2xl p-3.5">${priceBlock(u)}</div>
-    ${isSpot?'':`<div id="buy-box" class="bg-ink-900/70 border border-white/10 rounded-2xl p-3.5">${ZBuy.html(u,active,priceOf(u))}</div>`}
+    ${isSpot?'':`<div id="buy-box" class="bg-ink-900/70 border border-white/10 rounded-2xl p-3.5">${ZBuy.html(u,active,priceOf(u),curFinish(u))}</div>`}
     ${sunLineHTML(u)}
     ${top}
     <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3.5">${book}</div>`;
@@ -369,7 +386,7 @@ async function sendLead(ev,id){
     const bad=['name','phone'].filter(n=>data[n].length<(n==='phone'?5:1));
     if(bad.length){leadError(form,'Укажите имя и телефон',bad);return false;}
     APP.Fin.addDemoLead({unitId:id,complexId:active.id,name:data.name,phone:data.phone,comment:data.comment,finish:data.finish||null,finance:data.finance||null});
-    u.status='reserved';APP.save(state);Scene.refresh();leadFin=null;renderCard(u);toast(`${u.number} — бронь`);return false;
+    u.status='reserved';APP.save(state);Scene.refresh();leadFin=null;renderCard(u);toast(`${lab(u)} — бронь`);return false;
   }
   const btn=form.querySelector('button[type=submit]');btn.disabled=true;
   try{
@@ -535,12 +552,27 @@ function readFilters(){
   $('f-floor-lbl').textContent=`${filters.fmin} — ${filters.fmax}`;
   Scene.refresh();
 }
+/** Поиск по номеру (контракт 1.10): «125», «кв 125», «паркинг 15», «кладовая 7», «коммерция 3» — в выбранных очередях или во всём ЖК; список найденного. */
+function numSearch(){
+  const q=$('f-num').value,box=$('f-num-res');
+  if(!q.trim()){box.classList.add('hidden');box.innerHTML='';return;}
+  const p=ZHK3D.numbering.parseQuery(q);box.classList.remove('hidden');
+  if(!p){box.innerHTML='<div class="px-2.5 py-2 text-slate-400" data-num-hint>Введите номер: 125, «кв 125», «паркинг 15»</div>';return;}
+  const ph=filters.phases;
+  const found=active.units.filter(u=>ZHK3D.numbering.matches(u,p)&&(!ph.length||ph.includes(phaseOfB[u.buildingId])));
+  box.innerHTML=found.length?found.slice(0,40).map(u=>{const b=active.buildings.find(z=>z.id===u.buildingId)||{},c=STATUS[u.status];
+    return `<button type="button" role="option" data-num-item="${u.id}" onclick="pickNum('${u.id}')" class="w-full text-left px-2.5 py-2 hover:bg-white/5 flex items-center justify-between gap-2"><span><b class="text-slate-100">${esc(lab(u))}</b> <span class="text-slate-400">· ${esc(b.name||'')}, этаж ${u.floor<0?'−'+(-u.floor):u.floor}</span></span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${c.bg} ${c.txt}">${c.t}</span></button>`;}).join('')
+    :'<div class="px-2.5 py-2 text-slate-400" data-num-none>Ничего не найдено</div>';
+  box.dataset.count=found.length;
+}
+function pickNum(id){selectUnit(id);}
+window.numSearch=numSearch;window.pickNum=pickNum;
 window.readFilters=readFilters;window.setView=setView;
 function resetFilters(){
   const fl=Math.max(...active.buildings.map(b=>b.floors));
   buildPhaseMap();
   filters={sun:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
-  ['f-pmin','f-pmax','f-amin','f-amax'].forEach(id=>$(id).value='');
+  ['f-pmin','f-pmax','f-amin','f-amax','f-num'].forEach(id=>$(id).value='');numSearch();
   $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-method').value='all';$('f-prog').value='all';
   $('f-fin-wrap').classList.toggle('hidden',!active.units.some(u=>u.finishPrices));
   renderPhaseFilter();setSunFilter('all');setCat('all');setFinishFilter('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
@@ -598,7 +630,7 @@ function renderPhaseFilter(){
 function paintPhaseButtons(){document.querySelectorAll('.ph-b').forEach(b=>{const on=b.dataset.ph==='all'?filters.phases.length===0:filters.phases.includes(b.dataset.ph);
   b.className=`ph-b min-w-[2.5rem] px-3 py-1.5 rounded-xl text-xs font-semibold ${on?'bg-indigo-600 text-white':'bg-ink-800 text-slate-300'}`;});}
 /** Несколько очередей можно выбрать; «Все» снимает выбор. */
-function togglePhase(v){if(v==='all')filters.phases=[];else{const i=filters.phases.indexOf(v);if(i>=0)filters.phases.splice(i,1);else filters.phases.push(v);}paintPhaseButtons();Scene.refresh();}
+function togglePhase(v){if(v==='all')filters.phases=[];else{const i=filters.phases.indexOf(v);if(i>=0)filters.phases.splice(i,1);else filters.phases.push(v);}paintPhaseButtons();Scene.refresh();numSearch();}
 window.togglePhase=togglePhase;
 /** Клик по метке очереди над квадратом: фильтр только по этой очереди и камера на квадрат. */
 Scene.onPhase=ph=>{deselect();filters.phases=[ph];paintPhaseButtons();Scene.refresh();Scene.camPhase(ph);};
@@ -617,9 +649,10 @@ function setBadge(){const api=APP.mode==='api';
 
 /* обновление данных (API-режим): при фокусе вкладки, раз в 30 с и сразу по сигналу из админки */
 const unitsSnap=()=>active?active.units.map(u=>[u.id,u.status,u.price,u.area,u.rooms,u.mortgage.join('+'),(u.financing?u.financing.programs.join('+'):'')].join()).join(';'):'';
-let refreshing=false;
+let refreshing=false,refreshAgain=false;
 async function refreshData(announce){
-  if(APP.mode!=='api'||refreshing||!state)return;
+  if(APP.mode!=='api'||!state)return;
+  if(refreshing){refreshAgain=true;return;}   // изменение пришло во время обновления — повторим после него, иначе оно потеряется
   refreshing=true;
   try{
     const before=unitsSnap(),hadId=active&&active.id;
@@ -639,7 +672,7 @@ async function refreshData(announce){
     if(selectedId){const u=active.units.find(z=>z.id===selectedId);if(u&&changed&&!(document.activeElement&&document.activeElement.form))renderCard(u);}
     if(changed&&announce)toast('Данные обновлены');
   }catch(e){/* связи нет — оставляем показанные данные, попробуем при следующем обновлении */}
-  finally{refreshing=false;}
+  finally{refreshing=false;if(refreshAgain){refreshAgain=false;setTimeout(()=>refreshData(announce),0);}}
 }
 APP.onChange(()=>refreshData(true));
 addEventListener('focus',()=>refreshData(true));

@@ -21,10 +21,13 @@ function normalize(st){
   st.complexes.forEach(c=>{if(!c.env)c.env=[];c.buildings.forEach(b=>{if(b.ptype==null)b.ptype='above';if(b.rot==null)b.rot=0;});
     c.buildings.forEach(normBuilding);
     c.units.forEach(u=>{if(!u.mortgage)u.mortgage=eligiblePrograms(u);if(!u.category)u.category='apartment';});
-    fillSales(c);});
+    fillSales(c);renumber(c);});
   st.active=st.complexes.find(c=>c.id===st.activeId)||st.complexes[0]||null;st.activeId=st.active?st.active.id:null;
   return st;
 }
+/** Контракт 1.10: реальная нумерация (Unit.no, npNo, label) в режиме без сервера считается в браузере (ZHK3D.numbering — порт numbering.py);
+    старое сохранение браузера дополняется. Номера пересчитываются при каждом изменении состава помещений (админка → commit). */
+function renumber(c){if(c&&c.units&&c.units.length&&window.ZHK3D&&window.ZHK3D.numbering)window.ZHK3D.numbering.apply(c);return c;}
 /** Контракт 1.9: сохранение браузера без salesStage/handover (корпуса), quotas (объекты) и finance (ЖК) дополняется из встроенной витрины по названию ЖК и id (для объектов — ещё по номеру);
     ЖК без пары в витрине: стадия ДДУ, без срока сдачи, без квот, все программы. Ничего не затирается — берутся только отсутствующие поля. */
 function fillSales(c){
@@ -122,9 +125,11 @@ async function loadUnits(id){
 /** Полный ЖК в структуре прототипа: корпуса и район из /complexes/{id}, все квартиры постранично. */
 async function fetchComplex(id){
   const [c,units]=await Promise.all([APP.API.get('/complexes/'+id),loadUnits(id)]);
-  return {id:c.id,name:c.name,district:c.district||null,geo:c.geo||null,finance:c.finance===undefined?null:c.finance,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
+  const full={id:c.id,name:c.name,district:c.district||null,geo:c.geo||null,finance:c.finance===undefined?null:c.finance,geometryHash:c.geometryHash,updatedAt:c.updatedAt,loaded:true,
     buildings:c.buildings.map(b=>normBuilding(Object.assign({},b,{ptype:b.ptype||'above',rot:b.rot||0}))),
     env:c.env,units};
+  if(units.some(u=>!u.label))renumber(full); // сервер без контракта 1.10 — считаем сами
+  return full;
 }
 function summaryOf(s){return {id:s.id,name:s.name,district:s.district||null,loaded:false,buildings:[],units:[],env:[],
   buildingCount:s.buildingCount,unitCount:s.unitCount,freeCount:s.freeCount};}
@@ -218,5 +223,5 @@ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('zhk'):n
 function notify(what){if(channel)channel.postMessage({t:what||'changed',at:Date.now()});}
 function onChange(fn){if(channel)channel.addEventListener('message',e=>fn(e.data));}
 
-Object.assign(APP,{reloadFinance,loadNeighbors,shortName,phasesOf,loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
+Object.assign(APP,{renumber,reloadFinance,loadNeighbors,shortName,phasesOf,loadRefs,STORE,loadLayouts,load,save,detectMode,loadAsync,activate,fetchComplex,reloadActive,reloadList,notify,onChange});
 })();

@@ -763,6 +763,8 @@ export interface paths {
                     areaMax?: number;
                     /** @description id программы; вернутся только подходящие */
                     mortgage?: string;
+                    /** @description v1.10. Реальный номер (Unit.no); вместе с category — однозначно в очереди */
+                    no?: number;
                     /** @description v1.9. id программы каталога /finance; вернутся объекты, у которых она есть в financing.programs */
                     program?: string;
                     /** @description v1.9. Способ оплаты; вернутся объекты, у которых он есть в financing.methods */
@@ -1750,6 +1752,12 @@ export interface components {
             /** @description v1.9. Квоты объекта; по умолчанию [] */
             quotas: string[];
             financing: components["schemas"]["UnitFinancing"];
+            /** @description v1.10. Реальный номер: у квартиры — сквозной по очереди (по подъездам снизу вверх), у нежилого — внутри своего типа в очереди. Вычисляет сервер по contract/tools/numbering.py при каждом изменении состава помещений; number (код A1-306) остаётся внутренним ключом */
+            readonly no: number;
+            /** @description v1.10. Сквозной номер нежилого помещения в очереди (коммерция → кладовые → паркинг); у квартир null */
+            readonly npNo?: number | null;
+            /** @description v1.10. Подпись для людей: «кв. 125», «Коммерческое помещение № 3 (3)», «Кладовая № 7 (17)», «Машино-место № 15 (215)» — показывать везде вместо number */
+            readonly label: string;
             /** @description v1.2. Номер секции (с 1); null — корпус без шаблона */
             readonly section?: number | null;
             /**
@@ -1847,6 +1855,8 @@ export interface components {
             complexId: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description v1.10. Unit.label помещения заявки (с названием очереди нет), null — без помещения */
+            readonly unitLabel?: string | null;
         };
         /**
          * @description v1.9. Стадия продаж очереди: presale — pre-sales (до ДДУ), ddu — продажи по договору долевого участия, ready — дом сдан. Программы ипотеки и рассрочка доступны по стадии (FinanceProgram.stages, payment.installment.stages). Нет значения — ddu
@@ -1921,6 +1931,10 @@ export interface components {
             markup: number;
             dpMin?: number;
             dpMax?: number;
+            /** @description v1.10. Минимальный взнос по отделке (FinishId → доля), заменяет dpMin для этой отделки (Наурыз: turnkey 0.1, rough и whitebox 0.2). Подбор (financing) — по отделке объекта по умолчанию (finance.py default_finish) */
+            dpMinByFinish?: {
+                [key: string]: number;
+            };
             termMax?: number;
             loanMin?: number;
             loanMax?: number;
@@ -1998,6 +2012,8 @@ export interface components {
             social: boolean;
             /** @description Көркем: срок депозита, мес (36–96) */
             deposit?: number | null;
+            /** @description v1.10. Отделка: с unitId цена берётся из Unit.finishPrices[finish] (отделки нет у объекта — 422); влияет на минимальный взнос (dpMinByFinish). null — отделка объекта по умолчанию (Unit.price) */
+            finish?: components["schemas"]["FinishId"] | null;
         };
         /** @description Суммы — тенге, целые; ставки — доли. При errors расчёт может быть неполным */
         Quote: {

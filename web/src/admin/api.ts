@@ -114,4 +114,4 @@ export { formatPriceShort as mln } from '../lib/format';
 /** Доплата за м² в млн ₸ → «+35 тыс. ₸/м²». */
 export const perSqm = (v: number) => `${v > 0 ? '+' : ''}${new Intl.NumberFormat('ru-RU').format(Math.round(v * 1000))} тыс. ₸/м²`;
 
-export const FINISH_SHORT: Record<string, string> = { rough: 'Черновая', whitebox: 'White Box', turnkey: 'Чистовая' };
+export const FINISH_SHORT: Record<string, string> = { rough: 'Черновая', whitebox: 'Предчистовая', turnkey: 'Чистовая' };

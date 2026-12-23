@@ -37,7 +37,7 @@ const hasUnc=p=>p.kind==='grid'&&(p.grids||[]).some(g=>g.income==='unconfirmed')
 /** Параметры программы при выбранных пользователем значениях: допустимые границы и «эффективные» взнос и срок. */
 function limits(p){
   const unc=S.income==='unconfirmed'&&hasUnc(p),k=p.kind;
-  const dpMin=k==='deposit'?0:get(p,unc?'dpMinUnconfirmed':'dpMin',get(p,'dpMin',0));
+  const dpMin=k==='deposit'?0:F().dp_min_for(p,unc?'unconfirmed':'confirmed',CTX.finish); // контракт 1.10: взнос зависит от отделки (Наурыз)
   const dpMax=k==='savings'?Math.max(dpMin,get(p,'depositTarget',0.5)):get(p,'dpMax',0.9);
   const tMax=k==='otbasy'?(p.bridgeYears+p.housingYears)*12:k==='savings'?240:get(p,unc?'termMaxUnconfirmed':'termMax',get(p,'termMax',240));
   const tMin=Math.min(12,tMax);
@@ -46,14 +46,14 @@ function limits(p){
   const term=fixedTerm?tMax:clamp(Math.round(S.term),tMin,tMax);
   return {unc,dpMin,dpMax,tMin,tMax,fixedDp,fixedTerm,dp,term,income:unc?'unconfirmed':'confirmed'};
 }
-function optsOf(p,L){return {income:L.income,object:stage()==='ready'?'ready':'ddu',variant:variantOf(p),op:S.op,social:S.social,deposit:S.deposit};}
+function optsOf(p,L){return {finish:CTX.finish,income:L.income,object:stage()==='ready'?'ready':'ddu',variant:variantOf(p),op:S.op,social:S.social,deposit:S.deposit};}
 function quoteOf(p,price){const L=limits(p);return {L,q:F().quote(p,price*1e6,L.dp,L.term,optsOf(p,L))};}
 
 /* ---------- публичное ---------- */
 /** Блок целиком для квартиры u активного ЖК complex; price — млн ₸ выбранной отделки. */
-function html(u,complex,price,keep){
+function html(u,complex,price,finish){
   const prev=S&&CTX&&CTX.unit.id===u.id?S:null;
-  CTX={unit:u,complex,price};S=prev||fresh(S?{dp:S.dp,term:S.term}:null);
+  CTX={unit:u,complex,price,finish:finish||null};S=prev||fresh(S?{dp:S.dp,term:S.term}:null);
   if(!cat()||!window.ZHK3D||!window.ZHK3D.finance)return '';
   const fin=unitFin(),ms=PAY.filter(m=>fin.methods.includes(m));
   if(!ms.length)return '';
@@ -65,7 +65,7 @@ function html(u,complex,price,keep){
       <div class="buy-panel${m===S.method?' on':''}" data-buy-panel="${m}" role="tabpanel">${m===S.method?panel(m):''}</div></div>`).join('')}</div></div>`;
 }
 /** Цена изменилась (другая отделка): пересчитать выбранную вкладку. */
-function setPrice(price){if(!CTX)return;CTX.price=price;rerender();}
+function setPrice(price,finish){if(!CTX)return;CTX.price=price;if(finish!==undefined)CTX.finish=finish||null;rerender();}
 /** Есть ли открытый блок. */
 const state=()=>S;
 
@@ -155,9 +155,12 @@ function mortPanel(){
   if(p.kind==='nauryz')ctl.push(`<label class="flex items-center gap-2 text-xs"><input id="buy-social" type="checkbox" ${S.social?'checked':''} onchange="ZBuy.set('social',this.checked,true)"> льготная категория <span class="text-slate-500">(${pct(p.rates.social)} вместо ${pct(p.rates.other)})</span></label>`);
   if(p.kind==='otbasy')ctl.push(`<label class="flex items-center justify-between gap-2 text-xs"><span class="text-slate-300">Оценочный показатель (ОП)</span><select id="buy-op" onchange="ZBuy.set('op',+this.value,true)" class="bg-ink-800 border border-white/10 rounded-lg px-2 py-1 font-semibold">${p.bridgeRateByOP.map(x=>`<option value="${x.op}" ${x.op===S.op?'selected':''}>${String(x.op).replace('.',',')}</option>`).join('')}</select></label>`);
   if(p.kind==='savings')ctl.push(`<label class="flex items-center justify-between gap-2 text-xs"><span class="text-slate-300">Срок депозита «Копилка»</span><select id="buy-dep" onchange="ZBuy.set('deposit',+this.value,true)" class="bg-ink-800 border border-white/10 rounded-lg px-2 py-1 font-semibold">${p.steps.map(x=>`<option value="${x.deposit}" ${x.deposit===S.deposit?'selected':''}>${x.deposit} мес. (${years(x.deposit)}), ${pct(x.rate)}</option>`).join('')}</select></label>`);
-  const dpCtl=L.fixedDp?`<div class="flex justify-between text-xs"><span class="text-slate-400">Первоначальный взнос</span><b id="buy-dp-v" class="text-slate-100"></b></div><div data-err="dp" class="text-[11px] text-rose-300"></div>`
+  const FN={rough:'черновой',whitebox:'предчистовой',turnkey:'чистовой'};
+  const dpHint=p.dpMinByFinish&&CTX.finish&&p.dpMinByFinish[CTX.finish]!=null
+    ?`<div data-dp-hint data-dp-min="${p.dpMinByFinish[CTX.finish]}" class="text-[10px] text-slate-500">по Наурызу для ${FN[CTX.finish]||CTX.finish} — от ${Math.round(p.dpMinByFinish[CTX.finish]*100)} %</div>`:'';
+  const dpCtl=(L.fixedDp?`<div class="flex justify-between text-xs"><span class="text-slate-400">Первоначальный взнос</span><b id="buy-dp-v" class="text-slate-100"></b></div><div data-err="dp" class="text-[11px] text-rose-300"></div>`
     :`<div><div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Первоначальный взнос</span><b id="buy-dp-v" class="text-slate-100"></b></div>
-      <input id="buy-dp" type="range" min="${Math.round(L.dpMin*100)}" max="${Math.round(L.dpMax*100)}" step="1" value="${Math.round(L.dp*100)}" oninput="ZBuy.set('dp',this.value/100)" aria-label="Первоначальный взнос, %" class="w-full"><div data-err="dp" class="text-[11px] text-rose-300 mt-0.5"></div></div>`;
+      <input id="buy-dp" type="range" min="${Math.round(L.dpMin*100)}" max="${Math.round(L.dpMax*100)}" step="1" value="${Math.round(L.dp*100)}" oninput="ZBuy.set('dp',this.value/100)" aria-label="Первоначальный взнос, %" class="w-full"><div data-err="dp" class="text-[11px] text-rose-300 mt-0.5"></div></div>`)+dpHint;
   const stepT=(L.tMax-L.tMin)%12===0?12:1;
   const termCtl=L.fixedTerm?`<div class="flex justify-between text-xs"><span class="text-slate-400">Срок</span><b id="buy-term-v" class="text-slate-100"></b></div><div data-err="term" class="text-[11px] text-rose-300"></div>`
     :`<div><div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Срок займа</span><b id="buy-term-v" class="text-slate-100"></b></div>
@@ -208,7 +211,7 @@ function mortOut(){
 function compareOut(){
   const host=$('buy-compare');if(!host)return;
   const rows=progList().map(p=>{
-    const q=F().quote(p,CTX.price*1e6,S.dp,S.term,{income:'confirmed',object:stage()==='ready'?'ready':'ddu',variant:variantOf(p),op:S.op,social:S.social,deposit:S.deposit});
+    const q=F().quote(p,CTX.price*1e6,S.dp,S.term,{finish:CTX.finish,income:'confirmed',object:stage()==='ready'?'ready':'ddu',variant:variantOf(p),op:S.op,social:S.social,deposit:S.deposit});
     const bad=q.errors.length>0||q.monthly==null;return {p,q,bad,why:q.errors[0]||'нет расчёта'};});
   rows.sort((a,b)=>(a.bad-b.bad)||((a.q.monthly||0)-(b.q.monthly||0)));
   host.innerHTML=`<table class="w-full text-[11px] border-collapse" id="buy-cmp-table"><thead><tr class="text-slate-500 text-left"><th class="font-medium py-1">Программа</th><th class="font-medium text-right">Ставка</th><th class="font-medium text-right">Платёж</th><th class="font-medium text-right">Переплата</th></tr></thead><tbody>

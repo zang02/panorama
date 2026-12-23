@@ -18,7 +18,7 @@
     {
       "id": "whitebox",
       "title": "Предчистовая (White Box)",
-      "short": "White Box",
+      "short": "Предчистовая",
       "surcharge": 0.035,
       "includes": [
         "всё из черновой",

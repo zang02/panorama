@@ -12,6 +12,8 @@
 <script src="vendor/three/OrbitControls.js"></script>
 <script src="js/shared/textures.js"></script>
 <script src="js/shared/finance.js"></script>
+<script src="js/shared/numbering.js"></script>
+<script src="js/shared/roomlayout.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
@@ -207,7 +209,7 @@ const MODEL_TYPES=['shop','house','school','hospital'];   // типы район
 const MODEL_SET='kenney-city-commercial';
 /* Каталог 1.4 (копия contract/env-catalog.json и finishes.json): габариты по умолчанию и доплаты отделок */
 const ENV_CAT={"alley":{"t":"Аллея","w":120,"d":12,"f":null},"park":{"t":"Сквер","w":40,"d":30,"f":null},"clinic":{"t":"Поликлиника","w":66,"d":18,"f":5},"hospital":{"t":"Больница","w":90,"d":18,"f":7},"school":{"t":"Школа","w":180,"d":175,"f":3},"kindergarten":{"t":"Детский сад","w":100,"d":80,"f":2},"shop":{"t":"Супермаркет","w":42,"d":30,"f":1},"stop":{"t":"Остановка","w":30,"d":4,"f":null},"sports":{"t":"Спортплощадка","w":30,"d":18,"f":null},"playground":{"t":"Детская площадка","w":20,"d":15,"f":null},"guard":{"t":"КПП","w":3,"d":3,"f":null},"courtyard":{"t":"Двор","w":null,"d":null,"f":null},"house":{"t":"Жилой дом","w":60,"d":15,"f":9},"installation":{"t":"Инсталляция","w":4,"d":4,"f":null},"fence":{"t":"Ограждение","w":30,"d":0.4,"f":null},"gate":{"t":"Въезд с КПП","w":14,"d":0.6,"f":null},"driveway":{"t":"Проезд","w":40,"d":4.2,"f":null},"lane":{"t":"Малая улица","w":200,"d":20,"f":null},"promenade":{"t":"Прогулочная аллея","w":240,"d":24,"f":null},"guest_parking":{"t":"Гостевой паркинг","w":60,"d":11.3,"f":null}};
-const FINISHES={"rough":{"name":"Черновая","sur":0},"whitebox":{"name":"White Box","sur":0.035},"turnkey":{"name":"Чистовая","sur":0.085}};
+const FINISHES={"rough":{"name":"Черновая","sur":0},"whitebox":{"name":"Предчистовая","sur":0.035},"turnkey":{"name":"Чистовая","sur":0.085}};
 ['clinic:Поликлиника:🏥:0xf87171','kindergarten:Детский сад:🧸:0xfb923c','alley:Аллея:🌳:0x4ade80','sports:Спортплощадка:⚽:0xf472b6'].forEach(s=>{const [k,n,i,c]=s.split(':');if(!ENV_TYPES[k])ENV_TYPES[k]={name:n,icon:i,color:+c};});
 const mln=v=>v<1?Math.round(v*1000)+' тыс. ₸':(Math.round(v*100)/100).toLocaleString('ru-RU')+' млн ₸';
 const isUG=b=>b.kind==='parking'&&b.ptype==='underground';
@@ -221,7 +223,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 Scene.highlightFn=function(){if(!active)return;active.units.forEach(u=>{
   if(selectedId===u.id)Scene.paint(u,'selected');else if(Scene.hoverId===u.id)Scene.paint(u,'hover');else Scene.paint(u,'match');});};
 Scene.onHover=(id,x,y)=>{const tip=$('tip');if(!id){tip.classList.add('hidden');return;}const u=active.units.find(z=>z.id===id);if(!u)return;const c=STATUS[u.status];
-  tip.innerHTML=`<div class="flex items-center justify-between"><b class="text-sm">${esc(u.number)}</b><span class="text-[11px] px-2 py-0.5 rounded-full ${c.bg} ${c.txt}">${c.t}</span></div><div class="text-[11px] text-slate-400 mt-1">${CATS[u.category]} · этаж ${u.floor} · ${u.area} м²</div><div class="text-[11px] text-amber-300 mt-1">Клик — редактировать</div>`;
+  tip.innerHTML=`<div class="flex items-center justify-between"><b class="text-sm">${esc(ZHK3D.numbering.labelOf(u))}</b><span class="text-[11px] px-2 py-0.5 rounded-full ${c.bg} ${c.txt}">${c.t}</span></div><div class="text-[11px] text-slate-400 mt-1">${CATS[u.category]} · этаж ${u.floor} · ${u.area} м²</div><div class="text-[11px] text-amber-300 mt-1">Клик — редактировать</div>`;
   let l=x+16,t=y+16;if(l+230>innerWidth)l=x-246;tip.style.left=l+'px';tip.style.top=t+'px';tip.classList.remove('hidden');};
 Scene.onSelect=id=>editUnit(id);
 
@@ -247,7 +249,7 @@ async function sync(){
   if(selectedId&&!active.units.some(u=>u.id===selectedId))closeEditor();
   Scene.rebuild(active);renderPanels();APP.notify();
 }
-function commit(){APP.Fin.invalidate();APP.save(state);if(!isApi())APP.notify();}
+function commit(){APP.renumber(active);APP.Fin.invalidate();APP.save(state);if(!isApi())APP.notify();}
 
 /* ---------- Вкладки ---------- */
 function tab(t){curTab=t;TABS.forEach(x=>{$('t-'+x).className=`${$('t-'+x).classList.contains('api-only')?'api-only ':''}${$('t-'+x).classList.contains('hidden')?'hidden ':''}py-1.5 rounded-lg ${x===t?'bg-amber-500 text-ink-900':'text-slate-400 hover:text-white'}`;$('p-'+x).classList.toggle('hidden',x!==t);});renderPanels();}
@@ -624,7 +626,7 @@ function renderEditor(u){
     <div class="space-y-1">${MORTGAGE.map(m=>`<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="mort-ch" value="${m.id}" ${(u.mortgage||[]).includes(m.id)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div></div>`;
   el.firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-2.5">
-      <div><span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Редактирование · ${CATS[u.category]}</span><h3 class="text-base font-bold">${esc(u.number)} · ${b?esc(b.name):''}, ${(u.category==='parking'||u.category==='storage')?'уровень −'+Math.abs(u.floor):u.floor+' эт.'}</h3></div>
+      <div><span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Редактирование · ${CATS[u.category]}</span><h3 class="text-base font-bold" data-edit-title>${esc(ZHK3D.numbering.labelOf(u))} <span class="text-[11px] font-normal text-slate-500" data-code>${esc(u.number)}</span> · ${b?esc(b.name):''}, ${(u.category==='parking'||u.category==='storage')?'уровень −'+Math.abs(u.floor):u.floor+' эт.'}</h3></div>
       <button onclick="closeEditor()" aria-label="Закрыть" class="w-8 h-8 rounded-xl bg-ink-800 hover:bg-ink-800/60 grid place-items-center"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="grid grid-cols-3 gap-1.5 text-xs" id="e-status">${['free','reserved','sold'].map(s=>`<button onclick="eStatus('${s}')" data-s="${s}" class="py-1.5 rounded-xl border font-semibold">${STATUS[s].t}</button>`).join('')}</div>
     <div class="grid grid-cols-2 gap-2 text-xs">
@@ -660,7 +662,7 @@ async function saveUnit(id){
     if($('e-view'))u.view=$('e-view').value.trim();
     if(u.category!=='parking')u.mortgage=checked;
     if($('e-quota'))u.quotas=quotasFrom(u);
-    commit();Scene.rebuild(active);selectedId=id;Scene.refresh();toast(`${u.number} сохранена`);return;
+    commit();Scene.rebuild(active);selectedId=id;Scene.refresh();toast(`${ZHK3D.numbering.labelOf(u)} сохранена`);return;
   }
   if(!(price>=0)||!(area>0)){toast('Проверьте цену и площадь','warn');return;}
   const body={status:tmpStatus,price,area};
@@ -756,7 +758,7 @@ function leadFinLine(f){
 async function renderLeads(){
   const card=(l,u)=>`<div class="bg-ink-850 border border-white/10 rounded-xl px-2.5 py-2 text-xs space-y-0.5" data-lead="${l.id}">
       <div class="flex justify-between gap-2"><b>${esc(l.name)}</b><span class="text-slate-500">${fmtTime(l.createdAt)}</span></div>
-      <div class="text-slate-300">${esc(l.phone)} · <span class="text-amber-300">${u?esc(u.number):'объект удалён'}</span></div>${l.comment?`<div class="text-slate-400">${esc(l.comment)}</div>`:''}${leadFinLine(l.finance)}</div>`;
+      <div class="text-slate-300">${esc(l.phone)} · <span class="text-amber-300">${u?esc(l.unitLabel||ZHK3D.numbering.labelOf(u)):(l.unitLabel?esc(l.unitLabel):'объект удалён')}</span></div>${l.comment?`<div class="text-slate-400">${esc(l.comment)}</div>`:''}${leadFinLine(l.finance)}</div>`;
   if(!isApi()){
     const list=APP.Fin.demoLeads(active.id);
     $('lead-list').innerHTML=list.map(l=>card(l,active.units.find(x=>x.id===l.unitId))).join('')||emptyRow('Заявок пока нет (демо-режим: заявки хранятся в браузере).');return;}

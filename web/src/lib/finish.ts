@@ -2,4 +2,4 @@
 import type { FinishId } from '../api/client';
 
 export const FINISH_ORDER: FinishId[] = ['rough', 'whitebox', 'turnkey'];
-export const FINISH_LABEL: Record<FinishId, string> = { rough: 'Черновая', whitebox: 'White Box', turnkey: 'Чистовая' };
+export const FINISH_LABEL: Record<FinishId, string> = { rough: 'Черновая', whitebox: 'Предчистовая', turnkey: 'Чистовая' };

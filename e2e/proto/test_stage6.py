@@ -37,7 +37,7 @@ def test_storage_cells_in_scene_and_card(page, all_units):
     u = next(u for u in all_units if u['category'] == 'storage' and u['status'] == 'free')
     page.evaluate('id => selectUnit(id)', u['id'])
     card = page.inner_text('#card')
-    assert u['number'] in card and 'Кладовая' in card and '8,5' in card and 'Открыть план паркинга' in card
+    assert u['label'] in card and 'Кладовая' in card and '8,5' in card and 'Открыть план паркинга' in card
     assert 'заявк' in card.lower()
     tip = page.evaluate("id => tipHTML(active.units.find(x => x.id === id))", u['id'])
     assert 'Кладовая' in tip and '8,5' in tip

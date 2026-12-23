@@ -1,0 +1,16 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>3D-вид квартиры в разрезе — предпросмотр</title>
+<style>html,body{margin:0;height:100%;background:#1a1d27;color:#ddd;font:13px system-ui}#v{position:absolute;inset:0}</style>
+<div id="v"></div>
+<script src="../vendor/three/three.min.js"></script><script src="../vendor/three/OrbitControls.js"></script>
+<script src="../js/shared/roomlayout.js"></script><script src="../js/shared/interior-assets.js"></script><script src="../js/shared/interior3d.js"></script>
+<script src="../js/core/demo-data.js"></script>
+<script>
+/* Параметры: ?cx=0&rooms=2&finish=turnkey&furn=1&n=0&az=0.4 — первая квартира ЖК cx с нужным числом комнат и всеми отделками; n — пропустить n подходящих */
+const q=new URLSearchParams(location.search),d=APP.DEMO_PROJECT,c=d.complexes[+(q.get('cx')||0)];
+const rooms=q.get('rooms'),cat=q.get('cat')||'apartment';
+let list=c.units.filter(u=>u.category===cat&&u.plan&&(rooms==null||u.rooms==+rooms)&&(!q.get('minfin')||Object.keys(u.finishPrices||{}).length>=+q.get('minfin')));
+const u=list[+(q.get('n')||0)],b=c.buildings.find(x=>x.id===u.buildingId);
+window.U=u;
+window.V=ZHK3D.interior.viewer(document.getElementById('v'),{unit:u,building:b,finish:q.get('finish')||'turnkey',furniture:q.get('furn')==='1',azimuth:q.get('az')==null?undefined:+q.get('az'),elevation:q.get('el')?+q.get('el'):undefined,preserve:true});
+document.body.dataset.ready='1';
+</script></html>

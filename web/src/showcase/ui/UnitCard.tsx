@@ -1,7 +1,7 @@
 /* Карточка объекта: планировка, параметры, ипотечные программы по названиям, форма заявки (POST /leads). */
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2, Crosshair, X } from 'lucide-react';
+import { Box, CheckCircle2, Crosshair, X } from 'lucide-react';
 import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
 import { formatArea, formatNumber, formatPerSqm, formatPriceShort, formatRub, unitKind } from '../../lib/format';
 import { LocatorSVG, PlanSVG } from '../../lib/plan';
@@ -18,6 +18,9 @@ import { useShowcase } from '../store';
 import { SUN_LABEL, dayLabel, geoOfComplex, hoursText, klassOf, windowsText } from '../../lib/sun';
 import { unitSunHours } from '../sunCompute';
 import { IconButton, StatusBadge } from './common';
+import { unitLabel } from '../../lib/numbering';
+
+const InteriorView = lazy(() => import('./InteriorView'));
 
 function Fact({ label, value, testId }: { label: string; value: React.ReactNode; testId?: string }) {
   return (
@@ -166,6 +169,8 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
   const openPlan = useShowcase((s) => s.openParkingPlan);
   const offered = FINISH_ORDER.filter((f) => unit.category === 'apartment' && unit.finishPrices?.[f] != null);
   const [finish, setFinish] = useState<FinishId | null>(null);
+  const [view3d, setView3d] = useState(false);
+  useEffect(() => setView3d(false), [unit.id]);
   useEffect(() => {
     setFinish(filterFinish !== 'any' && offered.includes(filterFinish) ? filterFinish : (offered[0] ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,7 +195,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
     <article className="flex flex-col gap-4" data-testid="unit-card" data-unit-id={unit.id}>
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{CATEGORY[unit.category].label} №{unit.number}</div>
+          <div className="text-[13px] font-semibold text-slate-400"><span className="font-bold text-slate-200" data-testid="card-label">{unitLabel(unit)}</span> · {building?.name ?? CATEGORY[unit.category].label}</div>
           <h2 className="text-xl font-extrabold leading-tight text-white" data-testid="card-title">{unitKind(unit)}</h2>
           {building?.phase && !isSpot && <div className="mt-0.5 text-[13px] font-semibold text-indigo-200" data-testid="card-place">{unitPlaceLine(unit, building, unit.ceiling ?? null)}</div>}
           {building && building.kind !== 'parking' && <div className="mt-0.5 text-[12px] font-semibold text-sky-200" data-testid="card-stage" data-stage={building.salesStage ?? 'ddu'}>{stageLine(building)}</div>}
@@ -202,6 +207,16 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
       </header>
 
       {isStorage ? <StorageFacts unit={unit} /> : isSpot ? <SpotFacts unit={unit} /> : <PlanSVG unit={unit} finish={finish} />}
+      {!isSpot && (unit.category === 'apartment' || unit.category === 'commercial') && (
+        <button type="button" onClick={() => setView3d(true)} data-testid="card-3d-view" className="-mt-2 flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-bold text-white hover:bg-white/15">
+          <Box className="size-4" />3D-вид в отделке
+        </button>
+      )}
+      {view3d && (
+        <Suspense fallback={null}>
+          <InteriorView unit={unit} building={building} finish={finish} onFinish={setFinish} onClose={() => setView3d(false)} />
+        </Suspense>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <Fact label="Цена" value={formatPriceShort(price)} testId="card-price" />
@@ -254,7 +269,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
 
       {building && building.kind !== 'parking' && <LocatorSVG building={building} units={units} unit={unit} />}
 
-      <BuyBlock key={unit.id} unit={unit} price={price} building={building} complex={complex} onLead={pickFinance} />
+      <BuyBlock key={unit.id} unit={unit} price={price} finish={finish} building={building} complex={complex} onLead={pickFinance} />
 
       <section className="border-t border-white/10 pt-4">
         {sold ? (

@@ -1,5 +1,6 @@
 /* Планировки по реальным контурам квартир (контракт 1.2): раскладка комнат в прямоугольнике плана и окон на фасаде.
    Единая для 3D (окна), карточки и вида этажа. Координаты — метры в системе корпуса. */
+import '@shared/roomlayout.js';
 import type { Unit } from '../api/client';
 
 export interface WinLayout {
@@ -26,34 +27,21 @@ export function loggiaIndex(u: Pick<Unit, 'rooms' | 'idx' | 'side' | 'category'>
   return u.idx % 2 === 0 ? lay.n - 1 : 0;
 }
 
-export interface Room {
-  /** Прямоугольник в долях ширины u (0..1) вдоль фасада и глубины v от фасада (0) к коридору (1). */
-  u0: number;
-  u1: number;
-  v0: number;
-  v1: number;
-  name: string;
-}
 
-/** Комнаты в долях: фасадная зона (жилые комнаты и кухня) и входная (прихожая, санузлы) у коридора. */
-export function roomLayout(rooms: number, through: boolean): Room[] {
-  const mk = (list: [number, number, number, number, string][]): Room[] => list.map(([u0, u1, v0, v1, name]) => ({ u0, u1, v0, v1, name }));
-  if (through) {
-    // сквозная: фасад front сверху, back снизу, посередине холл и санузлы
-    return mk([
-      [0, 0.42, 0, 0.4, 'Гостиная'], [0.42, 0.72, 0, 0.4, 'Кухня'], [0.72, 1, 0, 0.4, 'Кабинет'],
-      [0, 0.34, 0.4, 0.62, 'Холл'], [0.34, 0.67, 0.4, 0.62, 'С/у'], [0.67, 1, 0.4, 0.62, 'Гардероб'],
-      [0, 0.34, 0.62, 1, 'Спальня'], [0.34, 0.68, 0.62, 1, 'Спальня'], [0.68, 1, 0.62, 1, 'Мастер'],
-    ]);
-  }
-  const df = 0.62;
-  switch (rooms) {
-    case 0: return mk([[0, 1, 0, df, 'Студия'], [0, 0.4, df, 1, 'Прихожая'], [0.4, 0.7, df, 1, 'С/у'], [0.7, 1, df, 1, 'Кухня']]);
-    case 1: return mk([[0, 0.58, 0, df, 'Комната'], [0.58, 1, 0, df, 'Кухня'], [0, 0.5, df, 1, 'Прихожая'], [0.5, 1, df, 1, 'С/у']]);
-    case 2: return mk([[0, 0.34, 0, df, 'Спальня'], [0.34, 0.76, 0, df, 'Гостиная'], [0.76, 1, 0, df, 'Кухня'], [0, 0.45, df, 1, 'Прихожая'], [0.45, 1, df, 1, 'С/у']]);
-    case 3: return mk([[0, 0.26, 0, df, 'Спальня'], [0.26, 0.52, 0, df, 'Спальня'], [0.52, 0.8, 0, df, 'Гостиная'], [0.8, 1, 0, df, 'Кухня'], [0, 0.4, df, 1, 'Прихожая'], [0.4, 0.7, df, 1, 'Ванная'], [0.7, 1, df, 1, 'Гардероб']]);
-    default: return mk([[0, 0.24, 0, df, 'Спальня'], [0.24, 0.48, 0, df, 'Спальня'], [0.48, 0.76, 0, df, 'Гостиная'], [0.76, 1, 0, df, 'Кухня'], [0, 0.27, df, 1, 'Прихожая'], [0.27, 0.47, df, 1, 'С/у'], [0.47, 1, df, 1, 'Мастер']]);
-  }
+type RawRoom = [x0: number, z0: number, x1: number, z1: number, name: string];
+export interface PlanDoor { a: number; b: number; axis: 'x' | 'z'; fixed: number; c: number; w: number; open: boolean }
+interface RoomLayoutApi {
+  roomsFor(u: { rooms: number; side?: string | null; category: string }, W: number, Dp: number): RawRoom[];
+  doorsFor(rooms: RawRoom[]): PlanDoor[];
+  windowsFor(rooms: RawRoom[], v: number, a: number, b: number): [number, number][];
+  entranceFor(rooms: RawRoom[]): { wall: 'z0' | 'x0'; c: number } | null;
+}
+/** Раскладка комнат, общая с прототипом и 3D-видом (frontend-proto/js/shared/roomlayout.js), м: вход при z = 0, фасад при z = d; все двери — из коридора. */
+export function roomPlan(u: { rooms: number; side?: string | null; category: string }, w: number, d: number) {
+  const api = (globalThis as unknown as { ZHK3D: { roomLayout: RoomLayoutApi } }).ZHK3D.roomLayout;
+  const rooms = api.roomsFor(u, w, d);
+  const windows = (v: number) => api.windowsFor(rooms, v, 0, w);
+  return { rooms, windows, doors: api.doorsFor(rooms), entrance: api.entranceFor(rooms) };
 }
 
 export interface PlanBox {

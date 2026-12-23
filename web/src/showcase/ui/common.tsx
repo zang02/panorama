@@ -62,7 +62,7 @@ export function Segmented<T extends string | number>({
           title={o.title}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'min-h-8 min-w-0 flex-1 whitespace-nowrap rounded-[10px] font-semibold transition-colors',
+            'min-h-8 min-w-0 flex-auto whitespace-nowrap rounded-[10px] font-semibold transition-colors',
             dense ? 'px-1 text-[12px]' : 'px-2 text-[13px]',
             value === o.value ? 'bg-indigo-500 text-white shadow' : 'text-slate-400 hover:text-slate-100',
           )}

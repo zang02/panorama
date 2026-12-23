@@ -162,7 +162,7 @@ function build(S,ctx){
       box(par,wallM,(w-dw)/2,H,th,r.x0+(w-dw)/4,fy,fz);box(par,wallM,(w-dw)/2,H,th,r.x1-(w-dw)/4,fy,fz);box(par,wallM,dw,H-2.1,th,cx,fy+2.1,fz);
       const door=new T.Mesh(new T.BoxGeometry(dw-0.1,2.1,0.07),m);door.position.set(cx,fy+1.05,front+sd*th/2);door.userData={id:u.id,spot:true};par.add(door);P.hit.push(door);
       const hd=new T.Mesh(new T.BoxGeometry(0.05,0.05,0.12),new T.MeshStandardMaterial({color:0xe2e8f0,metalness:0.6,roughness:0.4}));hd.position.set(cx+dw/2-0.2,fy+1.0,front+sd*(th+0.05));par.add(hd);
-      const nt=new T.Mesh(new T.PlaneGeometry(1.7,0.85),new T.MeshBasicMaterial({map:numTexture(T,u.number.replace(/^[^-]*-/,'')),transparent:true,depthWrite:false}));
+      const nt=new T.Mesh(new T.PlaneGeometry(1.7,0.85),new T.MeshBasicMaterial({map:numTexture(T,ZHK3D.numbering.shortOf(u).replace(/^№ /,'')),transparent:true,depthWrite:false}));
       nt.rotation.x=-Math.PI/2;nt.position.set(cx,fy+0.14,(r.z0+r.z1)/2);par.add(nt);
       box(par,glass(0xcfd6df,0.28),w,0.06,d,cx,fy+H,(r.z0+r.z1)/2);
     };

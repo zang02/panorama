@@ -6,7 +6,7 @@ import type { ParkingGeometry, Unit } from '../../api/client';
 import { formatArea, formatPerSqm, formatPriceShort, plural } from '../../lib/format';
 import {
   LANE_OFFSET, NO_SPOT_FILTER, SPOT_TYPES, isParkingUnit, laneMarks, levelLabel, matchSpot, nearLiftText, rampDownLabel, rampLanes, rampUpLabel,
-  spotKindText, spotRect, spotTypeOf, storageDoor, storageShort,
+  spotKindText, spotRect, spotTypeOf, storageDoor,
   type ParkingSite, type SpotFilter, type SpotType,
 } from '../../lib/parking';
 import { STATUS, STATUS_ORDER } from '../../lib/status';
@@ -14,6 +14,7 @@ import { useParkingSite } from '../parkingSite';
 import { useShowcase } from '../store';
 import { Segmented, StatusBadge } from './common';
 import { LeadForm } from './UnitCard';
+import { unitLabel, unitShort } from '../../lib/numbering';
 
 interface View {
   k: number;
@@ -92,12 +93,13 @@ function StoragePlan({ u, ok, active, isSel, onPick, drag }: { u: Unit; ok: bool
   const sign = door.sign;
   const leafZ = fz + sign * door.w;
   return (
-    <g opacity={(ok ? 1 : 0.3) * (active ? 1 : 0.45)} onClick={(e) => { if (!drag.current?.moved) { e.stopPropagation(); onPick(u); } }} style={{ cursor: 'pointer' }} data-testid="plan-storage" data-spot={u.number} data-status={u.status}>
+    <g opacity={(ok ? 1 : 0.3) * (active ? 1 : 0.45)} onClick={(e) => { if (!drag.current?.moved) { e.stopPropagation(); onPick(u); } }} style={{ cursor: 'pointer' }} data-testid="plan-storage" data-spot={u.number} data-label={unitLabel(u)} data-status={u.status}>
+      <title>{unitLabel(u)}</title>
       <rect x={q.x0} y={q.z0} width={q.w} height={q.d} fill={color} fillOpacity={u.status === 'sold' ? 0.4 : 0.5} />
       <path d={`M${q.x0} ${fz} L${q.x0} ${sign === 1 ? q.z0 : q.z1} L${q.x1} ${sign === 1 ? q.z0 : q.z1} L${q.x1} ${fz} M${q.x0} ${fz} L${hx0} ${fz} M${hx1} ${fz} L${q.x1} ${fz}`} fill="none" stroke={isSel ? '#fff' : '#e2e8f0'} strokeWidth={isSel ? 0.3 : t * 1.4} strokeLinejoin="miter" />
       <line x1={hx0} y1={fz} x2={hx0} y2={leafZ} stroke="#f8fafc" strokeWidth="0.1" />
       <path d={`M${hx1} ${fz} A${door.w} ${door.w} 0 0 ${sign === 1 ? 0 : 1} ${hx0} ${leafZ}`} fill="none" stroke="#f8fafc" strokeWidth="0.06" strokeDasharray="0.25 0.2" opacity="0.8" />
-      <text x={q.cx} y={q.cz - 0.2} fontSize="0.95" fontWeight="800" fill="#fff" textAnchor="middle" style={{ pointerEvents: 'none' }}>{storageShort(u.number)}</text>
+      <text x={q.cx} y={q.cz - 0.2} fontSize="0.95" fontWeight="800" fill="#fff" textAnchor="middle" style={{ pointerEvents: 'none' }}>{unitShort(u)}</text>
       <text x={q.cx} y={q.cz + 0.85} fontSize="0.7" fontWeight="600" fill="#e2e8f0" textAnchor="middle" style={{ pointerEvents: 'none' }}>{formatArea(u.area)}</text>
     </g>
   );
@@ -264,10 +266,11 @@ function PlanSvg({ site, level, units, filter, selectedId, onPick, kind }: { sit
           const t = spotTypeOf(u);
           const color = STATUS[u.status].color;
           return (
-            <g key={u.id} opacity={(ok ? 1 : 0.25) * (kind === 'spots' ? 1 : 0.5)} onClick={(e) => { if (!drag.current?.moved) { e.stopPropagation(); onPick(u); } }} style={{ cursor: 'pointer' }} data-testid="plan-spot" data-spot={u.number} data-status={u.status}>
+            <g key={u.id} opacity={(ok ? 1 : 0.25) * (kind === 'spots' ? 1 : 0.5)} onClick={(e) => { if (!drag.current?.moved) { e.stopPropagation(); onPick(u); } }} style={{ cursor: 'pointer' }} data-testid="plan-spot" data-spot={u.number} data-label={unitLabel(u)} data-status={u.status}>
+              <title>{unitLabel(u)}</title>
               <rect x={q.x0 + 0.06} y={q.z0 + 0.06} width={q.w - 0.12} height={q.d - 0.12} fill={color} fillOpacity={u.status === 'sold' ? 0.5 : 0.62} stroke={isSel ? '#fff' : color} strokeWidth={isSel ? 0.35 : 0.1} />
               {showText && (
-                <text transform={`translate(${q.cx + 0.3} ${q.cz}) rotate(-90)`} fontSize="0.85" fontWeight="700" fill="#fff" textAnchor="middle" style={{ pointerEvents: 'none' }}>{u.number}</text>
+                <text transform={`translate(${q.cx + 0.3} ${q.cz}) rotate(-90)`} fontSize="0.85" fontWeight="700" fill="#fff" textAnchor="middle" style={{ pointerEvents: 'none' }}>{unitShort(u)}</text>
               )}
               {t === 'accessible' && (
                 <g transform={`translate(${q.cx} ${u.side === 'front' ? q.z1 - 0.9 : q.z0 + 0.9})`} style={{ pointerEvents: 'none' }}>
@@ -290,11 +293,11 @@ type SortKey = 'number' | 'floor' | 'type' | 'area' | 'price' | 'lift' | 'status
 function SpotTable({ units, selectedId, onPick }: { units: Unit[]; selectedId: string | null; onPick: (u: Unit) => void }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'number', dir: 1 });
   const val = (u: Unit, k: SortKey): string | number =>
-    k === 'number' ? u.number : k === 'floor' ? u.floor : k === 'type' ? spotTypeOf(u) : k === 'area' ? u.area : k === 'price' ? u.price : k === 'lift' ? (u.nearLift?.distance ?? 1e9) : STATUS_ORDER.indexOf(u.status);
+    k === 'number' ? (u.no ?? 0) : k === 'floor' ? u.floor : k === 'type' ? spotTypeOf(u) : k === 'area' ? u.area : k === 'price' ? u.price : k === 'lift' ? (u.nearLift?.distance ?? 1e9) : STATUS_ORDER.indexOf(u.status);
   const rows = useMemo(() => [...units].sort((a, b) => {
     const x = val(a, sort.key);
     const y = val(b, sort.key);
-    return (x < y ? -1 : x > y ? 1 : 0) * sort.dir || a.number.localeCompare(b.number);
+    return (x < y ? -1 : x > y ? 1 : 0) * sort.dir || (a.no ?? 0) - (b.no ?? 0) || a.number.localeCompare(b.number);
   }), [units, sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const cols: { key: SortKey; label: string; right?: boolean }[] = [
     { key: 'number', label: 'Номер' }, { key: 'floor', label: 'Уровень' }, { key: 'type', label: 'Тип' }, { key: 'area', label: 'Площадь', right: true },
@@ -318,7 +321,7 @@ function SpotTable({ units, selectedId, onPick }: { units: Unit[]; selectedId: s
         <tbody>
           {rows.map((u) => (
             <tr key={u.id} onClick={() => onPick(u)} className={clsx('cursor-pointer border-t border-white/5 hover:bg-white/5', u.id === selectedId && 'bg-indigo-500/20')} data-testid="table-spot" data-kind={u.category}>
-              <td className="px-3 py-1.5 font-semibold text-white">{u.number}</td>
+              <td className="px-3 py-1.5 font-semibold text-white" data-testid="table-spot-label">{unitLabel(u)}</td>
               <td className="px-3 py-1.5">{levelLabel(u.floor)}</td>
               <td className="px-3 py-1.5">{u.category === 'storage' ? 'Кладовая' : SPOT_TYPES[spotTypeOf(u)].label}</td>
               <td className="px-3 py-1.5 text-right tabular-nums">{formatArea(u.area)}</td>
@@ -343,7 +346,7 @@ export function SpotInfo({ u, onClose, compact }: { u: Unit; onClose?: () => voi
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{storage ? 'Кладовая' : 'Машино-место'}</div>
-          <div className="text-xl font-extrabold text-white" data-testid="spot-number">{u.number}</div>
+          <div className="text-xl font-extrabold text-white" data-testid="spot-number">{unitLabel(u)}</div>
           <div className="mt-1"><StatusBadge status={u.status} /></div>
         </div>
         {onClose && <button type="button" onClick={onClose} aria-label="Снять выбор" className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10"><X className="size-4" /></button>}

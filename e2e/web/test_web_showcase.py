@@ -345,7 +345,7 @@ def test_parking_mode_and_spot_hover_card(page):
     card = page.locator('[data-testid=hover-card]')
     expect(card).to_be_visible()
     t = card.inner_text()
-    assert 'Место P' in t and 'до лифта' in t and '₸' in t
+    assert 'Машино-место №' in t and 'до лифта' in t and '₸' in t
     # переключатель уровней
     page.get_by_role('radio', name='−2').click()
     assert page.evaluate("window.__showcase.getState().parkingLevel") == 2
@@ -386,7 +386,7 @@ def test_parking_plan_window(page, units):
 def test_finish_filter_changes_price(page, units):
     open_showcase(page)
     base = page.locator('[data-testid=result-row]').first.inner_text()
-    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Чистовая').click()
+    page.locator('[data-testid=filter-finish]').get_by_role('radio', name='Чистовая', exact=True).click()
     page.wait_for_timeout(500)
     st = page.evaluate("""() => { const s = window.__showcase.getState();
         return {n: s.matchIds.size, bad: [...s.matchIds].filter(id => { const u = s.unitById.get(id); return u.category === 'apartment' && (!u.finishPrices || u.finishPrices.turnkey == null); }).length}; }""")

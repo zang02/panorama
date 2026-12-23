@@ -7,7 +7,7 @@ import { ChevronDown, Scale } from 'lucide-react';
 import type { Building, Complex, Unit } from '../../api/client';
 import { formatPriceShort } from '../../lib/format';
 import {
-  PAY_LABEL, PAY_ORDER, bankName, controlsOf, defaultsOf, groupByBank, pct, quarterLabel, stageOf, tenge, termText,
+  PAY_LABEL, PAY_ORDER, bankName, controlsOf, defaultsOf, groupByBank, dpHint, pct, quarterLabel, stageOf, tenge, termText,
   type Controls, type FinanceCatalog, type LeadFinance, type PayMethod, type Prog, type Quote,
 } from '../../lib/finance';
 import { calcInstallment, calcQuote, monthsToHandover, objectOf, type QuoteOpts } from '../../lib/financeCalc';
@@ -110,11 +110,11 @@ interface Params { dp: number; term: number; income: 'confirmed' | 'unconfirmed'
 const classify = (e: string): 'dp' | 'term' | 'op' | 'other' => (e.startsWith('взнос') ? 'dp' : e.startsWith('срок') ? 'term' : e.startsWith('оценочный') ? 'op' : 'other');
 
 /** Один расчёт по программе с параметрами калькулятора; программы с фиксированным взносом и сроком считаются по своим значениям. */
-function runQuote(p: Prog, price: number, prm: Params, object: 'ddu' | 'ready', variant: string): Quote {
-  const c = controlsOf(p, p.kind === 'grid' ? prm.income : 'confirmed');
+function runQuote(p: Prog, price: number, prm: Params, object: 'ddu' | 'ready', variant: string, finish: string | null): Quote {
+  const c = controlsOf(p, p.kind === 'grid' ? prm.income : 'confirmed', finish);
   const dp = c.dpFixed ? c.dpMin : Math.min(Math.max(prm.dp, 0), 1);
   const term = c.termFixed ? c.termMin : prm.term;
-  const opts: QuoteOpts = { income: p.kind === 'grid' ? prm.income : 'confirmed', object, variant, op: prm.op, social: prm.social, deposit: p.kind === 'savings' ? prm.deposit : null };
+  const opts: QuoteOpts = { income: p.kind === 'grid' ? prm.income : 'confirmed', object, variant, op: prm.op, social: prm.social, deposit: p.kind === 'savings' ? prm.deposit : null, finish };
   return calcQuote(p, price, dp, term, opts);
 }
 
@@ -142,16 +142,16 @@ function StepChart({ steps }: { steps: NonNullable<Quote['steps']> }) {
   );
 }
 
-function ComparePanel({ programs, price, prm, object, variantOf, current, onPick }: { programs: Prog[]; price: number; prm: Params; object: 'ddu' | 'ready'; variantOf: (id: string) => string; current: string; onPick: (id: string) => void }) {
+function ComparePanel({ programs, price, prm, object, variantOf, current, onPick, finish }: { programs: Prog[]; price: number; prm: Params; object: 'ddu' | 'ready'; variantOf: (id: string) => string; current: string; onPick: (id: string) => void; finish: string | null }) {
   const catalog = useFinanceCatalog().data;
   const rows = useMemo(() => {
     const list = programs.map((p) => {
-      const q = runQuote(p, price, prm, object, variantOf(p.id));
+      const q = runQuote(p, price, prm, object, variantOf(p.id), finish);
       const ok = q.errors.length === 0 && q.monthly != null;
       return { p, q, ok };
     });
     return list.sort((a, b) => (a.ok === b.ok ? (a.ok ? (a.q.monthly ?? 0) - (b.q.monthly ?? 0) : 0) : a.ok ? -1 : 1));
-  }, [programs, price, prm, object, variantOf]);
+  }, [programs, price, prm, object, variantOf, finish]);
   return (
     <div className="mt-2 overflow-hidden rounded-xl ring-1 ring-white/10" data-testid="buy-compare">
       <table className="w-full border-collapse text-left text-[12px]">
@@ -174,7 +174,7 @@ function ComparePanel({ programs, price, prm, object, variantOf, current, onPick
   );
 }
 
-function MortgagePanel({ catalog, unit, price, building, complex, onLead }: { catalog: FinanceCatalog; unit: Unit; price: number; building: Building | undefined; complex: Complex | null; onLead: (f: LeadFinance) => void }) {
+function MortgagePanel({ catalog, unit, price, finish, building, complex, onLead }: { catalog: FinanceCatalog; unit: Unit; price: number; finish: string | null; building: Building | undefined; complex: Complex | null; onLead: (f: LeadFinance) => void }) {
   const ids = unit.financing.programs;
   const groups = useMemo(() => groupByBank(catalog, ids), [catalog, ids]);
   const programs = useMemo(() => groups.flatMap((g) => g.programs), [groups]);
@@ -187,7 +187,7 @@ function MortgagePanel({ catalog, unit, price, building, complex, onLead }: { ca
 
   // смена программы — взнос и срок по умолчанию в её границах
   const apply = (next: Prog, income: Params['income']) => {
-    const d = defaultsOf(controlsOf(next, income));
+    const d = defaultsOf(controlsOf(next, income, finish));
     setPrm((o) => ({ ...o, income, ...d }));
   };
   useEffect(() => {
@@ -199,11 +199,12 @@ function MortgagePanel({ catalog, unit, price, building, complex, onLead }: { ca
   }, [p?.id]);
 
   if (!p) return <p className="text-sm text-slate-500" data-testid="buy-no-programs">Нет подходящих ипотечных программ</p>;
-  const c: Controls = controlsOf(p, p.kind === 'grid' ? prm.income : 'confirmed');
+  const c: Controls = controlsOf(p, p.kind === 'grid' ? prm.income : 'confirmed', finish);
+  const hint = dpHint(p, finish);
   const dp = c.dpFixed ? c.dpMin : Math.min(c.dpMax, Math.max(c.dpMin, prm.dp));
   const term = c.termFixed ? c.termMin : Math.min(c.termMax, Math.max(c.termMin, prm.term));
   const eff: Params = { ...prm, dp, term };
-  const q = runQuote(p, price, eff, object, variantOf(p.id));
+  const q = runQuote(p, price, eff, object, variantOf(p.id), finish);
   const errs = q.errors.map((e) => ({ e, k: classify(e) }));
   const fieldErr = (k: 'dp' | 'term' | 'op') => errs.find((x) => x.k === k)?.e ?? null;
   const other = errs.filter((x) => x.k === 'other').map((x) => x.e);
@@ -243,6 +244,9 @@ function MortgagePanel({ catalog, unit, price, building, complex, onLead }: { ca
       )}
       {!c.dpFixed && (
         <Slider label="Первоначальный взнос" value={dp} min={c.dpMin} max={c.dpMax} step={0.01} onChange={(v) => setPrm((o) => ({ ...o, dp: v }))} display={pct(dp, 0)} sub={tenge(q.down)} testId="buy-dp" error={fieldErr('dp')} />
+      )}
+      {!c.dpFixed && hint && (
+        <p className="-mt-1.5 text-[12px] text-sky-200" data-testid="buy-dp-hint" data-min={String(c.dpMin)}>{hint}</p>
       )}
       {c.dpFixed && p.kind === 'otbasy' && <p className="text-[13px] text-slate-300" data-testid="buy-dp-fixed">Взнос {pct(c.dpMin, 0)} — на депозите Отбасы банка, не менее {p.depositMonths ?? 6} мес.</p>}
       {!c.termFixed && (
@@ -297,7 +301,7 @@ function MortgagePanel({ catalog, unit, price, building, complex, onLead }: { ca
           <Scale className="size-4" />
           {compare ? 'Скрыть сравнение' : 'Сравнить программы'}
         </button>
-        {compare && <ComparePanel programs={programs} price={price} prm={eff} object={object} variantOf={variantOf} current={p.id} onPick={setPid} />}
+        {compare && <ComparePanel programs={programs} price={price} prm={eff} object={object} variantOf={variantOf} current={p.id} onPick={setPid} finish={finish} />}
         <button
           type="button" data-testid="buy-mortgage-lead" disabled={!ok}
           onClick={() => onLead({ method: 'mortgage', programId: p.id, dp: Math.round(dp * 1000) / 1000, term, monthly: q.monthly ?? null })}
@@ -312,7 +316,7 @@ function MortgagePanel({ catalog, unit, price, building, complex, onLead }: { ca
 }
 
 // ---------------- Блок ----------------
-export function BuyBlock({ unit, price, building, complex, onLead }: { unit: Unit; price: number; building: Building | undefined; complex: Complex | null; onLead: (f: LeadFinance) => void }) {
+export function BuyBlock({ unit, price, finish, building, complex, onLead }: { unit: Unit; price: number; finish?: string | null; building: Building | undefined; complex: Complex | null; onLead: (f: LeadFinance) => void }) {
   const cat = useFinanceCatalog();
   const mobile = useIsMobile();
   const methods = (unit.financing?.methods ?? []) as PayMethod[];
@@ -351,7 +355,7 @@ export function BuyBlock({ unit, price, building, complex, onLead }: { unit: Uni
           ) : tab === 'tradein' ? (
             <TradeinPanel catalog={cat.data} onLead={onLead} />
           ) : (
-            <MortgagePanel catalog={cat.data} unit={unit} price={price} building={building} complex={complex} onLead={onLead} />
+            <MortgagePanel catalog={cat.data} unit={unit} price={price} finish={finish ?? null} building={building} complex={complex} onLead={onLead} />
           )}
         </div>
       )}
