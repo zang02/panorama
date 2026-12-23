@@ -3,7 +3,8 @@ from conftest import real_errors
 from proto_helpers import open_page
 
 PHOTO_IDS = ['brick-red', 'brick-dark', 'stone-masonry', 'stone-blocks', 'concrete-smooth', 'concrete-rough', 'paving-grey',
-             'tiles-sand', 'grass', 'asphalt-road', 'rubber-play', 'steel-corrugated', 'cladding-grey', 'roof-tiles']
+             'tiles-sand', 'grass', 'asphalt-road', 'rubber-play', 'steel-corrugated', 'cladding-grey', 'roof-tiles',
+             'garden-grass', 'terrace-wood', 'paving-cobble', 'hedge-leaves']
 USED = """() => { const ids = {}; APP.Scene.scene.traverse(o => { const ms = [].concat(o.material || []); ms.forEach(m => { if (m.userData && m.userData.photo) ids[m.userData.photo] = (ids[m.userData.photo] || 0) + 1; }); }); return ids; }"""
 
 

@@ -64,7 +64,9 @@ def model(path):
 
 data = {'textures': {
     'laminate': texture(SRC / 'textures/woodfloor051.jpg', 1024, 80), 'plaster': texture(SRC / 'textures/plaster001.jpg', 512, 80),
-    'tiles': texture(SRC / 'textures/tiles002.jpg', 512, 82), 'concrete': texture(ROOT / 'assets/textures/concrete-smooth/color.jpg', 512, 78)},
+    'tiles': texture(SRC / 'textures/tiles002.jpg', 512, 82), 'concrete': texture(ROOT / 'assets/textures/concrete-smooth/color.jpg', 512, 78),
+    # террасы: те же наборы, что в сцене; встроены, чтобы работать и при открытии файлом
+    **{k: texture(ROOT / f'assets/textures/{k}/color.jpg', 512, 76) for k in ('garden-grass', 'terrace-wood', 'paving-cobble', 'hedge-leaves')}},
     'models': {p.stem: model(p) for p in sorted((SRC / 'furniture').glob('*.glb'))}}
 OUT.write_text('/* Создан tools/gen_interior_assets.py из assets/interior — не править вручную. CC0: ambientCG, Kenney Furniture Kit. */\n'
                "(function(r){'use strict';(r.ZHK3D=r.ZHK3D||{}).interiorAssets=" + json.dumps(data, separators=(',', ':')) + ";})(typeof globalThis!=='undefined'?globalThis:this);\n", encoding='utf8')

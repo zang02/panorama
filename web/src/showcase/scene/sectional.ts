@@ -7,7 +7,7 @@ import type { Unit } from '../../api/client';
 import { sFloor, type BuildingGeometry, type FacadeSide } from '../../lib/layout';
 import { TILE_M } from '../../lib/textures';
 import { loggiaIndex, windowLayout } from '../../lib/sections';
-import { terraces } from '../../lib/terraces';
+import { terraces, TERRACE_TEX, type TerraceTex } from '../../lib/terraces';
 import { hash01 } from './appearance';
 
 /** Накопитель боксов: позиции, нормали, UV в метрах (текстура непрерывна между боксами) и цвет вершин. */
@@ -78,11 +78,19 @@ export interface SectionalModel {
   signs: THREE.BufferGeometry;
   /** Террасы: сады с изгородью, настилы, ограждения (цвет вершин). */
   terrace: THREE.BufferGeometry;
+  /** Части террас с фото-текстурой: газон, доска, брусчатка, листва. Пустые наборы не попадают. */
+  terraceTex: { tex: TerraceTex; geometry: THREE.BufferGeometry }[];
   panes: Pane[];
 }
 
 /** Цвета вершин three.js считает линейными — переводим из sRGB. */
 const lin = (c: number) => new THREE.Color(c).getHex(THREE.LinearSRGBColorSpace);
+
+/** Отношение цветов в линейном пространстве, не больше 1 на канал. */
+const shadeOf = (c: number, ref: number) => {
+  const a = new THREE.Color(c), b = new THREE.Color(ref);
+  return new THREE.Color(Math.min(1, a.r / b.r), Math.min(1, a.g / b.g), Math.min(1, a.b / b.b)).getHex(THREE.LinearSRGBColorSpace);
+};
 
 const STAIR_GLASS = 0x5b7a94;
 
@@ -123,6 +131,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
   const roof = new BoxBuf();
   const signs = new BoxBuf();
   const terrace = new BoxBuf();
+  const terTex = new Map<TerraceTex, BoxBuf>();
   const panes: Pane[] = [];
   const D = g.depth;
   const gh = g.groundFloorHeight;
@@ -281,7 +290,12 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
     if (ter) {
       const sec = secs[(u.section ?? 1) - 1];
       const y = ter.kind === 'roof' ? sec.height + 0.07 : ter.kind === 'garden' ? 0 : f.y0 + 0.05;
-      for (const q of terraces().boxes(ter, { side: u.side, y, seed: u.number })) (q.glass ? glass : terrace).add((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, (q.z0 + q.z1) / 2, q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0, q.glass ? null : lin(q.c!));
+      for (const q of terraces().boxes(ter, { side: u.side, y, seed: u.number })) {
+        let buf = q.glass ? glass : terrace;
+        if (q.tex) { buf = terTex.get(q.tex) ?? new BoxBuf(); terTex.set(q.tex, buf); }
+        // у текстурных частей цвет вершины — оттенок относительно цвета материала
+        buf.add((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, (q.z0 + q.z1) / 2, q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0, q.glass ? null : q.tex ? shadeOf(q.c!, terraces().TEX_REF[q.tex]) : lin(q.c!));
+      }
     }
     for (const sp of u.facade) {
       const side = sp.side as FacadeSide;
@@ -329,6 +343,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
     roof: roof.build(),
     signs: signs.build(),
     terrace: terrace.build(),
+    terraceTex: TERRACE_TEX.filter((k) => terTex.has(k)).map((k) => ({ tex: k, geometry: terTex.get(k)!.build() })),
     panes,
   };
 }

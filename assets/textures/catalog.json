@@ -363,6 +363,86 @@
     "rough": "2k/rough.jpg"
    },
    "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "garden-grass",
+   "title": "Газон",
+   "source": "ambientCG Grass005",
+   "license": "CC0 1.0",
+   "sizeM": [
+    2.0,
+    2.0
+   ],
+   "avgColor": "#65832b",
+   "uses": [
+    "сад террасы на первом этаже"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "terrace-wood",
+   "title": "Террасная доска",
+   "source": "ambientCG WoodFloor039",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.6,
+    1.6
+   ],
+   "avgColor": "#e0c49b",
+   "uses": [
+    "настил террас"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "paving-cobble",
+   "title": "Брусчатка",
+   "source": "ambientCG PavingStones151",
+   "license": "CC0 1.0",
+   "sizeM": [
+    2.0,
+    2.0
+   ],
+   "avgColor": "#766e62",
+   "uses": [
+    "дорожка сада, терраса на кровле"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
+  },
+  {
+   "id": "hedge-leaves",
+   "title": "Листва изгороди (перекрашена в зелёный)",
+   "source": "ambientCG ScatteredLeaves008",
+   "license": "CC0 1.0",
+   "sizeM": [
+    1.2,
+    1.2
+   ],
+   "avgColor": "#487529",
+   "uses": [
+    "живая изгородь"
+   ],
+   "maps": {
+    "color": "color.jpg",
+    "normal": "normal.jpg",
+    "rough": "rough.jpg"
+   },
+   "normalConvention": "OpenGL (Y+)"
   }
  ]
 }

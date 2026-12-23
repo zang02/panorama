@@ -44,8 +44,10 @@ def digits(s):
     return int(re.sub(r'\D', '', s))
 
 
-def set_range(page, sel, value):
-    page.eval_on_selector(sel, "(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}", str(value))
+def enter(page, sel, value):
+    """Ввод числа руками: набрать и подтвердить Enter."""
+    page.fill(sel, str(value))
+    page.press(sel, 'Enter')
 
 
 def out_attr(page, name):
@@ -107,25 +109,59 @@ def test_installment_months_to_handover_and_reduce(page):
     select(page, pick_unit(page, 'A'))
     page.click('[data-buy-tab="installment"]')
     mx = page.evaluate("ZHK3D.finance.handoverMonths('2027-Q4', new Date())")
-    assert int(page.get_attribute('#buy-months', 'max')) == mx
-    assert int(page.get_attribute('#buy-months', 'value')) == mx
-    set_range(page, '#buy-months', 6)
+    assert int(page.get_attribute('#buy-months', 'data-max')) == mx
+    assert int(page.input_value('#buy-months')) == mx
+    enter(page, '#buy-months', 6)
     assert out_attr(page, 'months') == '6'
-    set_range(page, '#buy-idp', 10)  # ниже минимума — ползунок держит 30 %
+    enter(page, '#buy-idp', 10)  # ниже минимума — поле возвращает 30 %
     assert int(page.input_value('#buy-idp')) == 30
     assert 'без переплаты' in page.inner_text('#buy-out')
 
 
-def test_dp_slider_not_below_dpmin(page):
+def test_dp_not_below_dpmin(page):
     open_file(page)
     to_cx(page, 'Arena City Park')
     select(page, pick_unit(page, 'A'))
     mortgage_tab(page)
     page.select_option('#buy-prog', 'halyk-partner')
-    assert page.get_attribute('#buy-dp', 'min') == '20'
-    set_range(page, '#buy-dp', 5)
+    assert page.get_attribute('#buy-dp', 'data-min') == '20'
+    enter(page, '#buy-dp', 5)
     assert int(page.input_value('#buy-dp')) == 20
     assert float(out_attr(page, 'dp')) == 0.2
+
+
+def test_typed_down_payment_and_term(page):
+    """Взнос вводится в % или в ₸, срок — в месяцах или годах; связанные поля пересчитываются, набранное не перебивается."""
+    open_file(page)
+    to_cx(page, 'Arena City Park')
+    select(page, pick_unit(page, 'A'))
+    mortgage_tab(page)
+    page.select_option('#buy-prog', 'halyk-partner')
+    assert page.locator('#buy-block input[type=range]').count() == 0
+    # взнос считается от цены с наценкой программы
+    price = page.evaluate("active.units.find(u=>u.id===selectedId).price*1e6*(1+(APP.finCatalog.programs.find(p=>p.id==='halyk-partner').markup||0))")
+    enter(page, '#buy-dp', '27,5')
+    assert float(out_attr(page, 'dp')) == 0.275
+    assert abs(digits(page.input_value('#buy-dp-sum')) - price * 0.275) <= 1
+    want = round(price * 0.4 / 1e5) * 100_000
+    page.click('#buy-dp-sum')
+    page.keyboard.type(str(want))
+    assert digits(page.input_value('#buy-dp-sum')) == want
+    assert abs(float(page.input_value('#buy-dp').replace(',', '.')) - want / price * 100) < 0.01
+    page.keyboard.press('Tab')
+    assert digits(page.input_value('#buy-dp-sum')) == want
+    enter(page, '#buy-term-years', 10)
+    assert page.input_value('#buy-term') == '120'
+    # вне границ: подсказка сразу, поправка — после Enter
+    page.click('#buy-term')
+    page.keyboard.type('900')
+    assert page.input_value('#buy-term') == '900'
+    assert 'Допустимо' in page.inner_text('[data-num="term"] [data-num-hint]')
+    page.keyboard.press('Enter')
+    assert page.input_value('#buy-term') == page.get_attribute('#buy-term', 'data-max')
+    assert 'Допустимо' not in page.inner_text('[data-num="term"] [data-num-hint]')
+    page.keyboard.press('ArrowDown')
+    assert int(page.input_value('#buy-term')) == int(page.get_attribute('#buy-term', 'data-max')) - 1
 
 
 def test_term_change_changes_rate_and_payment(page):
@@ -134,10 +170,10 @@ def test_term_change_changes_rate_and_payment(page):
     select(page, pick_unit(page, 'A'))
     mortgage_tab(page)
     page.select_option('#buy-prog', 'halyk-partner')
-    set_range(page, '#buy-dp', 30)
-    set_range(page, '#buy-term', 36)
+    enter(page, '#buy-dp', 30)
+    enter(page, '#buy-term', 36)
     r1, m1 = out_attr(page, 'rate'), out_attr(page, 'monthly')
-    set_range(page, '#buy-term', 240)
+    enter(page, '#buy-term', 240)
     r2, m2 = out_attr(page, 'rate'), out_attr(page, 'monthly')
     assert r1 != r2 and m1 != m2
     # расчёт совпадает с общим модулем
@@ -152,7 +188,7 @@ def test_cascade_has_three_steps(page):
     select(page, pick_unit(page, 'A'))
     mortgage_tab(page)
     page.select_option('#buy-prog', 'ffb-cascade')
-    set_range(page, '#buy-term', 180)
+    enter(page, '#buy-term', 180)
     assert page.locator('#buy-steps [data-step]').count() == 3
     page.select_option('#buy-prog', 'otbasy-50-50')
     assert page.locator('#buy-steps [data-step]').count() == 2
@@ -164,7 +200,7 @@ def test_compare_sorted_by_monthly(page):
     to_cx(page, 'Arena City Park')
     select(page, pick_unit(page, 'A'))
     mortgage_tab(page)
-    set_range(page, '#buy-dp', 30)
+    enter(page, '#buy-dp', 30)
     page.click('#buy-compare-btn')
     rows = page.locator('#buy-cmp-table tbody tr')
     assert rows.count() >= 5
@@ -254,8 +290,8 @@ def test_admin_rate_edit_changes_calc(page):
     select(page, pick_unit(page, 'A'))
     mortgage_tab(page)
     page.select_option('#buy-prog', 'halyk-partner')
-    set_range(page, '#buy-dp', 20)
-    set_range(page, '#buy-term', 12)
+    enter(page, '#buy-dp', 20)
+    enter(page, '#buy-term', 12)
     assert float(out_attr(page, 'rate')) == 0.33
 
 
@@ -388,8 +424,8 @@ def test_server_mode_calc_and_lead(page, api, srv_ok):
     select(page, uid)
     mortgage_tab(page)
     page.select_option('#buy-prog', 'halyk-partner')
-    set_range(page, '#buy-dp', 30)
-    set_range(page, '#buy-term', 120)
+    enter(page, '#buy-dp', 30)
+    enter(page, '#buy-term', 120)
     r = api.post('/finance/quote', json={'programId': 'halyk-partner', 'unitId': uid, 'dp': 0.3, 'term': 120}).json()
     assert int(out_attr(page, 'monthly')) == r['monthly']
     name = f'Тест {int(time.time())}'

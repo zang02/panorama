@@ -193,10 +193,10 @@ function sectional(b,pivot,active){
     });
   });
 
-  if(TR){const tm=new Map(),mat=c=>{if(!tm.has(c))tm.set(c,stdM('terrace',c,0.9));return tm.get(c);};
+  if(TR){const tm=new Map(),mat=q=>{const k=(q.tex||'')+q.c;if(!tm.has(k)){const m=stdM('terrace',q.c,0.9);if(q.tex&&PH)PH(m,q.tex,{tint:q.tex==='terrace-wood'?0.7:0.3});tm.set(k,m);}return tm.get(k);};
     units.forEach(u=>{if(!u.terrace)return;const sec=secs[u.section-1];if(!sec)return;
       const y=u.terrace.kind==='roof'?sec.height+0.25:u.terrace.kind==='garden'?0:fyOf(sec,u.floor)+0.07;
-      TR.boxes(u.terrace,{side:u.side,y,seed:u.number}).forEach(q=>box(B(q.glass?mats.glass:mat(q.c)),q.x0,q.x1,q.y0,q.y1,q.z0,q.z1));});}
+      TR.boxes(u.terrace,{side:u.side,y,seed:u.number}).forEach(q=>box(B(q.glass?mats.glass:mat(q)),q.x0,q.x1,q.y0,q.y1,q.z0,q.z1));});}
   const roofTer=units.filter(u=>u.terrace&&u.terrace.kind==='roof');
 
   /* ---------- по секциям: интерьер, стены, ядро, вход, крыша ---------- */

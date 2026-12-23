@@ -427,10 +427,18 @@ function build(u,b,finish,opts){
 function addTerrace(ctx,parent,L,u,M){
   const {t,far}=L.terrace,zs=t.plan.map(p=>p[1]),back=u.side==='back',zn=back?Math.max(...zs):Math.min(...zs),grp=new ctx.THREE.Group();grp.userData.kind='terrace';parent.add(grp);
   const x0b=Math.min(...u.plan.map(p=>p[0])),off=L.Dp+WALL_OUT+(far?0.9:0),glass=M(MATERIALS.glass),hex=c=>'#'+c.toString(16).padStart(6,'0');
-  Z.terraces.boxes(t,{side:u.side,y:0,seed:u.number,lod:!ctx.furniture}).forEach(q=>{
+  const items=[],mapped=q=>q.tex?ctx.mat({color:hex(q.c),map:q.tex,tile:[Z.terraces.TEX_M[q.tex],Z.terraces.TEX_M[q.tex]],rough:0.95},'t'):ctx.solid(hex(q.c),0.85);
+  Z.terraces.boxes(t,{side:u.side,y:0,seed:u.number,lod:!ctx.furniture,items}).forEach(q=>{
     // к квартире — ближний край: d считаем от него наружу; у квартир во двор план повёрнут на 180°
     const d0=back?zn-q.z1:q.z0-zn,d1=back?zn-q.z0:q.z1-zn,a=back?L.W-(q.x1-x0b):q.x0-x0b;
-    box(ctx,q.x1-q.x0,q.y1-q.y0,d1-d0,q.glass?glass:ctx.solid(hex(q.c),0.85),a+(q.x1-q.x0)/2,q.y0,off+(d0+d1)/2,grp,!q.glass);});
+    const m=box(ctx,q.x1-q.x0,q.y1-q.y0,d1-d0,q.glass?glass:mapped(q),a+(q.x1-q.x0)/2,q.y0,off+(d0+d1)/2,grp,!q.glass);
+    if(q.tex==='hedge-leaves'){const uv=m.geometry.attributes.uv,s=(q.x0*3.7+q.z0*5.3)%1;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)+s,uv.getY(i)+s*0.6);} // куртины не повторяют рисунок
+  });
+  // садовая мебель — модели Kenney
+  items.forEach(i=>{const x=back?L.W-(i.x-x0b):i.x-x0b,z=off+i.d,y=t.kind==='garden'&&i.d<1.75?0.12:0.07;
+    if(i.kind==='table'){kit(ctx,grp,'table',1.05,0.74,0.7,x,y,z,0);kit(ctx,grp,'chairCushion',0.5,0.9,0.5,x-0.85,y,z,Math.PI/2);kit(ctx,grp,'chairCushion',0.5,0.9,0.5,x+0.85,y,z,-Math.PI/2);}
+    else if(i.kind==='sofa'){kit(ctx,grp,'loungeSofa',1.9,0.75,0.8,x,y,z+0.35,Math.PI);kit(ctx,grp,'tableCoffee',0.9,0.36,0.5,x,y,z-0.65,0);}
+    else kit(ctx,grp,'pottedPlant',0.5,0.95,0.5,x,y,z,0);});
   if(far)box(ctx,L.W-0.2,0.2,t.depth+0.3,M(MATERIALS.slab),L.W/2,-0.2,off+t.depth/2,grp,false);
   else if(t.kind==='garden')box(ctx,L.W+0.4,0.1,t.depth+0.3,ctx.solid('#8a7a5c',1),L.W/2,-0.1,off+t.depth/2,grp,false);
   else if(t.kind==='setback')box(ctx,L.W+2*WALL_OUT,SLAB,t.depth,M(MATERIALS.slab),L.W/2,-SLAB,off+t.depth/2,grp,false);

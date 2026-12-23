@@ -242,7 +242,7 @@ def test_nauryz_dp_min_depends_on_finish(page, api, world):
         hint = page.locator('[data-testid=buy-dp-hint]')
         expect(hint).to_have_attribute('data-min', str(mn))
         assert f'от {int(mn * 100)} %' in hint.inner_text() and 'Наурыз' in hint.inner_text()
-        assert float(page.locator('[data-testid=buy-dp]').get_attribute('min')) == mn
+        assert float(page.locator('[data-testid=buy-dp]').get_attribute('data-min')) == round(mn * 100)
     # сервер считает так же: чистовая с 15 % проходит, предчистовая — нет
     base = {'programId': 'otbasy-nauryz', 'unitId': u['id'], 'dp': 0.15, 'term': 180}
     assert api.post('/finance/quote', json={**base, 'finish': 'turnkey'}).json()['errors'] == []
@@ -260,7 +260,7 @@ def test_finish_change_changes_payment_matching_api(page, api, world):
         page.click(f'[data-testid=finish-{f}]')
         page.wait_for_timeout(150)
         monthly = int(re.sub(r'\D', '', page.locator('[data-testid=buy-monthly]').inner_text()))
-        dp = float(page.locator('[data-testid=buy-dp]').input_value())
+        dp = float(page.locator('[data-testid=buy-dp]').input_value().replace(',', '.')) / 100
         term = int(page.locator('[data-testid=buy-term]').input_value())
         q = api.post('/finance/quote', json={'programId': 'bcc-super', 'unitId': u['id'], 'dp': dp, 'term': term, 'finish': f}).json()
         assert q['errors'] == [] and abs(q['monthly'] - monthly) <= 1, (f, q['monthly'], monthly)

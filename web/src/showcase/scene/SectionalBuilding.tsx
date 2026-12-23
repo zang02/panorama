@@ -1,4 +1,5 @@
 /* Секционный корпус (контракт 1.2): статика из sectional.ts + интерактивные окна квартир (Cells). */
+import { terraces } from '../../lib/terraces';
 import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { Building, Unit } from '../../api/client';
@@ -37,7 +38,7 @@ function Porches({ geo }: { geo: BuildingGeometry }) {
 function SectionalImpl({ building: b, geo, units }: { building: Building; geo: BuildingGeometry; units: Unit[] }) {
   const model = useMemo(() => buildSectional(geo, units), [geo, units]);
   useEffect(() => () => {
-    const { panes: _p, ...geos } = model;
+    const { panes: _p, terraceTex: _t, ...geos } = model;
     Object.values(geos).forEach((g) => g.dispose());
   }, [model]);
 
@@ -56,6 +57,8 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
   const signs = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: 0x222222 }), []);
 
   const terrace = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
+  const terraceMats = useMemo(() => model.terraceTex.map(({ tex }) => applyPhoto(new THREE.MeshStandardMaterial({ color: terraces().TEX_REF[tex], vertexColors: true, roughness: 0.95 }), tex, { uvMeters: TILE_M, tint: tex === 'terrace-wood' ? 0.7 : 0.25 })), [model]);
+  useEffect(() => () => { model.terraceTex.forEach((t) => t.geometry.dispose()); terraceMats.forEach((m) => m.dispose()); }, [model, terraceMats]);
 
   const placements = useMemo<CellPlacement[]>(() => model.panes.map((p) => ({ position: p.position, scale: p.scale })), [model]);
   const owners = useMemo(() => model.panes.map((p) => p.unit), [model]);
@@ -71,6 +74,7 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
       <mesh geometry={model.dark} material={dark} raycast={() => null} />
       <mesh geometry={model.signs} material={signs} raycast={() => null} />
       <mesh geometry={model.terrace} material={terrace} castShadow receiveShadow raycast={() => null} />
+      {model.terraceTex.map((t, i) => <mesh key={t.tex} geometry={t.geometry} material={terraceMats[i]} castShadow receiveShadow raycast={() => null} />)}
       <mesh geometry={model.glass} material={glass} raycast={() => null} />
       <Porches geo={geo} />
       <Cells building={b} units={units} placements={placements} owners={owners} />

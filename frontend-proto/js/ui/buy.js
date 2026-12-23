@@ -42,7 +42,7 @@ function limits(p){
   const tMax=k==='otbasy'?(p.bridgeYears+p.housingYears)*12:k==='savings'?240:get(p,unc?'termMaxUnconfirmed':'termMax',get(p,'termMax',240));
   const tMin=Math.min(12,tMax);
   const fixedDp=k==='otbasy'||k==='deposit',fixedTerm=k==='otbasy'||k==='savings';
-  const dp=fixedDp?dpMin:Math.round(clamp(S.dp,dpMin,dpMax)*100)/100;
+  const dp=fixedDp?dpMin:clamp(S.dp,dpMin,dpMax);
   const term=fixedTerm?tMax:clamp(Math.round(S.term),tMin,tMax);
   return {unc,dpMin,dpMax,tMin,tMax,fixedDp,fixedTerm,dp,term,income:unc?'unconfirmed':'confirmed'};
 }
@@ -87,6 +87,42 @@ function panel(m){return m==='full'?fullPanel():m==='installment'?instPanel():m=
 const row=(k,v,cls,attrs)=>`<div class="flex items-baseline justify-between gap-3 text-xs"><span class="text-slate-400">${k}</span><span class="font-semibold text-right ${cls||'text-slate-100'}" ${attrs||''}>${v}</span></div>`;
 const leadBtn=`<button type="button" data-buy-lead onclick="ZBuy.lead()" class="w-full py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i>Оставить заявку с этим расчётом</button>`;
 
+/* ---------- ручной ввод взноса и срока ----------
+   Поле показывает одно значение в разных единицах (% и ₸, месяцы и годы). Пока человек печатает, текст не трогаем: расчёт идёт
+   по введённому, а вне границ — по ближайшей границе с подсказкой; при выходе из поля или Enter число встаёт в границы. */
+const num=t=>{const s=String(t).replace(/[^\d.,]/g,'').replace(',','.');return s===''||!isFinite(+s)?null:+s;};
+const short=v=>String(Math.round(v*100)/100).replace('.',',');
+let NUMS={};
+/** o: {key — поле состояния, err, min, max, hint(), units:[{id,suffix,label,step,from(v)→число в единицах,to(n)→v,fmt}]} */
+function numField(title,o){
+  NUMS[o.key]=o;
+  return `<div data-num="${o.key}"><div class="text-[11px] text-slate-400 mb-1">${title}</div>
+    <div style="display:grid;grid-template-columns:repeat(${o.units.length},minmax(0,1fr));gap:6px">${o.units.map((f,i)=>`<label style="display:flex;align-items:center;gap:6px" class="bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold">
+      <input id="${f.id}" type="text" inputmode="decimal" autocomplete="off" data-unit="${i}" data-min="${f.from(o.min)}" data-max="${f.from(o.max)}" aria-label="${title}, ${f.label}" ${o.min===o.max?'disabled':''} style="min-width:0;width:100%;background:transparent;outline:none"
+        onfocus="this.select()" oninput="ZBuy.type('${o.key}',${i},this)" onchange="ZBuy.commit('${o.key}')" onkeydown="ZBuy.key(event,'${o.key}',${i},this)"><span class="text-slate-400" aria-hidden="true">${f.suffix}</span></label>`).join('')}</div>
+    <div data-num-hint class="text-[10px] text-slate-500 mt-0.5"></div>${o.err?`<div data-err="${o.err}" class="text-[11px] text-rose-300 mt-0.5"></div>`:''}</div>`;
+}
+/** Значения во всех полях, кроме того, в котором сейчас печатают. */
+function numSync(key,v,active){
+  const o=NUMS[key],host=document.querySelector(`#buy-block [data-num="${key}"]`);if(!o||!host)return;
+  o.units.forEach((f,i)=>{const el=$(f.id);if(el&&!(active&&active===el))el.value=f.fmt(f.from(v));});
+  const bad=S.out===key,h=host.querySelector('[data-num-hint]');h.textContent=(bad?'Допустимо ':'')+o.hint();h.classList.toggle('text-rose-300',bad);h.classList.toggle('text-slate-500',!bad);
+}
+function typeNum(key,i,el){
+  const o=NUMS[key],n=num(el.value);if(!S||!o||n==null)return;
+  const v=o.units[i].to(n);S.out=v<o.min-1e-9||v>o.max+1e-9?key:null;S[key]=clamp(v,o.min,o.max);S.typing=el;out();S.typing=null;
+}
+function commitNum(){if(!S)return;S.out=null;out();}
+function keyNum(e,key,i,el){
+  const o=NUMS[key];if(e.key==='Enter'){e.preventDefault();commitNum();el.select();return;}
+  const d=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;if(!d||!o)return;
+  e.preventDefault();const f=o.units[i];S.out=null;S[key]=clamp(f.to((num(el.value)||0)+d*f.step),o.min,o.max);out();
+}
+const dpUnits=(pid,sid,full)=>[{id:pid,suffix:'%',label:'проценты',step:1,from:v=>Math.round(v*1e4)/100,to:n=>n/100,fmt:short},
+  {id:sid,suffix:'₸',label:'тенге',step:100000,from:v=>Math.round(full()*v),to:n=>n/full(),fmt:v=>Math.round(v).toLocaleString('ru-RU')}];
+const monthUnit=id=>({id,suffix:'мес.',label:'месяцев',step:1,from:v=>v,to:n=>Math.round(n),fmt:v=>String(Math.round(v))});
+const yearUnit=id=>({id,suffix:'лет',label:'лет',step:1,from:v=>v/12,to:n=>Math.round(n*12),fmt:short});
+
 /* ---------- 100 % оплата ---------- */
 function fullPanel(){
   const c=cat().payment.full,price=CTX.price*1e6,disc=F().rnd(price*c.discount),total=price-disc;
@@ -107,24 +143,21 @@ function instState(){
   const R=instRange();
   if(S.instDp==null)S.instDp=R.dpMin;
   if(S.months==null)S.months=R.max;
-  S.instDp=Math.round(clamp(S.instDp,R.dpMin,0.9)*100)/100;S.months=clamp(Math.round(S.months),R.min,R.max);
+  S.instDp=clamp(S.instDp,R.dpMin,0.9);S.months=clamp(Math.round(S.months),R.min,R.max);
   return R;
 }
 function instPanel(){
   const R=instState(),c=cat().payment.installment;
   return `<div class="space-y-2.5" data-pay="installment">
-    <div><div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Первоначальный взнос</span><b id="buy-idp-v" class="text-slate-100"></b></div>
-      <input id="buy-idp" type="range" min="${Math.round(R.dpMin*100)}" max="90" step="1" value="${Math.round(S.instDp*100)}" oninput="ZBuy.set('instDp',this.value/100)" aria-label="Взнос по рассрочке, %" class="w-full"><div data-err="dp" class="text-[11px] text-rose-300 mt-0.5"></div></div>
-    <div><div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Срок рассрочки</span><b id="buy-months-v" class="text-slate-100"></b></div>
-      <input id="buy-months" type="range" min="${R.min}" max="${R.max}" step="1" value="${S.months}" ${R.min===R.max?'disabled':''} oninput="ZBuy.set('months',this.value)" aria-label="Срок рассрочки, месяцев" class="w-full">
+    ${numField('Первоначальный взнос',{key:'instDp',err:'dp',min:R.dpMin,max:0.9,hint:()=>`от ${pct(R.dpMin)} до 90 %`,units:dpUnits('buy-idp','buy-idp-sum',()=>CTX.price*1e6*(1+get(c,'markup',0)))})}
+    <div>${numField('Срок рассрочки',{key:'months',min:R.min,max:R.max,hint:()=>`от ${R.min} до ${R.max} мес.`,units:[monthUnit('buy-months')]})}
       <div class="text-[10px] text-slate-500 mt-0.5">${R.left!=null?`до конца квартала сдачи (${esc(APP.Fin.qText(building().handover))}) — ${R.max} мес.; можно уменьшить`:`по умолчанию ${R.max} мес.`}</div></div>
     <div id="buy-out" class="rounded-xl bg-ink-800/70 border border-white/10 p-2.5 space-y-1.5"></div>
     <div class="text-[11px] text-slate-500">${esc(c.note||'')}</div>${leadBtn}</div>`;
 }
 function instOut(){
   const R=instState(),r=F().installment(cat(),CTX.price,S.instDp,S.months),b=building();
-  $('buy-idp-v').textContent=`${Math.round(S.instDp*100)} % · ${kzt(r.down)}`;
-  $('buy-months-v').textContent=`${r.months} мес.`;
+  numSync('instDp',S.instDp,S.typing);numSync('months',S.months,S.typing);
   const out=$('buy-out');
   out.dataset.monthly=r.monthly;out.dataset.down=r.down;out.dataset.months=r.months;
   out.innerHTML=row('Первоначальный взнос',kzt(r.down))+row('Остаток',kzt(CTX.price*1e6*(1+get(cat().payment.installment,'markup',0))-r.down))
@@ -158,13 +191,11 @@ function mortPanel(){
   const FN={rough:'черновой',whitebox:'предчистовой',turnkey:'чистовой'};
   const dpHint=p.dpMinByFinish&&CTX.finish&&p.dpMinByFinish[CTX.finish]!=null
     ?`<div data-dp-hint data-dp-min="${p.dpMinByFinish[CTX.finish]}" class="text-[10px] text-slate-500">по Наурызу для ${FN[CTX.finish]||CTX.finish} — от ${Math.round(p.dpMinByFinish[CTX.finish]*100)} %</div>`:'';
+  const full=()=>F().rnd(CTX.price*1e6*(1+get(p,'markup',0))); // цена в ипотеку: взнос считается от неё
   const dpCtl=(L.fixedDp?`<div class="flex justify-between text-xs"><span class="text-slate-400">Первоначальный взнос</span><b id="buy-dp-v" class="text-slate-100"></b></div><div data-err="dp" class="text-[11px] text-rose-300"></div>`
-    :`<div><div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Первоначальный взнос</span><b id="buy-dp-v" class="text-slate-100"></b></div>
-      <input id="buy-dp" type="range" min="${Math.round(L.dpMin*100)}" max="${Math.round(L.dpMax*100)}" step="1" value="${Math.round(L.dp*100)}" oninput="ZBuy.set('dp',this.value/100)" aria-label="Первоначальный взнос, %" class="w-full"><div data-err="dp" class="text-[11px] text-rose-300 mt-0.5"></div></div>`)+dpHint;
-  const stepT=(L.tMax-L.tMin)%12===0?12:1;
+    :numField('Первоначальный взнос',{key:'dp',err:'dp',min:L.dpMin,max:L.dpMax,hint:()=>`от ${pct(L.dpMin)} до ${pct(L.dpMax)}, то есть от ${mln(full()/1e6*L.dpMin)}`,units:dpUnits('buy-dp','buy-dp-sum',full)}))+dpHint;
   const termCtl=L.fixedTerm?`<div class="flex justify-between text-xs"><span class="text-slate-400">Срок</span><b id="buy-term-v" class="text-slate-100"></b></div><div data-err="term" class="text-[11px] text-rose-300"></div>`
-    :`<div><div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Срок займа</span><b id="buy-term-v" class="text-slate-100"></b></div>
-      <input id="buy-term" type="range" min="${L.tMin}" max="${L.tMax}" step="${stepT}" value="${L.term}" oninput="ZBuy.set('term',this.value)" aria-label="Срок займа, месяцев" class="w-full"><div data-err="term" class="text-[11px] text-rose-300 mt-0.5"></div></div>`;
+    :numField('Срок займа',{key:'term',err:'term',min:L.tMin,max:L.tMax,hint:()=>`от ${L.tMin} до ${L.tMax} мес. (${years(L.tMax)})`,units:[monthUnit('buy-term'),yearUnit('buy-term-years')]});
   return `<div class="space-y-2.5" data-pay="mortgage" data-program="${esc(p.id)}">
     <div><label class="block text-[11px] text-slate-400 mb-1" for="buy-prog">Программа</label>${sel}</div>
     ${ctl.join('')}${dpCtl}${termCtl}
@@ -180,6 +211,7 @@ function mortOut(){
   const p=curProg();if(!p||!$('buy-out'))return;
   const {L,q}=quoteOf(p,CTX.price),out=$('buy-out'),c=cat();
   const dpv=$('buy-dp-v'),tv=$('buy-term-v');
+  numSync('dp',L.dp,S.typing);numSync('term',L.term,S.typing);
   if(dpv)dpv.textContent=p.kind==='deposit'?'не требуется':`${Math.round(L.dp*100)} % · ${kzt(q.down!=null?q.down:CTX.price*1e6*(1+get(p,'markup',0))*L.dp)}`;
   if(tv)tv.textContent=L.fixedTerm?(p.kind==='otbasy'?`${years(p.bridgeYears*12)} предзайм + ${years(p.housingYears*12)} жилищный заём`:years(L.term)):`${L.term} мес. · ${years(L.term)}`;
   const rows=[];
@@ -218,13 +250,13 @@ function compareOut(){
     ${rows.map(r=>`<tr data-cmp="${esc(r.p.id)}" data-bad="${r.bad?1:0}" data-monthly="${r.bad?'':r.q.monthly}" onclick="ZBuy.pick('${esc(r.p.id)}')" class="cursor-pointer border-t border-white/5 ${r.bad?'text-slate-500':'text-slate-100 hover:bg-white/5'}">
       <td class="py-1 pr-1"><div class="font-semibold">${esc(r.p.name)}</div><div class="text-[10px] ${r.bad?'text-rose-300/80':'text-slate-500'}">${r.bad?esc(r.why):esc(APP.Fin.bankName(cat(),r.p.bank))}</div></td>
       <td class="text-right whitespace-nowrap">${r.bad||r.q.rate==null?'—':pct(r.q.rate)}</td><td class="text-right whitespace-nowrap font-semibold">${r.bad?'—':kzt(r.q.monthly)}</td><td class="text-right whitespace-nowrap">${r.bad||r.q.overpay==null?'—':kzt(r.q.overpay)}</td></tr>`).join('')}</tbody></table>
-    <div class="text-[10px] text-slate-500 mt-1">Взнос ${Math.round(S.dp*100)} % и срок ${S.term} мес. — как в калькуляторе; нажмите строку, чтобы выбрать программу.</div>`;
+    <div class="text-[10px] text-slate-500 mt-1">Взнос ${short(S.dp*100)} % и срок ${S.term} мес. — как в калькуляторе; нажмите строку, чтобы выбрать программу.</div>`;
 }
 
 /* ---------- действия ---------- */
 function out(){if(!S)return;if(S.method==='mortgage')mortOut();else if(S.method==='installment')instOut();}
 function set(k,v,rebuild){
-  if(!S)return;
+  if(!S)return;S.out=null;
   if(k==='dp'||k==='instDp')v=+v;else if(k==='term'||k==='months')v=+v;
   S[k]=v;
   if(k==='term'||k==='dp'){if(!isFinite(S[k]))return;}
@@ -246,15 +278,15 @@ function leadFinance(method){
 function leadText(f){
   if(f.method==='full')return '100 % оплата';
   if(f.method==='tradein')return 'Trade-in: заявка на оценку';
-  if(f.method==='installment')return `Рассрочка · взнос ${Math.round(f.dp*100)} % · ${f.term} мес. · ${kzt(f.monthly)}/мес.`;
+  if(f.method==='installment')return `Рассрочка · взнос ${short(f.dp*100)} % · ${f.term} мес. · ${kzt(f.monthly)}/мес.`;
   const p=APP.Fin.progOf(cat(),f.programId);
-  return `Ипотека · ${p?APP.Fin.bankName(cat(),p.bank)+' «'+p.name+'»':f.programId} · взнос ${Math.round(f.dp*100)} % · ${f.term} мес. · ${f.monthly!=null?kzt(f.monthly)+'/мес.':''}`;
+  return `Ипотека · ${p?APP.Fin.bankName(cat(),p.bank)+' «'+p.name+'»':f.programId} · взнос ${short(f.dp*100)} % · ${f.term} мес. · ${f.monthly!=null?kzt(f.monthly)+'/мес.':''}`;
 }
 function lead(method){
   if(!S)return;
   const f=leadFinance(method);S.lead=f;
   if(typeof window.setLeadFinance==='function')window.setLeadFinance(f,leadText(f));
 }
-window.ZBuy={html,mounted,setPrice,tab,set,pick,income,compare,lead,state,leadFinance,leadText};
+window.ZBuy={type:typeNum,commit:commitNum,key:keyNum,html,mounted,setPrice,tab,set,pick,income,compare,lead,state,leadFinance,leadText};
 APP.Buy=window.ZBuy;
 })();

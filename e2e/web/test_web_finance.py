@@ -11,7 +11,7 @@ import time
 import pytest
 from playwright.sync_api import expect
 
-from conftest import ADMIN, EDITOR, WEB, real_errors, token
+from conftest import SITE, ADMIN, EDITOR, WEB, real_errors, token
 from test_web_admin import login, section
 from test_web_mobile import DEVICES
 from test_web_showcase import OPEN_TIMEOUT, open_showcase
@@ -97,11 +97,15 @@ def tab(page, name):
     page.wait_for_selector(f'[data-testid=buy-panel-{name}]')
 
 
-def set_range(page, testid, value):
-    page.eval_on_selector(
-        f'[data-testid={testid}]',
-        "(el, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', {bubbles: true})); }",
-        str(value))
+def enter(page, testid, value):
+    """Ввод числа руками: набрать и подтвердить Enter. Взнос — в процентах."""
+    f = page.get_by_test_id(testid)
+    f.fill(str(value))
+    f.press('Enter')
+
+
+def val(page, testid):
+    return float(page.get_by_test_id(testid).input_value().replace('\u00a0', '').replace(' ', '').replace(',', '.'))
 
 
 @pytest.fixture()
@@ -151,8 +155,8 @@ def test_card_calc_matches_api(page, api, world):
     open_card(page, w, u)
     tab(page, 'mortgage')
     page.select_option('[data-testid=buy-program]', 'bcc-super')
-    set_range(page, 'buy-dp', 0.25)
-    set_range(page, 'buy-term', 96)
+    enter(page, 'buy-dp', 25)
+    enter(page, 'buy-term', 96)
     q = api.post('/finance/quote', json={'programId': 'bcc-super', 'price': first_price(u), 'dp': 0.25, 'term': 96, 'object': 'ddu'}).json()
     assert q['errors'] == []
     expect(page.get_by_test_id('buy-monthly')).to_have_text(re.compile(r'\d'))
@@ -171,13 +175,13 @@ def test_installment_until_handover(page, api, world):
     open_card(page, w, u)
     tab(page, 'installment')
     sl = page.get_by_test_id('buy-inst-dp')
-    assert float(sl.get_attribute('min')) == 0.3
-    set_range(page, 'buy-inst-dp', 0.1)  # ниже минимума — ползунок удерживает 30 %
-    assert float(sl.input_value()) >= 0.3
+    assert float(sl.get_attribute('data-min')) == 30
+    enter(page, 'buy-inst-dp', 10)  # ниже минимума — поле возвращает 30 %
+    assert val(page, 'buy-inst-dp') == 30
     y, qn = int(b['handover'][:4]), int(b['handover'][-1])
     today = time.localtime()
     exp_months = (y - today.tm_year) * 12 + qn * 3 - today.tm_mon
-    assert int(page.get_by_test_id('buy-inst-months').get_attribute('max')) == exp_months
+    assert int(page.get_by_test_id('buy-inst-months').get_attribute('data-max')) == exp_months
     q = api.post('/finance/quote', json={'programId': 'installment', 'price': first_price(u), 'dp': 0.3, 'term': exp_months}).json()
     assert digits(page.get_by_test_id('buy-inst-monthly').inner_text()) == q['monthly']
     expect(page.get_by_test_id('buy-inst-overpay')).to_contain_text('без переплаты')
@@ -225,14 +229,41 @@ def test_down_payment_not_below_min(page, world):
     tab(page, 'mortgage')
     page.select_option('[data-testid=buy-program]', 'bcc-super')
     sl = page.get_by_test_id('buy-dp')
-    assert float(sl.get_attribute('min')) == 0.2
-    set_range(page, 'buy-dp', 0.05)
-    assert float(sl.input_value()) >= 0.2
-    expect(page.get_by_test_id('buy-dp-value')).to_contain_text('20 %')
+    assert float(sl.get_attribute('data-min')) == 20
+    enter(page, 'buy-dp', 5)
+    assert val(page, 'buy-dp') == 20
     # без подтверждения дохода — минимум 30 %
     page.check('[data-testid=buy-income]')
-    assert float(page.get_by_test_id('buy-dp').get_attribute('min')) == 0.3
-    expect(page.get_by_test_id('buy-dp-value')).to_contain_text('30 %')
+    assert float(page.get_by_test_id('buy-dp').get_attribute('data-min')) == 30
+    assert val(page, 'buy-dp') == 30
+
+
+def test_typed_down_payment_and_term(page, world):
+    """Взнос в % или в ₸, срок в месяцах или годах; связанные поля пересчитываются, вне границ — подсказка."""
+    w = world['park']
+    u = pick(w, 'A')
+    open_card(page, w, u)
+    tab(page, 'mortgage')
+    page.select_option('[data-testid=buy-program]', 'bcc-super')
+    assert page.locator('[data-testid=buy] input[type=range]').count() == 0
+    markup = next(p for p in page.request.get(f'{SITE}/api/v1/finance').json()['programs'] if p['id'] == 'bcc-super').get('markup') or 0
+    price = first_price(u) * 1e6 * (1 + markup)  # взнос считается от цены с наценкой программы
+    want = round(price * 0.4 / 1e5) * 100_000
+    page.get_by_test_id('buy-dp-sum').click()
+    page.keyboard.type(str(want))
+    assert digits(page.get_by_test_id('buy-dp-sum').input_value()) == want
+    assert abs(val(page, 'buy-dp') - want / price * 100) < 0.02
+    page.keyboard.press('Tab')
+    assert digits(page.get_by_test_id('buy-dp-sum').input_value()) == want
+    enter(page, 'buy-term-years', 5)
+    assert val(page, 'buy-term') == 60
+    page.get_by_test_id('buy-term').click()
+    page.keyboard.type('900')
+    expect(page.get_by_test_id('buy-term-hint-range')).to_contain_text('Допустимо')
+    page.keyboard.press('Enter')
+    expect(page.get_by_test_id('buy-term-hint-range')).not_to_contain_text('Допустимо')
+    assert val(page, 'buy-term') == float(page.get_by_test_id('buy-term').get_attribute('data-max'))
+    shot(page, 'typed-fields')
 
 
 def test_term_changes_rate(page, world):
@@ -240,10 +271,10 @@ def test_term_changes_rate(page, world):
     open_card(page, w, pick(w, 'A'))
     tab(page, 'mortgage')
     page.select_option('[data-testid=buy-program]', 'altyn-onay')
-    set_range(page, 'buy-dp', 0.3)
-    set_range(page, 'buy-term', 24)
+    enter(page, 'buy-dp', 30)
+    enter(page, 'buy-term', 24)
     r24, m24 = num(page.get_by_test_id('buy-rate').inner_text()), digits(page.get_by_test_id('buy-monthly').inner_text())
-    set_range(page, 'buy-term', 200)
+    enter(page, 'buy-term', 200)
     r200, m200 = num(page.get_by_test_id('buy-rate').inner_text()), digits(page.get_by_test_id('buy-monthly').inner_text())
     assert r24 != r200 and m24 != m200
 
@@ -253,7 +284,7 @@ def test_cascade_three_steps(page, world):
     open_card(page, w, pick(w, 'A'))
     tab(page, 'mortgage')
     page.select_option('[data-testid=buy-program]', 'ffb-cascade')
-    set_range(page, 'buy-term', 240)
+    enter(page, 'buy-term', 240)
     expect(page.get_by_test_id('buy-step')).to_have_count(3)
     rates = [num(t) for t in page.eval_on_selector_all('[data-testid=buy-step]', "els => els.map(e => e.textContent.match(/(\\d+,?\\d*) %/)[1])")]
     assert len(set(rates)) == 3
@@ -296,7 +327,7 @@ def test_compare_marks_unavailable_with_reason(page, world):
     open_card(page, w, pick(w, 'A'))
     tab(page, 'mortgage')
     page.select_option('[data-testid=buy-program]', 'halyk-partner')
-    set_range(page, 'buy-term', 220)    # длиннее, чем у Алтын, БЦК и других (до 180)
+    enter(page, 'buy-term', 220)    # длиннее, чем у Алтын, БЦК и других (до 180)
     page.click('[data-testid=buy-compare-toggle]')
     bad = page.locator('[data-testid=buy-compare-row][data-ok="0"]')
     assert bad.count() >= 2
@@ -351,8 +382,8 @@ def test_lead_with_finance_visible_in_admin(page, api, world):
     open_card(page, w, u)
     tab(page, 'mortgage')
     page.select_option('[data-testid=buy-program]', 'bcc-super')
-    set_range(page, 'buy-dp', 0.3)
-    set_range(page, 'buy-term', 120)
+    enter(page, 'buy-dp', 30)
+    enter(page, 'buy-term', 120)
     monthly = digits(page.get_by_test_id('buy-monthly').inner_text())
     page.click('[data-testid=buy-mortgage-lead]')
     expect(page.get_by_test_id('lead-finance')).to_contain_text('Супер ипотека')
@@ -431,8 +462,8 @@ def test_admin_change_rate_changes_calculation(page, api, world, catalog_restore
     open_card(page, w, pick(w, 'A'))
     tab(page, 'mortgage')
     page.select_option('[data-testid=buy-program]', 'bcc-super')
-    set_range(page, 'buy-dp', 0.2)
-    set_range(page, 'buy-term', 35)
+    enter(page, 'buy-dp', 20)
+    enter(page, 'buy-term', 35)
     expect(page.get_by_test_id('buy-rate')).to_have_text('15 %')
 
 
@@ -607,8 +638,11 @@ def test_mobile_buy_block_accordion(browser, world, dev):
         page.click('[data-testid=buy-toggle]')
         expect(page.get_by_test_id('buy-tabs')).to_be_visible()
         tab(page, 'mortgage')
-        sl = page.get_by_test_id('buy-dp').bounding_box()
-        assert sl['height'] >= 28 and sl['width'] > 250                # ползунок удобен пальцем
+        for tid in ('buy-dp', 'buy-dp-sum', 'buy-term', 'buy-term-years'):   # поля удобны пальцем, число видно целиком
+            f = page.get_by_test_id(tid)
+            box = f.bounding_box()
+            assert box['height'] >= 40 and box['width'] >= 80, (tid, box)
+            assert f.evaluate('e => e.scrollWidth <= e.clientWidth'), tid
         assert page.get_by_test_id('buy-program').bounding_box()['height'] >= 40
         page.get_by_test_id('buy').scroll_into_view_if_needed()
         SHOTS10.mkdir(parents=True, exist_ok=True)

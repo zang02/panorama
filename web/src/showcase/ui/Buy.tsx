@@ -16,24 +16,63 @@ import { useIsMobile } from './common';
 
 const asOfText = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('.') : (s ?? ''));
 
-function Slider({ label, value, min, max, step, onChange, display, sub, testId, error, disabled }: {
-  label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; display: string; sub?: string; testId: string; error?: string | null; disabled?: boolean;
+/** Единица, в которой вводят значение: % или ₸ для взноса, месяцы или годы для срока. */
+interface NumUnit { testId: string; suffix: string; aria: string; step: number; from: (v: number) => number; to: (n: number) => number; fmt: (n: number) => string }
+const parseNum = (t: string): number | null => {
+  const s = t.replace(/[^\d.,]/g, '').replace(',', '.');
+  return s === '' || !Number.isFinite(Number(s)) ? null : Number(s);
+};
+const short = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
+const dpUnits = (testId: string, full: number): NumUnit[] => [
+  { testId, suffix: '%', aria: 'проценты', step: 1, from: (v) => Math.round(v * 1e4) / 100, to: (n) => n / 100, fmt: short },
+  { testId: `${testId}-sum`, suffix: '₸', aria: 'тенге', step: 100_000, from: (v) => Math.round(full * v), to: (n) => n / full, fmt: (n) => Math.round(n).toLocaleString('ru-RU') },
+];
+const monthUnit = (testId: string): NumUnit => ({ testId, suffix: 'мес.', aria: 'месяцев', step: 1, from: (v) => v, to: Math.round, fmt: (n) => String(Math.round(n)) });
+const yearUnit = (testId: string): NumUnit => ({ testId, suffix: 'лет', aria: 'лет', step: 1, from: (v) => v / 12, to: (n) => Math.round(n * 12), fmt: short });
+
+/** Ручной ввод одного значения в нескольких единицах. Пока печатают, текст не меняется: вне границ расчёт идёт по ближайшей границе
+    и подсказка краснеет; при выходе из поля или Enter число встаёт в границы. Стрелки вверх и вниз меняют на шаг. */
+function NumberField({ label, value, min, max, units, onChange, hint, testId, error }: {
+  label: string; value: number; min: number; max: number; units: NumUnit[]; onChange: (v: number) => void; hint: string; testId: string; error?: string | null;
 }) {
+  const [draft, setDraft] = useState<{ i: number; text: string; bad: boolean } | null>(null);
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  const fixed = max <= min;
   return (
-    <div className="grid gap-1">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs font-semibold text-slate-400">{label}</span>
-        <span className="text-right text-[13px] font-bold tabular-nums text-white" data-testid={`${testId}-value`}>{display}{sub && <span className="ml-1.5 text-[11px] font-medium text-slate-400">{sub}</span>}</span>
+    <fieldset className="grid gap-1" data-testid={`${testId}-field`}>
+      <legend className="mb-1 text-xs font-semibold text-slate-400">{label}</legend>
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${units.length}, minmax(0, 1fr))` }}>
+        {units.map((u, i) => (
+          <label key={u.testId} className={clsx('flex h-11 items-center gap-1.5 rounded-xl bg-ink-950/70 px-3 ring-1 focus-within:ring-2', draft?.bad ? 'ring-rose-400/60 focus-within:ring-rose-400' : 'ring-white/10 focus-within:ring-indigo-400', fixed && 'opacity-60')}>
+            <input
+              type="text" inputMode="decimal" autoComplete="off" disabled={fixed}
+              aria-label={`${label}, ${u.aria}`} aria-invalid={draft?.bad || error ? true : undefined} aria-describedby={`${testId}-hint`}
+              data-testid={u.testId} data-min={u.from(min)} data-max={u.from(max)}
+              value={draft?.i === i ? draft.text : u.fmt(u.from(value))}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                const n = parseNum(e.target.value), v = n === null ? null : u.to(n);
+                setDraft({ i, text: e.target.value, bad: v !== null && (v < min - 1e-9 || v > max + 1e-9) });
+                if (v !== null) onChange(clamp(v));
+              }}
+              onBlur={() => setDraft(null)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); setDraft(null); return; }
+                const d = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
+                if (!d) return;
+                e.preventDefault();
+                setDraft(null);
+                onChange(clamp(u.to((parseNum(e.currentTarget.value) ?? 0) + d * u.step)));
+              }}
+              className="w-full min-w-0 bg-transparent text-base font-bold tabular-nums text-white outline-none sm:text-sm"
+            />
+            <span className="shrink-0 text-xs font-semibold text-slate-400" aria-hidden="true">{u.suffix}</span>
+          </label>
+        ))}
       </div>
-      <input
-        type="range" min={min} max={max} step={step} value={value} disabled={disabled || max <= min}
-        aria-label={label} aria-invalid={error ? true : undefined}
-        data-testid={testId}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="h-8 w-full cursor-pointer accent-indigo-400 disabled:cursor-default disabled:opacity-50"
-      />
+      <p id={`${testId}-hint`} data-testid={`${testId}-hint-range`} className={clsx('text-[11px]', draft?.bad ? 'text-rose-300' : 'text-slate-500')}>{draft?.bad ? 'Допустимо ' : ''}{hint}</p>
       {error && <p className="text-xs text-rose-300" role="alert" data-testid={`${testId}-error`}>{error}</p>}
-    </div>
+    </fieldset>
   );
 }
 
@@ -76,8 +115,8 @@ function InstallmentPanel({ catalog, price, building, onLead }: { catalog: Finan
   const q = quarterLabel(building?.handover);
   return (
     <div className="grid gap-3" data-testid="buy-panel-installment">
-      <Slider label="Первоначальный взнос" value={dp} min={c.dpMin} max={0.9} step={0.01} onChange={setDp} display={pct(dp, 0)} sub={tenge(r.down)} testId="buy-inst-dp" />
-      <Slider label="Срок рассрочки" value={Math.min(months, maxMonths)} min={c.minMonths} max={maxMonths} step={1} onChange={setMonths} display={`${r.months} мес.`} sub={termText(r.months)} testId="buy-inst-months" />
+      <NumberField label="Первоначальный взнос" value={dp} min={c.dpMin} max={0.9} units={dpUnits('buy-inst-dp', price * 1e6 * (1 + (c.markup ?? 0)))} onChange={setDp} hint={`от ${pct(c.dpMin, 0)} до 90 %`} testId="buy-inst-dp" />
+      <NumberField label="Срок рассрочки" value={Math.min(months, maxMonths)} min={c.minMonths} max={maxMonths} units={[monthUnit('buy-inst-months')]} onChange={setMonths} hint={`от ${c.minMonths} до ${maxMonths} мес.`} testId="buy-inst-months" />
       <div className="rounded-xl bg-ink-950/60 px-3 py-1.5 ring-1 ring-white/5">
         <Row label="Платёж в месяц" value={tenge(r.monthly)} testId="buy-inst-monthly" strong />
         <Row label="Взнос" value={tenge(r.down)} testId="buy-inst-down" />
@@ -212,6 +251,7 @@ function MortgagePanel({ catalog, unit, price, finish, building, complex, onLead
   const stage = stageOf(building);
   const dduCollateral = !!p.ddExtraCollateral && stage === 'ddu';
   const markup = p.markup ?? 0;
+  const full = Math.round(price * 1e6 * (1 + markup)); // цена в ипотеку: взнос считается от неё
   const ok = q.errors.length === 0 && q.monthly != null;
   const deposits = (p.steps ?? []).map((s) => s.deposit);
 
@@ -243,14 +283,14 @@ function MortgagePanel({ catalog, unit, price, finish, building, complex, onLead
         </label>
       )}
       {!c.dpFixed && (
-        <Slider label="Первоначальный взнос" value={dp} min={c.dpMin} max={c.dpMax} step={0.01} onChange={(v) => setPrm((o) => ({ ...o, dp: v }))} display={pct(dp, 0)} sub={tenge(q.down)} testId="buy-dp" error={fieldErr('dp')} />
+        <NumberField label="Первоначальный взнос" value={dp} min={c.dpMin} max={c.dpMax} units={dpUnits('buy-dp', full)} onChange={(v) => setPrm((o) => ({ ...o, dp: v }))} hint={`от ${pct(c.dpMin, 0)} до ${pct(c.dpMax, 0)}, то есть от ${tenge(full * c.dpMin)}`} testId="buy-dp" error={fieldErr('dp')} />
       )}
       {!c.dpFixed && hint && (
         <p className="-mt-1.5 text-[12px] text-sky-200" data-testid="buy-dp-hint" data-min={String(c.dpMin)}>{hint}</p>
       )}
       {c.dpFixed && p.kind === 'otbasy' && <p className="text-[13px] text-slate-300" data-testid="buy-dp-fixed">Взнос {pct(c.dpMin, 0)} — на депозите Отбасы банка, не менее {p.depositMonths ?? 6} мес.</p>}
       {!c.termFixed && (
-        <Slider label="Срок" value={term} min={c.termMin} max={c.termMax} step={1} onChange={(v) => setPrm((o) => ({ ...o, term: v }))} display={`${term} мес.`} sub={termText(term)} testId="buy-term" error={fieldErr('term')} />
+        <NumberField label="Срок займа" value={term} min={c.termMin} max={c.termMax} units={[monthUnit('buy-term'), yearUnit('buy-term-years')]} onChange={(v) => setPrm((o) => ({ ...o, term: v }))} hint={`от ${c.termMin} до ${c.termMax} мес. (${termText(c.termMax)})`} testId="buy-term" error={fieldErr('term')} />
       )}
       {c.op && (
         <label className="grid gap-1">
@@ -304,7 +344,7 @@ function MortgagePanel({ catalog, unit, price, finish, building, complex, onLead
         {compare && <ComparePanel programs={programs} price={price} prm={eff} object={object} variantOf={variantOf} current={p.id} onPick={setPid} finish={finish} />}
         <button
           type="button" data-testid="buy-mortgage-lead" disabled={!ok}
-          onClick={() => onLead({ method: 'mortgage', programId: p.id, dp: Math.round(dp * 1000) / 1000, term, monthly: q.monthly ?? null })}
+          onClick={() => onLead({ method: 'mortgage', programId: p.id, dp: Math.round(dp * 10000) / 10000, term, monthly: q.monthly ?? null })}
           className="h-11 rounded-xl bg-indigo-500 text-sm font-bold text-white hover:bg-indigo-400 disabled:opacity-45"
         >
           Оставить заявку с этим расчётом

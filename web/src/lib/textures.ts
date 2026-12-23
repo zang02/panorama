@@ -283,6 +283,7 @@ export const PHOTO_SIZE_M: Record<string, [number, number]> = {
   'concrete-smooth': [2.0, 1.0], 'concrete-rough': [1.5, 1.5], 'cladding-grey': [1.0, 1.0], 'asphalt-road': [6.0, 6.0],
   'paving-grey': [1.2, 1.2], 'tiles-sand': [1.5, 1.5], 'roof-tiles': [1.0, 1.0], 'steel-corrugated': [2.0, 1.0],
   grass: [2.0, 2.0], 'rubber-play': [1.0, 1.0],
+  'garden-grass': [2.0, 2.0], 'terrace-wood': [1.6, 1.6], 'paving-cobble': [2.0, 2.0], 'hedge-leaves': [1.2, 1.2],
 };
 
 /** Фото-режим включён по умолчанию; «лёгкая графика» — параметр ?tex=0 (в строке запроса или после #). */

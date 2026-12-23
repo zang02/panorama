@@ -1,3 +1,4 @@
 Материалы 3D-вида квартиры — всё CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 textures/plaster001.jpg, tiles002.jpg, woodfloor051.jpg — ambientCG (ambientcg.com): Plaster001, Tiles002, WoodFloor051, карта Color, уменьшена до 1024 px
+террасы: ambientCG Grass005, WoodFloor039, PavingStones151, ScatteredLeaves008 (листва перекрашена в зелёный) — в assets/textures
 furniture/*.glb — Kenney Furniture Kit 2.0 (kenney.nl)
