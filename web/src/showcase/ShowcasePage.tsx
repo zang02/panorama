@@ -342,8 +342,9 @@ export default function ShowcasePage() {
             <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-white">Выбор квартиры</h1>
             <div className="mt-1"><ComplexPicker /></div>
           </header>
-          <Filters />
-          <div className="flex min-h-0 flex-1 flex-col border-t border-white/10 pt-3">
+          {/* фильтры прокручиваются сами, списку квартир всегда остаётся не меньше 40 % высоты панели */}
+          <div className="-mr-2 min-h-0 shrink overflow-y-auto pr-2" data-testid="filters-scroll"><Filters /></div>
+          <div className="flex min-h-[40%] flex-1 flex-col border-t border-white/10 pt-3">
             <Results onPick={pick} />
           </div>
         </aside>
