@@ -83,13 +83,14 @@ def test_unit_card_shows_ceiling_and_finish(page, has_showcase):
     c = page.evaluate("state.active.units.find(u => u.category === 'commercial' && u.ceiling === 4.2)")
     page.evaluate('id => selectUnit(id)', c['id'])
     assert 'Потолок 4,2 м' in card.inner_text()
-    c2 = page.evaluate("state.active.units.find(u => u.category === 'commercial' && u.ceiling === 3.9)")
+    c2 = page.evaluate("state.active.units.find(u => u.category === 'apartment' && u.floor === 1)")
     page.evaluate('id => selectUnit(id)', c2['id'])
     assert 'Потолок 3,9 м' in card.inner_text()
 
 
 def test_finish_filter_one_finish_per_unit(page, has_showcase):
     """Треть квартир — чистовые: фильтр по отделке считает квартиры в их единственной отделке."""
+    page.set_default_timeout(120_000)  # Sport — самая тяжёлая сцена, без видеокарты кадр рисуется секундами
     open_page(page, 'index.html')
     switch(page, 'Arena City Sport')
     apts = page.evaluate("state.active.units.filter(u => u.category === 'apartment').map(u => Object.keys(u.finishPrices))")
@@ -97,14 +98,15 @@ def test_finish_filter_one_finish_per_unit(page, has_showcase):
     n_turn = sum(1 for k in apts if k == ['turnkey'])
     assert 0.28 < n_turn / len(apts) < 0.39
     page.click('.cat-b[data-c="apartment"]')
-    page.click('#f-fin button[data-f="turnkey"]')
+    page.check('[data-extra="fins:turnkey"]')
     assert int(page.inner_text('#f-count')) == n_turn
-    page.click('#f-fin button[data-f="whitebox"]')
+    page.uncheck('[data-extra="fins:turnkey"]')
+    page.check('[data-extra="fins:whitebox"]')
     assert int(page.inner_text('#f-count')) == len(apts) - n_turn
 
 
 def test_storefront_glazing_height(page, has_showcase):
-    """Витражи коммерции — на всю высоту помещения: первая линия 4,2 м, вторая (со двора) 3,9 м."""
+    """Витражи коммерции — на всю высоту помещения: первая линия 4,2 м."""
     open_page(page, 'index.html')
     switch(page, 'Arena City Park')
     r = page.evaluate("""() => { const out = {front: null, back: null};
@@ -113,7 +115,7 @@ def test_storefront_glazing_height(page, has_showcase):
           const k = u.ceiling === 4.2 ? 'front' : u.ceiling === 3.9 ? 'back' : null; if (k && out[k] == null) out[k] = [Math.round(h * 100) / 100, u.facade[0].side]; });
         return out; }""")
     assert r['front'] and abs(r['front'][0] - 4.2) < 0.02 and r['front'][1] == 'front'
-    assert r['back'] and abs(r['back'][0] - 3.9) < 0.02 and r['back'][1] == 'back'
+    assert r['back'] is None, 'с v1.11 со двора — квартиры, витрины только с улицы'
 
 
 def test_courtyard_objects_in_scene(page, has_showcase):

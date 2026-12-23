@@ -231,7 +231,10 @@ function renderExtra(){
     return `<div role="group" aria-label="${title}"><div class="text-[11px] text-slate-400 mb-1.5">${title}</div><div class="flex flex-wrap gap-1.5">${have.map(([k,t])=>{const on=filters[key].includes(k);
       return `<label style="display:inline-flex;align-items:center;gap:6px" class="cursor-pointer py-1.5 px-2 rounded-xl text-[11px] font-semibold border ${on?'bg-indigo-600 border-indigo-400 text-white':'bg-ink-800 border-white/10 text-slate-300'}"><input type="checkbox" data-extra="${key}:${k}" ${on?'checked':''} onchange="toggleExtra('${key}','${k}')">${t}</label>`;}).join('')}</div></div>`;}).join('');
   $('f-extra').classList.toggle('hidden',!any);$('f-extra-n').classList.toggle('hidden',!n);$('f-extra-n').textContent=n;}
-function toggleExtra(key,k){const l=filters[key],i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);renderExtra();Scene.refresh();}
+function toggleExtra(key,k){const l=filters[key],i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);
+  // меняем плашку на месте: фокус клавиатуры остаётся на флажке
+  const inp=document.querySelector(`[data-extra="${key}:${k}"]`),on=l.includes(k);if(inp){inp.checked=on;const c=inp.parentElement.classList;['bg-indigo-600','border-indigo-400','text-white'].forEach(x=>c.toggle(x,on));['bg-ink-800','border-white/10','text-slate-300'].forEach(x=>c.toggle(x,!on));}
+  const n=EXTRA.reduce((q,g)=>q+filters[g[0]].length,0);$('f-extra-n').classList.toggle('hidden',!n);$('f-extra-n').textContent=n;Scene.refresh();}
 window.toggleExtra=toggleExtra;
 function matches(u){
   if(filters.phases.length&&!filters.phases.includes(phaseOfB[u.buildingId]))return false;

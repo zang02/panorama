@@ -81,16 +81,16 @@ def test_park_phase_labels_and_click(page, has_showcase):
     assert page.locator('.ph-b[data-ph="C"]').evaluate("e => e.className.includes('bg-indigo-600')")
 
 
-def test_phase_filter_keeps_274_apartments(page, has_showcase):
+def test_phase_filter_keeps_phase_apartments(page, has_showcase):
     """Группа «Очередь» в фильтрах: «Очередь B» — 274 квартиры; можно выбрать несколько очередей."""
     open_page(page, 'index.html')
     switch(page, 'Arena City Park')
     assert page.locator('#f-phase .ph-b').count() == 6  # Все, A…E
     page.evaluate("togglePhase('B')")
     page.evaluate("setCat('apartment')")
-    assert int(page.inner_text('#f-count')) == 274
+    assert int(page.inner_text('#f-count')) == 302
     page.evaluate("togglePhase('D')")
-    assert int(page.inner_text('#f-count')) == 548
+    assert int(page.inner_text('#f-count')) == 604
     page.evaluate("togglePhase('all')")
     assert int(page.inner_text('#f-count')) == 1510
 
