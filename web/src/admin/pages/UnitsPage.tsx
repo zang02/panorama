@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, type Building, type MortgageProgram, type Unit, type UnitInput } from '../../api/client';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER, type UnitStatus } from '../../lib/status';
 import { formatArea } from '../../lib/format';
+import { terraces, TERRACE_KINDS, type TerraceKind } from '../../lib/terraces';
 import { unitLabel } from '../../lib/numbering';
 import { Badge, Button, EmptyState, Input, NumberInput, Select, Spinner, StatusBadge, Table, TBody, Td, Th, THead, Tr, useToast } from '../../ui';
 import { PageHeader, WithComplex } from '../PageHeader';
@@ -38,6 +39,7 @@ function facadeLabel(u: Unit) {
     <span className="flex flex-wrap items-center gap-1">
       <span>{SIDE[u.side]}</span>
       {u.corner && <Badge tone="warn">угловая</Badge>}
+      {u.terrace && <Badge tone="info"><span data-testid="unit-terrace">{terraces().SHORT[u.terrace.kind]}</span></Badge>}
     </span>
   );
 }
@@ -105,8 +107,26 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
   const items = page?.items ?? [];
   const allPicked = items.length > 0 && items.every((u) => picked.has(u.id));
 
-  async function save(id: string, body: UnitInput) {
+  /** Виды террас, которые подходят квартире: на первом этаже — сад, на последнем этаже секции — три верхних. */
+  function terraceOptions(u: Unit): TerraceKind[] {
+    const b = buildings.find((x) => x.id === u.buildingId);
+    if (u.category !== 'apartment' || !b?.layout) return [];
+    if (u.floor === 1) return ['garden'];
+    return u.floor === (b.sectionFloors?.[(u.section ?? 1) - 1] ?? b.floors) ? TERRACE_KINDS.filter((k) => k !== 'garden') : [];
+  }
+
+  async function save(id: string, body: UnitInput, terrace?: TerraceKind | null) {
     try {
+      const u = items.find((x) => x.id === id);
+      const b = u && buildings.find((x) => x.id === u.buildingId);
+      if (terrace !== undefined && u && b) {
+        // терраса хранится в корпусе (Building.terraces): сервер пересчитает площадь и цену этой квартиры
+        const key = u.number.slice(u.number.indexOf('-') + 1);
+        const { id: _i, complexId: _c, geometry: _g, ...rest } = b;
+        ok(await api.PUT('/buildings/{buildingId}', { params: { path: { buildingId: b.id } }, body: { ...rest, terraces: [...(b.terraces ?? []).filter((t) => t.unit !== key), ...(terrace ? [{ unit: key, kind: terrace }] : [])] } }));
+        if (body.price === u.price) delete body.price;
+        if (body.area === u.area) delete body.area;
+      }
       ok(await api.PUT('/units/{unitId}', { params: { path: { unitId: id } }, body }));
       toast.show('Сохранено');
       setEditId(null);
@@ -175,7 +195,7 @@ function Content({ complexId, buildings }: { complexId: string; buildings: Build
           <TBody>
             {items.map((u) =>
               editId === u.id ? (
-                <EditRow key={u.id} unit={u} programs={programs} onCancel={() => setEditId(null)} onSave={(b) => save(u.id, b)} bName={bName} quotas={quotas} />
+                <EditRow key={u.id} unit={u} programs={programs} onCancel={() => setEditId(null)} onSave={(b, t) => save(u.id, b, t)} terraceKinds={terraceOptions(u)} bName={bName} quotas={quotas} />
               ) : (
                 <Tr key={u.id} aria-selected={picked.has(u.id)} data-unit={u.number}>
                   <Td><input type="checkbox" aria-label={`Выбрать ${unitLabel(u)}`} checked={picked.has(u.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(u.id); else n.delete(u.id); return n; })} /></Td>
@@ -248,7 +268,7 @@ function BulkBar({ count, onStatus, onPercent }: { count: number; onStatus: (s: 
   );
 }
 
-function EditRow({ unit, programs, quotas, onSave, onCancel, bName }: { unit: Unit; programs: MortgageProgram[]; quotas: { id: string; name: string }[]; onSave: (b: UnitInput) => void; onCancel: () => void; bName: (id: string) => string }) {
+function EditRow({ unit, programs, quotas, onSave, onCancel, bName, terraceKinds }: { unit: Unit; terraceKinds: TerraceKind[]; programs: MortgageProgram[]; quotas: { id: string; name: string }[]; onSave: (b: UnitInput, terrace?: TerraceKind | null) => void; onCancel: () => void; bName: (id: string) => string }) {
   const [status, setStatus] = useState(unit.status);
   const [price, setPrice] = useState<number | null>(unit.price);
   const [area, setArea] = useState<number | null>(unit.area);
@@ -258,13 +278,14 @@ function EditRow({ unit, programs, quotas, onSave, onCancel, bName }: { unit: Un
   const [auto, setAuto] = useState(unit.mortgageOverride == null);
   const [manual, setManual] = useState<string[]>(unit.mortgageOverride ?? unit.mortgage);
   const [qs, setQs] = useState<string[]>(unit.quotas ?? []);
+  const [ter, setTer] = useState<string>(unit.terrace?.kind ?? '');
   const [err, setErr] = useState<string | null>(null);
 
   function submit() {
     if (price === null || price < 0) return setErr('Цена: число от 0');
     if (area === null || area <= 0) return setErr('Площадь больше 0');
     if (rooms === null || !Number.isInteger(rooms) || rooms < 0 || rooms > 10) return setErr('Комнаты: целое 0–10');
-    onSave({ status, price, area, rooms, purpose: purpose.trim() || null, view: view.trim() || null, mortgageOverride: auto ? null : manual, quotas: qs });
+    onSave({ status, price, area, rooms, purpose: purpose.trim() || null, view: view.trim() || null, mortgageOverride: auto ? null : manual, quotas: qs }, ter === (unit.terrace?.kind ?? '') ? undefined : ((ter || null) as TerraceKind | null));
   }
 
   return (
@@ -275,7 +296,9 @@ function EditRow({ unit, programs, quotas, onSave, onCancel, bName }: { unit: Un
       <Td>{CATEGORY[unit.category].label}</Td>
       <Td className="text-right tabular-nums">{levelLabel(unit)}</Td>
       <Td className="text-right tabular-nums">{unit.section ?? '—'}</Td>
-      <Td>{unit.category === 'parking' || unit.category === 'storage' ? spotCell(unit) : facadeLabel(unit)}</Td>
+      <Td>{unit.category === 'parking' || unit.category === 'storage' ? spotCell(unit) : facadeLabel(unit)}
+        {terraceKinds.length > 0 && <Select aria-label="Терраса" className="mt-1.5 w-40" value={ter} onChange={(e) => setTer(e.target.value)} options={[{ value: '', label: 'Без террасы' }, ...terraceKinds.map((k) => ({ value: k, label: terraces().SHORT[k] }))]} />}
+      </Td>
       <Td><NumberInput aria-label="Комнаты" className="w-16" value={rooms} onChange={setRooms} /></Td>
       <Td><NumberInput aria-label="Площадь" className="w-24" value={area} onChange={setArea} /></Td>
       <Td><NumberInput aria-label="Цена, млн ₸" className="w-24" value={price} onChange={setPrice} /></Td>

@@ -3,8 +3,8 @@
 'use strict';
 const APP=window.APP=window.APP||{};
 const {STATUS}=APP;
-function planSVG(u){
-  if(u.plan&&u.plan.length>=3&&u.category!=='parking')return planByContour(u);
+function planSVG(u,finish){
+  if(u.plan&&u.plan.length>=3&&u.category!=='parking')return planByContour(u,finish);
   if(u.category==='parking')return `<svg viewBox="-2 -2 124 74" class="w-full rounded-lg bg-black/30 border border-white/10"><rect x="8" y="8" width="104" height="54" fill="#0a0f1e" stroke="#6366f1" stroke-width="1.2"/><rect x="40" y="18" width="40" height="34" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3"/><text x="60" y="38" text-anchor="middle" font-size="8" fill="#94a3b8">Машино-место</text></svg>`;
   if(u.category==='commercial')return `<svg viewBox="-2 -2 124 74" class="w-full rounded-lg bg-black/30 border border-white/10"><rect x="6" y="6" width="108" height="58" fill="#0a0f1e" stroke="#e2e8f0" stroke-width="2"/><line x1="12" y1="62" x2="108" y2="62" stroke="#38bdf8" stroke-width="3"/><text x="60" y="30" text-anchor="middle" font-size="8" fill="#e2e8f0">Торговый зал</text><text x="60" y="52" text-anchor="middle" font-size="6.5" fill="#38bdf8">Витрина, вход с улицы</text></svg>`;
   const L={1:[[0,0,70,58,'Комната'],[70,0,50,38,'Кухня'],[70,38,50,52,'С/у'],[0,58,70,32,'Прихожая']],
@@ -17,10 +17,10 @@ function planSVG(u){
 
 /* ---------- Планировка по контуру (контракт 1.2): комнаты в контуре квартиры, окна на фасадных участках ---------- */
 const {SHORT,roomsFor,doorsFor,entranceFor,windowsFor,winMarks}=window.ZHK3D.roomLayout; // раскладка комнат — js/shared/roomlayout.js (общая с 3D-видом)
-function planByContour(u){
+function planByContour(u,finish){
   const xs=u.plan.map(p=>p[0]),zs=u.plan.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
-  const W=x1-x0,Dp=z1-z0,sc=Math.min(104/W,66/Dp),M=9,VW=W*sc+2*M,VH=Dp*sc+2*M+9;
-  const sx=x=>M+(x-x0)*sc,sz=z=>M+(z-z0)*sc;
+  const W=x1-x0,Dp=z1-z0,ter=u.terrace,back=u.side==='back',tz=ter&&ter.kind!=='roof'?ter.depth:0,sc=Math.min(104/W,66/(Dp+tz)),M=9,VW=W*sc+2*M,VH=(Dp+tz)*sc+2*M+9;
+  const sx=x=>M+(x-x0)*sc,sz=z=>M+(z-z0+(back?tz:0))*sc,open=finish==='rough'&&u.category==='apartment';
   const spans=u.facade||[],has=(side)=>spans.filter(f=>f.side===side);
   // фасад front — внизу (z больше), back — вверху; вход с коридора со стороны, противоположной фасаду
   const faceBottom=u.side!=='back';
@@ -28,13 +28,16 @@ function planByContour(u){
   if(!faceBottom&&u.side!=='through')rooms=rooms.map(([a,b,c,d,n])=>[W-c,Dp-d,W-a,Dp-b,n]); // поворот на 180°, чтобы фасад оказался сверху
   const r2=n=>Math.round(n*10)/10;
   let svg=`<svg viewBox="0 0 ${r2(VW)} ${r2(VH)}" class="w-full rounded-lg bg-black/30 border border-white/10" data-plan="contour">`;
-  rooms.forEach(([a,b,c,d,n])=>{
+  if(tz){const a=ter.plan.map(p=>p[0]),b=ter.plan.map(p=>p[1]),X=sx(Math.min(...a)),Y=sz(Math.min(...b)),w=(Math.max(...a)-Math.min(...a))*sc,h=ter.depth*sc;
+    svg+=`<g data-terrace="${ter.kind}"><rect x="${r2(X)}" y="${r2(Y)}" width="${r2(w)}" height="${r2(h)}" fill="${ter.hedge?'#1f3a22':'#3a2f22'}" stroke="${ter.hedge?'#4d8a3f':'#a9805a'}" stroke-width="${ter.hedge?2.2:0.8}"/><text x="${r2(X+w/2)}" y="${r2(Y+h/2+1.2)}" text-anchor="middle" font-size="${w<32?2.6:3.4}" fill="#d9f0cf">${ZHK3D.terraces.nameOf(ter)} ${String(ter.area).replace('.',',')} м²</text></g>`;}
+  if(open)svg+=`<rect data-open-plan x="${r2(sx(x0))}" y="${r2(sz(z0))}" width="${r2(W*sc)}" height="${r2(Dp*sc)}" fill="#0a0f1e"/><text x="${r2(sx(x0)+W*sc/2)}" y="${r2(sz(z0)+Dp*sc/2+1.2)}" text-anchor="middle" font-size="3.6" fill="#94a3b8">${W*sc<40?'Без перегородок':'Без перегородок, только несущие стены'}</text>`;
+  else rooms.forEach(([a,b,c,d,n])=>{
     const w=(c-a)*sc,h=(d-b)*sc,nm=w<17?(SHORT[n]||n):n,fs=w<12?2.6:3.6;
     svg+=`<rect x="${r2(sx(x0+a))}" y="${r2(sz(z0+b))}" width="${r2(w)}" height="${r2(h)}" fill="#0a0f1e" stroke="#6366f1" stroke-width="0.6"/>`+
       `<text x="${r2(sx(x0+a)+w/2)}" y="${r2(sz(z0+b)+h/2+1.2)}" text-anchor="middle" font-size="${fs}" fill="#94a3b8">${nm}</text>`;
   });
   // двери: проём в стене и дуга; прихожая и коридор — одно помещение, стену между ними стираем
-  if(u.category==='apartment'){
+  if(u.category==='apartment'&&!open){
     doorsFor(rooms).forEach(d=>{const half=(d.w-(d.open?0.12:0))/2,x=d.axis==='x',P=(t,o)=>x?[sx(x0+d.c+t),sz(z0+d.fixed)+o]:[sx(x0+d.fixed)+o,sz(z0+d.c+t)];
       const p=P(-half,0),q=P(half,0);svg+=`<line x1="${r2(p[0])}" y1="${r2(p[1])}" x2="${r2(q[0])}" y2="${r2(q[1])}" stroke="#0a0f1e" stroke-width="1.4" data-${d.open?'open':'door'}/>`;
       if(!d.open){const rb=rooms[d.b],mid=x?(rb[1]+rb[3])/2:(rb[0]+rb[2])/2,o=(mid>d.fixed?1:-1)*(rb[4]==='С/у'?-1:1)*d.w*sc,l=P(-half,o),R=r2(d.w*sc);
@@ -53,7 +56,7 @@ function planByContour(u){
   const pr=rooms.find(r=>r[4]==='Прихожая'),doorX=u.side==='through'?sx(x0):pr?sx(x0+(pr[0]+pr[2])/2)-3:sx(x0)+Math.min(W*sc*0.18,9),doorY=u.side==='through'?sz(z0+((entranceFor(rooms)||{}).c||Dp/2)):(faceBottom?sz(z0):sz(z1));
   svg+=u.side==='through'?`<path d="M${r2(sx(x0))} ${r2(doorY-4)} v8" stroke="#f59e0b" stroke-width="2.2"/>`:
     `<path d="M${r2(doorX)} ${r2(doorY)} h6" stroke="#f59e0b" stroke-width="2.2"/><path d="M${r2(doorX)} ${r2(doorY)} a6 6 0 0 ${faceBottom?1:0} 6 ${faceBottom?5:-5}" fill="none" stroke="#f59e0b" stroke-width="0.5"/>`;
-  svg+=`<text x="${r2(VW/2)}" y="${r2(VH-2.5)}" text-anchor="middle" font-size="3.8" fill="#64748b">${r2(W)} × ${r2(Dp)} м · окна: ${spans.filter(f=>f.side==='front'||f.side==='back').map(f=>f.side==='front'?'фасад':'двор').filter((v,i,a)=>a.indexOf(v)===i).join(' и ')}${u.corner?' + торец':''}</text>`;
+  svg+=`<text x="${r2(VW/2)}" y="${r2(VH-2.5)}" text-anchor="middle" font-size="3.8" fill="#64748b">${r2(W)} × ${r2(Dp)} м · окна: ${spans.filter(f=>f.side==='front'||f.side==='back').map(f=>f.side==='front'?'фасад':'двор').filter((v,i,a)=>a.indexOf(v)===i).join(' и ')}${u.corner?' + торец':''}${ter&&ter.kind==='roof'?' · терраса на кровле '+String(ter.area).replace('.',',')+' м²':''}</text>`;
   return svg+'</svg>';
 }
 

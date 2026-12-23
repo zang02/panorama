@@ -55,6 +55,8 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
   const roof = useMemo(() => new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.95 }), []);
   const signs = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: 0x222222 }), []);
 
+  const terrace = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
+
   const placements = useMemo<CellPlacement[]>(() => model.panes.map((p) => ({ position: p.position, scale: p.scale })), [model]);
   const owners = useMemo(() => model.panes.map((p) => p.unit), [model]);
 
@@ -68,6 +70,7 @@ function SectionalImpl({ building: b, geo, units }: { building: Building; geo: B
       <mesh geometry={model.roof} material={roof} receiveShadow raycast={() => null} />
       <mesh geometry={model.dark} material={dark} raycast={() => null} />
       <mesh geometry={model.signs} material={signs} raycast={() => null} />
+      <mesh geometry={model.terrace} material={terrace} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={model.glass} material={glass} raycast={() => null} />
       <Porches geo={geo} />
       <Cells building={b} units={units} placements={placements} owners={owners} />

@@ -2,21 +2,22 @@
 // размеры и площади берутся из contract/layouts.json, здесь только сборка геометрии и квартир.
 import { readFileSync } from 'node:fs';
 import { config, HttpError } from './lib.ts';
+import { TERRACE_COEF, terraceFor, cleanTerraces, kindsOf, type Terrace, type TerraceIn } from './terraces.ts';
 import { firstPrice, FINISH_IDS, defaultFinishes } from './finishes.ts';
 
 export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number };
 export type Ground = { side: 'front' | 'back'; x0: number; x1: number; z0: number; z1: number; area: number };
 export type Layout = {
   id: string; title: string; class: string; sectionLength: number; depth: number; corridor: number; floorHeight: number;
-  groundFloorHeight: number; ceiling: number; groundCommercial: boolean; pricePerM2: number; pricePerM2ByRooms?: Record<string, number>; commercialPerM2?: number; perFloor: number;
+  groundFloorHeight: number; ceiling: number; groundCommercial: boolean; groundApartments?: boolean; pricePerM2: number; pricePerM2ByRooms?: Record<string, number>; commercialPerM2?: number; perFloor: number;
   core: { x0: number; x1: number; z0: number; z1: number }; slots: Slot[]; ground: Ground[];
   edgeFloorHeight?: number; edgeCeiling?: number; groundCeilings?: { front: number; back: number };
 };
 export type Span = { side: string; from: number; to: number };
-export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null; finishMix?: number | null };
+export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null; finishMix?: number | null; terraces?: TerraceIn[] | null };
 export type GenUnit = {
   category: 'apartment' | 'commercial'; number: string; floor: number; idx: number; rooms: number; area: number; section: number;
-  side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number; ceiling: number | null;
+  side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number; ceiling: number | null; terrace: Terrace | null;
 };
 
 const catalog = JSON.parse(readFileSync(config.layoutsPath, 'utf8')) as { layouts: Layout[] } & Record<string, unknown>;
@@ -45,6 +46,7 @@ export function floorY(lay: Layout, f: number): number[] {
 }
 /** Unit.ceiling: квартира — потолок типового или крайнего этажа секции, коммерция — по линии. */
 export function unitCeiling(lay: Layout, category: string, floor: number, sectionFloorsN: number, side = 'front'): number | null {
+  if (category === 'apartment' && floor === 1 && lay.groundCommercial) return lay.groundCeilings?.back ?? r2(lay.groundFloorHeight - 0.6); // v1.11
   if (category === 'apartment') return lay.edgeCeiling != null && (floor === 2 || floor === sectionFloorsN) ? lay.edgeCeiling : lay.ceiling;
   if (category === 'commercial') return lay.groundCeilings ? lay.groundCeilings[side === 'back' ? 'back' : 'front'] : null;
   return null;
@@ -78,10 +80,11 @@ const view = (side: string, corner: boolean) => {
   return corner ? `угловая, ${base}` : base;
 };
 
-function price(lay: Layout, area: number, rooms: number, floor: number, side: string, corner: boolean) {
+function price(lay: Layout, area: number, rooms: number, floor: number, side: string, corner: boolean, terrace = 0) {
   let k = 1 + 0.004 * Math.max(0, floor - 2);
   if (side === 'back' || side === 'through') k *= 1.02;
   if (corner) k *= 1.03;
+  area += TERRACE_COEF * terrace; // v1.11: терраса — 30 % цены м²
   const by = lay.pricePerM2ByRooms;
   if (by) return r1(area * (by[String(Math.min(rooms, 4))] ?? lay.pricePerM2) * k); // v1.9: цена м² по комнатности
   if (rooms === 0) k *= 1.08;
@@ -112,31 +115,41 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
         facade: [{ side: g.side, from: r2(x0), to: r2(x1) }],
         plan: [[r2(x0), g.z0], [r2(x1), g.z0], [r2(x1), g.z1], [r2(x0), g.z1]],
         depth: r2(g.z1 - g.z0), view: back ? 'во двор' : 'на город', purpose: null, price: commercialPrice(lay, g.area, back),
-        ceiling: unitCeiling(lay, 'commercial', 1, floors[si], g.side),
+        ceiling: unitCeiling(lay, 'commercial', 1, floors[si], g.side), terrace: null,
       });
     }
   }
   const sideOrd = { front: 0, through: 0, back: 1 } as const;
   const order = [...lay.slots].sort((a, c) => sideOrd[a.side] - sideOrd[c.side] || a.x0 - c.x0);
   const top = Math.max(...floors);
-  for (let floor = lay.groundCommercial ? 2 : 1; floor <= top; floor++) {
+  const kinds = kindsOf(b), groundApts = !!lay.groundApartments;
+  for (let floor = groundApts || !lay.groundCommercial ? 1 : 2; floor <= top; floor++) {
     let n = 0;
     floors.forEach((f, si) => {
       if (floor > f) return;
       for (const sl of order) {
+        if (floor === 1 && groundApts && sl.side !== 'back') continue; // v1.11: со двора — квартиры, с улицы — коммерция
         n++;
         const x0 = shift(si) + sl.x0, x1 = shift(si) + sl.x1;
         const corner = (sl.corner === 'start' && si === first) || (sl.corner === 'end' && si === last) ? sl.corner : null;
         const spans: Span[] = [];
         if (sl.side === 'front' || sl.side === 'through') spans.push({ side: 'front', from: r2(x0), to: r2(x1) });
         if (sl.side === 'back' || sl.side === 'through') spans.push({ side: 'back', from: r2(x0), to: r2(x1) });
-        if (corner) spans.push({ side: corner, from: sl.z0, to: sl.z1 });
+        let { z0, z1, area, depth } = sl;
+        const key = `${floor}${String(n).padStart(2, '0')}`, kind = kinds.get(key);
+        const ter = kind ? terraceFor(kind, sl.side, x0, x1, lay.depth) : null;
+        if (kind === 'setback') {
+          if (sl.side === 'back') z0 = z0 + ter!.depth; else z1 = z1 - ter!.depth;
+          z0 = Math.round(z0 * 100) / 100; z1 = Math.round(z1 * 100) / 100;
+          depth = r2(z1 - z0); area = r1((x1 - x0) * depth * 0.94);
+        }
+        if (corner) spans.push({ side: corner, from: z0, to: z1 });
         out.push({
-          category: 'apartment', number: `${b.code}-${floor}${String(n).padStart(2, '0')}`, floor, idx: n - 1, rooms: sl.rooms, area: sl.area,
+          category: 'apartment', number: `${b.code}-${key}`, floor, idx: n - 1, rooms: sl.rooms, area,
           section: si + 1, side: sl.side, corner: !!corner, facade: spans,
-          plan: [[r2(x0), sl.z0], [r2(x1), sl.z0], [r2(x1), sl.z1], [r2(x0), sl.z1]],
-          depth: sl.depth, view: view(sl.side, !!corner), purpose: null, price: firstPrice(b, price(lay, sl.area, sl.rooms, floor, sl.side, !!corner), sl.area, floor, n - 1),
-          ceiling: unitCeiling(lay, 'apartment', floor, f, sl.side),
+          plan: [[r2(x0), z0], [r2(x1), z0], [r2(x1), z1], [r2(x0), z1]],
+          depth, view: view(sl.side, !!corner), purpose: null, price: firstPrice(b, price(lay, area, sl.rooms, floor, sl.side, !!corner, ter?.area ?? 0), area, floor, n - 1),
+          ceiling: unitCeiling(lay, 'apartment', floor, f, sl.side), terrace: ter,
         });
       }
     });
@@ -156,8 +169,17 @@ function normalizeFinishes(b: any): string[] {
   return f;
 }
 
+/** Building.terraces (v1.11): квартира есть, вид подходит этажу. strict = false — неподходящие отбрасываются. */
+export function normalizeTerraces(b: any, strict = true): TerraceIn[] {
+  const t = b.terraces ?? [];
+  if (!Array.isArray(t) || t.some((x: any) => !x || typeof x.unit !== 'string' || typeof x.kind !== 'string')) bad('terraces: [{unit, kind}]');
+  if (!t.length) return [];
+  if (b.kind !== 'residential' || !b.layout) { if (strict) bad('terraces допустимы только у жилого корпуса с layout'); return []; }
+  return cleanTerraces(t, generateUnits({ ...b, terraces: null }), sectionFloors(b), strict ? bad : null);
+}
+
 /** Проверка и нормализация полей корпуса (создание, изменение, импорт). generated — подземный паркинг с w и d (места и perFloor считает сервер). */
-export function normalizeBuilding(b: any) {
+export function normalizeBuilding(b: any, strictTerraces = true) {
   const layout: string | null = b.layout ?? null;
   const finishes = normalizeFinishes(b);
   if (b.material != null && !MATERIALS.includes(b.material)) bad('material: из перечня контракта');
@@ -177,10 +199,10 @@ export function normalizeBuilding(b: any) {
     if (layout) bad('layout не бывает у паркинга');
     if (!Number.isInteger(b.floors) || b.floors < 1 || b.floors > 3) bad('Уровней подземного паркинга: 1..3');
     if (b.rampSide != null && b.rampSide !== 'start' && b.rampSide !== 'end') bad('rampSide: start | end');
-    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: 0, ...gm, finishes,
+    return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: 0, ...gm, terraces: [] as TerraceIn[], finishes,
       w: b.w as number | null, d: b.d as number | null, rampSide: (b.rampSide ?? 'end') as string | null, rampAt: (b.rampAt ?? 0) as number | null, generated: true };
   }
-  const base = { ...gm, finishes, w: null as number | null, d: null as number | null, rampSide: null as string | null, rampAt: null as number | null, generated: false };
+  const base = { ...gm, terraces: [] as TerraceIn[], finishes, w: null as number | null, d: null as number | null, rampSide: null as string | null, rampAt: null as number | null, generated: false };
   if (!layout) {
     if (!Number.isInteger(b.perFloor) || b.perFloor < 1 || b.perFloor > 60) bad('perFloor обязателен для корпуса без layout (1..60)');
     return { layout: null, sections: 1, sectionFloors: null as number[] | null, floors: b.floors as number, perFloor: b.perFloor as number, ...base };
@@ -197,7 +219,8 @@ export function normalizeBuilding(b: any) {
     if (sf!.some((x) => !Number.isInteger(x) || x < 1 || x > 60)) bad('Этажность секции: 1..60');
     floors = Math.max(...sf!);
   }
-  return { layout, sections, sectionFloors: sf, floors, perFloor: sections * lay!.perFloor, ...base };
+  return { layout, sections, sectionFloors: sf, floors, perFloor: sections * lay!.perFloor, ...base,
+    terraces: normalizeTerraces({ ...b, sections, sectionFloors: sf, floors, finishes }, strictTerraces) };
 }
 
 export type Keep = { id?: string; status?: string; price?: number; purpose?: string | null; mortgageOverride?: string[] | null; quotas?: string[] };

@@ -21,7 +21,7 @@ def test_rooms_filter_only_apartments(api, cx):
     assert studios and all(u['category'] == 'apartment' and u['rooms'] == 0 for u in studios)
     four = units(api, cx['id'], rooms='4')
     assert four and all(u['category'] == 'apartment' and u['rooms'] == 4 for u in four)
-    assert {u['area'] for u in four} == {109.6}
+    assert {u['area'] for u in four} == {109.6, 86.8}  # 86,8 — с отступом фасада (v1.11)
     mixed = units(api, cx['id'], rooms='0,4', category='commercial')
     assert mixed == []
 

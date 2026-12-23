@@ -4,6 +4,7 @@ import type { FinishId, Unit } from '../api/client';
 import type { PayMethod } from './finance';
 import type { UnitCategory, UnitStatus } from './status';
 import type { SunClass } from './sun';
+import type { TerraceKind } from './terraces';
 import { matchNumber, parseNumberQuery } from './numbering';
 
 export interface Filters {
@@ -22,6 +23,8 @@ export interface Filters {
   view: ViewFilter;
   /** v1.3: отделка. С выбранной цена — в ней, квартиры корпусов без этой отделки скрываются. */
   finish: FinishId | 'any';
+  /** v1.11: терраса — any (любая) или вид. */
+  terrace: 'all' | 'any' | TerraceKind;
   /** v1.7: очереди (буквы, несколько); пусто — все. Применяется по Building.phase корпуса объекта. */
   phases: string[];
   /** v1.8: солнечная сторона по классу инсоляции на дату режима «Солнце»; клиентский фильтр. */
@@ -44,6 +47,7 @@ export const DEFAULT_FILTERS: Filters = {
   program: 'all',
   view: 'all',
   finish: 'any',
+  terrace: 'all',
   phases: [],
   sun: 'all',
   search: '',
@@ -79,6 +83,7 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
   if (f.category !== 'all' && u.category !== f.category && !nq?.kind) return false;
   if (f.status !== 'all' && u.status !== f.status) return false;
   if (f.rooms.length && (u.category !== 'apartment' || !f.rooms.includes(u.rooms))) return false;
+  if (f.terrace !== 'all' && !(u.terrace && (f.terrace === 'any' || u.terrace.kind === f.terrace))) return false;
   if (f.method !== 'all' && !u.financing?.methods.includes(f.method)) return false;
   if (f.program !== 'all' && !u.financing?.programs.includes(f.program)) return false;
   if (f.view !== 'all') {
@@ -107,6 +112,7 @@ export function filtersToQuery(f: Filters): Record<string, string> {
   if (f.category !== 'all') q.category = f.category;
   if (f.status !== 'all') q.status = f.status;
   if (f.rooms.length) q.rooms = [...f.rooms].sort((a, b) => a - b).join(',');
+  if (f.terrace !== 'all') q.terrace = f.terrace;
   if (f.method !== 'all') q.method = f.method;
   if (f.program !== 'all') q.program = f.program;
   const pairs: [string, string][] = [['priceMin', f.priceMin], ['priceMax', f.priceMax], ['areaMin', f.areaMin], ['areaMax', f.areaMax]];

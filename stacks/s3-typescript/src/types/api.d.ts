@@ -765,6 +765,8 @@ export interface paths {
                     mortgage?: string;
                     /** @description v1.10. Реальный номер (Unit.no); вместе с category — однозначно в очереди */
                     no?: number;
+                    /** @description v1.11. Квартиры с террасой: any — любой, иначе вид */
+                    terrace?: "any" | "garden" | "setback" | "roof" | "cantilever";
                     /** @description v1.9. id программы каталога /finance; вернутся объекты, у которых она есть в financing.programs */
                     program?: string;
                     /** @description v1.9. Способ оплаты; вернутся объекты, у которых он есть в financing.methods */
@@ -1498,6 +1500,8 @@ export interface components {
              * @enum {string|null}
              */
             groundMaterial?: "glass" | "clinker" | "stone" | "brick" | "concrete" | "acp" | "granite" | "plaster" | null;
+            /** @description v1.11. Квартиры корпуса с террасами. garden — только первый этаж, остальные виды — последний этаж секции; иначе 422. Не передано в PUT — не меняется; если сменились шаблон или этажность, а список прежний, неподходящие террасы снимаются. При смене террасы квартиры её цена считается заново. Только жилой корпус с layout */
+            terraces?: components["schemas"]["TerraceInput"][];
             /** @description v1.6. Доля квартир корпуса, которые продаются только в последней из Building.finishes (чистовой), остальные — только в первой (предчистовой). Выбор по формуле contract/tools/finishes.py unit_finish: (idx + 5·этаж) mod 12 < round(finishMix·12). Unit.finishPrices тогда содержит одну отделку, Unit.price — цена в ней. null — покупатель выбирает любую отделку */
             finishMix?: number | null;
             /** @description RGB как число 0xRRGGBB; null — цвет материала */
@@ -1675,6 +1679,8 @@ export interface components {
             groundFloorHeight: number;
             ceiling?: number;
             groundCommercial?: boolean;
+            /** @description v1.11. На первом этаже со стороны двора — квартиры (слоты side = back), с улицы — коммерция */
+            groundApartments?: boolean;
             pricePerM2?: number;
             /** @description v1.9. Цена м² в черновой по числу комнат (ключ 0–4, 0 — студия, больше 4 — как 4), млн ₸; если есть — заменяет pricePerM2 и надбавку студии в формуле цены (layouts.py _price) */
             pricePerM2ByRooms?: {
@@ -1727,6 +1733,27 @@ export interface components {
             mortgageOverride?: string[] | null;
             /** @description v1.9. Квоты объекта (id из FinanceCatalog.quotas, иначе 422), например nauryz-umay — квартира проходит по Наурыз и Ұмай. Сохраняются при перегенерации по номеру */
             quotas?: string[];
+        };
+        /**
+         * @description v1.11. garden — сад с живой изгородью на первом этаже (глубина 3,6 м); setback — отступ фасада последнего этажа (1,5 м, квартира меньше); roof — терраса на кровле над квартирой (4,5 м); cantilever — выносная терраса последнего этажа (1,5 м)
+         * @enum {string}
+         */
+        TerraceKind: "garden" | "setback" | "roof" | "cantilever";
+        TerraceInput: {
+            /** @description Номер квартиры в корпусе без кода: «103» у A1-103 */
+            unit: string;
+            kind: components["schemas"]["TerraceKind"];
+        };
+        Terrace: {
+            kind: components["schemas"]["TerraceKind"];
+            /** @description м²; в Unit.area не входит */
+            area: number;
+            /** @description Глубина от фасада, м */
+            depth: number;
+            /** @description Контур [[x, z], …] в системе корпуса */
+            plan: number[][];
+            /** @description Живая изгородь по трём сторонам */
+            hedge: boolean;
         };
         Unit: {
             id: string;
@@ -1790,6 +1817,8 @@ export interface components {
             } | null;
             /** @description v1.6. Высота потолка помещения, м: квартира — по шаблону (крайние этажи выше), коммерция — первая линия 4,2 м и вторая 3,9 м (шаблоны Arena); null — паркинг, корпус без шаблона */
             readonly ceiling?: number | null;
+            /** @description v1.11. Терраса квартиры или null */
+            readonly terrace?: components["schemas"]["Terrace"] | null;
             /** @description v1.3. Программы ипотеки по цене в каждой отделке */
             readonly mortgageByFinish?: {
                 [key: string]: string[];

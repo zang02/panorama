@@ -1,6 +1,7 @@
 /* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), способ покупки и ипотечная программа. */
+import { terraces, TERRACE_KINDS } from '../../lib/terraces';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { filtersChanged } from '../../lib/filters';
 import { parseNumberQuery } from '../../lib/numbering';
@@ -91,6 +92,12 @@ export function Filters() {
   const buildings = useShowcase((s) => s.buildings);
   const phases = useMemo(() => phasesOf(buildings), [buildings]);
   const phaseInfo = useMemo(() => new Map(phases.map((p) => [p, buildings.find((b) => b.kind === 'residential' && b.phase === p)])), [phases, buildings]);
+  const units = useShowcase((s) => s.units);
+  const terKinds = useMemo(() => TERRACE_KINDS.filter((k) => units.some((u) => u.terrace?.kind === k)), [units]);
+  // в другом ЖК такого вида террас может не быть — фильтр снимаем
+  useEffect(() => {
+    if (units.length && f.terrace !== 'all' && f.terrace !== 'any' && !terKinds.includes(f.terrace)) setFilters({ terrace: 'all' });
+  }, [units, terKinds, f.terrace, setFilters]);
   const togglePhase = (p: string) => setFilters({ phases: f.phases.includes(p) ? f.phases.filter((x) => x !== p) : [...f.phases, p] });
   const toggleRoom = (n: number) => setFilters({ rooms: f.rooms.includes(n) ? f.rooms.filter((r) => r !== n) : [...f.rooms, n] });
 
@@ -204,6 +211,21 @@ export function Filters() {
           options={[{ value: 'any' as const, label: 'Любая' }, ...FINISH_ORDER.map((id) => ({ value: id, label: FINISH_LABEL[id] }))]}
         />
       </div>
+      {terKinds.length > 0 && (
+        <label className="grid grid-cols-[68px_1fr] items-center gap-2">
+          <span className="text-xs font-semibold text-slate-400">Терраса</span>
+          <select
+            className="w-full rounded-lg bg-ink-950/70 px-3 py-2 text-sm text-white ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            value={f.terrace}
+            data-testid="filter-terrace"
+            onChange={(e) => setFilters({ terrace: e.target.value as typeof f.terrace })}
+          >
+            <option value="all">Неважно</option>
+            <option value="any">С террасой</option>
+            {terKinds.length > 1 && terKinds.map((k) => <option key={k} value={k}>{k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k]}</option>)}
+          </select>
+        </label>
+      )}
       <Range id="filter-price" label="Цена" unit="млн ₸" min={f.priceMin} max={f.priceMax} onMin={(v) => setFilters({ priceMin: v })} onMax={(v) => setFilters({ priceMax: v })} />
       <Range id="filter-area" label="Площадь" unit="м²" min={f.areaMin} max={f.areaMax} onMin={(v) => setFilters({ areaMin: v })} onMax={(v) => setFilters({ areaMax: v })} />
       <label className="grid grid-cols-[68px_1fr] items-center gap-2">

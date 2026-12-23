@@ -21,6 +21,7 @@ sys.path.insert(0, str(HERE))
 import layouts as L  # noqa: E402
 import parking as PK  # noqa: E402
 import finishes as FIN  # noqa: E402
+import terraces as TER  # noqa: E402
 
 R = HERE.parent
 lays = L.load_layouts()
@@ -100,8 +101,33 @@ for e in ENV:
     e.setdefault('floors', None)
     e.setdefault('model', None)
 
+# Террасы последних этажей «Авроры»: корпус → {секция: [(номер квартиры на этаже секции с 0, вид), …]}
+TOP = {'b_a': {1: [(1, 'setback'), (3, 'roof')], 2: [(1, 'cantilever'), (7, 'setback')], 3: [(1, 'setback'), (3, 'roof'), (4, 'cantilever')]},
+       'b_b': {1: [(3, 'roof'), (0, 'cantilever')], 2: [(3, 'setback'), (5, 'cantilever'), (10, 'setback')]},
+       'b_c': {1: [(1, 'setback')], 2: [(1, 'roof'), (2, 'cantilever')], 3: [(1, 'roof'), (3, 'setback')]},
+       'b_d': {1: [(1, 'cantilever'), (3, 'roof'), (7, 'setback')]}}
+
+
+def top_terraces(b):
+    out, us = [], L.generate_units(b, lays)
+    for si, items in TOP.get(b['id'], {}).items():
+        top = L.section_floors(b)[si - 1]
+        row = [u for u in us if u['category'] == 'apartment' and u['section'] == si and u['floor'] == top]
+        out += [{'unit': TER.key_of(row[i]['number']), 'kind': k} for i, k in items]
+    return out
+
+
 def main():
     units, buildings = [], []
+    prep = []
+    for b in BUILDINGS:
+        b = dict(b, geometry=None, terraces=[])
+        if b.get('sectionFloors'):
+            b['floors'] = max(b['sectionFloors'])
+        b['geometry'] = L.building_geometry(b, lays)
+        prep.append(b)
+    env_cat = json.loads((R / 'env-catalog.json').read_text(encoding='utf-8'))['types']
+    gardens = TER.pick_gardens(TER.garden_candidates(prep, ENV, lambda q: L.generate_units(q, lays), env_cat))
     for b in BUILDINGS:
         b = dict(b)
         if b.get('sectionFloors'):
@@ -109,6 +135,7 @@ def main():
         b['perFloor'] = L.per_floor(b, lays)
         b.update(ptype=None, model=None, w=None, d=None, rampSide=None, rampAt=None)
         b['geometry'] = L.building_geometry(b, lays)
+        b['terraces'] = L.normalize_terraces({**b, 'terraces': gardens.get(b['id'], []) + top_terraces(b)}, lays)
         for u in L.generate_units(b, lays):
             u.update(id=f"u_{b['code'].lower()}_{u['number'].split('-', 1)[1].lower()}", buildingId=b['id'], status=status(u['number']))
             u.update(spotType=None, nearLift=None)
@@ -117,11 +144,12 @@ def main():
         buildings.append(b)
     res = [b for b in buildings if b['kind'] == 'residential']
     p = dict(PARKING)
+    p['terraces'] = []
     p['perFloor'] = PK.per_floor(p, res, lays)
     p['geometry'] = PK.parking_geometry(p, res, lays)
     buildings.append(p)
     for u in PK.generate_parking_units(p, res, lays):
-        u.update(id=f"u_p_{u['number'].lower().replace('-', '_')}", buildingId=p['id'], status=status(u['number']))
+        u.update(terrace=None, id=f"u_p_{u['number'].lower().replace('-', '_')}", buildingId=p['id'], status=status(u['number']))
         FIN.annotate(u, p, rules)
         units.append(u)
     proj = {'v': 3, 'complexes': [{'id': 'cx_aurora', 'name': 'ЖК «Аврора»', 'buildings': buildings, 'units': units, 'env': ENV}]}

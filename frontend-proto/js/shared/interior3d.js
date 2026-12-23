@@ -127,13 +127,14 @@ function finishesOf(u){
   return order.filter(k=>keys.includes(k)).concat(keys.filter(k=>!order.includes(k)));
 }
 /** Раскладка: {W, Dp, H, rot, commercial, rooms[{id,name,x0,z0,x1,z1,w,d,area,wet}], windows[{wall,a,b}], doors[{a,b,wall,c,w,kind}], entrance{wall,c}} */
-function layout(u,b){
+/** Раскладка для отделки: в черновой перегородок нет — одно помещение внутри несущих стен. */
+function layout(u,b,finish){
   const rl=RL();
   let W,Dp,x0=0,z0=0;
   if(u.plan&&u.plan.length>=3){const xs=u.plan.map(p=>p[0]),zs=u.plan.map(p=>p[1]);x0=Math.min(...xs);z0=Math.min(...zs);W=Math.max(...xs)-x0;Dp=Math.max(...zs)-z0;}
   else{Dp=u.category==='commercial'?9:7.2;W=Math.max(4,(u.area||40)/Dp);}
   const H=u.ceiling||(b&&b.ceiling)||2.7,through=u.side==='through'||Dp>10,rot=u.side==='back'&&!through,commercial=u.category==='commercial';
-  const raw=commercial?[[0,0,W,Dp,'Торговый зал']]:rl.roomsFor(u,W,Dp);
+  const open=finish==='rough'&&!commercial,raw=commercial?[[0,0,W,Dp,'Торговый зал']]:rl.roomsFor(u,W,Dp);
   const k=(u.area||W*Dp)/(W*Dp);
   const rooms=raw.map(([a,bb,c,d,n],i)=>({id:i,name:n,x0:a,z0:bb,x1:c,z1:d,w:c-a,d:d-bb,area:r2((c-a)*(d-bb)*k),wet:n==='С/у'}));
   // окна: по фасадным участкам (как метки на 2D-плане), перенос в систему модели
@@ -152,8 +153,17 @@ function layout(u,b){
     }
   });
   const L={W,Dp,H,rot,through,commercial,rooms,windows,doors:[],entrance:null,x0,z0};
-  doorsOf(L);clipWindows(L);
+  doorsOf(L);clipWindows(L);terraceOf(L,u);
+  if(open){L.rooms=[{id:0,name:'Без перегородок',x0:0,z0:0,x1:W,z1:Dp,w:W,d:Dp,area:r2(u.area||W*Dp),wet:false}];L.edges=[];L.doors=[];L.open=true;L.stair=null;}
   return L;
+}
+/** Терраса (Unit.terrace): выход из комнаты (окно становится дверью) и сдвиг боксов террасы в систему модели. */
+function terraceOf(L,u){
+  const t=u.terrace;L.terrace=null;L.stair=null;if(!t||!Z.terraces)return;
+  const tw=u.side==='through'?'z1':'z1',score=w=>{const r=L.rooms.find(q=>q.z1>L.Dp-EPS&&(w.a+w.b)/2>q.x0&&(w.a+w.b)/2<q.x1);return (r&&/Гостиная|Студия/.test(r.name)?10:0)+(w.b-w.a);};
+  if(t.kind!=='roof'){const ws=L.windows.filter(w=>w.wall===tw).sort((p,q)=>score(q)-score(p));if(ws[0])ws[0].door=true;}
+  else{const r=L.rooms.find(q=>/Гостиная|Студия/.test(q.name))||L.rooms[0];L.stair={room:r.id,x:r.x0+0.72,z:r.z0+0.72,r:0.62};}
+  L.terrace={t,name:Z.terraces.nameOf(t),area:t.area,far:t.kind==='roof'};
 }
 /** Общие стены комнат: {a,b,axis:'x'|'z' (направление стены), fixed, from, to}. */
 function edgesOf(rooms){
@@ -271,10 +281,10 @@ function wall(ctx,parent,L,axis,fixed,from,to,t,H,openings,faceA,faceB,cutMat,en
 function build(u,b,finish,opts){
   const THREE=T();opts=opts||{};
   finish=FINISHES.includes(finish)?finish:'turnkey';
-  const L=layout(u,b),{W,Dp,H}=L;
+  const L=layout(u,b,finish),{W,Dp,H}=L;
   const ctx=makeCtx(finish,!!opts.furniture,opts.labels!==false);
   const g=new THREE.Group();g.name='interior';
-  const inner=new THREE.Group();inner.position.set(-W/2,0,-Dp/2);g.add(inner);
+  const inner=new THREE.Group();const ext=L.terrace?L.terrace.t.depth+WALL_OUT+(L.terrace.far?0.9:0):0;inner.position.set(-W/2,0,-(Dp+ext)/2);g.add(inner);
   const M=k=>ctx.mat(k),cut=M(MATERIALS.cut),outer=M(MATERIALS.outer),roomWall=wallSpecs(ctx,L);
   const wm=(room,part)=>M(roomWall(room,part));
   const slabMat=M(MATERIALS.slab);
@@ -295,7 +305,8 @@ function build(u,b,finish,opts){
   // проёмы по стенам
   const openings={z0:[],z1:[],x0:[],x1:[]};
   const winTop=H-0.4,winSill=L.commercial?0.15:0.8;
-  L.windows.forEach(w=>openings[w.wall].push({a:w.a,b:w.b,y0:winSill,y1:winTop,win:true}));
+  const sillOf=w=>w.door?0.05:winSill,topOf=w=>w.door?Math.min(winTop,2.5):winTop;
+  L.windows.forEach(w=>openings[w.wall].push({a:w.a,b:w.b,y0:sillOf(w),y1:topOf(w),win:true}));
   const en=L.entrance;
   if(en)openings[en.wall].push({a:en.c-en.w/2,b:en.c+en.w/2,y0:0,y1:L.commercial?Math.min(H-0.3,2.6):DOOR_H,door:true});
 
@@ -337,7 +348,7 @@ function build(u,b,finish,opts){
   // окна
   const frame=M(MATERIALS.frame),glass=M(MATERIALS.glass),sill=M(MATERIALS.sill);
   L.windows.forEach(w=>{
-    const len=w.b-w.a,c=(w.a+w.b)/2,h=winTop-winSill,fr=0.06,horiz=w.wall==='z0'||w.wall==='z1';
+    const winSill=sillOf(w),winTop=topOf(w),len=w.b-w.a,c=(w.a+w.b)/2,h=winTop-winSill,fr=0.06,horiz=w.wall==='z0'||w.wall==='z1';
     const fixedPos=w.wall==='z0'?-WALL_OUT/2:w.wall==='z1'?Dp+WALL_OUT/2:w.wall==='x0'?-WALL_OUT/2:W+WALL_OUT/2;
     const inward=w.wall==='z0'||w.wall==='x0'?1:-1;           // направление внутрь комнаты
     const grp=new THREE.Group();grp.userData.kind='window';inner.add(grp);
@@ -353,7 +364,7 @@ function build(u,b,finish,opts){
     const gp=new THREE.PlaneGeometry(len-2*fr,h-2*fr);ctx.geos.push(gp);const gm=new THREE.Mesh(gp,glass);
     const [gx,gz]=along(0);gm.position.set(gx,winSill+h/2,gz);if(!horiz)gm.rotation.y=Math.PI/2;grp.add(gm);
     // подоконник внутри (0.2 м) и отлив снаружи
-    if(!L.commercial){fw(len+0.1,0.04,0.28,sill,0,winSill-0.04,inward*0.16);fw(len+0.06,0.02,0.1,frame,0,winSill-0.02,-inward*0.2);}
+    if(!L.commercial&&!w.door){fw(len+0.1,0.04,0.28,sill,0,winSill-0.04,inward*0.16);fw(len+0.06,0.02,0.1,frame,0,winSill-0.02,-inward*0.2);}
   });
 
   // входная дверь
@@ -396,19 +407,37 @@ function build(u,b,finish,opts){
   // отделочные элементы
   addFinishDetails(ctx,inner,L,finish,M);
   if(finish==='turnkey')addFixtures(ctx,inner,L,M);
-  if(opts.furniture)addFurniture(ctx,inner,L,M);
+  if(L.terrace)addTerrace(ctx,inner,L,u,M);
+  if(opts.furniture&&!L.open)addFurniture(ctx,inner,L,M);
   if(ctx.labels)addLabels(ctx,inner,L);
 
   // свет: полусфера + солнце с мягкой тенью
   const LK=REV()>=155?Math.PI:1; // с r155 сила света — в физических единицах
   const hemi=new THREE.HemisphereLight(0xffffff,0xcfc8bb,0.62*LK);g.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff4e2,0.52*LK);
-  const R=Math.max(W,Dp)*0.8;sun.position.set(-R*0.6,R*1.5,R*0.9);sun.castShadow=true;
+  const R=Math.max(W,Dp+ext)*0.8;sun.position.set(-R*0.6,R*1.5,R*0.9);sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.5;sc.far=R*5;sun.shadow.bias=-0.0006;sun.shadow.radius=3;
   g.add(sun);g.add(sun.target);g.userData.sun=sun;g.userData.R=R;
-  Object.assign(g.userData,{ctx,layout:L,finish,furniture:!!opts.furniture,size:{W,Dp,H},inner});
+  Object.assign(g.userData,{ctx,layout:L,finish,furniture:!!opts.furniture,size:{W,Dp:Dp+ext,H},inner});
   g.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=true;});
   return g;
+}
+
+/** Терраса рядом с макетом: сад, отступ и выносная — у фасада, терраса на кровле — отдельной плитой перед фасадом; винтовая лестница на кровлю. */
+function addTerrace(ctx,parent,L,u,M){
+  const {t,far}=L.terrace,zs=t.plan.map(p=>p[1]),back=u.side==='back',zn=back?Math.max(...zs):Math.min(...zs),grp=new ctx.THREE.Group();grp.userData.kind='terrace';parent.add(grp);
+  const x0b=Math.min(...u.plan.map(p=>p[0])),off=L.Dp+WALL_OUT+(far?0.9:0),glass=M(MATERIALS.glass),hex=c=>'#'+c.toString(16).padStart(6,'0');
+  Z.terraces.boxes(t,{side:u.side,y:0,seed:u.number,lod:!ctx.furniture}).forEach(q=>{
+    // к квартире — ближний край: d считаем от него наружу; у квартир во двор план повёрнут на 180°
+    const d0=back?zn-q.z1:q.z0-zn,d1=back?zn-q.z0:q.z1-zn,a=back?L.W-(q.x1-x0b):q.x0-x0b;
+    box(ctx,q.x1-q.x0,q.y1-q.y0,d1-d0,q.glass?glass:ctx.solid(hex(q.c),0.85),a+(q.x1-q.x0)/2,q.y0,off+(d0+d1)/2,grp,!q.glass);});
+  if(far)box(ctx,L.W-0.2,0.2,t.depth+0.3,M(MATERIALS.slab),L.W/2,-0.2,off+t.depth/2,grp,false);
+  else if(t.kind==='garden')box(ctx,L.W+0.4,0.1,t.depth+0.3,ctx.solid('#8a7a5c',1),L.W/2,-0.1,off+t.depth/2,grp,false);
+  else if(t.kind==='setback')box(ctx,L.W+2*WALL_OUT,SLAB,t.depth,M(MATERIALS.slab),L.W/2,-SLAB,off+t.depth/2,grp,false);
+  L.terrace.z=off+t.depth/2;
+  const st=L.stair;if(st){const g2=new ctx.THREE.Group();g2.userData.kind='stair';parent.add(g2);const wd=M(MATERIALS.door),mt=M(MATERIALS.doorEntrance),n=14;
+    cylinder(ctx,0.05,L.H,mt,st.x,0,st.z,g2,10);
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*1.7,m=box(ctx,st.r-0.05,0.04,0.2,wd,0,0,0,g2);m.position.set(st.x+Math.cos(a)*st.r/2,(i+1)*L.H/(n+1),st.z+Math.sin(a)*st.r/2);m.rotation.y=-a;}}
 }
 
 function dispose(g){
@@ -427,7 +456,7 @@ function addFinishDetails(ctx,parent,L,finish,M){
   const rad=M(MATERIALS.radiator),sock=M(MATERIALS.socket),hyd=M(MATERIALS.hydro);
   // радиаторы под окнами
   L.windows.forEach(w=>{
-    if(w.b-w.a<0.9||L.commercial)return;
+    if(w.b-w.a<0.9||L.commercial||w.door)return;
     const len=Math.min(1.1,(w.b-w.a)-0.3),c=(w.a+w.b)/2,y=0.15,inset=0.05;
     const wallFixed=w.wall==='z0'?0:w.wall==='z1'?L.Dp:w.wall==='x0'?0:L.W,dir=(w.wall==='z0'||w.wall==='x0')?1:-1;
     if(w.wall==='z0'||w.wall==='z1'){box(ctx,len,0.55,0.07,rad,c,y,wallFixed+dir*(0.14+0.035),parent);for(let i=0;i<8;i++)box(ctx,0.012,0.5,0.02,M({color:'#dcdcd8',rough:0.5}),c-len/2+(i+0.5)*len/8,y+0.025,wallFixed+dir*(0.14+0.075),parent,false);}
@@ -482,6 +511,8 @@ function roomState(L,r){
     if(horiz){const into=(r.z0+r.z1)/2>d.fixed?1:-1;zones.push({x0:d.c-half,x1:d.c+half,z0:into>0?d.fixed:d.fixed-ext,z1:into>0?d.fixed+ext:d.fixed});}
     else{const into=(r.x0+r.x1)/2>d.fixed?1:-1;zones.push({z0:d.c-half,z1:d.c+half,x0:into>0?d.fixed:d.fixed-ext,x1:into>0?d.fixed+ext:d.fixed});}
   });
+  L.windows.filter(w=>w.door&&w.wall==='z1'&&r.z1>L.Dp-EPS&&w.b>r.x0&&w.a<r.x1).forEach(w=>{const c=(w.a+w.b)/2;zones.push({x0:c-0.5,x1:c+0.5,z0:L.Dp-0.8,z1:L.Dp});});
+  if(L.stair&&L.stair.room===r.id){const q=L.stair;placed.push({x0:q.x-q.r-0.05,x1:q.x+q.r+0.05,z0:q.z-q.r-0.05,z1:q.z+q.r+0.05});}
   const en=L.entrance;
   if(en&&!L.commercial){const half=en.w/2+0.05,ext=1.0;
     if(en.wall==='z0'&&en.c>r.x0&&en.c<r.x1&&r.z0<EPS)zones.push({x0:en.c-half,x1:en.c+half,z0:0,z1:ext});
@@ -628,11 +659,12 @@ function labelTexture(name,area,THREE){
 function addLabels(ctx,parent,L){
   if(typeof document==='undefined')return;
   const THREE=ctx.THREE,tex=[],grp=new THREE.Group();grp.userData.kind='labels';
-  L.rooms.forEach(r=>{
+  const list=L.rooms.map(r=>[r,L.H*0.92]);if(L.terrace)list.push([{id:'t',name:L.terrace.name,area:L.terrace.area,w:3.2,x0:0,x1:L.W,z0:L.terrace.z,z1:L.terrace.z},L.terrace.far?2.9:1.9]);
+  list.forEach(([r,ly])=>{
     const t=labelTexture(r.name,r.area,THREE);tex.push(t);
     const mat=new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false});ctx.mats.set('lab'+r.id,mat);
-    const w=Math.min(1.5,Math.max(1.05,r.w*0.62)),m=new THREE.Sprite(mat);ctx.geos.push(m.geometry);m.scale.set(w,w*208/512,1);m.renderOrder=10;
-    m.position.set((r.x0+r.x1)/2,L.H*0.92,(r.z0+r.z1)/2);m.userData.label=r.name;grp.add(m);
+    const w=r.id==='t'||L.open?1.9:Math.min(1.5,Math.max(1.05,r.w*0.62)),m=new THREE.Sprite(mat);ctx.geos.push(m.geometry);m.scale.set(w,w*208/512,1);m.renderOrder=10;
+    m.position.set((r.x0+r.x1)/2,ly,(r.z0+r.z1)/2);m.userData.label=r.name;grp.add(m);
   });
   parent.add(grp);
   parent.parent.userData.labelTex=tex;parent.parent.userData.labels=grp;

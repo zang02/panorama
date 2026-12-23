@@ -69,7 +69,7 @@ def test_layout_building_matches_reference(api, cx, editor_h):
     close(b['geometry'], LAY.building_geometry(b, LAYS), path='geometry')
     got = _bunits(api, cx['id'], b['id'])
     ref = _ref_units(b)
-    assert len(got) == len(ref) == 2 * 2 + (4 + 6) * 8
+    assert len(got) == len(ref) == 2 * 2 + 2 * 4 + (4 + 6) * 8
     for g, w in zip(got, ref):
         schema_ok('Unit', g)
         close({k: g[k] for k in GEO_KEYS}, {k: w[k] for k in GEO_KEYS}, path=g['number'])
@@ -77,7 +77,7 @@ def test_layout_building_matches_reference(api, cx, editor_h):
     assert all(u['side'] in ('front', 'back') for u in apts), 'в комфорт-классе нет сквозных квартир'
     assert all(not ({'front', 'back'} <= {s['side'] for s in u['facade']}) for u in apts)
     assert sum(u['corner'] for u in apts if u['floor'] == 5) == 4, 'угловые квартиры — по две на каждом торце'
-    assert {u['category'] for u in got if u['floor'] == 1} == {'commercial'}
+    assert {u['category'] for u in got if u['floor'] == 1} == {'commercial', 'apartment'}
 
 
 def test_premium_through_units(api, cx, editor_h):

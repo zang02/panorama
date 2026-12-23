@@ -47,6 +47,8 @@ export const buildings = pgTable('buildings', {
   phase: text('phase'),
   salesStage: text('sales_stage').notNull().default('ddu'),
   handover: text('handover'),
+  /** v1.11: квартиры с террасами [{unit, kind}]. */
+  terraces: jsonb('terraces').$type<{ unit: string; kind: string }[]>().notNull().default([]),
   finishes: jsonb('finishes').$type<string[]>().notNull().default([]),
   geometry: jsonb('geometry').$type<any>(),
 }, (t) => [index('buildings_complex_idx').on(t.complexId)]);

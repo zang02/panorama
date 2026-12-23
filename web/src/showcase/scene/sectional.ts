@@ -7,6 +7,7 @@ import type { Unit } from '../../api/client';
 import { sFloor, type BuildingGeometry, type FacadeSide } from '../../lib/layout';
 import { TILE_M } from '../../lib/textures';
 import { loggiaIndex, windowLayout } from '../../lib/sections';
+import { terraces } from '../../lib/terraces';
 import { hash01 } from './appearance';
 
 /** Накопитель боксов: позиции, нормали, UV в метрах (текстура непрерывна между боксами) и цвет вершин. */
@@ -75,8 +76,13 @@ export interface SectionalModel {
   glass: THREE.BufferGeometry;
   roof: THREE.BufferGeometry;
   signs: THREE.BufferGeometry;
+  /** Террасы: сады с изгородью, настилы, ограждения (цвет вершин). */
+  terrace: THREE.BufferGeometry;
   panes: Pane[];
 }
+
+/** Цвета вершин three.js считает линейными — переводим из sRGB. */
+const lin = (c: number) => new THREE.Color(c).getHex(THREE.LinearSRGBColorSpace);
 
 const STAIR_GLASS = 0x5b7a94;
 
@@ -84,8 +90,8 @@ const STAIR_GLASS = 0x5b7a94;
 const SIGN_COLORS = [0xd9534f, 0x2f9e8f, 0xe0a030, 0x3d6fb5, 0x8a63c0, 0x5aa04a];
 
 /** Простая рамка участка фасада: перевод координат (касательная t, смещение наружу off) в точку корпуса. */
-function frame(g: BuildingGeometry, side: FacadeSide) {
-  const D = g.depth / 2;
+function frame(g: BuildingGeometry, side: FacadeSide, inset = 0) {
+  const D = g.depth / 2 - inset;
   const L = g.length / 2;
   const alongX = side === 'front' || side === 'back';
   const sgn = side === 'front' || side === 'end' ? 1 : -1;
@@ -116,6 +122,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
   const glass = new BoxBuf();
   const roof = new BoxBuf();
   const signs = new BoxBuf();
+  const terrace = new BoxBuf();
   const panes: Pane[] = [];
   const D = g.depth;
   const gh = g.groundFloorHeight;
@@ -125,7 +132,15 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
   secs.forEach((s, i) => {
     const len = s.x1 - s.x0;
     const xc = (s.x0 + s.x1) / 2;
-    wall.add(xc, s.height / 2, 0, len, s.height, D);
+    // верхний этаж: у квартир с отступом фасада (v1.11) стена, кровля и парапет стоят глубже
+    const bands = terraces().strips(s, units);
+    const cut = bands.some((q) => q.front || q.back);
+    const topY = sFloor(g, s.floors, s.index).y0;
+    if (!cut) wall.add(xc, s.height / 2, 0, len, s.height, D);
+    else {
+      wall.add(xc, topY / 2, 0, len, topY, D);
+      for (const q of bands) wall.add((q.x0 + q.x1) / 2, (topY + s.height) / 2, (q.back - q.front) / 2, q.x1 - q.x0, s.height - topY, D - q.front - q.back);
+    }
     // цокольный облицованный этаж (на фасадах front/back)
     plinth.add(xc, gh / 2, D / 2 + 0.03, len, gh, 0.06);
     plinth.add(xc, gh / 2, -D / 2 - 0.03, len, gh, 0.06);
@@ -143,13 +158,16 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
       trim.add(e, s.height / 2, -D / 2 - 0.06, 0.44, s.height, 0.12);
     }
     // кровля и парапет (там, где сосед ниже или его нет)
-    roof.add(xc, s.height + 0.03, 0, len - 0.3, 0.08, D - 0.3);
+    for (const q of bands) roof.add((q.x0 + q.x1) / 2, s.height + 0.03, (q.back - q.front) / 2, q.x1 - q.x0, 0.08, D - 0.3 - q.front - q.back);
     const lower = (nb?: { height: number }) => !nb || nb.height < s.height;
     const ph = 0.75;
-    trim.add(xc, s.height + ph / 2, D / 2 - 0.14, len, ph, 0.28);
-    trim.add(xc, s.height + ph / 2, -D / 2 + 0.14, len, ph, 0.28);
-    trim.add(xc, s.height + ph + 0.04, D / 2 - 0.14, len + 0.1, 0.08, 0.4);
-    trim.add(xc, s.height + ph + 0.04, -D / 2 + 0.14, len + 0.1, 0.08, 0.4);
+    for (const q of bands) {
+      const bx = (q.x0 + q.x1) / 2, bw = q.x1 - q.x0, zf = D / 2 - q.front - 0.14, zb = -D / 2 + q.back + 0.14;
+      trim.add(bx, s.height + ph / 2, zf, bw, ph, 0.28);
+      trim.add(bx, s.height + ph / 2, zb, bw, ph, 0.28);
+      trim.add(bx, s.height + ph + 0.04, zf, bw + 0.1, 0.08, 0.4);
+      trim.add(bx, s.height + ph + 0.04, zb, bw + 0.1, 0.08, 0.4);
+    }
     if (lower(secs[i - 1])) {
       trim.add(s.x0 + 0.14, s.height + ph / 2, 0, 0.28, ph, D - 0.5);
       trim.add(s.x0 + 0.1, s.height + ph + 0.04, 0, 0.4, 0.08, D - 0.3);
@@ -166,8 +184,9 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
       wall.add(cx, s.height + 1.4, cz, c.x1 - c.x0 - 0.8, 2.8, c.z1 - c.z0 - 1.0);
       trim.add(cx, s.height + 2.85, cz, c.x1 - c.x0 - 0.5, 0.18, c.z1 - c.z0 - 0.7);
       dark.add(cx + 1.2, s.height + 0.9, c.z1 - 0.5 - 0.5 + 0.03, 1.0, 1.8, 0.06);
-      trim.add(s.x0 + len * 0.2, s.height + 0.55, D * 0.2, 0.9, 1.1, 0.9);
-      trim.add(s.x0 + len * 0.78, s.height + 0.55, D * 0.15, 1.4, 1.1, 0.9);
+      const busy = (x: number) => units.some((u) => u.terrace?.kind === 'roof' && u.section === s.index && u.side !== 'back' && x > u.terrace.plan[0][0] - 1 && x < u.terrace.plan[1][0] + 1);
+      if (!busy(s.x0 + len * 0.2)) trim.add(s.x0 + len * 0.2, s.height + 0.55, D * 0.2, 0.9, 1.1, 0.9);
+      if (!busy(s.x0 + len * 0.78)) trim.add(s.x0 + len * 0.78, s.height + 0.55, D * 0.15, 1.4, 1.1, 0.9);
     }
   });
 
@@ -200,7 +219,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
     // входные окна тыла между подъездами (кладовые, колясочные)
   }
   // тыл первого этажа вне входов: небольшие окна (если на дворе нет коммерции второй линии с витражами)
-  const backShops = units.some((u) => u.category === 'commercial' && u.facade?.[0]?.side === 'back');
+  const backShops = units.some((u) => u.floor === 1 && u.facade?.some((q) => q.side === 'back')); // коммерция или (v1.11) квартиры
   for (const s of backShops ? [] : secs) {
     for (let x = s.x0 + 1.8; x < s.x1 - 1.0; x += 3.6) {
       if (entrances.some((e) => x > e.from - 1.4 && x < e.to + 1.4)) continue;
@@ -258,25 +277,34 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
       return;
     }
     const winH = Math.min(2.3, f.h - 1.4);
+    const ter = u.terrace, terSide = u.side === 'back' ? 'back' : 'front';
+    if (ter) {
+      const sec = secs[(u.section ?? 1) - 1];
+      const y = ter.kind === 'roof' ? sec.height + 0.07 : ter.kind === 'garden' ? 0 : f.y0 + 0.05;
+      for (const q of terraces().boxes(ter, { side: u.side, y, seed: u.number })) (q.glass ? glass : terrace).add((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, (q.z0 + q.z1) / 2, q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0, q.glass ? null : lin(q.c!));
+    }
     for (const sp of u.facade) {
       const side = sp.side as FacadeSide;
-      const fr = frame(g, side);
+      const inset = ter?.kind === 'setback' && side === terSide ? ter.depth : 0;
+      const fr = frame(g, side, inset);
+      const terDoor = ter && ter.kind !== 'roof' && side === terSide ? Math.floor((windowLayout(sp.to - sp.from).centers.length - 1) / 2) : -1;
       const width = sp.to - sp.from;
       const lay = windowLayout(width);
       // лоджия на одном из окон: в квартирах от двух окон, чередуется край по номеру квартиры
-      const logIdx = loggiaIndex(u, width) ?? -1;
+      const logIdx = u.floor === 1 || terDoor >= 0 ? -1 : (loggiaIndex(u, width) ?? -1);
       lay.centers.forEach((ct, k) => {
         const t = sp.from + ct;
         const loggia = k === logIdx;
-        const h = loggia ? f.h - 0.7 : winH;
-        const yc = loggia ? f.y0 + 0.2 + h / 2 : f.y0 + 0.95 + h / 2;
+        const door = k === terDoor; // выход на террасу
+        const h = door ? 2.35 : loggia ? f.h - 0.7 : winH;
+        const yc = door ? f.y0 + 0.12 + h / 2 : loggia ? f.y0 + 0.2 + h / 2 : f.y0 + 0.95 + h / 2;
         const ww = loggia ? Math.min(lay.w, 1.9) : lay.w;
         const [px, pz] = fr.point(t, 0.045);
         panes.push({ unit: ui, position: [px, yc, pz], scale: fr.alongX ? [ww, h, 0.14] : [0.14, h, ww] });
         fr.put(trim, t, yc, 0.05, ww + 0.22, h + 0.22, 0.1);
         const sashes = Math.max(1, Math.round(ww / 1.0));
         for (let m = 1; m < sashes; m++) fr.put(trim, t - ww / 2 + (ww * m) / sashes, yc, 0.1, 0.07, h, 0.12);
-        if (!loggia) fr.put(trim, t, yc - h / 2 - 0.1, 0.12, ww + 0.5, 0.08, 0.26);
+        if (!loggia && !door) fr.put(trim, t, yc - h / 2 - 0.1, 0.12, ww + 0.5, 0.08, 0.26);
         if (loggia) {
           const lw = ww + 0.9;
           const depth = 1.3;
@@ -300,6 +328,7 @@ export function buildSectional(g: BuildingGeometry, units: Unit[]): SectionalMod
     glass: glass.build(),
     roof: roof.build(),
     signs: signs.build(),
+    terrace: terrace.build(),
     panes,
   };
 }
@@ -315,7 +344,7 @@ export function unitSpanBoxes(g: BuildingGeometry, u: Unit): { pos: [number, num
     const h = f.h - 0.3;
     const y = f.y0 + f.h / 2;
     const sgn = side === 'front' || side === 'end' ? 1 : -1;
-    if (side === 'front' || side === 'back') out.push({ pos: [mid, y, sgn * (g.depth / 2 + 0.1)], size: [w, h, 0.25] });
+    if (side === 'front' || side === 'back') out.push({ pos: [mid, y, sgn * (g.depth / 2 - (u.terrace?.kind === 'setback' && (u.side === 'back' ? 'back' : 'front') === side ? u.terrace.depth : 0) + 0.1)], size: [w, h, 0.25] });
     else out.push({ pos: [sgn * (g.length / 2 + 0.1), y, mid], size: [0.25, h, w] });
   }
   return out;

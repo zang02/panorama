@@ -32,6 +32,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import finishes as FIN  # noqa: E402
+import terraces as TER  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 LAYOUTS_PATH = HERE.parent / 'layouts.json'
@@ -101,14 +102,14 @@ SPECS = [
 _ARENA_SLOTS = {
     4: dict(sectionLength=21.6, core=(7.8, 13.8),
             front=[(0.0, 8.4, 2, 's'), (8.4, 21.6, 3, 'e')], back=[(0.0, 7.8, 2, 's'), (13.8, 21.6, 2, 'e')],
-            ground=[(0.0, 10.8), (10.8, 21.6)], groundBack=[(0.0, 7.8), (13.8, 21.6)]),
+            ground=[(0.0, 10.8), (10.8, 21.6)]),
     5: dict(sectionLength=26.4, core=(9.6, 15.6),
             front=[(0.0, 6.6, 1, 's'), (6.6, 15.0, 2, ''), (15.0, 26.4, 3, 'e')], back=[(0.0, 9.6, 2, 's'), (15.6, 26.4, 2, 'e')],
-            ground=[(0.0, 13.2), (13.2, 26.4)], groundBack=[(0.0, 9.6), (15.6, 26.4)]),
+            ground=[(0.0, 13.2), (13.2, 26.4)]),
     6: dict(sectionLength=30.0, core=(8.4, 14.4),
             front=[(0.0, 8.4, 2, 's'), (8.4, 19.2, 3, ''), (19.2, 30.0, 3, 'e')],
             back=[(0.0, 8.4, 2, 's'), (14.4, 21.6, 1, ''), (21.6, 30.0, 2, 'e')],
-            ground=[(0.0, 15.0), (15.0, 30.0)], groundBack=[(0.0, 8.4), (14.4, 30.0)]),
+            ground=[(0.0, 15.0), (15.0, 30.0)]),
 }
 _ARENA_CLASSES = {
     'biz': dict(cls='business', title='Бизнес', price=0.70, ceiling=3.0, edge=3.3),
@@ -153,8 +154,6 @@ def build_catalog() -> dict:
                 })
         ground = [{'side': 'front', 'x0': a, 'x1': b, 'z0': _r(inner), 'z1': _r(half), 'area': round((b - a) * (half - inner) * NET, 1)}
                   for a, b in s['ground']]
-        ground += [{'side': 'back', 'x0': a, 'x1': b, 'z0': _r(-half), 'z1': _r(-inner), 'area': round((b - a) * (half - inner) * NET, 1)}
-                   for a, b in s.get('groundBack', [])]
         mix: dict[str, int] = {}
         for sl in slots:
             mix[str(sl['rooms'])] = mix.get(str(sl['rooms']), 0) + 1
@@ -162,7 +161,7 @@ def build_catalog() -> dict:
             'id': s['id'], 'title': s['title'], 'class': s['class'],
             'sectionLength': s['sectionLength'], 'depth': d, 'corridor': c,
             'floorHeight': s['floorHeight'], 'groundFloorHeight': s['groundFloorHeight'], 'ceiling': s['ceiling'],
-            'groundCommercial': s['groundCommercial'],
+            'groundCommercial': s['groundCommercial'], 'groundApartments': bool(s['groundCommercial']),
             'pricePerM2': PRICE_BY_ROOMS[s['class']]['2'] if s['class'] in PRICE_BY_ROOMS else s['pricePerM2'],
             **({'pricePerM2ByRooms': PRICE_BY_ROOMS[s['class']]} if s['class'] in PRICE_BY_ROOMS else {}),
             **({'commercialPerM2': COMMERCIAL_PER_M2[s['class']]} if s['class'] in COMMERCIAL_PER_M2 and s['groundCommercial'] else {}),
@@ -216,6 +215,8 @@ def floor_y(lay: dict, f: int) -> list[float]:
 def unit_ceiling(lay: dict, category: str, floor: int, section_floors: int, side: str = 'front') -> float | None:
     """Высота потолка помещения, м (Unit.ceiling): квартира — потолок типового или крайнего этажа, коммерция — по линии."""
     if category == 'apartment':
+        if floor == 1 and lay['groundCommercial']:  # v1.11: квартира первого этажа со стороны двора
+            return (lay.get('groundCeilings') or {}).get('back') or _r(lay['groundFloorHeight'] - 0.6)
         e = lay.get('edgeCeiling')
         return e if (e is not None and (floor == 2 or floor == section_floors)) else lay['ceiling']
     if category == 'commercial':
@@ -253,11 +254,12 @@ def _view(side: str, corner: str | None) -> str:
     return f'угловая, {base}' if corner else base
 
 
-def _price(lay: dict, area: float, rooms: int, floor: int, side: str, corner: str | None) -> float:
+def _price(lay: dict, area: float, rooms: int, floor: int, side: str, corner: str | None, terrace: float = 0.0) -> float:
     """Цена по умолчанию, млн ₸ (в первой отделке корпуса, обычно черновой): цена м² класса, надбавки за этаж, двор, угол; студии дороже за метр."""
     k = 1 + 0.004 * max(0, floor - 2)
     k *= 1.02 if side in ('back', 'through') else 1.0
     k *= 1.03 if corner else 1.0
+    area = area + TER.COEF * terrace  # v1.11: терраса — 30 % цены м²
     by = lay.get('pricePerM2ByRooms')
     if by:  # v1.9: цена м² по комнатности; без таблицы — pricePerM2 и надбавка студии 8 %
         return round(area * by.get(str(min(rooms, 4)), lay['pricePerM2']) * k, 1)
@@ -276,7 +278,7 @@ def _commercial_price(lay: dict, area: float, back: bool) -> float:
 def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
     """Квартиры и помещения корпуса с шаблоном, в порядке номеров. Поля — как у Unit контракта (без id и статусов).
 
-    Номера: коммерция первого этажа — {code}-К{n} (n по всем секциям слева направо, с 1);
+    Номера: коммерция первого этажа — {code}-К{n} (n по всем секциям слева направо, с 1; с v1.11 — только с улицы, со двора квартиры {code}-1{n:02});
     квартиры — {code}-{этаж}{n:02}, n — сквозной номер на этаже по секциям слева направо (front, затем back
     внутри секции, по x), idx = n − 1. Секция с меньшей этажностью просто не даёт квартир на верхних этажах.
     """
@@ -304,17 +306,21 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'plan': [[_r(x0), gsl['z0']], [_r(x1), gsl['z0']], [_r(x1), gsl['z1']], [_r(x0), gsl['z1']]],
                     'depth': _r(gsl['z1'] - gsl['z0']), 'view': 'во двор' if back else 'на город', 'purpose': None,
                     'price': _commercial_price(lay, gsl['area'], back),
-                    'ceiling': unit_ceiling(lay, 'commercial', 1, floors[si], gsl['side']),
+                    'ceiling': unit_ceiling(lay, 'commercial', 1, floors[si], gsl['side']), 'terrace': None,
                 })
     order = sorted(lay['slots'], key=lambda s: ({'front': 0, 'through': 0, 'back': 1}[s['side']], s['x0']))
     top = max(floors)
-    start_floor = 2 if lay['groundCommercial'] else 1
+    ground_apts = bool(lay.get('groundApartments'))  # v1.11: на первом этаже со двора — квартиры, с улицы — коммерция
+    start_floor = 1 if ground_apts or not lay['groundCommercial'] else 2
+    kinds = TER.kinds_of(b)
     for floor in range(start_floor, top + 1):
         n = 0
         for si, f in enumerate(floors):
             if floor > f:
                 continue
             for sl in order:
+                if floor == 1 and ground_apts and sl['side'] != 'back':
+                    continue
                 n += 1
                 x0, x1 = shift(si) + sl['x0'], shift(si) + sl['x1']
                 corner = sl['corner'] if (sl['corner'] == 'start' and si == first) or (sl['corner'] == 'end' and si == last) else None
@@ -323,17 +329,33 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     spans.append({'side': 'front', 'from': _r(x0), 'to': _r(x1)})
                 if sl['side'] in ('back', 'through'):
                     spans.append({'side': 'back', 'from': _r(x0), 'to': _r(x1)})
+                z0, z1, area, depth = sl['z0'], sl['z1'], sl['area'], sl['depth']
+                kind = kinds.get(f'{floor}{n:02d}')
+                ter = TER.terrace_for(kind, sl['side'], x0, x1, lay['depth']) if kind else None
+                if kind == 'setback':  # наружная стена отступает: квартира мельче на глубину террасы
+                    z0, z1 = (_r(z0 + ter['depth']), z1) if sl['side'] == 'back' else (z0, _r(z1 - ter['depth']))
+                    depth = _r(z1 - z0)
+                    area = round((x1 - x0) * depth * NET, 1)
                 if corner:
-                    spans.append({'side': corner, 'from': sl['z0'], 'to': sl['z1']})
+                    spans.append({'side': corner, 'from': z0, 'to': z1})
                 out.append({
                     'category': 'apartment', 'number': f'{code}-{floor}{n:02d}', 'floor': floor, 'idx': n - 1,
-                    'rooms': sl['rooms'], 'area': sl['area'], 'section': si + 1, 'side': sl['side'], 'corner': bool(corner),
-                    'facade': spans, 'plan': [[_r(x0), sl['z0']], [_r(x1), sl['z0']], [_r(x1), sl['z1']], [_r(x0), sl['z1']]],
-                    'depth': sl['depth'], 'view': _view(sl['side'], corner), 'purpose': None,
-                    'price': FIN.first_price(b, _price(lay, sl['area'], sl['rooms'], floor, sl['side'], corner), sl['area'], floor, n - 1),
-                    'ceiling': unit_ceiling(lay, 'apartment', floor, f, sl['side']),
+                    'rooms': sl['rooms'], 'area': area, 'section': si + 1, 'side': sl['side'], 'corner': bool(corner),
+                    'facade': spans, 'plan': [[_r(x0), z0], [_r(x1), z0], [_r(x1), z1], [_r(x0), z1]],
+                    'depth': depth, 'view': _view(sl['side'], corner), 'purpose': None,
+                    'price': FIN.first_price(b, _price(lay, area, sl['rooms'], floor, sl['side'], corner, ter['area'] if ter else 0.0), area, floor, n - 1),
+                    'ceiling': unit_ceiling(lay, 'apartment', floor, f, sl['side']), 'terrace': ter,
                 })
     return out
+
+
+def normalize_terraces(b: dict, layouts: dict[str, dict], strict: bool = True) -> list[dict]:
+    """Building.terraces после проверки: квартира есть, вид подходит этажу. Корпус без шаблона — всегда []."""
+    if not b.get('terraces') or b.get('kind') != 'residential' or not b.get('layout'):
+        if b.get('terraces') and strict:
+            raise ValueError('terraces допустимы только у жилого корпуса с layout')
+        return []
+    return TER.clean(b, generate_units({**b, 'terraces': None}, layouts), section_floors(b), strict)
 
 
 def per_floor(b: dict, layouts: dict[str, dict]) -> int:

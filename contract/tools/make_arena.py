@@ -32,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import layouts as L  # noqa: E402
 import parking as PK  # noqa: E402
 import finishes as FIN  # noqa: E402
+import terraces as TER  # noqa: E402
 import make_demo as D  # noqa: E402
 
 R = HERE.parent
@@ -51,7 +52,7 @@ STORAGE_BAYS = 18  # блоков под кладовые: первый и по�
 RAMP_LEN = round((PK.COVER + PK.LEVEL_H) / PK.RAMP_SLOPE + PK.RAMP_EASE, 2)  # 28,6 м — как в parking.py
 
 # Составы квадрата: N и S — на всю ширину, W — полная сторона, G — сторона проезда (к улице);
-# элемент — (k квартир на этаже, этажность секций). Каждый состав даёт 274 квартиры (Life — 339).
+# элемент — (k квартир на этаже, этажность секций). Каждый состав даёт 274 квартиры на этажах 2+ (Life — 339), с v1.11 плюс 27–28 (Life 19) дворовых на первом.
 PARK_A = dict(N=[(6, (6, 6, 6))], S=[(6, (6, 6, 6))], W=[(6, (6, 5))], G=[(4, (6,)), (5, (5,))])
 PARK_B = dict(N=[(6, (6, 6, 5))], S=[(6, (6, 6, 6))], W=[(6, (6, 6))], G=[(4, (6,)), (5, (5,))])
 SPORT_A = dict(N=[(6, (6, 6, 6))], S=[(6, (6,)), (6, (6, 6))], W=[(5, (6,)), (6, (5,))], G=[(4, (6,)), (5, (6,))])
@@ -73,7 +74,7 @@ CONFIGS = [
                ('installation', 'Инсталляция «Круг»', 15.0, 14.0, None, None), ('installation', 'Инсталляция «Волна»', 4.0, 16.0, None, None)]),
     dict(id='cx_arena_life', name='ЖК «Arena City Life»', short='Arena City Life', cls='biz', material='acp', ground=['stone', 'clinker'],
          colors=[0xCFCBC2, 0xC6C1B7, 0xB9B4A9, 0xBDB8AD], variants=[LIFE_A, LIFE_B], quarter='SW', cols=3, rows=2, empty=(1, 0),
-         empty_obj=('park', 'Парк отдыха Arena City Life'), parking=dict(ew=20, ez=20, bays=12), prom=40.0, guest=['W'], ev=False,
+         empty_obj=('park', 'Парк отдыха Arena City Life'), parking=dict(ew=20, ez=20, bays=8), prom=40.0, guest=['W'], ev=False,
          amen=[('lounge', 'Зона отдыха', -7.2, -7.4, None, None), ('bbq', 'Барбекю-зона', 5.0, -8.4, None, None),
                ('playground', 'Детская площадка', -7.2, 7.4, 14, 10), ('installation', 'Арт-объект', 7.0, 6.0, None, None)]),
     dict(id='cx_arena_sport', name='ЖК «Arena City Sport»', short='Arena City Sport', cls='lite', material='plaster', ground=['clinker'],
@@ -156,6 +157,7 @@ def complex_for(cfg):
     gl = group_layout(cfg)
     slug = cfg['id'][3:]
     buildings, units, env = [], [], []
+    phase_blds = []
     cells = [(c, r) for r in range(cfg['rows']) for c in range(cfg['cols']) if (c, r) != cfg['empty']]
     for pi, (c, r) in enumerate(cells):
         ph = string.ascii_uppercase[pi]
@@ -183,12 +185,7 @@ def complex_for(cfg):
             bd['perFloor'] = L.per_floor(bd, lays)
             bd['geometry'] = L.building_geometry(bd, lays)
             res.append(bd)
-        for b in res:
-            for u in L.generate_units(b, lays):
-                u.update(id=f"u_{b['id'][2:]}_{u['number'].split('-', 1)[1].lower()}", buildingId=b['id'],
-                         status=D.status(f"{cfg['id']}{u['number']}"), spotType=None, nearLift=None)
-                FIN.annotate(u, b, rules)
-                units.append(u)
+        phase_blds.append(res)
         buildings += res
         # проезд: рампа (у корпуса стороны проезда) и пешеходная калитка (у углового корпуса)
         Wo, Do, gap, g0 = sq['Wo'], sq['Do'], sq['gap'], sq['g0']
@@ -224,17 +221,29 @@ def complex_for(cfg):
             px, pz, _ = to_world(cxl, 0.0, 0.0, mirror, ox, oz)
             park = dict(id=f'b_{slug}_p{ph.lower()}', name=f"{cfg['short']} {ph}, подземный паркинг", code=f'P{ph}', phase=ph, kind='parking',
                         frame='slab', material='concrete', color=None, groundMaterial=None, floors=1, perFloor=0, x=px, z=pz, rot=0.0,
-                        ptype='underground', layout=None, sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
+                        ptype='underground', layout=None, terraces=[], sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
                         rampSide='start' if mirror else 'end', rampAt=round(ramp_z, 2), finishes=[], finishMix=None,
                         storageBays=pk['bays'], model=None)
             park['perFloor'] = PK.per_floor(park, res, lays)
             park['geometry'] = PK.parking_geometry(park, res, lays)
             for u in PK.generate_parking_units(park, res, lays):
                 u.update(id=f"u_{slug}_p{ph.lower()}_{u['number'].lower().replace('-', '_')}", buildingId=park['id'],
-                         status=D.status(f"{cfg['id']}{u['number']}"))
+                         status=D.status(f"{cfg['id']}{u['number']}"), terrace=None)
                 FIN.annotate(u, park, rules)
                 units.append(u)
             buildings.append(park)
+    # v1.11: террасы только на первом этаже (сад с изгородью), у части дворовых квартир — после расстановки объектов двора
+    allres = [b for bs in phase_blds for b in bs]
+    gardens = TER.pick_gardens(TER.garden_candidates(allres, env, lambda q: L.generate_units(q, lays), CATALOG))
+    ap = []
+    for b in allres:
+        b['terraces'] = L.normalize_terraces({**b, 'terraces': gardens.get(b['id'], [])}, lays)
+        for u in L.generate_units(b, lays):
+            u.update(id=f"u_{b['id'][2:]}_{u['number'].split('-', 1)[1].lower()}", buildingId=b['id'],
+                     status=D.status(f"{cfg['id']}{u['number']}"), spotType=None, nearLift=None)
+            FIN.annotate(u, b, rules)
+            ap.append(u)
+    units[:0] = ap
     # клетка без очереди — сквер / спортивный парк ЖК и гостевые паркинги вдоль улиц (заезд с улицы)
     c, r = cfg['empty']
     t, name = cfg['empty_obj']

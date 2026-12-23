@@ -8,7 +8,7 @@ import pytest
 from conftest import real_errors
 from proto_helpers import open_page, admin_login, cx, all_units  # noqa: F401
 
-COMPLEXES = {'Park': 1370, 'Balance': 1370, 'Sport': 1918, 'Life': 1695}  # очередей × 274 (у Life 339)
+COMPLEXES = {'Park': 1510, 'Balance': 1510, 'Sport': 2107, 'Life': 1790}  # очередей × 274 (у Life 339)
 FACADE = {'Park': ('acp', 'clinker', 'proc-acp', 'proc-clinker'), 'Balance': ('acp', 'granite', 'proc-acp', 'proc-granite'),
           'Sport': ('plaster', 'clinker', 'proc-plaster', 'proc-clinker'), 'Life': ('acp', 'stone', 'proc-acp', 'stone-masonry')}
 

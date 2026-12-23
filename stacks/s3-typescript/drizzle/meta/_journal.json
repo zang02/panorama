@@ -64,6 +64,13 @@
       "when": 1797592000000,
       "tag": "0008_v110_numbering",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797678400000,
+      "tag": "0009_v111_terraces",
+      "breakpoints": true
     }
   ]
 }

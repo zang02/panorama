@@ -9,6 +9,7 @@ import type { Building, FinishId, Unit } from '../../api/client';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { formatPriceShort, unitKind } from '../../lib/format';
 import { interior, type InteriorViewer } from '../../lib/interior';
+import { terraces } from '../../lib/terraces';
 import { unitLabel } from '../../lib/numbering';
 import { useLayer } from '../../ui/layers';
 import { useIsMobile } from './common';
@@ -93,7 +94,7 @@ export default function InteriorView({ unit, building, finish, onFinish, onClose
         <header className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-semibold uppercase tracking-wide text-slate-400" data-testid="interior-title">{unitLabel(unit)}{building ? ` · ${building.name}` : ''}</div>
-            <div className="truncate text-base font-extrabold text-white">{apartment ? `3D-вид в отделке · ${unitKind(unit)}` : 'Пустой зал · коммерческое помещение'}</div>
+            <div className="truncate text-base font-extrabold text-white">{apartment ? `3D-вид в отделке · ${unitKind(unit)}${unit.terrace ? ` · ${terraces().SHORT[unit.terrace.kind].toLowerCase()}` : ''}` : 'Пустой зал · коммерческое помещение'}</div>
           </div>
           {apartment && <div className="hidden text-right sm:block"><div className="text-[11px] text-slate-400">Цена в выбранной отделке</div><div className="text-lg font-extrabold tabular-nums text-white" data-testid="interior-price">{formatPriceShort(price)}</div></div>}
           <button type="button" onClick={onClose} aria-label="Закрыть 3D-вид" data-testid="interior-close" className={btn}><X className="size-5" /></button>
@@ -129,10 +130,11 @@ export default function InteriorView({ unit, building, finish, onFinish, onClose
               </div>
             )
           )}
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl bg-ink-950/60 px-3 text-[14px] font-semibold text-slate-100 ring-1 ring-white/5">
+          {!(apartment && buildFinish === 'rough') && <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl bg-ink-950/60 px-3 text-[14px] font-semibold text-slate-100 ring-1 ring-white/5">
             <input type="checkbox" checked={furniture} onChange={(e) => setFurniture(e.target.checked)} data-testid="interior-furniture" className="size-5 accent-indigo-400" />
             С мебелью
-          </label>
+          </label>}
+          {apartment && buildFinish === 'rough' && <span className="text-[13px] text-slate-400" data-testid="interior-rough-note">Только несущие стены, окна и входная дверь</span>}
           <span className="ml-auto hidden text-xs text-slate-500 md:block">Тяните — вращение, колесо или щипок — масштаб</span>
         </footer>
       </div>

@@ -16,7 +16,7 @@
 <script src="js/shared/sun.js"></script>
 <script src="js/shared/finance.js"></script>
 <script src="js/shared/numbering.js"></script>
-<script src="js/shared/roomlayout.js"></script>
+<script src="js/shared/roomlayout.js"></script><script src="js/shared/terraces.js"></script>
 <script src="js/shared/interior-assets.js"></script>
 <script src="js/shared/interior3d.js"></script>
 <style>
@@ -94,6 +94,8 @@
       <select id="f-method" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5" for="f-prog">Программа</label>
       <select id="f-prog" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
+    <div id="f-ter-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5" for="f-ter">Терраса</label>
+      <select id="f-ter" onchange="readFilters()" class="w-full bg-ink-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-400"></select></div>
     <div id="f-fin-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1.5">Отделка</label><div class="grid grid-cols-2 gap-1.5" id="f-fin"></div></div>
     <div><label class="block text-[11px] text-slate-400 mb-1.5">Статус</label><div class="grid grid-cols-2 gap-1.5" id="f-status"></div></div>
     <div id="f-view-wrap"><label class="block text-[11px] text-slate-400 mb-1.5">Вид</label><div class="grid grid-cols-4 gap-1" id="f-view"></div></div>
@@ -199,7 +201,7 @@
 const {Scene,STATUS,CATS,MORTGAGE,planSVG,locatorSVG,API}=APP;
 const SunMode=APP.SunMode;window.SunMode=SunMode;
 let state=null, active=null, selectedId=null;
-let filters={sun:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
+let filters={terrace:'all',sun:'all',terrace:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:99,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
 const $=id=>document.getElementById(id);
 let phaseOfB={}; // buildingId → буква очереди
 function buildPhaseMap(){phaseOfB={};active.buildings.forEach(b=>{if(b.phase)phaseOfB[b.id]=b.phase;});}
@@ -226,6 +228,7 @@ function matches(u){
   if(filters.status!=='all'&&u.status!==filters.status)return false;
   if(filters.view!=='all'&&!(u.category==='apartment'&&viewMatch(u,filters.view)))return false;
   if(filters.rooms.length&&!(u.category==='apartment'&&filters.rooms.includes(u.rooms)))return false; // комнатность — только у квартир: коммерция и места не проходят
+  if(filters.terrace!=='all'&&!(u.terrace&&(filters.terrace==='any'||u.terrace.kind===filters.terrace)))return false;
   if(u.floor<filters.fmin||u.floor>filters.fmax)return false;
   if(filters.finish!=='all'&&!(u.category==='apartment'&&u.finishPrices&&u.finishPrices[filters.finish]!=null))return false;
   const pr=(filters.finish!=='all'&&u.finishPrices&&u.finishPrices[filters.finish]!=null)?u.finishPrices[filters.finish]:u.price;
@@ -270,10 +273,11 @@ function tipHTML(u){const c=STATUS[u.status];const progs=APP.Fin.of(u,active).pr
   const fp=u.finishPrices?Object.keys(u.finishPrices).length>1:false;
   return `<div class="flex items-center justify-between mb-1.5"><b class="text-sm" data-label>${lab(u)}</b><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
   <div class="text-[10px] text-indigo-300 mb-1.5">${CATS[u.category]}${u.category==='commercial'?' · '+u.purpose:''}</div>
-  ${planSVG(u)}
+  ${planSVG(u,filters.finish==='all'?null:filters.finish)}
   <div class="text-xs text-slate-400 space-y-1 mt-2">
     <div class="flex justify-between"><span>Этаж ${u.floor}</span><span class="text-slate-200 font-medium">${u.category==='apartment'?(u.rooms?u.rooms+'-комн.':'студия'):CATS[u.category]}</span></div>
     <div class="flex justify-between"><span>Площадь</span><span class="text-slate-200 font-medium">${u.area} м²</span></div>
+    ${u.terrace?`<div class="flex justify-between"><span>${ZHK3D.terraces.nameOf(u.terrace)}</span><span class="text-emerald-300 font-medium">+ ${String(u.terrace.area).replace('.',',')} м²</span></div>`:''}
     ${u.category!=='parking'?`<div class="flex justify-between"><span>Ипотека</span><span class="text-slate-200 font-medium">${progs} прогр.</span></div>`:''}
     <div class="flex justify-between pt-1.5 border-t border-white/10"><span>Цена${fp?' от':''}</span><b class="text-emerald-400">${fmtPrice(u)}</b></div>
   </div>`;
@@ -303,7 +307,7 @@ function priceBlock(u){
   return `<div id="price-block" class="space-y-3">${fin}<div class="flex items-baseline justify-between"><span class="text-xs text-slate-400">Стоимость${F?' · '+(((APP.finishes||{})[F.cur]||{}).short||''):''}</span><span class="text-xl font-bold text-emerald-400">${fmtKzt(price)}</span></div>
     <div class="flex items-baseline justify-between text-[11px] text-slate-400"><span>за м²</span><span>${fmtSqm(price,u.area)}</span></div></div>`;
 }
-function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&el){el.outerHTML=priceBlock(u);if(window.ZBuy&&$('buy-block'))ZBuy.setPrice(priceOf(u),curFinish(u));}}
+function setFinish(id,f){cardFinish=f;const u=active.units.find(z=>z.id===id);const el=$('price-block');if(u&&$('plan-box'))$('plan-box').innerHTML=planSVG(u,curFinish(u));if(u&&el){el.outerHTML=priceBlock(u);if(window.ZBuy&&$('buy-block'))ZBuy.setPrice(priceOf(u),curFinish(u));}}
 /** Выбранная отделка карточки (null — у объекта нет отделок). */
 function curFinish(u){const F=finishOf(u);return F?F.cur:null;}
 /** Цена выбранной отделки, млн ₸. */
@@ -345,9 +349,9 @@ function renderCard(u){
     ?`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение на уровне −${u.floor}</div>${APP.ParkPlan.miniSvg(active,u)}
         <button onclick="openParkPlan('${u.id}')" class="mt-2 w-full py-2 rounded-xl bg-ink-800 border border-white/10 text-xs font-semibold hover:bg-ink-800/60 flex items-center justify-center gap-2"><i class="fa-solid fa-map text-sky-400"></i>Открыть план паркинга${isStore(u)?' (кладовые)':''}</button></div>
       <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile('Тип',isStore(u)?'Кладовая':(SPOT_T[u.spotType]||''))}${tile('Уровень','−'+u.floor)}${tile('До лифта',u.nearLift?liftTxt(u):'—')}</div>${spotRatioHTML(u)}`
-    :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div>${planSVG(u)}${u.category==='apartment'||u.category==='commercial'?`<button type="button" class="itr-open" data-open-interior onclick="openInterior('${u.id}')"><i class="fa-solid fa-cube text-indigo-300"></i>3D-вид в отделке</button>`:''}</div>
+    :`<div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Планировка</div><div id="plan-box">${planSVG(u,curFinish(u))}</div>${u.category==='apartment'||u.category==='commercial'?`<button type="button" class="itr-open" data-open-interior onclick="openInterior('${u.id}')"><i class="fa-solid fa-cube text-indigo-300"></i>3D-вид в отделке</button>`:''}</div>
       <div class="bg-ink-900/70 border border-white/10 rounded-2xl p-3"><div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-400"></i>Расположение в корпусе</div>${locatorSVG(active,u)}</div>
-      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}${u.ceiling!=null?`<div class="col-span-2 bg-ink-800/60 border border-white/10 rounded-xl p-2.5 flex items-center justify-between" data-ceiling="${u.ceiling}"><span class="text-[11px] text-slate-400">Высота помещения</span><b class="text-sm">Потолок ${String(Number(u.ceiling).toFixed(1)).replace('.',',')} м</b></div>`:''}</div>`;
+      <div class="grid grid-cols-2 gap-2">${tile('Площадь',area+' м²')}${tile(u.category==='apartment'?'Комнат':'Тип',u.category==='apartment'?(u.rooms||'студия'):CATS[u.category])}${tile('Этаж',u.floor)}${tile('Цена за м²',fmtSqm(u.price,u.area))}${u.terrace?`<div class="col-span-2 bg-emerald-500/10 border border-emerald-400/25 rounded-xl p-2.5 flex items-center justify-between gap-2" data-terrace-card="${u.terrace.kind}"><span class="text-[11px] text-emerald-200"><i class="fa-solid fa-seedling mr-1"></i>${ZHK3D.terraces.NAME[u.terrace.kind]}</span><b class="text-sm whitespace-nowrap">${String(u.terrace.area).replace('.',',')} м²</b></div>`:''}${u.ceiling!=null?`<div class="col-span-2 bg-ink-800/60 border border-white/10 rounded-xl p-2.5 flex items-center justify-between" data-ceiling="${u.ceiling}"><span class="text-[11px] text-slate-400">Высота помещения</span><b class="text-sm">Потолок ${String(Number(u.ceiling).toFixed(1)).replace('.',',')} м</b></div>`:''}</div>`;
   $('card').firstElementChild.innerHTML=`
     <div class="flex items-start justify-between border-b border-white/10 pb-3">
       <div><div class="flex items-center gap-2"><span class="text-lg font-bold" data-card-title>${esc(lab(u))}${bld?` · ${esc(bld.name)}`:''}</span><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.bg} ${c.txt} border ${c.br}">${c.t}</span></div>
@@ -548,7 +552,7 @@ function readFilters(){
   filters.fmin=Math.max(1,parseInt($('f-fmin').value,10)||1);filters.fmax=parseInt($('f-fmax').value,10)||99;
   filters.priceMin=numOr('f-pmin',0);filters.priceMax=numOr('f-pmax',Infinity);
   filters.areaMin=numOr('f-amin',0);filters.areaMax=numOr('f-amax',Infinity);
-  filters.method=$('f-method').value;filters.program=$('f-prog').value;
+  filters.method=$('f-method').value;filters.program=$('f-prog').value;filters.terrace=$('f-ter').value||'all';
   $('f-floor-lbl').textContent=`${filters.fmin} — ${filters.fmax}`;
   Scene.refresh();
 }
@@ -574,6 +578,8 @@ function resetFilters(){
   filters={sun:'all',phases:[],cat:'all',finish:'all',method:'all',program:'all',status:'all',view:'all',rooms:[],fmin:1,fmax:fl,priceMin:0,priceMax:Infinity,areaMin:0,areaMax:Infinity};
   ['f-pmin','f-pmax','f-amin','f-amax','f-num'].forEach(id=>$(id).value='');numSearch();
   $('f-fmin').value=1;$('f-fmax').value=fl;$('f-fmax').max=fl;$('f-method').value='all';$('f-prog').value='all';
+  {const ks=['garden','setback','roof','cantilever'].filter(k=>active.units.some(u=>u.terrace&&u.terrace.kind===k)),t=$('f-ter');$('f-ter-wrap').classList.toggle('hidden',!ks.length);
+    t.innerHTML='<option value="all">Неважно</option>'+(ks.length?'<option value="any">С террасой</option>':'')+(ks.length>1?ks.map(k=>`<option value="${k}">${k==='setback'?'Отступ фасада':ZHK3D.terraces.SHORT[k]}</option>`).join(''):'');t.value='all';}
   $('f-fin-wrap').classList.toggle('hidden',!active.units.some(u=>u.finishPrices));
   renderPhaseFilter();setSunFilter('all');setCat('all');setFinishFilter('all');setStatus('all');setView('all');toggleRoom('all');readFilters();
 }

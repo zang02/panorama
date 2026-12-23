@@ -15,10 +15,10 @@ LAYS = LAY.load_layouts()
 SHOW = json.loads((ROOT / 'seed/showcase.json').read_text(encoding='utf8'))
 ARENA = {c['id']: c for c in SHOW['complexes'] if c['id'].startswith('cx_arena')}
 EXPECT = {  # id: (квартир, очередей, класс шаблона, потолок типового, крайнего); v1.7: очередь — квадрат на 274 (Life — 339) квартиры
-    'cx_arena_park': (1370, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (1370, 5, 'plus', 3.0, 3.3),
-    'cx_arena_sport': (1918, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (1695, 5, 'biz', 3.0, 3.3),
+    'cx_arena_park': (1510, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (1510, 5, 'plus', 3.0, 3.3),
+    'cx_arena_sport': (2107, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (1790, 5, 'biz', 3.0, 3.3),
 }
-PER_PHASE = {'cx_arena_park': 274, 'cx_arena_balance': 274, 'cx_arena_sport': 274, 'cx_arena_life': 339}
+PER_PHASE = {'cx_arena_park': 302, 'cx_arena_balance': 302, 'cx_arena_sport': 301, 'cx_arena_life': 358}  # v1.11: с дворовыми квартирами первого этажа
 AMEN = {'cx_arena_park': {'ev_charger', 'amphitheater', 'promenade'}, 'cx_arena_balance': {'playground', 'installation'},
         'cx_arena_sport': {'sports', 'playground'}, 'cx_arena_life': {'bbq', 'lounge', 'promenade'}}
 
@@ -52,9 +52,9 @@ def test_showcase_data_counts_and_features():
             assert [b['name'] for b in bs] == [f'{short} {ph}, корпус {i + 1}' for i in range(len(bs))]
             assert sum(1 for u in apts if byid[u['buildingId']]['phase'] == ph) == PER_PHASE[cid]
         assert all(b['layout'].startswith(f'arena-{cls}-') and b['finishMix'] and b['groundMaterial'] for b in res)
-        assert {u['ceiling'] for u in apts} == {ceil, edge}
+        assert {u['ceiling'] for u in apts} == {ceil, edge, 3.9}  # 3,9 — дворовые квартиры первого этажа (v1.11)
         com = [u for u in c['units'] if u['category'] == 'commercial']
-        assert {(u['side'], u['ceiling']) for u in com} == {('front', 4.2), ('back', 3.9)}
+        assert {(u['side'], u['ceiling']) for u in com} == {('front', 4.2)}
         turnkey = sum(1 for u in apts if list(u['finishPrices']) == ['turnkey'])
         assert 0.30 <= turnkey / n_apt <= 0.37 and all(len(u['finishPrices']) == 1 for u in apts)
         assert AMEN[cid] <= {e['type'] for e in c['env']}
@@ -99,6 +99,6 @@ def test_import_and_api_match_reference(api, arena):
         uf = FIN.unit_finish(b, u['floor'], u['idx'])
         assert list(u['finishPrices']) == [uf] and u['finishPrices'][uf] == u['price']
     com = [u for u in allu if u['category'] == 'commercial']
-    assert {(u['side'], u['ceiling']) for u in com} == {('front', 4.2), ('back', 3.9)}
+    assert {(u['side'], u['ceiling']) for u in com} == {('front', 4.2)}
     assert not any(u['ceiling'] for u in allu if u['category'] in ('parking', 'storage'))
     assert len(com) == len([u for u in ARENA[cid]['units'] if u['category'] == 'commercial'])

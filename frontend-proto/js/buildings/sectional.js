@@ -94,30 +94,31 @@ function sectional(b,pivot,active){
   const fquad=(m,side,u0,u1,y0,y1,o)=>quad(m,pt(side,u0,y0,o),pt(side,u1,y0,o),pt(side,u1,y1,o),pt(side,u0,y1,o),nrm(side));
 
   /** Стена с проёмами: колонки между границами проёмов; над и под проёмом — по куску, между ними столбы. */
-  function wall(m,side,u0,u1,y0,y1,holes){
+  function wall(m,side,u0,u1,y0,y1,holes,off){
+    const o1=-(off||0),o0=o1-WT;
     const bp=[u0,u1];holes.forEach(h=>{bp.push(clamp(h.u0,u0,u1),clamp(h.u1,u0,u1));});
     const xs=[...new Set(bp.map(v=>Math.round(v*1000)/1000))].sort((a,c)=>a-c);
     let run=null;
-    const flush=()=>{if(run){fbox(m,side,run[0],run[1],y0,y1,-WT,0);run=null;}};
+    const flush=()=>{if(run){fbox(m,side,run[0],run[1],y0,y1,o0,o1);run=null;}};
     for(let i=0;i<xs.length-1;i++){
       const a=xs[i],c=xs[i+1];if(c-a<1e-4)continue;const mid=(a+c)/2;
       const hs=holes.filter(h=>h.u0<=mid&&h.u1>=mid).sort((p,q)=>p.v0-q.v0);
       if(!hs.length){if(run&&Math.abs(run[1]-a)<1e-4)run[1]=c;else{flush();run=[a,c];}continue;}
       flush();let cur=y0;
-      hs.forEach(h=>{if(h.v0>cur+1e-4)fbox(m,side,a,c,cur,h.v0,-WT,0);cur=Math.max(cur,h.v1);});
-      if(y1>cur+1e-4)fbox(m,side,a,c,cur,y1,-WT,0);
+      hs.forEach(h=>{if(h.v0>cur+1e-4)fbox(m,side,a,c,cur,h.v0,o0,o1);cur=Math.max(cur,h.v1);});
+      if(y1>cur+1e-4)fbox(m,side,a,c,cur,y1,o0,o1);
     }
     flush();
   }
   /** Остекление проёма: стекло и рама (импост у широких). glassM — меш-сборщик стекла, frameM — рамы. */
   function glaze(gm,side,h,opt){
-    opt=opt||{};const fm=B(opt.frame||mats.frame),w=h.u1-h.u0,e=opt.bar||0.06;
-    fquad(gm,side,h.u0,h.u1,h.v0,h.v1,GLASS_O);
-    fquad(fm,side,h.u0,h.u0+e,h.v0,h.v1,FRAME_O);fquad(fm,side,h.u1-e,h.u1,h.v0,h.v1,FRAME_O);
-    fquad(fm,side,h.u0,h.u1,h.v0,h.v0+e,FRAME_O);fquad(fm,side,h.u0,h.u1,h.v1-e,h.v1,FRAME_O);
-    (opt.mull||[]).forEach(u=>fquad(fm,side,u-e/2,u+e/2,h.v0,h.v1,FRAME_O));
-    (opt.trans||[]).forEach(v=>fquad(fm,side,h.u0,h.u1,v-e/2,v+e/2,FRAME_O));
-    if(opt.sill!==false)fbox(B(mats.frame),side,h.u0-0.06,h.u1+0.06,h.v0-0.05,h.v0+0.015,-0.02,0.1);
+    opt=opt||{};const fm=B(opt.frame||mats.frame),w=h.u1-h.u0,e=opt.bar||0.06,GO=GLASS_O-(opt.off||0),FO=FRAME_O-(opt.off||0);
+    fquad(gm,side,h.u0,h.u1,h.v0,h.v1,GO);
+    fquad(fm,side,h.u0,h.u0+e,h.v0,h.v1,FO);fquad(fm,side,h.u1-e,h.u1,h.v0,h.v1,FO);
+    fquad(fm,side,h.u0,h.u1,h.v0,h.v0+e,FO);fquad(fm,side,h.u0,h.u1,h.v1-e,h.v1,FO);
+    (opt.mull||[]).forEach(u=>fquad(fm,side,u-e/2,u+e/2,h.v0,h.v1,FO));
+    (opt.trans||[]).forEach(v=>fquad(fm,side,h.u0,h.u1,v-e/2,v+e/2,FO));
+    if(opt.sill!==false)fbox(B(mats.frame),side,h.u0-0.06,h.u1+0.06,h.v0-0.05,h.v0+0.015,-0.02-(opt.off||0),0.1-(opt.off||0));
     return w;
   }
 
@@ -126,7 +127,9 @@ function sectional(b,pivot,active){
   const unitInfo=new Map(); // id → {gm (сборщик стекла), boxes:[{side,u0,u1,y0,y1}]}
   const unitGlass=new Map();
   function ugm(u){if(!unitGlass.has(u.id))unitGlass.set(u.id,MB());return unitGlass.get(u.id);}
-  function addUnitBox(u,side,u0,u1,y0,y1){if(!unitInfo.has(u.id))unitInfo.set(u.id,{boxes:[]});unitInfo.get(u.id).boxes.push({side,u0,u1,y0,y1});}
+  function addUnitBox(u,side,u0,u1,y0,y1,off){if(!unitInfo.has(u.id))unitInfo.set(u.id,{boxes:[]});unitInfo.get(u.id).boxes.push({side,u0,u1,y0,y1,off:off||0});}
+  /* террасы (контракт 1.11): отступы фасада верхнего этажа и боксы садов, настилов, ограждений (js/shared/terraces.js) */
+  const TR=(window.ZHK3D||{}).terraces,insets=[];
 
   /* ---------- квартиры ---------- */
   units.forEach(u=>{
@@ -134,8 +137,10 @@ function sectional(b,pivot,active){
     const f=u.floor,y0=fyOf(sec,f),FH=fhOf(sec,f);
     (u.facade||[]).forEach(sp=>{
       const side=sp.side,a=Math.min(sp.from,sp.to),c=Math.max(sp.from,sp.to),w=c-a;
-      const holesTarget=side==='front'||side==='back'?secHoles[u.section-1][side]:endHoles[side];
+      const tk=u.terrace&&TR?u.terrace.kind:null,tside=u.side==='back'?'back':'front',off=tk==='setback'&&side===tside?u.terrace.depth:0;
+      let holesTarget=side==='front'||side==='back'?secHoles[u.section-1][side]:endHoles[side];
       if(!holesTarget)return;
+      if(off){const ins={sec:u.section-1,side,u0:a,u1:c,y0,off,holes:[]};insets.push(ins);holesTarget=ins.holes;}
       const gm=ugm(u);
       if(u.category==='commercial'){
         // витрина на всю высоту помещения (потолок: первая линия 4,2 м, вторая 3,9 м; без Unit.ceiling — прежние 3,55 м): ячейки между узкими простенками, импосты ~1,5 м, у одной — дверь
@@ -158,15 +163,15 @@ function sectional(b,pivot,active){
       const nb=Math.max(1,Math.round(w/2.9)),bay=w/nb;
       const slotKey=b.code+u.section+side+Math.round((a-sec.x0)*10)+(sp.side==='start'||sp.side==='end'?'e':'');
       const hv=hash(slotKey);
-      const wantBalc=(side==='front'||side==='back')&&bay>=2.3&&((hv%100)<(u.rooms===0?45:78));
+      const wantBalc=f>1&&!(tk&&tk!=='roof')&&(side==='front'||side==='back')&&bay>=2.3&&((hv%100)<(u.rooms===0?45:78));
       const bi=nb>1?((hv>>7)%nb):0,loggia=((hv>>13)&3)>0;
       let lo=1e9,hi=-1e9,vlo=1e9,vhi=-1e9;
       for(let i=0;i<nb;i++){
         const cb=a+(i+0.5)*bay;let ww=clamp(bay*prof.ww,1.1,2.4),v0=y0+prof.s*FH,v1=v0+prof.h*FH;
-        const isB=wantBalc&&i===bi;
-        if(isB){ww=Math.max(ww,2.0);v0=y0+0.15;v1=y0+Math.min(2.4,FH-0.5);}
+        const isB=wantBalc&&i===bi,isT=tk&&tk!=='roof'&&side===tside&&i===Math.floor((nb-1)/2);
+        if(isB||isT){ww=Math.max(ww,2.0);v0=y0+0.15;v1=y0+Math.min(2.4,FH-0.5);}
         const h={u0:cb-ww/2,u1:cb+ww/2,v0,v1};holesTarget.push(h);
-        glaze(gm,side,h,{mull:(isB?[h.u0+ww*0.62]:(ww>1.35?[cb]:[])),trans:(isB?[v0+1.0]:(h.v1-h.v0>1.7?[h.v0+(h.v1-h.v0)*0.7]:[])),sill:!isB});
+        glaze(gm,side,h,{off,mull:(isB||isT?[h.u0+ww*0.62]:(ww>1.35?[cb]:[])),trans:(isB||isT?[v0+1.0]:(h.v1-h.v0>1.7?[h.v0+(h.v1-h.v0)*0.7]:[])),sill:!isB&&!isT});
         lo=Math.min(lo,h.u0);hi=Math.max(hi,h.u1);vlo=Math.min(vlo,v0);vhi=Math.max(vhi,v1);
         if(isB){ // лоджия (остеклённая) или открытый балкон; выносится наружу
           const P=loggia?1.5:1.2,wb=clamp(bay-0.25,1.9,3.2),b0=cb-wb/2,b1=cb+wb/2,last=f===sec.floors;
@@ -184,9 +189,15 @@ function sectional(b,pivot,active){
           }
         }
       }
-      addUnitBox(u,side,lo,hi,vlo,vhi);
+      addUnitBox(u,side,lo,hi,vlo,vhi,off);
     });
   });
+
+  if(TR){const tm=new Map(),mat=c=>{if(!tm.has(c))tm.set(c,stdM('terrace',c,0.9));return tm.get(c);};
+    units.forEach(u=>{if(!u.terrace)return;const sec=secs[u.section-1];if(!sec)return;
+      const y=u.terrace.kind==='roof'?sec.height+0.25:u.terrace.kind==='garden'?0:fyOf(sec,u.floor)+0.07;
+      TR.boxes(u.terrace,{side:u.side,y,seed:u.number}).forEach(q=>box(B(q.glass?mats.glass:mat(q.c)),q.x0,q.x1,q.y0,q.y1,q.z0,q.z1));});}
+  const roofTer=units.filter(u=>u.terrace&&u.terrace.kind==='roof');
 
   /* ---------- по секциям: интерьер, стены, ядро, вход, крыша ---------- */
   const occluders=[];
@@ -199,7 +210,10 @@ function sectional(b,pivot,active){
     // тёмный объём за окнами (он же перекрывает лучи наведения)
     const lowPrev=si>0&&secs[si-1].height<hS,lowNext=si<n-1&&secs[si+1].height<hS;
     const ix0=sec.x0+(first||lowPrev?WT:0),ix1=sec.x1-(last||lowNext?WT:0);
-    const inner=new T.Mesh(new T.BoxGeometry(ix1-ix0,hS,D-2*WT),mats.interior);inner.position.set((ix0+ix1)/2,hS/2,0);pivot.add(inner);occluders.push(inner);
+    const topY=fb(sec.floors),bands=TR?TR.strips(sec,units):[{x0:sec.x0,x1:sec.x1,front:0,back:0}],cut=bands.some(q=>q.front||q.back);
+    const dark=(x0,x1,y0,y1,z0,z1)=>{const inner=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),mats.interior);inner.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);pivot.add(inner);occluders.push(inner);};
+    if(!cut)dark(ix0,ix1,0,hS,-D/2+WT,D/2-WT);
+    else{dark(ix0,ix1,0,topY,-D/2+WT,D/2-WT);bands.forEach(q=>dark(Math.max(ix0,q.x0),Math.min(ix1,q.x1),topY,hS,-D/2+WT+q.back,D/2-WT-q.front));}
     const coreG=(geo.cores||[]).find(c=>c.section===si+1)||{x0:sec.x0+10,x1:sec.x0+16};
     const cx=(coreG.x0+coreG.x1)/2;
     ['front','back'].forEach(side=>{
@@ -220,9 +234,7 @@ function sectional(b,pivot,active){
         glaze(B(mats.shop),side,h,{frame:mats.dark,bar:0.1,mull:[ec-0.65,ec,ec+0.65],trans:[2.45],sill:false});
         // входная группа с пандусом (общий модуль): площадка, ступени, пандус вдоль фасада, поручни, козырёк
         if(globalThis.ZHK3D&&ZHK3D.buildPorch){
-          const others=(geo.entrances||[]).filter(o=>o!==ent).map(o=>(o.from+o.to)/2);
-          let near=null;others.forEach(x=>{if(near===null||Math.abs(x-ec)<Math.abs(near-ec))near=x;});
-          const away=near===null?(ec>0?1:-1):(ec>=near?1:-1),sd=front?1:-1; // направление пандуса в системе корпуса
+          const away=TR?TR.rampDir(ent,sec):(ec<(sec.x0+sec.x1)/2?-1:1),sd=front?1:-1; // направление пандуса в системе корпуса
           const pg=ZHK3D.buildPorch(T,APP.envCatalog&&APP.envCatalog.porch,{rampDir:away*sd,canopyY:3.55});
           pg.position.set(ec,0,sd*D/2);if(!front)pg.rotation.y=Math.PI;pivot.add(pg);
         }else{
@@ -235,9 +247,14 @@ function sectional(b,pivot,active){
       if(side==='back'&&geo.groundCommercial){
         for(let x=sec.x0+2.4;x<sec.x1-1.4;x+=3.6){
           if(ent&&Math.abs(x-(ent.from+ent.to)/2)<3.4)continue;
+          if(bySec[si].some(u=>u.floor===1&&(u.facade||[]).some(q=>q.side==='back'&&x>q.from-0.7&&x<q.to+0.7)))continue; // на первом этаже со двора квартиры
           if(holes.some(o=>o.v0<1&&o.u0<x+0.6&&o.u1>x-0.6))continue; // со стороны двора уже есть витрина второй линии
           const h={u0:x-0.6,u1:x+0.6,v0:2.35,v1:3.15};holes.push(h);glaze(B(mats.stair),side,h,{sill:false,mull:[x]});}
       }
+      // отступ верхнего этажа: в плоскости фасада проём на всю квартиру, наружная стена — глубже, по краям щёки
+      const own=insets.filter(q=>q.sec===si&&q.side===side);
+      own.forEach(q=>{holes.push({u0:q.u0,u1:q.u1,v0:q.y0,v1:hS});wall(m,side,q.u0,q.u1,q.y0,hS,q.holes,q.off);
+        [q.u0,q.u1-0.2].forEach(x=>fbox(ma,side,x,x+0.2,q.y0,hS+0.25,-q.off-WT,0));});
       const gh=holes.filter(h=>h.v1<=G+0.01),uh=holes.filter(h=>h.v1>G+0.01);
       wall(mg,side,sec.x0,sec.x1,0,G,gh);
       // выше первого этажа: цветные торцевые простенки секции и основное поле
@@ -245,7 +262,7 @@ function sectional(b,pivot,active){
       wall(m,side,sec.x0+e,sec.x1-e,G,hS,uh);fbox(ma,side,sec.x0,sec.x0+e,G,hS,-WT,0);fbox(ma,side,sec.x1-e,sec.x1,G,hS,-WT,0);
       // поэтажные пояса и карниз
       for(let f=2;f<=sec.floors;f++)fbox(mt,side,sec.x0,sec.x1,fb(f)-0.07,fb(f)+0.07,0,0.07);
-      fbox(mt,side,sec.x0,sec.x1,hS-0.34,hS,0,0.14);
+      bands.forEach(q=>fbox(mt,side,q.x0,q.x1,hS-0.34,hS,-q[side],0.14-q[side]));
       fbox(mt,side,sec.x0,sec.x1,G-0.08,G+0.08,0,0.1);
     });
     // торцы здания: окна только у угловых квартир
@@ -265,17 +282,19 @@ function sectional(b,pivot,active){
       if(hn!==hS){const hi=Math.max(hn,hS);box(mt,xb-0.07,xb+0.07,hi-0.34,hi,-D/2,D/2);}
     }
     // кровля, парапет, машинное помещение
-    box(B(mats.roof),sec.x0,sec.x1,hS,hS+0.25,-D/2,D/2);
+    bands.forEach(q=>box(B(mats.roof),q.x0,q.x1,hS,hS+0.25,-D/2+q.back,D/2-q.front));
     const pH=0.9,pT=0.25,y0=hS+0.25,y1=y0+pH;
     const hPrev=si>0?secs[si-1].height:-1,hNext=si<n-1?secs[si+1].height:-1;
-    box(m,sec.x0,sec.x1,y0,y1,D/2-pT,D/2);box(m,sec.x0,sec.x1,y0,y1,-D/2,-D/2+pT);
-    box(mc,sec.x0-0.04,sec.x1+0.04,y1,y1+0.07,D/2-pT-0.06,D/2+0.06);box(mc,sec.x0-0.04,sec.x1+0.04,y1,y1+0.07,-D/2-0.06,-D/2+pT+0.06);
+    bands.forEach(q=>{const zf=D/2-q.front,zb=-D/2+q.back;
+      box(m,q.x0,q.x1,y0,y1,zf-pT,zf);box(m,q.x0,q.x1,y0,y1,zb,zb+pT);
+      box(mc,q.x0-0.04,q.x1+0.04,y1,y1+0.07,zf-pT-0.06,zf+0.06);box(mc,q.x0-0.04,q.x1+0.04,y1,y1+0.07,zb-0.06,zb+pT+0.06);});
     if(first||hPrev<hS){box(m,sec.x0,sec.x0+pT,y0,y1,-D/2,D/2);box(mc,sec.x0-0.06,sec.x0+pT+0.06,y1,y1+0.07,-D/2,D/2);}
     if(last||hNext<hS){box(m,sec.x1-pT,sec.x1,y0,y1,-D/2,D/2);box(mc,sec.x1-pT-0.06,sec.x1+0.06,y1,y1+0.07,-D/2,D/2);}
     const mr=cx;const mz1=Math.min(coreG.z1,0.9)-0.6;
     box(mg,coreG.x0+0.5,coreG.x1-0.5,y0,y0+3.1,-D/2+0.8,mz1);box(mt,coreG.x0+0.4,coreG.x1-0.4,y0+3.1,y0+3.3,-D/2+0.7,mz1+0.1);
     box(B(mats.door),mr-0.5,mr+0.5,y0,y0+2.0,mz1,mz1+0.05);
-    const vr=(hash(b.code+si)%3);box(m,sec.x0+3+vr,sec.x0+4.2+vr,y0,y0+1.7,3.5,4.7);box(mc,sec.x0+2.95+vr,sec.x0+4.25+vr,y0+1.7,y0+1.78,3.45,4.75);
+    const vr=(hash(b.code+si)%3);
+    if(!roofTer.some(u=>u.section===si+1&&u.terrace.plan.some(p=>p[0]<sec.x0+4.6+vr)&&u.terrace.plan.some(p=>p[0]>sec.x0+2.6+vr)&&u.side!=='back')){box(m,sec.x0+3+vr,sec.x0+4.2+vr,y0,y0+1.7,3.5,4.7);box(mc,sec.x0+2.95+vr,sec.x0+4.25+vr,y0+1.7,y0+1.78,3.45,4.75);}
     if(hS===Math.max(...secs.map(s=>s.height))&&si===secs.findIndex(s=>s.height===hS)){ // мачта на самой высокой секции
       box(B(mats.dark),mr+1.0,mr+1.1,y0+3.3,y0+8.5,-D/2+1.2,-D/2+1.3);}
   });
@@ -294,7 +313,7 @@ function sectional(b,pivot,active){
     if(gmb&&gmb.idx.length){const gmesh=new T.Mesh(toGeometry(T,gmb),gm);gmesh.userData.detail=true;pivot.add(gmesh);}
     info.boxes.forEach((bx,k)=>{
       const o0=-0.12,o1=0.0,w=bx.u1-bx.u0+0.1,h=bx.y1-bx.y0+0.1,d=o1-o0;
-      const p0=pt(bx.side,(bx.u0+bx.u1)/2,(bx.y0+bx.y1)/2,(o0+o1)/2);
+      const p0=pt(bx.side,(bx.u0+bx.u1)/2,(bx.y0+bx.y1)/2,(o0+o1)/2-bx.off);
       const alongX=bx.side==='front'||bx.side==='back';
       const hb=new T.Mesh(new T.BoxGeometry(alongX?w:d,h,alongX?d:w),hitMat);hb.position.set(p0[0],p0[1],p0[2]);
       hb.visible=false;hb.userData={id:u.id,side:bx.side,nrm:alongX?[0,0,bx.side==='front'?1:-1]:[bx.side==='end'?1:-1,0,0]};pivot.add(hb);this.hitboxes.push(hb);

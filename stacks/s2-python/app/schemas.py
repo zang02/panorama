@@ -39,6 +39,12 @@ class ComplexIn(BaseModel):
     finance: ComplexFinanceIn | None = None
 
 
+class TerraceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    unit: str = Field(min_length=1, max_length=12)
+    kind: Literal["garden", "setback", "roof", "cantilever"]
+
+
 class BuildingIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str = Field(min_length=1)
@@ -66,6 +72,7 @@ class BuildingIn(BaseModel):
     finishes: list[str] | None = Field(None, max_length=3)
     storageBays: int | None = Field(None, ge=0, le=60)
     phase: str | None = Field(None, max_length=8, pattern=r"^[A-Z0-9]+$")
+    terraces: list[TerraceIn] | None = Field(None, max_length=500)  # v1.11
     salesStage: Literal["presale", "ddu", "ready"] = "ddu"
     handover: str | None = Field(None, pattern=r"^20[0-9]{2}-Q[1-4]$")
 

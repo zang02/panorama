@@ -8,7 +8,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 let ov=null,V=null,ctx=null,prevFocus=null,lastLeft=null;
 const NAME={rough:'Черновая',whitebox:'Предчистовая',turnkey:'Чистовая'};
 const finName=k=>((APP.finishes||{})[k]||{}).short||NAME[k]||k;
-const DESC={rough:'бетонные стены и стяжка, окна и входная дверь',whitebox:'штукатурка, стяжка, радиаторы, гидроизоляция санузла',turnkey:'окрашенные стены, ламинат, плитка, двери, сантехника'};
+const DESC={rough:'только несущие стены, окна и входная дверь',whitebox:'штукатурка, стяжка, радиаторы, гидроизоляция санузла',turnkey:'окрашенные стены, ламинат, плитка, двери, сантехника'};
 function fmtM(v){return window.APP&&APP.fmtMln?APP.fmtMln(v):String(v)+' млн ₸';}
 function webgl(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){return false;}}
 function current(){return V?{viewer:V,unit:ctx.unit,finish:V.state.finish,furniture:V.state.furniture}:null;}
@@ -26,9 +26,9 @@ function onKey(e){
 function paint(){
   if(!ov||!V)return;
   ov.querySelectorAll('[data-itr-fin]').forEach(b=>{const on=b.dataset.itrFin===V.state.finish;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
-  const f=ov.querySelector('.itr-furn');f.classList.toggle('on',V.state.furniture);ov.querySelector('[data-itr-furn]').checked=V.state.furniture;
+  const f=ov.querySelector('.itr-furn');f.classList.toggle('on',V.state.furniture);f.style.display=V.state.finish==='rough'&&ctx.unit.category==='apartment'?'none':'';ov.querySelector('[data-itr-furn]').checked=V.state.furniture;
   const sub=ov.querySelector('.itr-sub'),u=ctx.unit;
-  sub.textContent=[u.category==='apartment'?(u.rooms?u.rooms+'-комн.':'студия'):'Коммерческое помещение',String(u.area).replace('.',',')+' м²',ctx.fins.length?finName(V.state.finish)+' · '+(DESC[V.state.finish]||''):(u.category==='commercial'?'пустой зал':'')].filter(Boolean).join(' · ');
+  sub.textContent=[u.category==='apartment'?(u.rooms?u.rooms+'-комн.':'студия'):'Коммерческое помещение',String(u.area).replace('.',',')+' м²'+(u.terrace?' + '+ZHK3D.terraces.nameOf(u.terrace).toLowerCase()+' '+String(u.terrace.area).replace('.',',')+' м²':''),ctx.fins.length?finName(V.state.finish)+' · '+(DESC[V.state.finish]||''):(u.category==='commercial'?'пустой зал':'')].filter(Boolean).join(' · ');
 }
 function open(o){
   close();

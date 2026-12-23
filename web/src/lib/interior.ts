@@ -6,6 +6,7 @@ import type { Group } from 'three';
 import type { Building, Unit } from '../api/client';
 import '@shared/roomlayout.js';
 import '@shared/interior-assets.js';
+import '@shared/terraces.js';
 import '@shared/interior3d.js';
 
 // модуль читает THREE лениво (при вызове build/viewer), поэтому достаточно положить его сюда при загрузке

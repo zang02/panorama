@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Box, CheckCircle2, Crosshair, X } from 'lucide-react';
 import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
 import { formatArea, formatNumber, formatPerSqm, formatPriceShort, formatRub, unitKind } from '../../lib/format';
+import { terraces } from '../../lib/terraces';
 import { LocatorSVG, PlanSVG } from '../../lib/plan';
 import clsx from 'clsx';
 import { CATEGORY } from '../../lib/status';
@@ -226,6 +227,12 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         {unit.section != null && <Fact label="Секция" value={unit.section} testId="card-section" />}
         {unit.depth != null && <Fact label="Глубина" value={`${formatNumber(unit.depth, 1)} м`} testId="card-depth" />}
         {unit.ceiling != null && !isSpot && <Fact label="Потолок" value={`${formatNumber(unit.ceiling, 1)} м`} testId="card-ceiling" />}
+        {unit.terrace && (
+          <div className="col-span-2 flex items-center justify-between gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 ring-1 ring-emerald-400/25" data-testid="card-terrace" data-kind={unit.terrace.kind}>
+            <span className="text-[13px] font-semibold text-emerald-200">{terraces().NAME[unit.terrace.kind]}</span>
+            <b className="whitespace-nowrap text-sm text-white">{formatArea(unit.terrace.area)}</b>
+          </div>
+        )}
       </div>
       <div className="-mt-2 text-xs text-slate-500">{formatRub(price)}{unit.category === 'apartment' ? ` · ${formatNumber(unit.area / Math.max(1, unit.rooms || 1), 1)} м² на комнату` : ''}</div>
 

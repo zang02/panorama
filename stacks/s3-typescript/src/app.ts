@@ -17,6 +17,7 @@ import { renumberComplex } from './numbering.ts';
 import { layoutsCatalog, buildingGeometry, normalizeBuilding, layoutUnitRows, MATERIALS, LAYOUTS, sectionFloors, unitCeiling } from './layouts.ts';
 import { parkingUnitRows } from './parking.ts';
 import { finishesCatalog, envCatalog, finishFields, FINISH_IDS, ENV_TYPES } from './finishes.ts';
+import { TERRACE_KINDS, kindsOf, terraceOf } from './terraces.ts';
 import type { components } from './types/api.d.ts';
 
 type S = components['schemas'];
@@ -35,6 +36,7 @@ const BUILDING_BODY = {
     floors: { type: 'integer', minimum: 1, maximum: 60 }, perFloor: { type: 'integer', minimum: 0, maximum: 2000 },
     w: nul('number', { minimum: 20, maximum: 300 }), d: nul('number', { minimum: 20, maximum: 300 }),
     rampSide: { type: ['string', 'null'], enum: ['start', 'end', null] }, rampAt: nul('number'), storageBays: nul('integer', { minimum: 0, maximum: 60 }), phase: nul('string', { maxLength: 8, pattern: '^[A-Z0-9]+$' }),
+    terraces: { type: ['array', 'null'], maxItems: 500, items: { type: 'object', required: ['unit', 'kind'], additionalProperties: false, properties: { unit: { type: 'string', minLength: 1, maxLength: 12 }, kind: { enum: TERRACE_KINDS } } } },
     finishes: { type: ['array', 'null'], maxItems: 3, items: { enum: FINISH_IDS } },
     layout: nul('string', { maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$' }), sections: { type: 'integer', minimum: 1, maximum: 12, default: 1 },
     sectionFloors: { type: ['array', 'null'], maxItems: 12, items: { type: 'integer', minimum: 1, maximum: 60 } },
@@ -81,7 +83,7 @@ const UNITS_QUERY = {
     category: { enum: ['apartment', 'commercial', 'parking', 'storage'] }, status: { enum: ['free', 'reserved', 'sold'] }, buildingId: { type: 'string' },
     rooms: { type: 'string', pattern: '^\\d+(,\\d+)*$' }, floorMin: { type: 'integer' }, floorMax: { type: 'integer' },
     priceMin: { type: 'number' }, priceMax: { type: 'number' }, areaMin: { type: 'number' }, areaMax: { type: 'number' },
-    no: { type: 'integer', minimum: 1 }, mortgage: { type: 'string' }, program: { type: 'string' }, method: { enum: ['full', 'installment', 'tradein', 'mortgage'] }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
+    no: { type: 'integer', minimum: 1 }, terrace: { enum: ['any', ...TERRACE_KINDS] }, mortgage: { type: 'string' }, program: { type: 'string' }, method: { enum: ['full', 'installment', 'tradein', 'mortgage'] }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
   },
 };
 
@@ -92,18 +94,22 @@ const bOut = (b: typeof buildings.$inferSelect): S['Building'] => ({
   color: b.color, floors: b.floors, perFloor: b.perFloor, x: b.x, z: b.z, rot: b.rot, ptype: b.ptype as any, model: b.model,
   layout: b.layout, sections: b.sections, sectionFloors: b.sectionFloors ?? null, w: b.w, d: b.d, rampSide: b.rampSide as any, rampAt: b.rampAt, storageBays: b.storageBays ?? null, phase: b.phase ?? null,
   salesStage: (b.salesStage ?? 'ddu') as any, handover: b.handover ?? null,
-  finishes: b.finishes as any, groundMaterial: b.groundMaterial as any, finishMix: b.finishMix, geometry: (b.geometry ?? buildingGeometry(b)) as any,
+  terraces: (b.terraces ?? []) as any, finishes: b.finishes as any, groundMaterial: b.groundMaterial as any, finishMix: b.finishMix, geometry: (b.geometry ?? buildingGeometry(b)) as any,
 });
 const eOut = (e: typeof env.$inferSelect): S['EnvObject'] => ({
   id: e.id, complexId: e.complexId, type: e.type as any, name: e.name, x: e.x, z: e.z, rot: e.rot, css: e.css, customCss: e.customCss, model: e.model, w: e.w, d: e.d, floors: e.floors,
 });
-type BI = { kind: string; salesStage: string; finishes: string[]; finishMix: number | null; layout: string | null; sections: number; sectionFloors: number[] | null; floors: number };
+type BI = { kind: string; salesStage: string; finishes: string[]; finishMix: number | null; layout: string | null; sections: number; sectionFloors: number[] | null; floors: number; terraces: { unit: string; kind: string }[] };
 type BInfo = Map<string, BI>;
 const ceilingOf = (u: typeof units.$inferSelect, b: BI | undefined): number | null => {
   const lay = b?.layout ? LAYOUTS.get(b.layout) : undefined;
   if (!b || !lay) return null;
   const sf = sectionFloors({ ...b, code: "" })[(u.section ?? 1) - 1] ?? b.floors;
   return unitCeiling(lay, u.category, u.floor, sf, u.side ?? 'front');
+};
+const terraceIn = (u: typeof units.$inferSelect, b: BI | undefined) => {
+  const lay = b?.layout ? LAYOUTS.get(b.layout) : undefined;
+  return b && lay ? terraceOf(b, u, lay.depth) : null;
 };
 type FC = { catalog: any; cfin: any };
 const uOut = (u: typeof units.$inferSelect, bi: BInfo, fc: FC): S['Unit'] => ({
@@ -112,7 +118,7 @@ const uOut = (u: typeof units.$inferSelect, bi: BInfo, fc: FC): S['Unit'] => ({
   mortgageOverride: u.mortgageOverride ?? null, mortgage: u.mortgage, quotas: u.quotas ?? [],
   financing: financing(fc.catalog, { category: u.category, price: u.price, quotas: u.quotas, floor: u.floor, idx: u.idx }, bi.get(u.buildingId) ?? {}, { finance: fc.cfin }),
   section: u.section, side: u.side as any, corner: u.corner, facade: u.facade as any, plan: u.plan, depth: u.depth,
-  spotType: u.spotType as any, nearLift: u.nearLift, ceiling: ceilingOf(u, bi.get(u.buildingId)), ...finishFields(u, bi.get(u.buildingId)),
+  spotType: u.spotType as any, nearLift: u.nearLift, ceiling: ceilingOf(u, bi.get(u.buildingId)), terrace: terraceIn(u, bi.get(u.buildingId)) as any, ...finishFields(u, bi.get(u.buildingId)),
 });
 
 export async function buildApp() {
@@ -162,7 +168,7 @@ export async function buildApp() {
     await db.insert(audit).values({ id: newId('a'), user: who(req), action, entity, entityId, complexId });
   };
   const binfo = async (where: SQL | undefined): Promise<BInfo> =>
-    new Map((await db.select({ id: buildings.id, salesStage: buildings.salesStage, kind: buildings.kind, finishes: buildings.finishes, finishMix: buildings.finishMix, layout: buildings.layout, sections: buildings.sections, sectionFloors: buildings.sectionFloors, floors: buildings.floors }).from(buildings).where(where)).map((b) => [b.id, b]));
+    new Map((await db.select({ id: buildings.id, salesStage: buildings.salesStage, kind: buildings.kind, finishes: buildings.finishes, finishMix: buildings.finishMix, layout: buildings.layout, sections: buildings.sections, sectionFloors: buildings.sectionFloors, floors: buildings.floors, terraces: buildings.terraces }).from(buildings).where(where)).map((b) => [b.id, b]));
   const touch = (cid: string) => db.update(complexes).set({ updatedAt: new Date() }).where(eq(complexes.id, cid));
   const catalogOf = async (): Promise<any> => {
     const [row] = await db.select().from(financeCatalog);
@@ -194,7 +200,7 @@ export async function buildApp() {
   const exportComplex = async (id: string) => {
     const c = await fullComplex(id);
     const us = await db.select().from(units).where(eq(units.complexId, id)).orderBy(asc(units.seq));
-    const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { salesStage: b.salesStage ?? 'ddu', kind: b.kind, finishes: (b.finishes ?? []) as string[], finishMix: b.finishMix ?? null, layout: b.layout ?? null, sections: b.sections ?? 1, sectionFloors: b.sectionFloors ?? null, floors: b.floors }]));
+    const bi: BInfo = new Map(c.buildings.map((b) => [b.id, { salesStage: b.salesStage ?? 'ddu', kind: b.kind, finishes: (b.finishes ?? []) as string[], finishMix: b.finishMix ?? null, layout: b.layout ?? null, sections: b.sections ?? 1, sectionFloors: b.sectionFloors ?? null, floors: b.floors, terraces: (b.terraces ?? []) as any }]));
     const fc = await fcOf({ finance: c.finance });
     return { complex: c, item: { id, name: c.name, district: c.district ?? null, geo: c.geo ?? null, finance: c.finance ?? null, buildings: c.buildings, units: us.map((u) => uOut(u, bi, fc)), env: c.env } };
   };
@@ -204,7 +210,7 @@ export async function buildApp() {
 
   await app.register(async (r) => {
     // ---- служебное, вход ----
-    r.get('/health', async () => ({ status: 'ok', version: '1.10.0' }));
+    r.get('/health', async () => ({ status: 'ok', version: '1.11.0' }));
     r.post('/auth/login', { schema: { body: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } }, async (req) => {
       const { email, password } = req.body as any;
       const [u] = await db.select().from(users).where(eq(users.email, email));
@@ -302,13 +308,13 @@ export async function buildApp() {
     });
 
     // ---- корпуса ----
-    const bvals = (b: any) => ({
+    const bvals = (b: any, strict = true) => ({
       name: b.name, code: b.code, kind: b.kind, frame: b.frame ?? 'slab', material: b.material ?? 'glass', color: b.color ?? null,
-      ...(({ generated: _g, ...n }) => n)(normalizeBuilding(b)), geometry: null as any, x: b.x ?? 0, z: b.z ?? 0, rot: b.rot ?? 0, ptype: b.kind === 'parking' ? (b.ptype ?? null) : null, model: b.model ?? null,
+      ...(({ generated: _g, ...n }) => n)(normalizeBuilding(b, strict)), geometry: null as any, x: b.x ?? 0, z: b.z ?? 0, rot: b.rot ?? 0, ptype: b.kind === 'parking' ? (b.ptype ?? null) : null, model: b.model ?? null,
       salesStage: b.salesStage ?? 'ddu', handover: b.handover ?? null,
     });
     /** Правило 2: перегенерация объектов, совпавшие по number сохраняют правки. */
-    const regenerate = async (tx: typeof db, row0: typeof buildings.$inferSelect) => {
+    const regenerate = async (tx: typeof db, row0: typeof buildings.$inferSelect, resetPrice = new Set<string>()) => {
       let b = row0;
       if (b.kind === 'parking' && b.ptype === 'underground' && b.w && b.d) {
         // подземный паркинг: лифты — из жилых корпусов ЖК на момент сохранения; места заново, по номеру сохраняются правки
@@ -324,7 +330,7 @@ export async function buildApp() {
       if (b.layout) {
         // корпус с шаблоном: квартиры заново по шаблону, по номеру сохраняются id, status, price, purpose, mortgageOverride
         const have = await tx.select().from(units).where(eq(units.buildingId, b.id));
-        const keep = new Map(have.map((u) => [u.number, u]));
+        const keep = new Map<string, any>(have.map((u) => [u.number, resetPrice.has(u.number) ? { ...u, price: undefined } : u]));
         await tx.delete(units).where(eq(units.buildingId, b.id));
         const rows = layoutUnitRows(b, keep, (p) => newId(p), computeMortgage);
         for (let i = 0; i < rows.length; i += 500) await tx.insert(units).values(rows.slice(i, i + 500));
@@ -369,8 +375,14 @@ export async function buildApp() {
       const [ex] = await db.select().from(buildings).where(eq(buildings.id, id));
       if (!ex) throw new HttpError(404, 'not_found', 'Корпус не найден');
       const b = await db.transaction(async (tx) => {
-        const [row] = await tx.update(buildings).set(bvals(req.body)).where(eq(buildings.id, id)).returning();
-        const nb = await regenerate(tx as any, row);
+        // v1.11: террасы не переданы — прежние; прежний список при новой этажности — лишнее снимаем; у квартир со сменой террасы цена заново
+        const body = req.body as any, was = kindsOf(ex);
+        const next = body.terraces === undefined ? ex.terraces : (body.terraces ?? []);
+        const same = next.length === ex.terraces.length && next.every((t: any, i: number) => t.unit === ex.terraces[i].unit && t.kind === ex.terraces[i].kind);
+        const [row] = await tx.update(buildings).set(bvals({ ...body, terraces: next }, !same)).where(eq(buildings.id, id)).returning();
+        const now = kindsOf(row);
+        const reset = new Set([...was.keys(), ...now.keys()].filter((k) => was.get(k) !== now.get(k)).map((k) => `${row.code}-${k}`));
+        const nb = await regenerate(tx as any, row, reset);
         await renumberComplex(tx, row.complexId);
         return nb;
       });
@@ -397,6 +409,11 @@ export async function buildApp() {
       if (q.category) w.push(eq(units.category, q.category));
       if (q.status) w.push(eq(units.status, q.status));
       if (q.no !== undefined) w.push(eq(units.no, q.no));
+      if (q.terrace) { // v1.11: номера квартир с террасами — из Building.terraces
+        const bs = await db.select({ code: buildings.code, terraces: buildings.terraces }).from(buildings).where(eq(buildings.complexId, cid));
+        const nums = bs.flatMap((b) => b.terraces.filter((t) => q.terrace === 'any' || t.kind === q.terrace).map((t) => `${b.code}-${t.unit}`));
+        w.push(eq(units.category, 'apartment'), nums.length ? inArray(units.number, nums) : dsql`false`);
+      }
       if (q.buildingId) w.push(eq(units.buildingId, q.buildingId));
       if (q.rooms) { w.push(inArray(units.rooms, q.rooms.split(',').map(Number))); w.push(eq(units.category, 'apartment')); } // v1.4: только квартиры
       if (q.floorMin !== undefined) w.push(gte(units.floor, q.floorMin));
