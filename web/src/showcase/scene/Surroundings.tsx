@@ -62,7 +62,7 @@ export const Traffic = memo(function Traffic() {
     const s = ZHK3D.traffic.build(THREE, {
       ring: { x0: roads.xs[0], x1: roads.xs[roads.xs.length - 1], z0: roads.zs[0], z1: roads.zs[roads.zs.length - 1] },
       off: 1.2, buildings: [...own, ...nb], units: yard ? yard.split(',').map((buildingId) => ({ category: 'commercial', side: 'back', buildingId })) : [],
-      lanes: all.filter((e) => e.type === 'lane'), promenades: all.filter((e) => e.type === 'promenade'),
+      lanes: all.filter((e) => e.type === 'lane'), promenades: all.filter((e) => e.type === 'promenade'), loops: all.filter((e) => e.type === 'lake_park').map((e) => ZHK3D.lakeLoop(e, useShowcase.getState().envCatalog)),
       seed, density: q.density, y: { road: 0.17, lane: 0.27, walk: 0.24 }, shadow: false,
     });
     (window as unknown as Record<string, unknown>).__traffic = s;

@@ -86,7 +86,7 @@ const UNITS_QUERY = {
     category: { enum: ['apartment', 'commercial', 'parking', 'storage'] }, status: { enum: ['free', 'reserved', 'sold'] }, buildingId: { type: 'string' },
     rooms: { type: 'string', pattern: '^\\d+(,\\d+)*$' }, floorMin: { type: 'integer' }, floorMax: { type: 'integer' },
     priceMin: { type: 'number' }, priceMax: { type: 'number' }, areaMin: { type: 'number' }, areaMax: { type: 'number' },
-    no: { type: 'integer', minimum: 1 }, terrace: { type: 'string', pattern: '^(any|garden|setback|roof|cantilever)(,(any|garden|setback|roof|cantilever))*$' }, finish: { type: 'string', pattern: '^[a-z]+(,[a-z]+)*$' }, plan: { type: 'string', pattern: '^(through|corner|single)(,(through|corner|single))*$' }, kitchen: { enum: ['studio', 'separate'] }, views: { type: 'string', pattern: '^(mountains|landmark|city|park)(,(mountains|landmark|city|park))*$' }, liquid: { type: 'boolean' }, line: { type: 'string', pattern: '^(first|alley|inner|yard)(,(first|alley|inner|yard))*$' }, mortgage: { type: 'string' }, program: { type: 'string' }, method: { enum: ['full', 'installment', 'tradein', 'mortgage'] }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
+    no: { type: 'integer', minimum: 1 }, terrace: { type: 'string', pattern: '^(any|garden|setback|roof|cantilever)(,(any|garden|setback|roof|cantilever))*$' }, finish: { type: 'string', pattern: '^[a-z]+(,[a-z]+)*$' }, plan: { type: 'string', pattern: '^(through|corner|single)(,(through|corner|single))*$' }, kitchen: { enum: ['studio', 'separate'] }, views: { type: 'string', pattern: '^(mountains|lake|landmark|city|park)(,(mountains|lake|landmark|city|park))*$' }, liquid: { type: 'boolean' }, line: { type: 'string', pattern: '^(first|alley|inner|yard)(,(first|alley|inner|yard))*$' }, mortgage: { type: 'string' }, program: { type: 'string' }, method: { enum: ['full', 'installment', 'tradein', 'mortgage'] }, limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, offset: { type: 'integer', minimum: 0, default: 0 },
   },
 };
 
@@ -215,7 +215,7 @@ export async function buildApp() {
 
   await app.register(async (r) => {
     // ---- служебное, вход ----
-    r.get('/health', async () => ({ status: 'ok', version: '1.13.0' }));
+    r.get('/health', async () => ({ status: 'ok', version: '1.14.0' }));
     r.post('/auth/login', { schema: { body: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } }, async (req) => {
       const { email, password } = req.body as any;
       const [u] = await db.select().from(users).where(eq(users.email, email));

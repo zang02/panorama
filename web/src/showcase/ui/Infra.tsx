@@ -10,7 +10,7 @@ import { ZHK3D } from '../../lib/zhk3d';
 import { useShowcase } from '../store';
 
 const ICONS: Record<string, typeof Bus> = {
-  clinic: Cross, hospital: Hospital, school: GraduationCap, kindergarten: Baby, shop: ShoppingBag, stop: Bus, park: Trees, alley: Trees, promenade: Trees, sports: Dumbbell,
+  clinic: Cross, hospital: Hospital, school: GraduationCap, kindergarten: Baby, shop: ShoppingBag, stop: Bus, park: Trees, lake_park: Trees, alley: Trees, promenade: Trees, sports: Dumbbell,
 };
 
 export interface InfraRow {
@@ -33,11 +33,10 @@ export function infraRows(env: EnvObject[], catalog: EnvCatalog | null, center: 
     .sort((a, b) => a.meters - b.meters);
 }
 
-/** Места гостевого паркинга ЖК: ряд мест 2,5 м вдоль длинной стороны (w / 2,5), сумма по объектам guest_parking. */
+/** Места гостевого паркинга ЖК: число мест — как в 3D (прямые и косые ряды), сумма по объектам guest_parking. */
 export function guestSpots(env: EnvObject[], catalog: EnvCatalog | null): { total: number; objects: EnvObject[] } {
   const objects = env.filter((e) => e.type === 'guest_parking');
-  const def = (catalog?.types?.guest_parking as { w?: number } | undefined)?.w ?? 60;
-  const total = objects.reduce((n, e) => n + Math.floor(((e.w ?? def) + 1e-6) / 2.5), 0);
+  const total = objects.reduce((n, e) => n + ZHK3D.guestSpots(e, catalog), 0);
   return { total, objects };
 }
 

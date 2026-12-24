@@ -50,10 +50,10 @@ def test_filters_in_every_complex(page, name):
         n, ok = page.evaluate(f"(l=>[l.length,l.every(u=>{cond})])({m})")
         assert n > 0 and ok and int(page.inner_text('#f-count')) == n, (name, key, n)
         page.uncheck(f'[data-extra="{key}"]')
-    # квартиры и коммерция вместе
+    # условие коммерции после условия квартир переключает тип, а не складывает списки
     page.check('[data-extra="plans:through"]')
     page.check('[data-extra="lines:first"]')
-    assert set(page.evaluate(f"{m}.map(u=>u.category+(u.side==='through')+(u.line||''))")) == {'apartmenttrue', 'commercialfalsefirst'}
+    assert set(page.evaluate(f"{m}.map(u=>u.category+(u.line||''))")) == {'commercialfirst'}
     page.evaluate("setCat('commercial')")
     assert page.locator('[data-extra^="plans:"]').count() == 0 and page.evaluate("filters.plans.length") == 0
     assert set(page.evaluate(f"{m}.map(u=>u.line)")) == {'first'}

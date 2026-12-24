@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["free", "reserved", "sold"]
 Category = Literal["apartment", "commercial", "parking", "storage"]
-EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation", "ev_charger", "amphitheater", "bbq", "lounge", "lane", "promenade", "guest_parking"]
+EnvType = Literal["hospital", "clinic", "school", "kindergarten", "shop", "house", "stop", "park", "lake_park", "alley", "sports", "courtyard", "guard", "gate", "fence", "driveway", "playground", "installation", "ev_charger", "amphitheater", "bbq", "lounge", "lane", "promenade", "guest_parking"]
 AssetKind = Literal["render", "model", "pano", "css"]
 
 
@@ -50,7 +50,7 @@ class ViewIn(BaseModel):
     """v1.13: что видно из окон стороны корпуса."""
     model_config = ConfigDict(extra="forbid")
     side: Literal["front", "back", "start", "end"]
-    kind: Literal["mountains", "landmark", "city", "park"]
+    kind: Literal["mountains", "lake", "landmark", "city", "park"]
     floorMin: int = Field(ge=1)
     section: int | None = Field(None, ge=1)
 

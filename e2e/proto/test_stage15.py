@@ -1,5 +1,7 @@
 """Этап 15 в прототипе, режим файла (контракт 1.13): террасы и коммерция находятся при любых сочетаниях условий, метки сквозь дома, виды из окон,
 горы, машины и пешеходы, проходимость, гостевые парковки у коммерции."""
+import random
+
 import pytest
 from test_stage10 import open_file, select, to_cx
 from test_stage14 import quiet
@@ -7,41 +9,74 @@ from test_stage14 import quiet
 CXS = ['Аврора', 'Arena City Park', 'Arena City Life']
 
 
+STATE = """()=>[...document.querySelectorAll('[data-extra]')].map(e=>({k:e.dataset.extra,on:e.checked,off:e.disabled,n:document.querySelector(`[data-n="${e.dataset.extra}"]`).textContent}))"""
+
+
 @pytest.mark.parametrize('name', CXS)
-def test_combined_conditions_never_dead_end(page, name):
-    """Баг: «Терраса» или коммерция вместе с «Высоколиквидными» давали пустой список без объяснения."""
+def test_chip_number_equals_found(page, name):
+    """Число на флажке — ровно столько и найдётся после нажатия: терраса, затем ликвидные, коммерция и всё остальное, в любом порядке."""
     open_file(page)
     quiet(page)
     to_cx(page, name)
-    m = 'active.units.filter(matches)'
-    kinds = page.evaluate("[...new Set(active.units.filter(u=>u.terrace).map(u=>u.terrace.kind))]")
-    for k in kinds:                                                    # любая терраса и ликвидная коммерция: видны обе группы
-        page.check(f'[data-extra="terraces:{k}"]')
-        page.check('[data-extra="liquid:commercial"]')
-        got = page.evaluate(f"{m}.map(u=>u.category+(u.terrace?u.terrace.kind:'')+(u.category==='commercial'?u.liquid:''))")
-        assert set(got) == {'apartment' + k, 'commercialtrue'}, (name, k)
-        page.uncheck(f'[data-extra="terraces:{k}"]')
-        page.uncheck('[data-extra="liquid:commercial"]')
-    # число на флажке — столько и найдётся
-    page.check(f'[data-extra="terraces:{kinds[0]}"]')
-    for key in ('fins:turnkey', 'plans:single', 'lines:first'):
-        n = int(page.inner_text(f'[data-n="{key}"]'))
-        page.check(f'[data-extra="{key}"]')
-        cat = 'commercial' if key.startswith('lines') else 'apartment'
-        assert page.evaluate(f"c=>{m}.filter(u=>u.category===c).length", cat) == n, key
-        page.uncheck(f'[data-extra="{key}"]')
-    # пустой итог объясняется и снимается одной кнопкой
-    if page.evaluate("countWith({liquid:['apartment']})") == 0:
-        page.check('[data-extra="liquid:apartment"]')
-        assert page.inner_text('#f-count') == '0' and page.is_visible('#f-none')
-        page.click('#f-none [data-drop="liquid"]')
-        assert int(page.inner_text('#f-count')) > 0 and not page.is_visible('#f-none')
-    page.fill('#f-fmin', '3')
-    page.evaluate("()=>{filters.terraces=['garden'];renderExtra();Scene.refresh()}")
-    if 'garden' in kinds:
+    rnd = random.Random(name)
+    found = lambda: int(page.inner_text('#f-count'))  # noqa: E731
+    def click(c):
+        was = found()
+        page.click(f'[data-extra="{c["k"]}"]')
+        want = was + int(c['n'][1:]) if c['n'][0] == '+' else int(c['n'])
+        assert found() == want == page.evaluate('active.units.filter(matches).length'), (name, c, was)
+        assert page.evaluate("Scene.pinGroup.userData.items.reduce((s,p)=>s+p.n,0)") == want, 'на модели столько же меток'
+        assert page.evaluate("new Set(active.units.filter(matches).map(u=>u.category)).size") == 1, 'квартиры и коммерция не смешиваются'
+    for first in [c for c in page.evaluate(STATE) if c['k'].startswith(('terraces:', 'lines:'))]:
+        for typ in ('liquid:apartment', 'liquid:commercial'):              # сценарий из замечания: терраса или коммерция, затем «Высоколиквидные»
+            page.evaluate('resetFilters()')
+            click(first)
+            c = next(x for x in page.evaluate(STATE) if x['k'] == typ)
+            if c['off']:
+                assert c['n'] == '0'
+            else:
+                click(c)
+    for _ in range(4):
+        page.evaluate('resetFilters()')
+        for _ in range(4):
+            free = [c for c in page.evaluate(STATE) if not c['on'] and not c['off']]
+            if not free:
+                break
+            click(rnd.choice(free))
+    # тип объекта кнопкой числа не меняет, а последнее снятое условие возвращает «Все»
+    page.evaluate('resetFilters()')
+    every = found()
+    t = next(c for c in page.evaluate(STATE) if c['k'].startswith('terraces:'))
+    click(t)
+    n = found()
+    page.click('#f-cat [data-c="apartment"]')
+    assert found() == n
+    page.evaluate('resetFilters()')
+    page.click(f'[data-extra="{t["k"]}"]')
+    page.click(f'[data-extra="{t["k"]}"]')
+    assert found() == every and page.evaluate('filters.cat') == 'all'
+    # этаж исключает сады: объяснение и кнопка
+    if t['k'] == 'terraces:garden':
+        page.click('[data-extra="terraces:garden"]')
+        page.fill('#f-fmin', '3')
         assert page.is_visible('#f-none [data-drop="rest"]')
         page.click('#f-none [data-drop="rest"]')
-        assert int(page.inner_text('#f-count')) > 0
+        assert found() == int(t['n'])
+
+
+def test_aurora_lake_park(page):
+    """Парк с озером через улицу от корпуса A: вид на него делает квартиру ликвидной, коммерция корпуса A смотрит на парк."""
+    open_file(page)
+    quiet(page)
+    assert page.evaluate("active.env.filter(e=>e.type==='lake_park').length") == 1
+    page.check('[data-extra="views:lake"]')
+    r = page.evaluate("active.units.filter(matches).map(u=>[u.floor,u.liquid])")
+    assert len(r) > 100 and min(f for f, _ in r) == 3 and sum(x for _, x in r) / len(r) > 0.8
+    select(page, page.evaluate("active.units.find(u=>u.liquid&&u.views.includes('lake')).id"))
+    assert 'на парк с озером' in page.inner_text('[data-views]')
+    # озеро не пересекает улицы, дома и другие объекты
+    assert page.evaluate("""()=>{const l=active.env.find(e=>e.type==='lake_park'),f=ZHK3D.footprint(l,APP.envCatalog),hit=(x,z,w,d)=>Math.abs(x-l.x)<(w+f.w)/2&&Math.abs(z-l.z)<(d+f.d)/2;
+      return Scene.site.roads.some(r=>hit((r.x0+r.x1)/2,(r.z0+r.z1)/2,r.x1-r.x0,r.z1-r.z0))||active.env.some(e=>{if(e===l||e.type==='courtyard')return false;const g=ZHK3D.footprint(e,APP.envCatalog),q=Math.abs((e.rot||0)%180)===90;return hit(e.x,e.z,q?g.d:g.w,q?g.w:g.d);});}""") is False
 
 
 def test_pins_show_hidden_units(page):

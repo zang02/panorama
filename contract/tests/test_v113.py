@@ -88,3 +88,22 @@ def test_arena_mountains_and_shop_parking():
         assert c['geo']['mountainsDeg'] == 180
         m = [u for u in c['units'] if 'mountains' in u.get('views', [])]
         assert m and any(u['liquid'] for u in m)
+
+
+def test_lake_view(api, editor_h, bld):
+    """v1.14: объект lake_park и вид lake: с этажа floorMin квартира ликвидна из гостиной, даже на последнем этаже."""
+    c, b = bld
+    r = api.post(f"/complexes/{c['id']}/env", headers=editor_h, json={'type': 'lake_park', 'name': 'Озеро', 'x': 0, 'z': -150, 'rot': 0})
+    assert r.status_code == 201, r.text
+    assert api.get('/env-catalog').json()['types']['lake_park']['w'] == 146
+    r = api.put(f"/buildings/{b['id']}", headers=editor_h, json=body_of(b, views=[{'side': 'front', 'kind': 'lake', 'floorMin': 3, 'section': None}]))
+    assert r.status_code == 200, r.text
+    us = units(api, c['id'], views='lake')
+    assert us and all(u['floor'] >= 3 and u['liquid'] for u in us if u['side'] == 'front')
+    assert any(u['floor'] == 6 and u['section'] == 1 for u in us)
+
+
+def test_garden_costs_little(api, bld):
+    """v1.14: сад первого этажа — 10 % цены м², остальные террасы — 30 %."""
+    import terraces as T
+    assert T.COEF == {'garden': 0.1, 'setback': 0.3, 'roof': 0.3, 'cantilever': 0.3}

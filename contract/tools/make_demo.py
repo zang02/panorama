@@ -61,8 +61,8 @@ PARKING = dict(id='b_p', name='Подземный паркинг', code='P', kin
                floors=2, perFloor=0, x=-3.0, z=2.0, rot=0.0, ptype='underground', layout=None, line=None, sections=1, sectionFloors=None,
                w=86.0, d=100.2, rampSide='end', rampAt=-42.0, finishes=[])
 # Объекты района: габариты по env-catalog.json (w, d, floors = None — по каталогу). Улицы — кольцом вокруг корпусов
-# (подземный паркинг не считается); объекты стоят за улицами: аллея — бульвар от южной улицы между поликлиникой
-# и супермаркетом, остановка — у южной улицы напротив аллеи.
+# (подземный паркинг не считается); объекты стоят за улицами: напротив корпуса A — парк с озером, по бокам от него
+# поликлиника и супермаркет, за ним аллея; остановка — у входа в парк.
 ENV = [
     dict(id='e_court', type='courtyard', name='Двор без машин', x=0.0, z=2.0, rot=0.0),
     dict(id='e_play', type='playground', name='Детская площадка', x=-18.0, z=12.0, rot=0.0),
@@ -97,10 +97,12 @@ ENV = [
     dict(id='e_guest_c1', type='driveway', name='Въезд на парковку C', x=-15.9, z=67.7, rot=90.0, w=5.8, d=5.0),
     dict(id='e_guest_c2', type='driveway', name='Выезд с парковки C', x=15.9, z=67.7, rot=90.0, w=5.8, d=5.0),
     dict(id='e_guard', type='guard', name='КПП', x=41.0, z=33.4, rot=0.0),
-    dict(id='e_alley', type='alley', name='Аллея Достык', x=0.0, z=-140.0, rot=90.0),
+    # Парк с озером (v1.14) — через улицу от корпуса A: первая линия коммерции смотрит на парк, квартиры — на воду. Поликлиника и супермаркет — по бокам
+    dict(id='e_lake', type='lake_park', name='Парк с озером', x=0.0, z=-132.0, rot=0.0),
+    dict(id='e_alley', type='alley', name='Аллея Достык', x=0.0, z=-191.0, rot=0.0),
     dict(id='e_stop', type='stop', name='Остановка «ЖК Аврора»', x=24.0, z=-78.0, rot=0.0),
-    dict(id='e_clinic', type='clinic', name='Поликлиника № 12', x=-40.0, z=-105.0, rot=0.0),
-    dict(id='e_shop', type='shop', name='Супермаркет', x=40.0, z=-102.0, rot=0.0),
+    dict(id='e_clinic', type='clinic', name='Поликлиника № 12', x=-131.0, z=-105.0, rot=0.0),
+    dict(id='e_shop', type='shop', name='Супермаркет', x=126.0, z=-102.0, rot=0.0),
     dict(id='e_hosp', type='hospital', name='Городская больница', x=-125.0, z=-10.0, rot=90.0),
     dict(id='e_school', type='school', name='Школа-лицей № 7', x=-20.0, z=172.0, rot=180.0),
     dict(id='e_kinder', type='kindergarten', name='Детский сад «Балапан»', x=140.0, z=10.0, rot=-90.0),

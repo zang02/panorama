@@ -45,6 +45,7 @@ const ENV_TYPES={
   alley:{name:'Аллея',color:0x22c55e,icon:'🌳',h:9,w:120,d:12},
   sports:{name:'Спортплощадка',color:0x4a7a52,icon:'⚽',h:4,w:30,d:18},
   stop:{name:'Остановка',color:0xf59e0b,icon:'🚌'},
+  lake_park:{name:'Парк с озером',color:0x2b86ad,icon:'🏞',h:4,w:146,d:96},
   park:{name:'Сквер / парк',color:0x22c55e,icon:'🌳'},
   courtyard:{name:'Закрытый двор',color:0x16a34a,icon:'🏡'},
   guard:{name:'Охранная будка',color:0x0ea5e9,icon:'🛡'},

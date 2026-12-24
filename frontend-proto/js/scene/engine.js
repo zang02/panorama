@@ -89,7 +89,7 @@ const Scene=APP.Scene={
     const key=e=>[e.type,e.x,e.z,e.rot||0,e.w,e.d].join('|'),seen=new Set(),out=[];this._envOwn=new Set();
     (active.env||[]).forEach(e=>{const k=key(e);if(seen.has(k))return;seen.add(k);out.push(e);this._envOwn.add(e);});
     (this.neighbors||[]).forEach(n=>(n.env||[]).forEach(e=>{
-      const share=e.type==='lane'||e.type==='promenade'||e.type==='park'||(e.type==='sports'&&(e.w||0)*(e.d||0)>=600);
+      const share=e.type==='lane'||e.type==='promenade'||e.type==='park'||e.type==='lake_park'||(e.type==='sports'&&(e.w||0)*(e.d||0)>=600);
       if(!share)return;const k=key(e);if(seen.has(k))return;seen.add(k);out.push(e);}));
     return out;},
   _dims(b){const f=FRAMES[b.frame]||FRAMES.slab;const slot=5.2;const base=b.perFloor*slot+1.4;return{slot,bw:base*f.w,bd:8*f.d};},
@@ -199,7 +199,7 @@ const Scene=APP.Scene={
     const Z=globalThis.ZHK3D||{};if(this.traffic){this.scene.remove(this.traffic.group);this.traffic.dispose();this.traffic=null;}
     if(!Z.traffic||!this.site)return;const rs=this.site.roads,X=rs.filter(r=>r.dir==='x').map(r=>(r.z0+r.z1)/2).sort((a,b)=>a-b),V=rs.filter(r=>r.dir==='z').map(r=>(r.x0+r.x1)/2).sort((a,b)=>a-b),env=this.envAll||active.env||[];
     this.traffic=Z.traffic.build(this.three,{ring:{x0:V[0],x1:V[V.length-1],z0:X[0],z1:X[X.length-1]},off:1.35,buildings:active.buildings.concat(...(this.neighbors||[]).map(n=>n.buildings)),units:active.units,
-      lanes:env.filter(e=>e.type==='lane'),promenades:env.filter(e=>e.type==='promenade'),seed:active.district||active.id,density:this.trafficDensity==null?1:this.trafficDensity,y:{road:0.16,lane:0.26,walk:0.21},shadow:true});
+      lanes:env.filter(e=>e.type==='lane'),promenades:env.filter(e=>e.type==='promenade'),loops:env.filter(e=>e.type==='lake_park').map(e=>Z.lakeLoop(e,APP.envCatalog)),seed:active.district||active.id,density:this.trafficDensity==null?1:this.trafficDensity,y:{road:0.16,lane:0.26,walk:0.21},shadow:true});
     this.scene.add(this.traffic.group);this._trafficVis();},
   _trafficVis(){if(!this.traffic)return;this.traffic.group.visible=!this.parkingMode;this.traffic.setMoving(this.trafficOn);this.traffic.setHeat(this.footfall);},
   setTraffic(on){this.trafficOn=on;if(on)this.trafficAnim=true;this._trafficVis();},

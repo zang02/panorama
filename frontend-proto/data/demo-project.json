@@ -214,6 +214,12 @@
      "views": [
       {
        "side": "front",
+       "kind": "lake",
+       "floorMin": 3,
+       "section": null
+      },
+      {
+       "side": "front",
        "kind": "city",
        "floorMin": 6,
        "section": null
@@ -402,6 +408,12 @@
        "side": "start",
        "kind": "city",
        "floorMin": 6,
+       "section": null
+      },
+      {
+       "side": "end",
+       "kind": "lake",
+       "floorMin": 3,
        "section": null
       },
       {
@@ -726,6 +738,12 @@
        "side": "back",
        "kind": "city",
        "floorMin": 13,
+       "section": null
+      },
+      {
+       "side": "start",
+       "kind": "lake",
+       "floorMin": 3,
        "section": null
       },
       {
@@ -2236,7 +2254,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 26.9,
+     "price": 24.4,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -2278,9 +2296,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 26.9,
-      "whitebox": 27.9,
-      "turnkey": 29.3
+      "rough": 24.4,
+      "whitebox": 25.4,
+      "turnkey": 26.8
      },
      "mortgageByFinish": {
       "rough": [
@@ -2363,7 +2381,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.3,
+     "price": 26.6,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -2405,9 +2423,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 29.3,
-      "whitebox": 30.4,
-      "turnkey": 32.1
+      "rough": 26.6,
+      "whitebox": 27.7,
+      "turnkey": 29.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -2690,7 +2708,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 26.9,
+     "price": 24.4,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -2732,9 +2750,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 26.9,
-      "whitebox": 27.9,
-      "turnkey": 29.3
+      "rough": 24.4,
+      "whitebox": 25.4,
+      "turnkey": 26.8
      },
      "mortgageByFinish": {
       "rough": [
@@ -2817,7 +2835,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.3,
+     "price": 26.6,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -2859,9 +2877,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 29.3,
-      "whitebox": 30.4,
-      "turnkey": 32.1
+      "rough": 26.6,
+      "whitebox": 27.7,
+      "turnkey": 29.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -3144,7 +3162,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 26.9,
+     "price": 24.4,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -3186,9 +3204,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 26.9,
-      "whitebox": 27.9,
-      "turnkey": 29.3
+      "rough": 24.4,
+      "whitebox": 25.4,
+      "turnkey": 26.8
      },
      "mortgageByFinish": {
       "rough": [
@@ -3271,7 +3289,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 29.3,
+     "price": 26.6,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -3313,9 +3331,9 @@
       "p72025"
      ],
      "finishPrices": {
-      "rough": 29.3,
-      "whitebox": 30.4,
-      "turnkey": 32.1
+      "rough": 26.6,
+      "whitebox": 27.7,
+      "turnkey": 29.4
      },
      "mortgageByFinish": {
       "rough": [
@@ -5977,8 +5995,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_301",
      "buildingId": "b_a",
      "status": "free",
@@ -6078,8 +6098,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_302",
      "buildingId": "b_a",
      "status": "sold",
@@ -6174,8 +6196,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_303",
      "buildingId": "b_a",
      "status": "reserved",
@@ -6282,8 +6306,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_304",
      "buildingId": "b_a",
      "status": "reserved",
@@ -6795,8 +6821,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_309",
      "buildingId": "b_a",
      "status": "reserved",
@@ -6897,8 +6925,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_310",
      "buildingId": "b_a",
      "status": "free",
@@ -6993,8 +7023,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_311",
      "buildingId": "b_a",
      "status": "free",
@@ -7101,8 +7133,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_312",
      "buildingId": "b_a",
      "status": "free",
@@ -7609,8 +7643,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_317",
      "buildingId": "b_a",
      "status": "sold",
@@ -7711,8 +7747,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_318",
      "buildingId": "b_a",
      "status": "sold",
@@ -7807,8 +7845,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_319",
      "buildingId": "b_a",
      "status": "free",
@@ -7920,8 +7960,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_320",
      "buildingId": "b_a",
      "status": "free",
@@ -8437,8 +8479,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_401",
      "buildingId": "b_a",
      "status": "sold",
@@ -8538,8 +8582,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_402",
      "buildingId": "b_a",
      "status": "sold",
@@ -8634,8 +8680,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_403",
      "buildingId": "b_a",
      "status": "free",
@@ -8742,8 +8790,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_404",
      "buildingId": "b_a",
      "status": "reserved",
@@ -9255,8 +9305,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_409",
      "buildingId": "b_a",
      "status": "reserved",
@@ -9357,8 +9409,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_410",
      "buildingId": "b_a",
      "status": "reserved",
@@ -9453,8 +9507,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_411",
      "buildingId": "b_a",
      "status": "reserved",
@@ -9561,8 +9617,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_412",
      "buildingId": "b_a",
      "status": "reserved",
@@ -10069,8 +10127,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_417",
      "buildingId": "b_a",
      "status": "free",
@@ -10171,8 +10231,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_418",
      "buildingId": "b_a",
      "status": "reserved",
@@ -10267,8 +10329,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_419",
      "buildingId": "b_a",
      "status": "free",
@@ -10380,8 +10444,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_420",
      "buildingId": "b_a",
      "status": "reserved",
@@ -10897,8 +10963,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_501",
      "buildingId": "b_a",
      "status": "sold",
@@ -10998,8 +11066,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_502",
      "buildingId": "b_a",
      "status": "free",
@@ -11094,8 +11164,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_503",
      "buildingId": "b_a",
      "status": "sold",
@@ -11202,8 +11274,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_504",
      "buildingId": "b_a",
      "status": "free",
@@ -11715,8 +11789,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_509",
      "buildingId": "b_a",
      "status": "free",
@@ -11816,8 +11892,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_510",
      "buildingId": "b_a",
      "status": "reserved",
@@ -11912,8 +11990,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_511",
      "buildingId": "b_a",
      "status": "free",
@@ -12020,8 +12100,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_512",
      "buildingId": "b_a",
      "status": "free",
@@ -12528,8 +12610,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_517",
      "buildingId": "b_a",
      "status": "reserved",
@@ -12629,8 +12713,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_518",
      "buildingId": "b_a",
      "status": "free",
@@ -12725,8 +12811,10 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_519",
      "buildingId": "b_a",
      "status": "sold",
@@ -12838,8 +12926,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_a_520",
      "buildingId": "b_a",
      "status": "reserved",
@@ -13356,6 +13446,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -13459,6 +13550,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -13557,6 +13649,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -13667,6 +13760,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -14184,6 +14278,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -14287,6 +14382,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -14385,6 +14481,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -14495,6 +14592,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -15005,6 +15103,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -15108,6 +15207,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -15206,6 +15306,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -15321,6 +15422,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -15842,6 +15944,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -15945,6 +16048,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -16043,6 +16147,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -16153,6 +16258,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -16670,6 +16776,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -16773,6 +16880,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -16871,6 +16979,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -16981,6 +17090,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -17491,6 +17601,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -17594,6 +17705,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -17692,6 +17804,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -17807,6 +17920,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -18327,6 +18441,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -18430,6 +18545,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -18528,6 +18644,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -18638,6 +18755,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -19155,6 +19273,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -19258,6 +19377,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -19356,6 +19476,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -19466,6 +19587,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -19976,6 +20098,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -20079,6 +20202,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -20177,6 +20301,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -20292,6 +20417,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -20812,6 +20938,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -20935,6 +21062,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -21039,6 +21167,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -21172,6 +21301,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -21688,6 +21818,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -21791,6 +21922,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -21889,6 +22021,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -21999,6 +22132,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -22508,6 +22642,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -22611,6 +22746,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -22709,6 +22845,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -22824,6 +22961,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -23339,6 +23477,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -23442,6 +23581,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -23540,6 +23680,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -23650,6 +23791,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -24159,6 +24301,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -24262,6 +24405,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -24360,6 +24504,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -24475,6 +24620,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -24990,6 +25136,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -25093,6 +25240,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -25191,6 +25339,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -25301,6 +25450,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -25810,6 +25960,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -25913,6 +26064,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -26011,6 +26163,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -26126,6 +26279,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -26641,6 +26795,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -26767,6 +26922,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -26864,6 +27020,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -26974,6 +27131,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -27502,6 +27660,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -27605,6 +27764,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -27703,6 +27863,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -27818,6 +27979,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -28329,6 +28491,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -28432,6 +28595,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -28530,6 +28694,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -28645,6 +28810,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -29162,6 +29328,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -29288,6 +29455,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -29391,6 +29559,7 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -29529,6 +29698,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -30538,7 +30708,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 27.9,
+     "price": 25.4,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -30580,8 +30750,8 @@
       "p72025"
      ],
      "finishPrices": {
-      "whitebox": 27.9,
-      "turnkey": 29.3
+      "whitebox": 25.4,
+      "turnkey": 26.8
      },
      "mortgageByFinish": {
       "whitebox": [
@@ -30658,7 +30828,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 30.4,
+     "price": 27.7,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -30700,8 +30870,8 @@
       "p72025"
      ],
      "finishPrices": {
-      "whitebox": 30.4,
-      "turnkey": 32.0
+      "whitebox": 27.7,
+      "turnkey": 29.3
      },
      "mortgageByFinish": {
       "whitebox": [
@@ -31063,7 +31233,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 27.9,
+     "price": 25.4,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -31105,8 +31275,8 @@
       "p72025"
      ],
      "finishPrices": {
-      "whitebox": 27.9,
-      "turnkey": 29.3
+      "whitebox": 25.4,
+      "turnkey": 26.8
      },
      "mortgageByFinish": {
       "whitebox": [
@@ -31183,7 +31353,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 30.4,
+     "price": 27.7,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -31225,8 +31395,8 @@
       "p72025"
      ],
      "finishPrices": {
-      "whitebox": 30.4,
-      "turnkey": 32.0
+      "whitebox": 27.7,
+      "turnkey": 29.3
      },
      "mortgageByFinish": {
       "whitebox": [
@@ -35119,7 +35289,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "lake"
+     ],
      "liquid": false,
      "id": "u_b_317",
      "buildingId": "b_b",
@@ -35603,7 +35775,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "lake"
+     ],
      "liquid": false,
      "id": "u_b_322",
      "buildingId": "b_b",
@@ -37264,8 +37438,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_b_417",
      "buildingId": "b_b",
      "status": "free",
@@ -37748,8 +37924,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_b_422",
      "buildingId": "b_b",
      "status": "reserved",
@@ -39400,8 +39578,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_b_517",
      "buildingId": "b_b",
      "status": "free",
@@ -39884,8 +40064,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "lake"
+     ],
+     "liquid": true,
      "id": "u_b_522",
      "buildingId": "b_b",
      "status": "free",
@@ -41553,6 +41735,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -42038,6 +42221,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -43708,6 +43892,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -44193,6 +44378,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -45863,6 +46049,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -46348,6 +46535,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -48017,6 +48205,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -48502,6 +48691,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -50171,6 +50361,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -50656,6 +50847,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -52322,6 +52514,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -52807,6 +53000,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -54567,6 +54761,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -55075,6 +55270,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": false,
@@ -55724,7 +55920,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 42.1,
+     "price": 38.2,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -55764,9 +55960,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 42.1,
-      "whitebox": 43.9,
-      "turnkey": 46.6
+      "rough": 38.2,
+      "whitebox": 40.0,
+      "turnkey": 42.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -55788,6 +55984,7 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
+       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -55940,7 +56137,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 42.1,
+     "price": 38.2,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -55980,9 +56177,9 @@
       "install"
      ],
      "finishPrices": {
-      "rough": 42.1,
-      "whitebox": 43.9,
-      "turnkey": 46.6
+      "rough": 38.2,
+      "whitebox": 40.0,
+      "turnkey": 42.7
      },
      "mortgageByFinish": {
       "rough": [
@@ -56004,6 +56201,7 @@
        "altyn-onay",
        "altyn-uya",
        "bcc-super",
+       "ffb-cascade",
        "ffb-digital",
        "forte-standard",
        "halyk-partner",
@@ -67416,7 +67614,7 @@
      "depth": 7.2,
      "view": "во двор",
      "purpose": null,
-     "price": 39.4,
+     "price": 36.2,
      "ceiling": 3.9,
      "terrace": {
       "kind": "garden",
@@ -67453,15 +67651,17 @@
      "nearLift": null,
      "mortgage": [
       "bank",
-      "install"
+      "install",
+      "p72025"
      ],
      "finishPrices": {
-      "turnkey": 39.4
+      "turnkey": 36.2
      },
      "mortgageByFinish": {
       "turnkey": [
        "bank",
-       "install"
+       "install",
+       "p72025"
       ]
      },
      "quotas": [],
@@ -68080,7 +68280,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "lake"
+     ],
      "liquid": false,
      "id": "u_d_301",
      "buildingId": "b_d",
@@ -68620,7 +68822,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "lake"
+     ],
      "liquid": false,
      "id": "u_d_401",
      "buildingId": "b_d",
@@ -69160,7 +69364,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "lake"
+     ],
      "liquid": false,
      "id": "u_d_501",
      "buildingId": "b_d",
@@ -69701,6 +69907,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -70249,6 +70456,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -70797,6 +71005,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -71345,6 +71554,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -71893,6 +72103,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -72441,6 +72652,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -72989,6 +73201,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -73537,6 +73750,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -74089,6 +74303,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -74641,6 +74856,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -75191,6 +75407,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -75741,6 +75958,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -76291,6 +76509,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "lake",
       "city"
      ],
      "liquid": true,
@@ -112641,12 +112860,24 @@
      "model": null
     },
     {
+     "id": "e_lake",
+     "type": "lake_park",
+     "name": "Парк с озером",
+     "x": 0.0,
+     "z": -132.0,
+     "rot": 0.0,
+     "w": null,
+     "d": null,
+     "floors": null,
+     "model": null
+    },
+    {
      "id": "e_alley",
      "type": "alley",
      "name": "Аллея Достык",
      "x": 0.0,
-     "z": -140.0,
-     "rot": 90.0,
+     "z": -191.0,
+     "rot": 0.0,
      "w": null,
      "d": null,
      "floors": null,
@@ -112668,7 +112899,7 @@
      "id": "e_clinic",
      "type": "clinic",
      "name": "Поликлиника № 12",
-     "x": -40.0,
+     "x": -131.0,
      "z": -105.0,
      "rot": 0.0,
      "w": null,
@@ -112680,7 +112911,7 @@
      "id": "e_shop",
      "type": "shop",
      "name": "Супермаркет",
-     "x": 40.0,
+     "x": 126.0,
      "z": -102.0,
      "rot": 0.0,
      "w": null,

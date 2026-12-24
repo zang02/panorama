@@ -7,22 +7,35 @@ from test_web_stage11 import world  # noqa: F401
 from test_web_stage14 import COUNT, total
 
 
-def test_conditions_are_independent(page, api, world):
+CHIP = "[data-testid=filter-extra] input[type=checkbox]"
+
+
+def found(page):
+    return int(''.join(ch for ch in page.get_by_test_id('results-count-value').inner_text() if ch.isdigit()))
+
+
+def test_chip_number_equals_found(page, api, world):
+    """Число на флажке равно «Найдено» после нажатия; «+N» — прибавка; условие другого типа переключает категорию."""
     cid = world['park']['c']['id']
     open_showcase(page, f'/?complex={cid}')
     page.get_by_test_id('filter-category').get_by_text('Все', exact=True).first.click()
+    every = found(page)
+    for path in (('filter-terrace-garden', 'filter-liquid-commercial', 'filter-line-alley'), ('filter-line-first', 'filter-line-alley', 'filter-liquid-apartment', 'filter-sight-mountains', 'filter-sight-city'),
+                 ('filter-terrace-garden', 'filter-plan-single', 'filter-plan-corner')):
+        for tid in path:
+            box = page.get_by_test_id(tid).first
+            if box.is_disabled():
+                assert page.get_by_test_id(tid + '-n').inner_text() in ('0', '+0')
+                continue
+            was, t = found(page), page.get_by_test_id(tid + '-n').inner_text()
+            box.check()
+            page.wait_for_function(COUNT, arg=was + int(t[1:]) if t[0] == '+' else int(t))
+        while page.locator(CHIP + ':checked').count():
+            page.locator(CHIP + ':checked').first.uncheck()
+        page.wait_for_function(COUNT, arg=every)                             # категория вернулась к «Все»
     page.get_by_test_id('filter-terrace-garden').first.check()
-    page.get_by_test_id('filter-liquid-commercial').first.check()
-    n = total(api, cid, terrace='garden') + total(api, cid, liquid='true', category='commercial')
-    page.wait_for_function(COUNT, arg=n)
-    # ликвидных террас в ЖК нет: объяснение и кнопка
-    page.get_by_test_id('filter-liquid-commercial').first.uncheck()
-    expect(page.get_by_test_id('filter-liquid-apartment-n')).to_have_text('0')
-    page.get_by_test_id('filter-liquid-apartment').first.check()
-    expect(page.get_by_test_id('filter-none')).to_be_visible()
-    page.get_by_test_id('filter-drop-liquid').click()
     page.wait_for_function(COUNT, arg=total(api, cid, terrace='garden'))
-    expect(page.get_by_test_id('filter-none')).to_have_count(0)
+    assert page.get_by_test_id('filter-liquid-apartment').first.is_disabled(), 'ликвидных садов в Arena City нет: вид во двор'
 
 
 def test_sights_pins_and_card(page, api, world):
@@ -37,6 +50,16 @@ def test_sights_pins_and_card(page, api, world):
     page.wait_for_function("n=>window.__pins&&window.__pins.userData.items.reduce((s,p)=>s+p.n,0)===n", arg=n, timeout=60_000)
     page.get_by_test_id('result-row').first.click()
     expect(page.get_by_test_id('card-views')).to_contain_text('на горы')
+
+
+def test_lake_in_scene_and_filter(page, api, world):
+    cid = world['aurora']['c']['id']
+    n = total(api, cid, views='lake')
+    assert n > 0
+    open_showcase(page, f'/?complex={cid}')
+    page.get_by_test_id('filter-sight-lake').first.check()
+    page.wait_for_function(COUNT, arg=n)
+    page.wait_for_function("()=>{let m=false;window.__scene&&window.__scene.traverse(o=>{if(o.name==='env-lake_park')m=true});return m}", timeout=120_000)
 
 
 def test_scene_tools(page, api, world):

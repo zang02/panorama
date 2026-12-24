@@ -7,8 +7,8 @@ export const UNIT_LINES: UnitLine[] = ['first', 'alley', 'inner', 'yard'];
 export type Kitchen = NonNullable<Unit['kitchen']>;
 export const KITCHENS: Kitchen[] = ['studio', 'separate'];
 export type LiquidKind = 'apartment' | 'commercial';
-export type Sight = 'mountains' | 'landmark' | 'city' | 'park';
-export const SIGHTS: Sight[] = ['mountains', 'landmark', 'city', 'park'];
+export type Sight = 'mountains' | 'lake' | 'landmark' | 'city' | 'park';
+export const SIGHTS: Sight[] = ['mountains', 'lake', 'landmark', 'city', 'park'];
 interface Api {
   LINE: Record<UnitLine, string>;
   KITCHEN: Record<Kitchen, string>;

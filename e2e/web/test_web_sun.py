@@ -270,7 +270,7 @@ def test_guest_parking_in_every_arena_complex(page, arena, data, key):
     open_complex(page, name)
     env = [e for e in data[key]['complex']['env'] if e['type'] == 'guest_parking']
     assert env
-    want = sum(int((e.get('w') or 60) / 2.5 + 1e-6) for e in env)
+    want = sum(int(((e.get('w') or 60) - 2) / 2.9 + 1e-6) if (e.get('d') or 11.3) < 10 else int((e.get('w') or 60) / 2.5 + 1e-6) for e in env)  # косые места у коммерции — шаг 2,9 м
     row = page.locator('[data-testid=guest-parking-summary]')
     expect(row).to_have_count(1)
     assert int(row.get_attribute('data-spots')) == want

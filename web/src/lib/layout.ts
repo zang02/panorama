@@ -68,6 +68,7 @@ export const ENV_TYPES: Record<EnvType, { name: string; color: number; h: number
   shop: { name: 'Магазин', color: 0x8b5cf6, h: 4, w: 7, d: 6 },
   house: { name: 'Жилой дом', color: 0x94a3b8, h: 11, w: 4, d: 4 },
   stop: { name: 'Остановка', color: 0xf59e0b, h: 2.6, w: 3.2, d: 1.4 },
+  lake_park: { name: 'Парк с озером', color: 0x2b86ad, h: 4, w: 146, d: 96 },
   park: { name: 'Сквер', color: 0x22c55e, h: 4, w: 8, d: 8 },
   courtyard: { name: 'Двор', color: 0x16a34a, h: 1, w: 12, d: 10 },
   guard: { name: 'Охрана', color: 0x0ea5e9, h: 2.6, w: 2.4, d: 2.4 },

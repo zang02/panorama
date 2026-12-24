@@ -86,7 +86,7 @@ function price(lay: Layout, area: number, rooms: number, floor: number, side: st
   let k = 1 + 0.004 * Math.max(0, floor - 2);
   if (side === 'back' || side === 'through') k *= 1.02;
   if (corner) k *= 1.03;
-  area += TERRACE_COEF * terrace; // v1.11: терраса — 30 % цены м²
+  area += terrace; // v1.11: терраса — доля цены м² по виду (TERRACE_COEF)
   const by = lay.pricePerM2ByRooms;
   if (by) return r1(area * (by[String(Math.min(rooms, 4))] ?? lay.pricePerM2) * k); // v1.9: цена м² по комнатности
   if (rooms === 0) k *= 1.08;
@@ -155,7 +155,7 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
           category: 'apartment', number: `${b.code}-${key}`, floor, idx: n - 1, rooms: sl.rooms, area,
           section: si + 1, side: sl.side, corner: !!corner, facade: spans,
           plan: [[r2(x0), z0], [r2(x1), z0], [r2(x1), z1], [r2(x0), z1]],
-          depth, view: view(sl.side, !!corner), purpose: null, price: firstPrice(b, price(lay, area, sl.rooms, floor, sl.side, !!corner, ter?.area ?? 0), area, floor, n - 1),
+          depth, view: view(sl.side, !!corner), purpose: null, price: firstPrice(b, price(lay, area, sl.rooms, floor, sl.side, !!corner, ter ? TERRACE_COEF[ter.kind] * ter.area : 0), area, floor, n - 1),
           ceiling: unitCeiling(lay, 'apartment', floor, f, sl.side), terrace: ter,
         });
       }

@@ -307,7 +307,7 @@ def _price(lay: dict, area: float, rooms: int, floor: int, side: str, corner: st
     k = 1 + 0.004 * max(0, floor - 2)
     k *= 1.02 if side in ('back', 'through') else 1.0
     k *= 1.03 if corner else 1.0
-    area = area + TER.COEF * terrace  # v1.11: терраса — 30 % цены м²
+    area = area + terrace  # v1.11: терраса — доля цены м² по виду (terraces.COEF)
     by = lay.get('pricePerM2ByRooms')
     if by:  # v1.9: цена м² по комнатности; без таблицы — pricePerM2 и надбавка студии 8 %
         return round(area * by.get(str(min(rooms, 4)), lay['pricePerM2']) * k, 1)
@@ -394,7 +394,7 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'rooms': sl['rooms'], 'area': area, 'section': si + 1, 'side': sl['side'], 'corner': bool(corner),
                     'facade': spans, 'plan': [[_r(x0), z0], [_r(x1), z0], [_r(x1), z1], [_r(x0), z1]],
                     'depth': depth, 'view': _view(sl['side'], corner), 'purpose': None,
-                    'price': FIN.first_price(b, _price(lay, area, sl['rooms'], floor, sl['side'], corner, ter['area'] if ter else 0.0), area, floor, n - 1),
+                    'price': FIN.first_price(b, _price(lay, area, sl['rooms'], floor, sl['side'], corner, TER.COEF[ter['kind']] * ter['area'] if ter else 0.0), area, floor, n - 1),
                     'ceiling': unit_ceiling(lay, 'apartment', floor, f, sl['side']), 'terrace': ter,
                 })
     for u in out:  # v1.12: кухня-студия, линия коммерции, ликвидность

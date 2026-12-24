@@ -3,9 +3,9 @@ import clsx from 'clsx';
 import { terraces, TERRACE_KINDS } from '../../lib/terraces';
 import { KITCHENS, market, SIGHTS, UNIT_LINES, type LiquidKind } from '../../lib/market';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { Check, ChevronDown, RotateCcw } from 'lucide-react';
-import { DEFAULT_FILTERS, extraOf, filtersChanged, hasPlan, matchUnit, NO_EXTRA, PLAN_LABEL, type ExtraKey, type Filters as FiltersState, type PlanType } from '../../lib/filters';
+import { aptExtra, comExtra, DEFAULT_FILTERS, extraOf, filtersChanged, hasPlan, matchUnit, NO_EXTRA, PLAN_LABEL, type ExtraKey, type Filters as FiltersState, type PlanType } from '../../lib/filters';
 import type { Unit } from '../../api/client';
 import { parseNumberQuery } from '../../lib/numbering';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
@@ -80,7 +80,7 @@ function SunFilter() {
 }
 
 /** Группа с выбором нескольких вариантов; ничего не выбрано — неважно. */
-function MultiChoice<T extends string>({ label, testId, options, value, onChange, count }: { label: string; testId: string; options: { value: T; label: string }[]; value: T[]; onChange: (v: T[]) => void; count?: (v: T) => number }) {
+function MultiChoice<T extends string>({ label, testId, options, value, onChange, count }: { label: string; testId: string; options: { value: T; label: string }[]; value: T[]; onChange: (v: T[]) => void; count?: (v: T) => { n: number; add: boolean } }) {
   if (!options.length) return null;
   return (
     <fieldset data-testid={testId}>
@@ -88,14 +88,15 @@ function MultiChoice<T extends string>({ label, testId, options, value, onChange
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => {
           const on = value.includes(o.value);
-          const n = count?.(o.value); // сколько найдётся вместе с остальными условиями
+          const c = count?.(o.value); // сколько найдётся после нажатия; add — столько добавится к найденным
+          const off = !on && c?.n === 0;
           return (
-            <label key={o.value} title={n === 0 ? 'С выбранными условиями таких вариантов нет' : undefined} className={clsx(n === 0 && !on && 'opacity-45', 'relative inline-flex min-h-11 cursor-pointer items-center sm:min-h-9 gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 transition-colors focus-within:ring-2 focus-within:ring-indigo-400',
+            <label key={o.value} title={off ? (c.add ? 'Эти варианты уже показаны' : 'С выбранными условиями таких вариантов нет') : c?.add ? 'Добавится к уже найденным' : undefined} className={clsx(off && 'opacity-45', 'relative inline-flex min-h-11 cursor-pointer items-center sm:min-h-9 gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 transition-colors focus-within:ring-2 focus-within:ring-indigo-400',
               on ? 'bg-indigo-500/25 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white')}>
-              <input type="checkbox" className="peer absolute inset-0 size-full cursor-pointer opacity-0" checked={on} data-testid={`${testId}-${o.value}`} onChange={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])} />
+              <input type="checkbox" className="peer absolute inset-0 size-full cursor-pointer opacity-0" checked={on} disabled={off} data-testid={`${testId}-${o.value}`} onChange={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])} />
               <span aria-hidden="true" className={clsx('grid size-4 place-items-center rounded border', on ? 'border-indigo-300 bg-indigo-500' : 'border-white/30')}>{on && <Check className="size-3" />}</span>
               {o.label}
-              {n !== undefined && <span className="text-[11px] font-bold tabular-nums opacity-70" data-testid={`${testId}-${o.value}-n`}>{n}</span>}
+              {c && <span className="text-[11px] font-bold tabular-nums opacity-70" data-testid={`${testId}-${o.value}-n`}>{c.add ? '+' : ''}{c.n}</span>}
             </label>
           );
         })}
@@ -107,7 +108,9 @@ function MultiChoice<T extends string>({ label, testId, options, value, onChange
 const PLANS: PlanType[] = ['through', 'corner', 'single'];
 
 const EXTRA_KEYS: ExtraKey[] = ['liquid', 'sights', 'terraces', 'finishes', 'plans', 'kitchens', 'lines'];
-const EXTRA_TITLE: Record<ExtraKey, string> = { liquid: 'Высоколиквидные варианты', sights: 'Что видно из окон', terraces: 'Терраса', finishes: 'Отделка', plans: 'Планировка', kitchens: 'Кухня', lines: 'Коммерция: расположение' };
+const EXTRA_TITLE: Record<ExtraKey, string> = { liquid: 'Ликвидность', sights: 'Что видно из окон', terraces: 'Терраса', finishes: 'Отделка', plans: 'Планировка', kitchens: 'Кухня', lines: 'Расположение' };
+
+const Block = ({ title }: { title: string }) => <h3 className="pt-1 text-[13px] font-extrabold text-white">{title}</h3>;
 
 /** Ничего не нашлось: какое условие мешает и сколько вариантов будет без него. */
 function NoMatch() {
@@ -132,7 +135,8 @@ function NoMatch() {
   );
 }
 
-const LIQUID_LABEL: Record<LiquidKind, string> = { apartment: 'Квартиры', commercial: 'Коммерция' };
+/** Условия квартир и коммерции не складываются: выбор условия переключает категорию, поэтому число на флажке равно «Найдено» после нажатия. */
+const typeOf = (k: ExtraKey, v: string): LiquidKind => (k === 'lines' || v === 'commercial' ? 'commercial' : 'apartment');
 
 /** Раздел «Дополнительно»: высоколиквидные варианты, террасы, отделка, планировка, кухня, линия коммерции.
     Показываем только то, что есть в этом ЖК и относится к выбранной категории. */
@@ -140,8 +144,11 @@ function ExtraFilters() {
   const f = useShowcase((s) => s.filters);
   const setFilters = useShowcase((s) => s.setFilters);
   const units = useShowcase((s) => s.units);
+  // категорию переключил выбор условия (была «Все»): второй раздел остаётся на экране, со снятием последнего условия вернётся «Все»
+  const [auto, setAuto] = useState<LiquidKind | null>(null);
+  const isAuto = auto !== null && auto === f.category;
   const has = useMemo(() => {
-    const show = (c: LiquidKind) => f.category === 'all' || f.category === c;
+    const show = (c: LiquidKind) => f.category === 'all' || f.category === c || (isAuto && f.category !== 'parking' && f.category !== 'storage');
     const ap = show('apartment') ? units.filter((u) => u.category === 'apartment') : [];
     const com = show('commercial') ? units.filter((u) => u.category === 'commercial') : [];
     return {
@@ -153,7 +160,7 @@ function ExtraFilters() {
       lines: UNIT_LINES.filter((k) => com.some((u) => u.line === k)),
       liquid: (['apartment', 'commercial'] as const).filter((k) => (k === 'apartment' ? ap : com).some((u) => u.liquid)),
     };
-  }, [units, f.category]);
+  }, [units, f.category, isAuto]);
   // в другом ЖК или категории выбранного варианта может не быть — снимаем его, чтобы список не оказался пустым
   useEffect(() => {
     if (!units.length) return;
@@ -168,21 +175,40 @@ function ExtraFilters() {
   const phaseByBuilding = useShowcase((s) => s.phaseByBuilding);
   const sunClass = useShowcase((s) => s.sunClass);
   const { counts, total } = useMemo(() => {
-    const m = new Map<string, number>();
-    const run = (patch: Partial<FiltersState>, cat?: Unit['category']) => {
-      const g = { ...f, ...patch };
-      return units.reduce((s, u) => s + ((!cat || u.category === cat) && matchUnit(u, g, phaseByBuilding, sunClass) ? 1 : 0), 0);
-    };
+    const m = new Map<string, { n: number; add: boolean }>();
+    const run = (g: FiltersState, test?: (u: Unit) => boolean) => units.reduce((s, u) => s + ((!test || test(u)) && matchUnit(u, g, phaseByBuilding, sunClass) ? 1 : 0), 0);
+    const now = run(f);
     for (const k of EXTRA_KEYS)
       for (const v of has[k]) {
-        const com = k === 'lines' || v === 'commercial';
-        m.set(`${k}:${v}`, run({ [k]: k === 'liquid' ? [...new Set([...f.liquid, v])] : [v] } as Partial<FiltersState>, com ? 'commercial' : 'apartment'));
+        const type = typeOf(k, v), cur = f[k] as string[];
+        const other = type === 'commercial' ? aptExtra(f) : comExtra(f);
+        const base: FiltersState = { ...f, ...(other || (f.category !== 'all' && f.category !== type) ? NO_EXTRA : {}), category: type };
+        const add = !other && !cur.includes(v) && k !== 'liquid' && cur.length > 0; // в группе уже что-то выбрано — «+N» к найденным
+        m.set(`${k}:${v}`, { add, n: add ? run({ ...base, [k]: [...cur, v] } as FiltersState) - now : run({ ...base, [k]: [v] } as FiltersState) });
       }
-    return { counts: m, total: run({}) };
+    return { counts: m, total: now };
   }, [units, f, has, phaseByBuilding, sunClass]);
-  const cnt = (k: ExtraKey) => (v: string) => counts.get(`${k}:${v}`) ?? 0;
+  const cnt = (k: ExtraKey) => (v: string) => counts.get(`${k}:${v}`) ?? { n: 0, add: false };
+  const pick = <K extends ExtraKey>(k: K) => (next: FiltersState[K]) => {
+    const added = (next as string[]).find((v) => !(f[k] as string[]).includes(v));
+    const patch: Partial<FiltersState> = { [k]: next };
+    if (added) {
+      const type = typeOf(k, added);
+      if (f.category !== type) {
+        if (f.category === 'all' || isAuto) setAuto(type);
+        Object.assign(patch, NO_EXTRA, { category: type, [k]: [added] });
+        if (f.category === 'all' && !(type === 'commercial' ? aptExtra(f) : comExtra(f))) Object.assign(patch, extraOf(f), { [k]: next });
+      }
+    } else if (isAuto && EXTRA_KEYS.every((x) => (x === k ? next : f[x]).length === 0)) {
+      setAuto(null);
+      patch.category = 'all';
+    }
+    setFilters(patch);
+  };
   const n = EXTRA_KEYS.reduce((s, k) => s + f[k].length, 0);
   if (!Object.values(has).some((l) => l.length)) return null;
+  const comAny = has.lines.length > 0 || has.liquid.includes('commercial');
+  const aptAny = has.liquid.includes('apartment') || EXTRA_KEYS.some((k) => k !== 'liquid' && k !== 'lines' && has[k].length > 0);
   return (
     <details open className="group rounded-xl bg-white/[0.03] ring-1 ring-white/10" data-testid="filter-extra">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-bold text-slate-200">
@@ -192,14 +218,17 @@ function ExtraFilters() {
       </summary>
       <div className="grid gap-2.5 px-3 pb-3">
         {n > 0 && total === 0 && <NoMatch />}
-        <MultiChoice label="Высоколиквидные варианты" testId="filter-liquid" options={has.liquid.map((k) => ({ value: k, label: LIQUID_LABEL[k] }))} value={f.liquid} onChange={(v) => setFilters({ liquid: v })} count={cnt('liquid')} />
-        <MultiChoice label="Что видно из окон" testId="filter-sight" options={has.sights.map((k) => ({ value: k, label: market().VIEW[k] }))} value={f.sights} onChange={(v) => setFilters({ sights: v })} count={cnt('sights')} />
-        <MultiChoice label="Терраса" testId="filter-terrace" options={has.terraces.map((k) => ({ value: k, label: k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k] }))} value={f.terraces} onChange={(v) => setFilters({ terraces: v })} count={cnt('terraces')} />
-        <MultiChoice label="Отделка" testId="filter-finish" options={has.finishes.map((k) => ({ value: k, label: FINISH_LABEL[k] }))} value={f.finishes} onChange={(v) => setFilters({ finishes: v })} count={cnt('finishes')} />
-        <MultiChoice label="Планировка" testId="filter-plan" options={has.plans.map((k) => ({ value: k, label: PLAN_LABEL[k] }))} value={f.plans} onChange={(v) => setFilters({ plans: v })} count={cnt('plans')} />
-        <MultiChoice label="Кухня" testId="filter-kitchen" options={has.kitchens.map((k) => ({ value: k, label: market().KITCHEN[k] }))} value={f.kitchens} onChange={(v) => setFilters({ kitchens: v })} count={cnt('kitchens')} />
-        <MultiChoice label="Коммерция: расположение" testId="filter-line" options={has.lines.map((k) => ({ value: k, label: market().LINE[k] }))} value={f.lines} onChange={(v) => setFilters({ lines: v })} count={cnt('lines')} />
-        <p className="text-[11px] text-slate-500">Можно выбрать несколько вариантов. Число — сколько найдётся вместе с остальными условиями; метки на модели видны и сквозь дома.</p>
+        {aptAny && <Block title="Квартиры" />}
+        <MultiChoice label="Ликвидность" testId="filter-liquid" options={has.liquid.filter((k) => k === 'apartment').map((k) => ({ value: k, label: 'Высоколиквидные' }))} value={f.liquid} onChange={pick('liquid')} count={cnt('liquid')} />
+        <MultiChoice label="Что видно из окон" testId="filter-sight" options={has.sights.map((k) => ({ value: k, label: market().VIEW[k] }))} value={f.sights} onChange={pick('sights')} count={cnt('sights')} />
+        <MultiChoice label="Терраса" testId="filter-terrace" options={has.terraces.map((k) => ({ value: k, label: k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k] }))} value={f.terraces} onChange={pick('terraces')} count={cnt('terraces')} />
+        <MultiChoice label="Отделка" testId="filter-finish" options={has.finishes.map((k) => ({ value: k, label: FINISH_LABEL[k] }))} value={f.finishes} onChange={pick('finishes')} count={cnt('finishes')} />
+        <MultiChoice label="Планировка" testId="filter-plan" options={has.plans.map((k) => ({ value: k, label: PLAN_LABEL[k] }))} value={f.plans} onChange={pick('plans')} count={cnt('plans')} />
+        <MultiChoice label="Кухня" testId="filter-kitchen" options={has.kitchens.map((k) => ({ value: k, label: market().KITCHEN[k] }))} value={f.kitchens} onChange={pick('kitchens')} count={cnt('kitchens')} />
+        {comAny && <Block title="Коммерция" />}
+        <MultiChoice label="Ликвидность" testId="filter-liquid" options={has.liquid.filter((k) => k === 'commercial').map((k) => ({ value: k, label: 'Высоколиквидные' }))} value={f.liquid} onChange={pick('liquid')} count={cnt('liquid')} />
+        <MultiChoice label="Расположение" testId="filter-line" options={has.lines.map((k) => ({ value: k, label: market().LINE[k] }))} value={f.lines} onChange={pick('lines')} count={cnt('lines')} />
+        <p className="text-[11px] text-slate-500">Число — сколько найдётся после нажатия, «+» — сколько добавится к найденным. Бледных вариантов с такими условиями нет. Метки на модели видны и сквозь дома.</p>
       </div>
     </details>
   );

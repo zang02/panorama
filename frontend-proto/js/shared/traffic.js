@@ -67,7 +67,7 @@ function person(T){
 const CLOTHES=[0xc2413b,0x2563a8,0xe6e1d6,0x3f6b52,0x8a5a9e,0xd99a2b,0x5b6472,0x2f3b52,0xb86f52,0x4aa3a8,0xd9738f,0x7a8f3c];
 
 /** Пешеходы: маршруты по вершинам. За угол не уходят: дошёл до конца фасада — повернул назад по другой стороне тротуара; часть заходит в магазин. */
-function walkers(rr,fr,extra,density){
+function walkers(rr,fr,extra,density,loops){
   const out=[],add=(pts,dwellAt,dwell)=>{const L=[0];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];L.push(L[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
     const v=1.05+rr()*0.55;out.push({p:pts,L,len:L[pts.length],v,t:rr()*(L[pts.length]/v+(dwell||0)),dwell:dwell||0,at:dwellAt==null?-1:dwellAt,k:rr()<0.08?0.68:0.93+rr()*0.13,ph:rr()*6.28,c:CLOTHES[Math.floor(rr()*CLOTHES.length)]});};
   fr.forEach(f=>{const n=f.len/100*levelOf(f.line).people*density,ux=(f.bx-f.ax)/f.len,uz=(f.bz-f.az)/f.len,W=(t,o)=>[f.ax+ux*t+f.nx*o,f.az+uz*t+f.nz*o];
@@ -77,6 +77,7 @@ function walkers(rr,fr,extra,density){
       else{const a=rr()*f.len*0.35,b=f.len-rr()*f.len*0.35;add([W(a,o1),W(b,o1),W(b,o2),W(a,o2)]);}}});
   (extra||[]).forEach(e=>{const n=Math.round(e.len/100*e.people*density),ux=(e.bx-e.ax)/e.len,uz=(e.bz-e.az)/e.len,W=(t,o)=>[e.ax+ux*t-uz*o,e.az+uz*t+ux*o];
     for(let i=0;i<n;i++){const h=e.half,o1=(0.15+rr()*0.85)*h,o2=-(0.15+rr()*0.85)*h,a=rr()*(e.len-30),b=Math.min(e.len,a+60+rr()*120);add([W(a,o1),W(b,o1),W(b,o2),W(a,o2)]);}});
+  (loops||[]).forEach(l=>{const n=Math.round(30*density);for(let i=0;i<n;i++){const cx=l.reduce((s,p)=>s+p[0],0)/l.length,cz=l.reduce((s,p)=>s+p[1],0)/l.length,k=0.985+rr()*0.03,p=l.map(q=>[cx+(q[0]-cx)*k,cz+(q[1]-cz)*k]);add(rr()<0.5?p:p.reverse());}});
   return out;}
 
 /** Полосы «Проходимость» вдоль фасадов: один меш, цвет — по уровню. */
@@ -86,7 +87,7 @@ function heat(T,fr,y){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));
   const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.72,depthWrite:false,side:T.DoubleSide,toneMapped:false}));m.name='footfall';m.renderOrder=3;m.raycast=()=>{};return m;}
 
-/** Строит движение. opts: {ring:{x0,x1,z0,z1}, off, buildings, units, lanes, promenades, seed, density=1, y:{road,lane,walk}, shadow, cars=true}.
+/** Строит движение. opts: {ring:{x0,x1,z0,z1}, off, buildings, units, lanes, promenades, loops — дорожки вокруг озёр, seed, density=1, y:{road,lane,walk}, shadow, cars=true}.
     Возвращает {group, update(dt), setHeat(v), setMoving(v), stats, dispose}. */
 function build(T,opts){
   const o=opts,rr=Z.rng(Z.hash('traffic|'+(o.seed||''))),dens=o.density==null?1:o.density,Y=Object.assign({road:0.16,lane:0.25,walk:0.2},o.y||{}),grp=new T.Group();grp.name='traffic';
@@ -121,7 +122,7 @@ function build(T,opts){
     a[k+12]=c.x;a[k+13]=inside(c.x,c.z)?Y.lane:Y.road;a[k+14]=c.z;a[k+15]=1;});q.im.instanceMatrix.needsUpdate=true;});
   /* пешеходы */
   const extra=(o.promenades||[]).map(e=>{const a=(+e.rot||0)*Math.PI/180,h=(e.w||200)/2-6;return{ax:e.x-Math.cos(a)*h,az:e.z+Math.sin(a)*h,bx:e.x+Math.cos(a)*h,bz:e.z-Math.sin(a)*h,len:2*h,half:3,people:5};});
-  const ps=walkers(rr,fr,extra,dens),G=person(T),pm=[];
+  const ps=walkers(rr,fr,extra,dens,o.loops),G=person(T),pm=[];
   if(ps.length){const mk=(g,color)=>{const im=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.9}),ps.length);im.frustumCulled=false;im.raycast=()=>{};if(T.DynamicDrawUsage)im.instanceMatrix.setUsage(T.DynamicDrawUsage);
       if(color){const c=new T.Color();ps.forEach((p,i)=>im.setColorAt(i,c.set(p.c)));}mov.add(im);pm.push(im);return im;};
     const t=mk(G.torso,true);t.name='people';mk(G.head);mk(G.leg);mk(G.leg);}

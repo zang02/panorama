@@ -24,6 +24,7 @@ export interface TrafficSim {
 export type FootLine = 'first' | 'alley' | 'inner' | 'yard';
 export interface PinItem { id: string; building: string; n: number; x: number; y: number; z: number }
 export interface Zhk3dApi {
+  lakeLoop(env: unknown, catalog: unknown): [number, number][];
   guestSpots(env: unknown, catalog: unknown): number;
   /** v1.13: движение у ЖК (машины и пешеходы), горы на горизонте, метки подходящих вариантов. */
   traffic: { LEVEL: Record<FootLine, { id: string; name: string; people: number; color: number }>; build(three: typeof import('three'), opts: Record<string, unknown>): TrafficSim };

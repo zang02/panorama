@@ -8,9 +8,9 @@
 const Z=root.ZHK3D=root.ZHK3D||{};
 
 /** Типы, которые строит этот модуль (остальные — installation, courtyard — рисует вызывающий). */
-const TYPES=['alley','park','clinic','hospital','school','kindergarten','shop','stop','sports','playground','guard','house','fence','gate','driveway','ev_charger','amphitheater','bbq','lounge','lane','promenade','guest_parking'];
+const TYPES=['alley','park','lake_park','clinic','hospital','school','kindergarten','shop','stop','sports','playground','guard','house','fence','gate','driveway','ev_charger','amphitheater','bbq','lounge','lane','promenade','guest_parking'];
 /** Габариты по умолчанию, если каталог не передан (копия contract/env-catalog.json). */
-const DEF={alley:{w:120,d:12},park:{w:40,d:30},clinic:{w:66,d:18,floors:5,floorHeight:3.6},hospital:{w:90,d:18,floors:7,floorHeight:3.6},
+const DEF={alley:{w:120,d:12},park:{w:40,d:30},lake_park:{w:146,d:96},clinic:{w:66,d:18,floors:5,floorHeight:3.6},hospital:{w:90,d:18,floors:7,floorHeight:3.6},
   school:{w:180,d:175,floors:3,floorHeight:3.6},kindergarten:{w:100,d:80,floors:2,floorHeight:3.3},shop:{w:42,d:30,floors:1,floorHeight:5.5},
   stop:{w:30,d:4,h:2.4},sports:{w:30,d:18},playground:{w:20,d:15},guard:{w:3,d:3,h:3},courtyard:{w:12,d:10},house:{w:60,d:15,floors:9,floorHeight:3},
   installation:{w:4,d:4,h:4},fence:{w:30,d:0.4,h:1.8},gate:{w:14,d:0.6,h:2.2},driveway:{w:40,d:4.2,h:0},ev_charger:{w:7.5,d:5.3,h:1.6},amphitheater:{w:20,d:16,h:3.2},bbq:{w:10,d:8,h:3},lounge:{w:14,d:10,h:2.8},lane:{w:200,d:20,h:0.2},promenade:{w:240,d:24,h:0.2},guest_parking:{w:60,d:11.3,h:0.2}};
@@ -306,6 +306,41 @@ function park(K,env,r){
   [[-6,4,0],[6,-4,Math.PI],[4,-8.5,Math.PI/2],[-4,8.5,-Math.PI/2]].forEach(b=>bench(wood,metal,b[0]*1.0,b[1]*1.0,b[2]));
   lamp(metal,glow,-3,-3,4.5,0.9);lamp(metal,glow,3,3,4.5,-0.9);
   K.batch('wall-plaster',0xd9d6cc).cyl(1.6,0.5,0,0.06,0,16);K.batch('glass',0x6fb0d8,{m:{transparent:true,depthWrite:false,opacity:0.75}}).cyl(1.35,0.1,0,0.4,0,16);
+}
+/** Контур озера: точка под углом t на расстоянии k от берега (1 — берег); форма слегка неправильная, одинаковая для воды, песка и дорожки. */
+function lakePt(r,t,k){const w=1+0.07*Math.sin(2*t+0.6)+0.05*Math.sin(3*t+1.9);return[r.w*0.335*w*k,r.d*0.3*w*k].map((q,i)=>q*(i?Math.sin(t):Math.cos(t)));}
+/** Дорожка вокруг озера в мире — для пешеходов: [[x,z],…]. */
+Z.lakeLoop=(env,cat)=>{const r=resolve(env,cat),o=[];for(let i=0;i<44;i++){const p=lakePt(r,i/44*Math.PI*2,1.24);o.push(toWorld(env,p[0],p[1]));}return o;};
+/** Парк с озером (146 × 96 м): вода с песчаным берегом, дорожка вокруг, входная площадь со стороны +z, причал с лодками, беседка на островке и мостик. */
+function lakePark(K,env,r){
+  const {w,d}=r,rr=rng(hash(env.id||'lake')),T=K.T,TAU=Math.PI*2;
+  const pv=K.tileMat('paving','#d6cfc0','#aea799',0,'paving-grey'),grass=K.mat('grass',0x5a9a46,{m:{roughness:1},photo:'grass'}),sand=K.mat('sand',0xdcc890,{m:{roughness:1}}),
+    water=K.mat('water',0x2b86ad,{m:{roughness:0.08,metalness:0.25}}),deep=K.mat('water',0x1c6a94,{k:'deep',m:{roughness:0.08,metalness:0.25}});
+  K.plane(grass,w,d,0,0.03,0,6);
+  const pts=(k,rev)=>{const a=[];for(let i=0;i<72;i++){const p=lakePt(r,(rev?-1:1)*i/72*TAU,k);a.push(new T.Vector2(p[0],-p[1]));}return a;};
+  const blob=(m,k1,k0,y)=>{const sh=new T.Shape(pts(k1));if(k0)sh.holes.push(new T.Path(pts(k0,true)));const g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2);
+    const uv=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,ps.getX(i),ps.getZ(i));const me=new T.Mesh(g,m);me.position.y=y;me.receiveShadow=true;K.grp.add(me);};
+  blob(pv,1.29,1.19,0.09);blob(sand,1.1,0.97,0.13);blob(water,1,0,0.17);blob(deep,0.72,0,0.2);
+  const zEnd=lakePt(r,Math.PI/2,1.24)[1],xE=lakePt(r,0,1.24)[0],xW=lakePt(r,Math.PI,1.24)[0];
+  // входная площадь к улице, боковые дорожки
+  K.plane(pv,30,d/2-zEnd,0,0.08,(d/2+zEnd)/2,1);K.plane(pv,w/2-xE,3,(w/2+xE)/2,0.08,0,1);K.plane(pv,w/2+xW,3,(xW-w/2)/2,0.08,0,1);
+  const trunk=K.batch('wood',0x6b4a2b),leaf=K.batch('leaf',0x3b7d3c,{m:{roughness:0.9}}),leaf2=K.batch('leaf',0x4f9448,{m:{roughness:0.9},k:'b'}),metal=K.batch('metal',0x3c4148),wood=K.batch('wood',0x8a6a3f),
+    glow=K.batch('lamp',0xfff2c0,{m:{emissive:0xfff2c0,emissiveIntensity:0.7}}),white=K.batch('wall-plaster',0xf1efe8),roof=K.batch('roof',0x9a4a35,{k:'gaz'}),reed=K.batch('leaf',0x7f9a45,{k:'reed'}),stone=K.batch('wall-stone',0xb4b2aa,{k:'lk'});
+  for(let i=0;i<16;i++){const t=(i+0.5)/16*TAU,p=lakePt(r,t,1.33),q=lakePt(r,t+0.12,1.15);if(Math.abs(p[0])>16||p[1]<0)lamp(metal,glow,p[0],p[1],4.5,p[1]>0?-1:1);
+    bench(wood,metal,q[0],q[1],Math.atan2(-q[0],-q[1]));}
+  // деревья: по краям парка; у входной площади (+z) — открыто, чтобы воду было видно с улицы и из окон
+  for(let i=0,n=0;i<600&&n<78;i++){const x=(rr()-0.5)*(w-5),z=(rr()-0.5)*(d-5),t=Math.atan2(z/(r.d*0.3),x/(r.w*0.335)),e=lakePt(r,t,1.36);
+    if(Math.hypot(x,z)<Math.hypot(e[0],e[1])||(z>0&&Math.abs(x)<24)||Math.abs(z)<3&&Math.abs(x)>xE-4)continue;if(z>d*0.28&&rr()<0.6)continue;n++;treeLow(trunk,rr()<0.5?leaf:leaf2,x,z,6+rr()*3.5,4+rr()*2);}
+  for(let i=0;i<70;i++){const t=(0.62+rr()*0.3+(i%2)*0.86)*TAU,p=lakePt(r,t,0.95+rr()*0.06);reed.cone(0.09,1+rr()*0.7,p[0],0.15,p[1],4);}
+  // причал с лодками
+  const pz=lakePt(r,Math.PI/2,1.08)[1];wood.box(3,0.14,12,0,0.5,pz-6);wood.box(11,0.14,3,0,0.5,pz-12.5);for(let i=0;i<4;i++)[-1.3,1.3].forEach(x=>wood.cyl(0.1,0.6,x,0,pz-1-i*3.6,6));
+  [[-7,0xd6453d,0.2],[7.4,0xf2c230,-0.35],[-15,0x3b82c4,0.9]].forEach((b,i)=>{const c=K.batch('metal',b[1],{k:'boat'});c.ball(0.75,0.34,1.7,b[0],0.36,pz-13+i*1.5);white.box(0.9,0.08,0.5,b[0],0.62,pz-13+i*1.5);});
+  // островок с беседкой и мостик
+  const ix=-r.w*0.13,iz=-r.d*0.07;stone.cyl(5.6,0.4,ix,0,iz,18);K.batch('grass',0x6fae57,{k:'isl'}).cyl(5.2,0.12,ix,0.4,iz,18);white.cyl(3,0.12,ix,0.5,iz,12);
+  for(let i=0;i<8;i++){const a=i/8*TAU;white.cyl(0.11,2.7,ix+Math.cos(a)*2.6,0.6,iz+Math.sin(a)*2.6,6);}roof.cone(3.6,1.7,ix,3.3,iz,8);
+  const bw=lakePt(r,Math.PI,1.1)[0],L=ix-5-bw;wood.box(L,0.14,2.2,bw+L/2,0.62,iz);[-1,1].forEach(s=>{white.box(L,0.07,0.07,bw+L/2,1.55,iz+s);for(let x=bw+0.6;x<ix-5;x+=2)white.box(0.06,0.9,0.06,x,0.7,iz+s);});
+  // арка у входа
+  [-5.5,5.5].forEach(x=>white.box(0.9,4.2,0.9,x,0,d/2-3));white.box(13,0.8,1,0,4.2,d/2-3);
 }
 function playground(K,env,r){
   const {w,d}=r,rr=rng(hash(env.id||'pg'));
@@ -807,7 +842,7 @@ Z.crossings=crossings;
 function buildEnv(T,env,catalog,opts){
   opts=opts||{};const r=resolve(env,catalog),K=kit(T,env);K.all=opts.all||Z.context;K.cat=catalog;
   K.grp.name='env-'+(env.type||'obj');
-  const b={clinic:(k,e,x)=>clinicLike(k,e,x,false),hospital:(k,e,x)=>clinicLike(k,e,x,true),school,kindergarten:kinder,shop,house,alley,park,playground,sports,guard,stop,fence:fenceObj,gate:gateObj,driveway:drivewayObj,ev_charger:evCharger,amphitheater,bbq,lounge,lane,promenade,guest_parking:guestParking}[env.type];
+  const b={clinic:(k,e,x)=>clinicLike(k,e,x,false),hospital:(k,e,x)=>clinicLike(k,e,x,true),school,kindergarten:kinder,shop,house,alley,park,lake_park:lakePark,playground,sports,guard,stop,fence:fenceObj,gate:gateObj,driveway:drivewayObj,ev_charger:evCharger,amphitheater,bbq,lounge,lane,promenade,guest_parking:guestParking}[env.type];
   if(env.type==='driveway')K.joins=drivewayJoins(env,r,opts.all||Z.context,catalog);
   if(b)b(K,env,r);
   K.flush();

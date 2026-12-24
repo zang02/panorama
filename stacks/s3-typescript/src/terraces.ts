@@ -2,7 +2,8 @@
 export type TerraceIn = { unit: string; kind: string };
 export type Terrace = { kind: string; area: number; depth: number; plan: number[][]; hedge: boolean };
 export const TERRACE_KINDS = ['garden', 'setback', 'roof', 'cantilever'];
-export const TERRACE_COEF = 0.3;
+/** Доля цены м² для площади террасы; сад первого этажа — 10 % (v1.14). */
+export const TERRACE_COEF: Record<string, number> = { garden: 0.1, setback: 0.3, roof: 0.3, cantilever: 0.3 };
 const DEPTH: Record<string, number> = { garden: 3.6, setback: 1.5, roof: 4.5, cantilever: 1.5 };
 const SIDE_GAP: Record<string, number> = { garden: 0, setback: 0, roof: 0.3, cantilever: 0.3 };
 const ROOF_EDGE = 0.4;

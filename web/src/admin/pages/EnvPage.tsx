@@ -12,7 +12,7 @@ const TYPES: { value: EnvType; label: string }[] = [
   { value: 'stop', label: 'Остановка' }, { value: 'park', label: 'Парк' }, { value: 'courtyard', label: 'Двор' }, { value: 'guard', label: 'КПП' }, { value: 'fence', label: 'Ограждение' }, { value: 'gate', label: 'Въезд во двор' }, { value: 'driveway', label: 'Проезд во дворе' },
   { value: 'playground', label: 'Площадка' }, { value: 'installation', label: 'Инсталляция (CSS)' },
   { value: 'ev_charger', label: 'Электрозарядная станция' }, { value: 'amphitheater', label: 'Амфитеатр' }, { value: 'bbq', label: 'Барбекю-зона' }, { value: 'lounge', label: 'Зона отдыха' },
-  { value: 'lane', label: 'Улица района' }, { value: 'promenade', label: 'Прогулочная аллея' }, { value: 'guest_parking', label: 'Гостевой паркинг' },
+  { value: 'lake_park', label: 'Парк с озером' }, { value: 'lane', label: 'Улица района' }, { value: 'promenade', label: 'Прогулочная аллея' }, { value: 'guest_parking', label: 'Гостевой паркинг' },
 ];
 /** Превью-иконки новых типов двора (контракт 1.6). */
 const TYPE_ICON: Partial<Record<EnvType, { Icon: LucideIcon; color: string }>> = {

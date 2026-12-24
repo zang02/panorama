@@ -1,7 +1,7 @@
 /** Контракт 1.12–1.13: линия коммерции, кухня-студия, виды из окон, ликвидность — порт contract/tools/market.py. Пороги — liquidity из contract/layouts.json. */
 export const LINES = ['first', 'alley', 'inner'];
 export const VIEW_SIDES = ['front', 'back', 'start', 'end'];
-export const VIEW_KINDS = ['mountains', 'landmark', 'city', 'park'];
+export const VIEW_KINDS = ['mountains', 'lake', 'landmark', 'city', 'park'];
 export type LiquidityRule = { midFrom: number; midDiv: number; living: string[] };
 export type ViewIn = { side: string; kind: string; floorMin: number; section: number | null };
 export type Market = { kitchen: 'studio' | 'separate' | null; line: string | null; views: string[]; liquid: boolean };

@@ -773,7 +773,7 @@ export interface paths {
                     finish?: string;
                     /** @description v1.12. Кухня квартиры: studio — объединена с гостиной, separate — отдельная */
                     kitchen?: "studio" | "separate";
-                    /** @description v1.13. Квартиры с видом через запятую (любой из перечисленных): mountains — горы, landmark — достопримечательность, city — панорама города, park — парк или аллея */
+                    /** @description v1.13. Квартиры с видом через запятую (любой из перечисленных): mountains — горы, lake — парк с озером, landmark — достопримечательность, city — панорама города, park — парк или аллея */
                     views?: string;
                     /** @description v1.12. Коммерция по линиям через запятую: first — первая линия, alley — на аллею, inner — внутренняя улица, yard — во двор */
                     line?: string;
@@ -1394,7 +1394,7 @@ export interface components {
          * @description v1.7: lane — малая улица района (w — длина вдоль оси, d — ширина между фасадами), promenade — прогулочная аллея с проездом для служебного транспорта (w — длина, d — ширина)
          * @enum {string}
          */
-        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation" | "ev_charger" | "amphitheater" | "bbq" | "lounge" | "lane" | "promenade" | "guest_parking";
+        EnvType: "hospital" | "clinic" | "school" | "kindergarten" | "shop" | "house" | "stop" | "park" | "lake_park" | "alley" | "sports" | "courtyard" | "guard" | "gate" | "fence" | "driveway" | "playground" | "installation" | "ev_charger" | "amphitheater" | "bbq" | "lounge" | "lane" | "promenade" | "guest_parking";
         /** @enum {string} */
         FinishId: "rough" | "whitebox" | "turnkey";
         FinishCatalog: {
@@ -1521,7 +1521,7 @@ export interface components {
                 /** @enum {string} */
                 side: "front" | "back" | "start" | "end";
                 /** @enum {string} */
-                kind: "mountains" | "landmark" | "city" | "park";
+                kind: "mountains" | "lake" | "landmark" | "city" | "park";
                 floorMin: number;
                 section?: number | null;
             }[];
@@ -1869,7 +1869,7 @@ export interface components {
              */
             readonly line?: "first" | "alley" | "inner" | "yard" | null;
             /** @description v1.13. Что видно из окон квартиры (по Building.views); у прочих помещений — пусто */
-            readonly views?: ("mountains" | "landmark" | "city" | "park")[];
+            readonly views?: ("mountains" | "lake" | "landmark" | "city" | "park")[];
             /** @description v1.12. Высоколиквидный вариант по правилу liquidity (GET /layouts) */
             readonly liquid?: boolean;
             /** @description v1.11. Терраса квартиры или null */

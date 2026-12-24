@@ -65,7 +65,7 @@ def test_kinds(api, bld):
     # цена: 30 % цены м² за площадь террасы
     r, t = us['701'], us['701']['terrace']
     lay = LAYS['comfort-8']
-    assert r['price'] == L._price(lay, r['area'] + TER.COEF * t['area'], r['rooms'], 7, r['side'], None)
+    assert r['price'] == L._price(lay, r['area'] + TER.COEF[t['kind']] * t['area'], r['rooms'], 7, r['side'], None)
 
 
 def test_filter(api, bld):

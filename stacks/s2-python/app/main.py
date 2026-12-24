@@ -28,7 +28,7 @@ CONTRACT = pathlib.Path(os.environ.get("CONTRACT_DIR", HERE.parent.parent / "con
 LEADS_LIMIT = int(os.environ.get("LEADS_RATE_LIMIT", "20"))
 LEADS_WINDOW = int(os.environ.get("LEADS_RATE_WINDOW", "60"))
 RENDERER_URL = os.environ.get("RENDERER_URL", "").rstrip("/")
-VERSION = "1.13.0"
+VERSION = "1.14.0"
 
 sys.path.insert(0, str(CONTRACT / "tools"))
 import layouts as LAY  # эталонный генератор контракта 1.2
@@ -845,7 +845,7 @@ def list_units(cid: str, category: Category | None = None, status: Status | None
                terrace: str | None = Query(None, pattern=r"^(any|garden|setback|roof|cantilever)(,(any|garden|setback|roof|cantilever))*$"),
                finish: str | None = None, kitchen: Literal["studio", "separate"] | None = None, liquid: bool | None = None,
                line: str | None = Query(None, pattern=r"^(first|alley|inner|yard)(,(first|alley|inner|yard))*$"),
-               views: str | None = Query(None, pattern=r"^(mountains|landmark|city|park)(,(mountains|landmark|city|park))*$"),
+               views: str | None = Query(None, pattern=r"^(mountains|lake|landmark|city|park)(,(mountains|lake|landmark|city|park))*$"),
                plan: str | None = Query(None, pattern=r"^(through|corner|single)(,(through|corner|single))*$"), program: str | None = None,
                method: PayMethod | None = None, limit: int = Query(100, ge=1, le=500),
                offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
