@@ -611,9 +611,12 @@ function addFurniture(ctx,parent,L,M){
     const S=roomState(L,r),n=r.name,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;r.placed=S.placed;
     const longest=freeSides(L,r,false),tall=freeSides(L,r,true);
     if(n==='Гостиная'||n==='Студия'||n==='Кухня-гостиная'){
-      if(n==='Кухня-гостиная')kitchenIn(r,S,tall,longest,false);
+      let kSide=null;if(n==='Кухня-гостиная'){kitchenIn(r,S,tall,longest,false);kSide=S.placed.length?tall[0]||longest[0]:null;
+        // диван — у стены напротив гарнитура, лицом к нему; стол — ближе к окну
+        const so=kSide&&slot(L,S,OPP[kSide],2.1,0.95,{at:'end',inset:0.05});put(ctx,parent,S,'sofa',so,MM);
+        const dt=placeFree(L,S,cx,cz,1.2,0.8,Math.PI/2)||placeFree(L,S,cx,r.z1-0.9,1.0,0.7,0);if(dt)put(ctx,parent,S,'diningTable',dt,MM);}
       const tvSide=(tall[0]||longest[0]);
-      if(tvSide){
+      if(tvSide&&!kSide){
         const tv=slot(L,S,tvSide,Math.min(1.8,sideLen(r,tvSide)-0.4),0.42,{at:'center',inset:0.04});put(ctx,parent,S,'tvUnit',tv,MM);
         if(tv){ // диван напротив телевизора; ковёр и столик посередине
           const sofaSide=OPP[tvSide],sofa=slot(L,S,sofaSide,2.1,0.95,{at:'center',inset:0.05});

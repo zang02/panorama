@@ -324,7 +324,7 @@ def test_admin_building_form_new_fields(page, arena):
     expect(card).to_contain_text('Бизнес')
     expect(card).to_contain_text('потолок 3 м (крайние 3.3)')
     expect(card).to_contain_text('4.2/3.9')
-    assert dlg.locator('[data-layout^=arena-]').count() == 9
+    assert dlg.locator('[data-layout^=arena-]').count() == 18
     assert 'Комфорт lite' in dlg.locator('[data-layout=arena-lite-5]').inner_text()
     dlg.get_by_label('Доля чистовых квартир, %').fill('150')
     dlg.get_by_role('button', name='Сохранить').click()

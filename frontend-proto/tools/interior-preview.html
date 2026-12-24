@@ -10,6 +10,7 @@ const q=new URLSearchParams(location.search),d=APP.DEMO_PROJECT,c=d.complexes[+(
 const rooms=q.get('rooms'),cat=q.get('cat')||'apartment';
 let list=c.units.filter(u=>u.category===cat&&u.plan&&(rooms==null||u.rooms==+rooms)&&(!q.get('minfin')||Object.keys(u.finishPrices||{}).length>=+q.get('minfin')));
 if(q.get('ter'))list=c.units.filter(x=>x.terrace&&x.terrace.kind===q.get('ter'));
+if(q.get('kitchen'))list=c.units.filter(x=>x.kitchen===q.get('kitchen')&&(rooms==null||x.rooms==+rooms)&&x.floor===3);
 if(q.get('through'))list=c.units.filter(x=>x.side==='through');
 const u=list[+(q.get('n')||0)],b=c.buildings.find(x=>x.id===u.buildingId);
 window.U=u;
