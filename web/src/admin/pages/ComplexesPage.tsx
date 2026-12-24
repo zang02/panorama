@@ -147,7 +147,7 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // v1.8: координаты ЖК для солнца; пусто — Алматы (север = −z, UTC+5)
-  const [geo, setGeo] = useState({ lat: '', lon: '', northDeg: '', utcOffset: '' });
+  const [geo, setGeo] = useState({ lat: '', lon: '', northDeg: '', utcOffset: '', mountainsDeg: '' });
   const [geoError, setGeoError] = useState<string | null>(null);
   const [geoLoaded, setGeoLoaded] = useState(creating);
   const cur = useQuery({
@@ -159,7 +159,7 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
   useEffect(() => {
     if (!cur.data || geoLoaded) return;
     const g = cur.data.geo;
-    if (g) setGeo({ lat: String(g.lat), lon: String(g.lon), northDeg: String(g.northDeg), utcOffset: String(g.utcOffset) });
+    if (g) setGeo({ lat: String(g.lat), lon: String(g.lon), northDeg: String(g.northDeg), utcOffset: String(g.utcOffset), mountainsDeg: g.mountainsDeg == null ? '' : String(g.mountainsDeg) });
     setGeoLoaded(true);
   }, [cur.data, geoLoaded]);
 
@@ -232,6 +232,9 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
             <Field label="Часовой пояс, ч" hint="Казахстан — 5">
               <Input aria-label="Часовой пояс" data-testid="geo-utc" inputMode="decimal" placeholder="5" value={geo.utcOffset} onChange={(e) => setGeo({ ...geo, utcOffset: e.target.value })} />
             </Field>
+            <Field label="Горы: азимут, °" hint="где горы на горизонте: 180 — на юге; пусто — гор нет">
+              <Input aria-label="Азимут гор" data-testid="geo-mountains" inputMode="decimal" placeholder="нет" value={geo.mountainsDeg} onChange={(e) => setGeo({ ...geo, mountainsDeg: e.target.value })} />
+            </Field>
           </div>
           {geoError && <p role="alert" data-testid="geo-error" className="mt-2 text-xs text-rose-400">{geoError}</p>}
         </fieldset>
@@ -243,8 +246,8 @@ function NameDialog({ target, onClose, onSaved }: { target: ComplexSummary | 'ne
 const num = (v: string): number => (v.trim() === '' ? NaN : Number(v.trim().replace(',', '.')));
 
 /** Поля координат → Geo контракта. Пусто целиком — null (Алматы); иначе широта и долгота обязательны, север и пояс по умолчанию 0 и 5. Ошибка — строка. */
-export function parseGeo(f: { lat: string; lon: string; northDeg: string; utcOffset: string }): ComplexInput['geo'] | string {
-  if (!f.lat.trim() && !f.lon.trim() && !f.northDeg.trim() && !f.utcOffset.trim()) return null;
+export function parseGeo(f: { lat: string; lon: string; northDeg: string; utcOffset: string; mountainsDeg: string }): ComplexInput['geo'] | string {
+  if (!f.lat.trim() && !f.lon.trim() && !f.northDeg.trim() && !f.utcOffset.trim() && !f.mountainsDeg.trim()) return null;
   const lat = num(f.lat);
   const lon = num(f.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return 'Укажите широту и долготу (или очистите все поля — тогда Алматы)';
@@ -254,7 +257,10 @@ export function parseGeo(f: { lat: string; lon: string; northDeg: string; utcOff
   if (!Number.isFinite(northDeg) || northDeg < 0 || northDeg >= 360) return 'Поворот севера — от 0 до 359,9°';
   const utcOffset = f.utcOffset.trim() ? num(f.utcOffset) : 5;
   if (!Number.isFinite(utcOffset) || utcOffset < -12 || utcOffset > 14) return 'Часовой пояс — от −12 до 14 ч';
-  return { lat, lon, northDeg, utcOffset };
+  if (!f.mountainsDeg.trim()) return { lat, lon, northDeg, utcOffset };
+  const mountainsDeg = num(f.mountainsDeg);
+  if (!Number.isFinite(mountainsDeg) || mountainsDeg < 0 || mountainsDeg >= 360) return 'Азимут гор — от 0 до 359,9°';
+  return { lat, lon, northDeg, utcOffset, mountainsDeg };
 }
 
 /** v1.9: «Программы ЖК» — все программы каталога или выбранные; варианты ставок (variants) сохраняются как есть. */

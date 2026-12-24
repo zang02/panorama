@@ -12,6 +12,7 @@ import { City } from './City';
 import { EnvObjects } from './Env';
 import { Ground } from './Ground';
 import { Fleet } from './Fleet';
+import { Mountains, Pins, Traffic } from './Surroundings';
 import { LabelLayer, LabelProjector, PILL, useLabel } from './labels';
 import { Markers } from './Markers';
 import { Parking } from './Parking';
@@ -243,6 +244,7 @@ export default function Scene3D() {
         </Environment>
         <Lights sunScene={sunScene} />
         <Ground />
+        <Mountains />
         {xray && site ? (
           <>
             <GhostQuarter />
@@ -255,6 +257,8 @@ export default function Scene3D() {
             <Buildings />
             <EnvObjects env={sectional ? env.filter((e) => e.type !== 'courtyard') : env} />
             <Fleet />
+            <Traffic />
+            <Pins />
             <Suspense fallback={null}>
               <City />
             </Suspense>

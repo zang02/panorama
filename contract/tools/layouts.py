@@ -162,6 +162,19 @@ def _r(v: float) -> float:
     return round(v + 0.0, 2)
 
 
+def ground_variants(length: float) -> list[list[tuple[float, float]]]:
+    """v1.13: разные площади коммерции на любой линии: пополам, треть и две трети, три небольших, одно на всю секцию."""
+    t = _r(length / 3)
+    return [[(0.0, _r(length / 2)), (_r(length / 2), length)], [(0.0, t), (t, length)],
+            [(0.0, t), (t, _r(2 * t)), (_r(2 * t), length)], [(0.0, length)]]
+
+
+def ground_of(lay: dict, code: str, si: int) -> list[dict]:
+    """Помещения первого этажа секции si (с 0): вариант выбирается по коду корпуса и номеру секции."""
+    gv = lay.get('groundVariants')
+    return gv[(sum(ord(c) for c in code) + si) % len(gv)] if gv else lay['ground']
+
+
 def build_catalog() -> dict:
     """Нормализованный каталог: слоты с планом и площадью в координатах секции (x от 0, z от −depth/2)."""
     out = []
@@ -183,8 +196,9 @@ def build_catalog() -> dict:
                     'corner': {'s': 'start', 'e': 'end'}.get(corner), 'width': _r(w), 'depth': _r(dep),
                     'area': round(w * dep * NET, 1), 'kitchen': MKT.slot_kitchen(rooms, side, w),
                 })
-        ground = [{'side': 'front', 'x0': a, 'x1': b, 'z0': _r(inner), 'z1': _r(half), 'area': round((b - a) * (half - inner) * NET, 1)}
-                  for a, b in s['ground']]
+        gr = lambda spans: [{'side': 'front', 'x0': a, 'x1': b, 'z0': _r(inner), 'z1': _r(half),  # noqa: E731
+                             'area': round((b - a) * (half - inner) * NET, 1)} for a, b in spans]
+        ground = gr(s['ground'])
         mix: dict[str, int] = {}
         for sl in slots:
             mix[str(sl['rooms'])] = mix.get(str(sl['rooms']), 0) + 1
@@ -202,6 +216,7 @@ def build_catalog() -> dict:
             'perFloor': len(slots), 'mix': mix,
             'core': {'x0': s['core'][0], 'x1': s['core'][1], 'z0': _r(-half), 'z1': _r(inner if c else half)},
             'slots': slots, 'ground': ground,
+            **({'groundVariants': [gr(v) for v in ground_variants(s['sectionLength'])]} if s['groundCommercial'] else {}),
         })
     return {
         'v': 1,
@@ -331,7 +346,7 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
     if lay['groundCommercial']:
         n = 0
         for si in range(len(floors)):
-            for gsl in lay['ground']:
+            for gsl in ground_of(lay, code, si):
                 n += 1
                 x0, x1 = shift(si) + gsl['x0'], shift(si) + gsl['x1']
                 back = gsl['side'] == 'back'

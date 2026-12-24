@@ -20,6 +20,7 @@ class Geo(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     northDeg: float = Field(ge=0, lt=360)
+    mountainsDeg: float | None = Field(None, ge=0, lt=360)  # v1.13
     utcOffset: float = Field(ge=-12, le=14)
 
 
@@ -43,6 +44,15 @@ class TerraceIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     unit: str = Field(min_length=1, max_length=12)
     kind: Literal["garden", "setback", "roof", "cantilever"]
+
+
+class ViewIn(BaseModel):
+    """v1.13: что видно из окон стороны корпуса."""
+    model_config = ConfigDict(extra="forbid")
+    side: Literal["front", "back", "start", "end"]
+    kind: Literal["mountains", "landmark", "city", "park"]
+    floorMin: int = Field(ge=1)
+    section: int | None = Field(None, ge=1)
 
 
 class BuildingIn(BaseModel):
@@ -72,6 +82,7 @@ class BuildingIn(BaseModel):
     finishes: list[str] | None = Field(None, max_length=3)
     storageBays: int | None = Field(None, ge=0, le=60)
     phase: str | None = Field(None, max_length=8, pattern=r"^[A-Z0-9]+$")
+    views: list[ViewIn] | None = Field(None, max_length=100)  # v1.13
     line: Literal["first", "alley", "inner"] | None = None  # v1.12
     terraces: list[TerraceIn] | None = Field(None, max_length=500)  # v1.11
     salesStage: Literal["presale", "ddu", "ready"] = "ddu"

@@ -43,7 +43,7 @@ export function CameraRig() {
   const scene = useThree((s) => s.scene);
   // дальняя плоскость — с запасом за концом тумана района (соседи подгружаются после создания камеры)
   useEffect(() => {
-    camera.far = Math.max(2400, bounds.radius * 7 * 1.5);
+    camera.far = Math.max(2400, bounds.radius * 7 * 1.5, camera.far);
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, bounds.radius, invalidate]);

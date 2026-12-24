@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Box, CheckCircle2, Crosshair, X } from 'lucide-react';
 import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
 import { formatArea, formatNumber, formatPerSqm, formatPriceShort, formatRub, unitKind } from '../../lib/format';
+import { ZHK3D } from '../../lib/zhk3d';
 import { market } from '../../lib/market';
 import { terraces } from '../../lib/terraces';
 import { LocatorSVG, PlanSVG } from '../../lib/plan';
@@ -161,6 +162,27 @@ function SunLine({ unit }: { unit: Unit }) {
   );
 }
 
+/** Коммерция: проходимость (условная оценка по линии, не замер) и парковка у входа. */
+function Footfall({ unit }: { unit: Unit }) {
+  const building = useShowcase((s) => s.buildings.find((b) => b.id === unit.buildingId));
+  const env = useShowcase((s) => s.env);
+  const catalog = useShowcase((s) => s.envCatalog);
+  const [name, why] = market().FOOT[unit.line!];
+  return (
+    <div className="col-span-2 rounded-xl bg-ink-950/60 px-3 py-2.5 ring-1 ring-white/5" data-testid="card-footfall" data-line={unit.line}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[12px] text-slate-400">Проходимость</span>
+        <b className="text-sm" style={{ color: `#${ZHK3D.traffic.LEVEL[unit.line!].color.toString(16).padStart(6, '0')}` }}>{name}</b>
+      </div>
+      <p className="text-[12px] text-slate-300">{why[0].toUpperCase() + why.slice(1)}. Оценка по расположению, не замер.</p>
+      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-white/10 pt-1.5" data-testid="card-shop-parking">
+        <span className="text-[12px] text-slate-400">Парковка</span>
+        <b className="text-right text-[13px] text-white">{market().parkingText(unit, building, env, catalog)}</b>
+      </div>
+    </div>
+  );
+}
+
 export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () => void; onLocate: () => void }) {
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit.buildingId));
   const units = useShowcase((s) => s.units);
@@ -230,6 +252,8 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         {unit.ceiling != null && !isSpot && <Fact label="Потолок" value={`${formatNumber(unit.ceiling, 1)} м`} testId="card-ceiling" />}
         {unit.kitchen === 'studio' && <Fact label="Кухня" value={market().KITCHEN.studio} testId="card-kitchen" />}
         {unit.line && <Fact label="Расположение" value={market().LINE[unit.line]} testId="card-line" />}
+        {unit.category === 'apartment' && !!unit.views?.length && <div className="col-span-2"><Fact label="Вид из окон" value={market().viewsText(unit)} testId="card-views" /></div>}
+        {unit.category === 'commercial' && unit.line && <Footfall unit={unit} />}
         {unit.liquid && (
           <div className="col-span-2 rounded-xl bg-indigo-500/15 px-3 py-2.5 ring-1 ring-indigo-400/30" data-testid="card-liquid">
             <b className="block text-[13px] text-indigo-200">Высоколиквидный вариант</b>

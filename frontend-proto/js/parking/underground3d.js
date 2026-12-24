@@ -272,7 +272,7 @@ function setMode(S,on,level){
   const T=S.three;
   if(!S.parkings||!S.parkings.length)return false;
   if(!!S.parkingMode!==!!on){
-    S.parkingMode=!!on;
+    S.parkingMode=!!on;if(S._trafficVis)S._trafficVis();if(S.pinGroup)S.pinGroup.visible=!on;
     if(on){S._bg=S.scene.background;S._fog=S.scene.fog&&S.scene.fog.color.getHex();S.scene.background=new T.Color(0x0f1626);if(S.scene.fog)S.scene.fog.color.setHex(0x0f1626);
       S._occ=S.occluders;S.occluders=[];S._hbAll=S.hitboxes;
       // квартиры и коммерция не видны и не мешают

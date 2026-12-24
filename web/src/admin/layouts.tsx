@@ -23,8 +23,11 @@ export const roomLabel = (r: number) => (r === 0 ? 'Ст' : `${r}к`);
 const fmt = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
 
 /** Сколько объектов создаст сервер: квартиры и помещения первого этажа (по эталону contract/tools/layouts.py). */
-export function countUnits(lay: LayoutT, sectionFloors: number[]) {
-  const commercial = lay.groundCommercial ? sectionFloors.length * lay.ground.length : 0;
+export function countUnits(lay: LayoutT, sectionFloors: number[], code = '') {
+  // v1.13: нарезка коммерции первого этажа зависит от кода корпуса и номера секции
+  const gv = lay.groundVariants?.length ? lay.groundVariants : [lay.ground];
+  const h = [...code].reduce((s, c) => s + c.charCodeAt(0), 0);
+  const commercial = lay.groundCommercial ? sectionFloors.reduce((s, _, i) => s + gv[(h + i) % gv.length].length, 0) : 0;
   const start = lay.groundCommercial ? 2 : 1;
   // v1.11: на первом этаже со стороны двора — квартиры
   const ground = lay.groundApartments ? sectionFloors.length * lay.slots.filter((s) => s.side === 'back').length : 0;

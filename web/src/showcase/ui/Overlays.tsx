@@ -2,7 +2,9 @@
 import { useMemo, useState } from 'react';
 import { phaseBuildings, phasesOf } from '../../lib/phases';
 import { useQuality, type Pref } from '../../lib/quality';
-import { ChevronLeft, ChevronRight, Pause, Play, Settings2 } from 'lucide-react';
+import { Car, ChevronLeft, ChevronRight, Footprints, Mountain, Pause, Play, Settings2 } from 'lucide-react';
+import { ZHK3D, type FootLine } from '../../lib/zhk3d';
+import { buildingTop, siteBounds } from '../../lib/layout';
 import clsx from 'clsx';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
 import { finishFor, priceIn } from '../../lib/filters';
@@ -105,7 +107,72 @@ export function CameraNav({ className, compact }: { className?: string; compact?
       <IconButton label={autoRotate ? 'Остановить облёт' : 'Автооблёт'} onClick={() => set({ autoRotate: !autoRotate })} testId="cam-auto" className={autoRotate ? 'bg-indigo-500/30 text-indigo-100' : ''}>
         {autoRotate ? <Pause className="size-5" /> : <Play className="size-5" />}
       </IconButton>
+      {!compact && <SceneTools />}
     </div>
+  );
+}
+
+/** Вид на горы: камера с противоположной стороны района, невысоко. */
+function useMountainView(): (() => void) | null {
+  const geo = useShowcase((s) => s.complex?.geo);
+  if (!ZHK3D.mountains.has(geo)) return null;
+  return () => {
+    const st = useShowcase.getState();
+    const b = siteBounds(st.buildings, []);
+    const v = ZHK3D.mountains.view(geo, { cx: b.cx, cz: b.cz, R: b.radius, maxH: Math.max(10, ...st.buildings.map(buildingTop)) });
+    st.set({ autoRotate: false });
+    st.flyTo(v.pos, v.target);
+  };
+}
+
+/** Кнопки окружения: горы, движение, проходимость у коммерции. */
+function SceneTools() {
+  const traffic = useShowcase((s) => s.traffic);
+  const footfall = useShowcase((s) => s.footfall);
+  const set = useShowcase((s) => s.set);
+  const toMountains = useMountainView();
+  const on = 'bg-indigo-500/30 text-indigo-100';
+  return (
+    <>
+      <div className="mx-0.5 h-6 w-px bg-white/10" />
+      {toMountains && <IconButton label="Вид на горы" onClick={toMountains} testId="cam-mountains"><Mountain className="size-5" /></IconButton>}
+      <IconButton label={traffic === 'on' ? 'Скрыть движение' : 'Показать движение'} onClick={() => set({ traffic: traffic === 'on' ? 'off' : 'on' })} testId="tool-traffic" className={traffic === 'on' ? on : ''}><Car className="size-5" /></IconButton>
+      <IconButton label={footfall ? 'Скрыть проходимость' : 'Проходимость у коммерции'} onClick={() => set({ footfall: !footfall })} testId="tool-footfall" className={footfall ? on : ''}><Footprints className="size-5" /></IconButton>
+    </>
+  );
+}
+
+const FOOT_LEGEND: [FootLine, string][] = [['first', 'первая линия'], ['alley', 'на аллею'], ['inner', 'внутренняя улица, двор']];
+/** Легенда полос проходимости. */
+export function FootLegend({ className }: { className?: string }) {
+  const on = useShowcase((s) => s.footfall);
+  if (!on) return null;
+  return (
+    <div className={clsx('glass rounded-2xl px-4 py-2.5 text-xs text-slate-200 shadow-xl', className)} data-testid="foot-legend">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        {FOOT_LEGEND.map(([k, t]) => (
+          <span key={k} className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-5 rounded-full" style={{ background: `#${ZHK3D.traffic.LEVEL[k].color.toString(16).padStart(6, '0')}` }} />
+            <b>{ZHK3D.traffic.LEVEL[k].name}</b> {t}
+          </span>
+        ))}
+      </div>
+      <div className="mt-1 text-center text-[11px] text-slate-400">Условная оценка по расположению помещений, не замер потока</div>
+    </div>
+  );
+}
+
+function Switch({ label, note, on, onChange, testId }: { label: string; note?: string; on: boolean; onChange: () => void; testId: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={onChange} data-testid={testId} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-ink-950/60 px-3 text-left ring-1 ring-white/10">
+      <span>
+        <span className="block text-[13px] font-bold text-white">{label}</span>
+        {note && <span className="block text-[11px] leading-tight text-slate-400">{note}</span>}
+      </span>
+      <span className={clsx('relative h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-indigo-500' : 'bg-white/15')}>
+        <span className={clsx('absolute top-0.5 size-5 rounded-full bg-white transition-all', on ? 'left-[18px]' : 'left-0.5')} />
+      </span>
+    </button>
   );
 }
 
@@ -134,6 +201,9 @@ export function SettingsMenu() {
   const colorMode = useShowcase((s) => s.colorMode);
   const cityStyle = useShowcase((s) => s.cityStyle);
   const set = useShowcase((s) => s.set);
+  const traffic = useShowcase((s) => s.traffic);
+  const footfall = useShowcase((s) => s.footfall);
+  const toMountains = useMountainView();
   const pref = useQuality((s) => s.pref);
   const level = useQuality((s) => s.level);
   const eco = useQuality((s) => s.eco);
@@ -167,6 +237,9 @@ export function SettingsMenu() {
               options={[{ value: 'auto', label: 'Авто' }, { value: 'low', label: 'Низ.' }, { value: 'mid', label: 'Сред.' }, { value: 'high', label: 'Выс.' }]}
             />
           </div>
+          <Switch label="Проходимость у коммерции" note="Цветные полосы: где людей больше" on={footfall} onChange={() => set({ footfall: !footfall })} testId="set-footfall" />
+          <Switch label="Движение" note="Машины и пешеходы; расходует батарею" on={traffic === 'on'} onChange={() => set({ traffic: traffic === 'on' ? 'off' : 'on' })} testId="set-traffic" />
+          {toMountains && <button type="button" onClick={() => { toMountains(); setOpen(false); }} data-testid="set-mountains" className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-ink-950/60 px-3 text-[13px] font-bold text-white ring-1 ring-white/10"><Mountain className="size-4" />Вид на горы</button>}
           <button
             type="button"
             role="switch"

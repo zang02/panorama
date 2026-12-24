@@ -69,7 +69,8 @@ def test_layout_building_matches_reference(api, cx, editor_h):
     close(b['geometry'], LAY.building_geometry(b, LAYS), path='geometry')
     got = _bunits(api, cx['id'], b['id'])
     ref = _ref_units(b)
-    assert len(got) == len(ref) == 2 * 2 + 2 * 4 + (4 + 6) * 8
+    assert len(got) == len(ref)
+    assert sum(u["category"] == "apartment" and u["floor"] > 1 for u in got) == (4 + 6) * 8
     for g, w in zip(got, ref):
         schema_ok('Unit', g)
         close({k: g[k] for k in GEO_KEYS}, {k: w[k] for k in GEO_KEYS}, path=g['number'])

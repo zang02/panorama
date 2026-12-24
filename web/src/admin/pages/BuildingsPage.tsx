@@ -277,7 +277,7 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
   const layouts = useLayouts().data ?? [];
   const lay = useLayout(f) ? layouts.find((l) => l.id === f.layout) : undefined;
   const sf = f.sectionFloors.map((v) => v ?? 0);
-  const count = lay && f.sections ? countUnits(lay, sf.slice(0, f.sections)) : null;
+  const count = lay && f.sections ? countUnits(lay, sf.slice(0, f.sections), f.code.trim()) : null;
   const generated = gen(f) && f.w !== null;
   const total = count ? count.total : f.floors! * f.perFloor!;
   const regen = !!existing && (existing.floors !== (lay ? Math.max(...sf) : f.floors) || (existing.perFloor !== (lay ? count!.perFloor : f.perFloor)) || (existing.layout ?? '') !== (lay ? f.layout : '') || (lay && (existing.sections !== f.sections || JSON.stringify(existing.sectionFloors ?? Array(existing.sections).fill(existing.floors)) !== JSON.stringify(sf))));

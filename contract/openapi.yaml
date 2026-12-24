@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.12.0
+  version: 1.13.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₸ (с 1.3; цена квартиры — в первой отделке корпуса), area — м², x/z — метры в сцене, rot — градусы.
+    v1.13: виды из окон — вход Building.views, вычисленное Unit.views, фильтр views; новое правило liquidity (средний этаж с хорошим видом либо вид из гостиной; коммерция — вся первая линия); Geo.mountainsDeg (хребет в сцене); Layout.groundVariants (разные площади коммерции по секциям); guest_parking с d меньше 10 м — косые места вдоль коммерции.
     v1.12: линия коммерции — вход Building.line, вычисленная Unit.line, цены Layout.commercialByLine; Unit.kitchen (кухня-студия) и Unit.liquid (высоколиквидный вариант, правило liquidity из GET /layouts; эталон contract/tools/market.py); фильтры kitchen, line, liquid; шаблоны arena-*-4t, 5t, 6t со сквозной квартирой в каждой секции.
     v1.11: террасы — вход Building.terraces, вычисленная Unit.terrace (эталон contract/tools/terraces.py: сад с живой изгородью на первом этаже; отступ фасада, терраса на кровле и выносная — на последнем этаже секции), в цену площадь террасы входит с коэффициентом 0,3, фильтры terrace, finish и plan (несколько значений через запятую), шаблон comfort-6 с распашонками; первый этаж со стороны двора — квартиры ({code}-1{n:02}, Layout.groundApartments), коммерция только с улицы.
     v1.10: реальная нумерация помещений — Unit.no, Unit.npNo, Unit.label (эталон contract/tools/numbering.py: квартиры сквозь очередь по подъездам; нежилые — номер внутри типа и сквозной номер нежилых очереди в скобках, порядок «коммерция → кладовые → паркинг»), фильтр no, Lead.unitLabel; взнос по отделке (FinanceProgram.dpMinByFinish — Наурыз: чистовая 10 %, иначе 20 %) и QuoteInput.finish — цена расчёта в выбранной отделке.
@@ -224,6 +225,7 @@ paths:
         - {name: terrace, in: query, description: 'v1.11. Квартиры с террасой: any — любой, иначе виды через запятую', schema: {type: string, pattern: '^(any|garden|setback|roof|cantilever)(,(any|garden|setback|roof|cantilever))*$'}}
         - {name: finish, in: query, description: 'v1.11. Отделки через запятую: квартиры, которые продаются хотя бы в одной из них', schema: {type: string, pattern: '^[a-z]+(,[a-z]+)*$'}}
         - {name: kitchen, in: query, description: 'v1.12. Кухня квартиры: studio — объединена с гостиной, separate — отдельная', schema: {type: string, enum: [studio, separate]}}
+        - {name: views, in: query, description: 'v1.13. Квартиры с видом через запятую (любой из перечисленных): mountains — горы, landmark — достопримечательность, city — панорама города, park — парк или аллея', schema: {type: string, pattern: '^(mountains|landmark|city|park)(,(mountains|landmark|city|park))*$'}}
         - {name: line, in: query, description: 'v1.12. Коммерция по линиям через запятую: first — первая линия, alley — на аллею, inner — внутренняя улица, yard — во двор', schema: {type: string, pattern: '^(first|alley|inner|yard)(,(first|alley|inner|yard))*$'}}
         - {name: liquid, in: query, description: 'v1.12. true — только высоколиквидные варианты (квартиры и коммерция), false — остальные', schema: {type: boolean}}
         - {name: plan, in: query, description: 'v1.11. Тип планировки через запятую: through — сквозная (распашонка), corner — угловая, single — окна на одну сторону', schema: {type: string, pattern: '^(through|corner|single)(,(through|corner|single))*$'}}
@@ -502,6 +504,7 @@ components:
         lon: {type: number, minimum: -180, maximum: 180, description: 'Долгота, °'}
         northDeg: {type: number, minimum: 0, maximum: 360, exclusiveMaximum: 360, description: 'На сколько градусов по часовой (вид сверху) направление на север отклонено от −z сцены'}
         utcOffset: {type: number, minimum: -12, maximum: 14, description: 'Часовой пояс местного времени, ч (Казахстан — 5)'}
+        mountainsDeg: {type: [number, 'null'], minimum: 0, maximum: 360, exclusiveMaximum: 360, description: 'v1.13. Азимут горного хребта на горизонте (180 — юг, как в Алматы); null или нет — без гор'}
     District: {type: [string, 'null'], maxLength: 40, pattern: '^[a-z0-9][a-z0-9-]*$', description: 'v1.7. Район: ЖК с одинаковым district стоят в одной системе координат (x, z корпусов и объектов — районные). Витрина показывает соседние ЖК района в сцене (без квартир), внешние улицы считает по всему району, общие объекты района (одинаковые type, x, z, rot, w, d у нескольких ЖК) рисует один раз. null — ЖК сам по себе'}
     ComplexSummary:
       type: object
@@ -540,6 +543,7 @@ components:
         frame: {type: string, enum: [tower, slab, terraced, lshape], default: slab}
         material: {type: string, enum: [glass, clinker, stone, brick, concrete, acp, granite, plaster], default: glass, description: 'v1.6: acp — алюминиевые композитные панели (АКП), granite — гранит, plaster — декоративная штукатурка'}
         groundMaterial: {type: [string, 'null'], enum: [glass, clinker, stone, brick, concrete, acp, granite, plaster, null], description: 'v1.6. Материал облицовки первого (коммерческого) этажа; null — как material'}
+        views: {type: array, maxItems: 100, description: 'v1.13. Что видно из окон корпуса с шаблоном: сторона, вид, с какого этажа и в какой секции (null — во всех). Не передано в PUT — не меняется', items: {type: object, additionalProperties: false, required: [side, kind, floorMin], properties: {side: {type: string, enum: [front, back, start, end]}, kind: {type: string, enum: [mountains, landmark, city, park]}, floorMin: {type: integer, minimum: 1}, section: {type: [integer, 'null'], minimum: 1}}}}
         line: {type: [string, 'null'], enum: [first, alley, inner, null], description: 'v1.12. Куда смотрит уличный фасад: first — первая линия, alley — аллея или бульвар, inner — внутренняя улица; null — не задано (цена коммерции из commercialPerM2). Не передано в PUT — не меняется. При смене линии цены коммерции корпуса считаются заново'}
         terraces: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/TerraceInput'}, description: 'v1.11. Квартиры корпуса с террасами. garden — только первый этаж, остальные виды — последний этаж секции; иначе 422. Не передано в PUT — не меняется; если сменились шаблон или этажность, а список прежний, неподходящие террасы снимаются. При смене террасы квартиры её цена считается заново. Только жилой корпус с layout'}
         finishMix: {type: [number, 'null'], minimum: 0, maximum: 1, description: 'v1.6. Доля квартир корпуса, которые продаются только в последней из Building.finishes (чистовой), остальные — только в первой (предчистовой). Выбор по формуле contract/tools/finishes.py unit_finish: (idx + 5·этаж) mod 12 < round(finishMix·12). Unit.finishPrices тогда содержит одну отделку, Unit.price — цена в ней. null — покупатель выбирает любую отделку'}
@@ -688,6 +692,7 @@ components:
         pricePerM2: {type: number}
         pricePerM2ByRooms: {type: object, additionalProperties: {type: number}, description: 'v1.9. Цена м² в черновой по числу комнат (ключ 0–4, 0 — студия, больше 4 — как 4), млн ₸; если есть — заменяет pricePerM2 и надбавку студии в формуле цены (layouts.py _price)'}
         commercialPerM2: {type: number, description: 'v1.9. Цена м² коммерции первого этажа, млн ₸: фасад × 1,0, двор × 0,85; нет — по-старому от pricePerM2 (× 0,9 / × 0,75)'}
+        groundVariants: {type: array, items: {type: array, items: {$ref: '#/components/schemas/LayoutSlot'}}, description: 'v1.13. Варианты нарезки первого этажа секции; секция si (с 0) берёт вариант (сумма кодов символов Building.code + si) mod число вариантов. Нет — ground'}
         commercialByLine: {type: object, additionalProperties: {type: number}, description: 'v1.12. Цена м² коммерции по линиям, млн ₸: first, alley, inner, yard (помещения со двора). Применяется, если у корпуса задана line'}
         perFloor: {type: integer}
         mix: {type: object, additionalProperties: {type: integer}, description: 'Квартир на этаже по числу комнат (0 — студия)'}
@@ -777,6 +782,7 @@ components:
         ceiling: {type: [number, 'null'], readOnly: true, description: 'v1.6. Высота потолка помещения, м: квартира — по шаблону (крайние этажи выше), коммерция — первая линия 4,2 м и вторая 3,9 м (шаблоны Arena); null — паркинг, корпус без шаблона'}
         kitchen: {type: [string, 'null'], enum: [studio, separate, null], readOnly: true, description: 'v1.12. Кухня квартиры с шаблоном: studio — кухня-гостиная, separate — отдельная; у студий, прочих помещений и корпусов без шаблона — null'}
         line: {type: [string, 'null'], enum: [first, alley, inner, yard, null], readOnly: true, description: 'v1.12. Линия коммерческого помещения; у остальных null'}
+        views: {type: array, readOnly: true, items: {type: string, enum: [mountains, landmark, city, park]}, description: 'v1.13. Что видно из окон квартиры (по Building.views); у прочих помещений — пусто'}
         liquid: {type: boolean, readOnly: true, description: 'v1.12. Высоколиквидный вариант по правилу liquidity (GET /layouts)'}
         terrace: {oneOf: [{$ref: '#/components/schemas/Terrace'}, {type: 'null'}], readOnly: true, description: 'v1.11. Терраса квартиры или null'}
         mortgageByFinish: {type: [object, 'null'], readOnly: true, additionalProperties: {type: array, items: {type: string}}, description: 'v1.3. Программы ипотеки по цене в каждой отделке'}

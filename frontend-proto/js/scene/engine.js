@@ -101,7 +101,7 @@ const Scene=APP.Scene={
     if(this.nbGroup){this.scene.remove(this.nbGroup);}this.nbGroup=new T.Group();this.nbGroup.name='neighbors';this.scene.add(this.nbGroup);
     if(this.parkingMode&&APP.Parking3D)APP.Parking3D.setMode(this,false);
     this.unitMeshes.clear();this.hitboxes=[];this.occluders=[];this.parkings=[];this.buildStats={};this.clickSprites=[];this.nearLabels=[];this.farLabels=[];this.parkSel=null;this._site(active);
-    const phased=active.buildings.some(b=>b.phase&&b.kind==='residential');
+    const phased=active.buildings.some(b=>b.phase&&b.kind==='residential');this._pinBuildings=active.buildings.filter(b=>b.kind==='residential');
     active.buildings.forEach(b=>{
       const pivot=new T.Group();pivot.position.set(b.x,0.2,b.z);pivot.rotation.y=APP.rotRad(b.rot);
       const bf=APP.buildingBuilders[b.kind==='parking'?'parking':'residential'];bf.call(this,b,pivot,active);
@@ -115,7 +115,7 @@ const Scene=APP.Scene={
       const lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6)*k,sy:1.4*k,fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
     });
     this._phaseLabels(active);this._neighbors(active);
-    this._env(active);this._cars(active);this._context(active);this.refresh();
+    this._env(active);this._cars(active);this._context(active);this._mountains(active);this._traffic(active);this._pinKey=null;this.refresh();
     const zz=window.__zhk=window.__zhk||{};
     zz.scene={complex:active.id,buildings:this.buildStats,env:this.envGroup.children.map(g=>({type:(g.children[0]&&g.children[0].name||'').replace(/^env-/,''),id:g.userData.envId||null})),
       phases:(this.site.phases||[]).map(p=>p.phase),neighbors:(this.neighbors||[]).map(n=>({id:n.id,name:n.name,mode:this.opts.high?'full':'massing',buildings:n.buildings.filter(b=>b.kind==='residential').length})),
@@ -167,7 +167,8 @@ const Scene=APP.Scene={
       let lab=null;
       if(!cfg.noLabel){const k=this._labelK(),yardObj=(this.site.phases||[]).some(p=>e.x>p.minX&&e.x<p.maxX&&e.z>p.minZ&&e.z<p.maxZ); // объект внутри квадрата очереди
         const kk=yardObj?Math.min(k,2.2):k;
-        lab=this._label((cfg.icon?cfg.icon+' ':'')+e.name,{sx:Math.max(4,e.name.length*0.42)*kk,sy:1.4*kk,fg:'#e2e8f0'});
+        const nm=e.type==='guest_parking'?'Гостевой паркинг · '+(Z&&Z.guestSpots?Z.guestSpots(e,APP.envCatalog)+' мест':''):e.name; // полное название — в списке объектов
+        lab=this._label((cfg.icon?cfg.icon+' ':'')+nm,{sx:Math.max(4,nm.length*0.42)*kk,sy:1.4*kk,fg:'#e2e8f0'});
         lab.position.set(e.x,top+1.6,e.z);lab.userData.hideBelow=yardObj?16:e.type==='promenade'?130:55;if(yardObj)lab.userData.showBelow=95; // дворовые подписи — только вблизи очереди
         this.labelGroup.add(lab);this.farLabels.push(lab);}
       this._envModel(e,grp,lab);
@@ -186,6 +187,31 @@ const Scene=APP.Scene={
       Z.streetCars(this.site.roads,active.id||'c',cc,{avoid,max:(APP.maxStreetCars!=null?APP.maxStreetCars:60)}).forEach(c=>{c.y=0.16;list.push(c);});
       return APP.Cars.place(g,list);}));
   },
+  /** Горы на горизонте (Geo.mountainsDeg): рельеф начинается у края земли. */
+  _mountains(active){
+    const M=(globalThis.ZHK3D||{}).mountains;if(this.mountainMesh){this.scene.remove(this.mountainMesh);this.mountainMesh.geometry.dispose();this.mountainMesh=null;}
+    this.activeGeo=active.geo;if(!M||!M.has(active.geo))return;const d=this.district,lim=this.viewLimits;
+    const m=this.mountainMesh=M.build(this.three,{geo:active.geo,cx:d.cx,cz:d.cz,inner:d.R*1.5+200,ground:0x586b4e});this.scene.add(m);
+    if(this.camera){this.camera.far=Math.max(lim.cameraFar,m.userData.outer+lim.maxDistance+400);this.camera.updateProjectionMatrix();}},
+  /** Движение: машины на улицах и пешеходы у коммерции (shared/traffic.js); тепловые полосы «Проходимость». */
+  trafficOn:true,trafficAnim:!(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches),footfall:false,
+  _traffic(active){
+    const Z=globalThis.ZHK3D||{};if(this.traffic){this.scene.remove(this.traffic.group);this.traffic.dispose();this.traffic=null;}
+    if(!Z.traffic||!this.site)return;const rs=this.site.roads,X=rs.filter(r=>r.dir==='x').map(r=>(r.z0+r.z1)/2).sort((a,b)=>a-b),V=rs.filter(r=>r.dir==='z').map(r=>(r.x0+r.x1)/2).sort((a,b)=>a-b),env=this.envAll||active.env||[];
+    this.traffic=Z.traffic.build(this.three,{ring:{x0:V[0],x1:V[V.length-1],z0:X[0],z1:X[X.length-1]},off:1.35,buildings:active.buildings.concat(...(this.neighbors||[]).map(n=>n.buildings)),units:active.units,
+      lanes:env.filter(e=>e.type==='lane'),promenades:env.filter(e=>e.type==='promenade'),seed:active.district||active.id,density:this.trafficDensity==null?1:this.trafficDensity,y:{road:0.16,lane:0.26,walk:0.21},shadow:true});
+    this.scene.add(this.traffic.group);this._trafficVis();},
+  _trafficVis(){if(!this.traffic)return;this.traffic.group.visible=!this.parkingMode;this.traffic.setMoving(this.trafficOn);this.traffic.setHeat(this.footfall);},
+  setTraffic(on){this.trafficOn=on;if(on)this.trafficAnim=true;this._trafficVis();},
+  setFootfall(on){this.footfall=on;this._trafficVis();},
+  /** Метки подходящих вариантов (видны сквозь дома): list — квартиры и помещения; [] — убрать. */
+  setPins(list){
+    const P=(globalThis.ZHK3D||{}).pins;if(!P||!this.labelGroup)return;const key=list.map(u=>u.id+u.status[0]).join();if(this._pinKey===key)return;this._pinKey=key;
+    if(this.pinGroup){this.scene.remove(this.pinGroup);P.dispose(this.pinGroup);}
+    const v=new this.three.Vector3(),pos=[];list.forEach(u=>{const m=this.unitMeshes.get(u.id);if(!m||!m.grp)return;m.grp.updateWorldMatrix(true,false);m.grp.getWorldPosition(v);pos.push({id:u.id,building:u.buildingId,x:v.x,y:v.y,z:v.z,color:STATUS[u.status].base,free:u.status==='free'});});
+    const tops={};(this._pinBuildings||[]).forEach(b=>{tops[b.id]=[b.x,APP.Site.buildingHeight(b)+2,b.z];});
+    this.pinGroup=P.build(this.three,pos,tops);this.pinGroup.visible=!this.parkingMode;this.scene.add(this.pinGroup);},
+  _pinAt(e){const P=(globalThis.ZHK3D||{}).pins;return P&&this.pinGroup&&!this.parkingMode?P.pick(this.three,this.pinGroup,this.camera,innerWidth,innerHeight,e.clientX,e.clientY):null;},
   /** Ключ модели объекта: e.model, а при включённой опции envDefaultModels — модель из envDefaults каталога для зданий района. */
   _envModelKey(e,cat){
     if(e.model)return e.model;
@@ -241,12 +267,13 @@ const Scene=APP.Scene={
     dom.addEventListener('pointerdown',e=>down={x:e.clientX,y:e.clientY});
     dom.addEventListener('pointermove',e=>{if(e.target!==dom){if(this.onHover)this.onHover(null);return;}
       m.x=(e.clientX/innerWidth)*2-1;m.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(m,this.camera);
-      const hit=this._pick(ray);
-      if(!hit.length&&(this._entryHit(ray)||this._spriteHit(ray))){dom.style.cursor='pointer';if(this.onHover)this.onHover(null);return;}
+      const pin=this._pinAt(e),hit=pin&&pin.n===1?[{object:{userData:{id:pin.id}}}]:pin?[]:this._pick(ray);
+      if(!hit.length&&(pin||this._entryHit(ray)||this._spriteHit(ray))){dom.style.cursor='pointer';if(this.onHover)this.onHover(null);return;}
       if(hit.length){const id=hit[0].object.userData.id;dom.style.cursor='pointer';if(this.hoverId!==id){this.hoverId=id;this.refresh();}if(this.onHover)this.onHover(id,e.clientX,e.clientY);return;}
       if(this.hoverId){this.hoverId=null;this.refresh();}dom.style.cursor='grab';if(this.onHover)this.onHover(null);});
     dom.addEventListener('pointerup',e=>{if(e.target!==dom)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;
       m.x=(e.clientX/innerWidth)*2-1;m.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(m,this.camera);
+      const pin=this._pinAt(e);if(pin&&this.onSelect){this.onSelect(pin.id);return;}
       const sp=this._spriteHit(ray);
       if(sp){if(sp.userData.phase&&this.onPhase)this.onPhase(sp.userData.phase);else if(sp.userData.neighbor&&this.onNeighbor)this.onNeighbor(sp.userData.neighbor);return;}
       const pe=this._entryHit(ray);if(pe&&this.onParkEntry){this.onParkEntry(pe);return;}
@@ -275,6 +302,8 @@ const Scene=APP.Scene={
   /** Параметры обзора по габаритам квартала: центр, радиус обзора D, высота цели. */
   _view(){const i=this.site&&this.site.info||{cx:0,cz:0,R:30,maxH:12};const D=i.R*1.7+i.maxH*0.6;return{c:i,D,ty:Math.max(7,i.maxH*0.3)};},
   cam(p,instant){const T=this.three,v=this._view(),c=v.c,D=v.D,V=(x,y,z)=>new T.Vector3(x,y,z);
+    if(p==='mountains'&&this.mountainMesh&&this.activeGeo){const w=globalThis.ZHK3D.mountains.view(this.activeGeo,c),pos=V(...w.pos),tg=V(...w.target);
+      if(instant){this.camera.position.copy(pos);this.controls.target.copy(tg);this.tween=null;this.controls.update();}else this.flyTo(pos,tg);return;}
     if(p==='district'&&this.district){const d=this.district,D2=Math.max(D,d.R*1.55);v.c=c;
       const pos=V(d.cx+D2*0.35,D2*0.62,d.cz+D2*0.95),tg=V(d.cx,2,d.cz);
       if(instant){this.camera.position.copy(pos);this.controls.target.copy(tg);this.tween=null;this.controls.update();}else this.flyTo(pos,tg);return;}
@@ -292,7 +321,7 @@ const Scene=APP.Scene={
   _resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);},
   _loop(){const self=this;(function anim(){requestAnimationFrame(anim);
     if(self.tween){self.tween.t=Math.min(1,self.tween.t+0.05);const e=1-Math.pow(1-self.tween.t,3);self.camera.position.lerpVectors(self.tween.sp,self.tween.ep,e);self.controls.target.lerpVectors(self.tween.st,self.tween.et,e);if(self.tween.t>=1)self.tween=null;}
-    self.controls.update();if(self.labelGroup&&performance.now()-(self._lt||0)>150){self._lt=performance.now();self._labelDist();}if(self._htmlLabels&&self._htmlLabels.length)self._projectHtml();if(self.onFrame)self.onFrame();self.renderer.render(self.scene,self.camera);})();},
+    self.controls.update();if(self.labelGroup&&performance.now()-(self._lt||0)>150){self._lt=performance.now();self._labelDist();}if(self._htmlLabels&&self._htmlLabels.length)self._projectHtml();if(self.onFrame)self.onFrame();const nw=performance.now(),dt=Math.min(0.1,(nw-(self._pt||nw))/1000);self._pt=nw;if(self.traffic&&self.trafficOn&&self.trafficAnim&&!self.parkingMode)self.traffic.update(dt);self.renderer.render(self.scene,self.camera);})();},
   /** Метки по дистанции: корпусные («A1») — ближе 140 м, метки очередей и соседних ЖК — дальше 110 м (вблизи не закрывают вид). */
   _labelDist(){const cp=this.camera.position,v=this.three.Vector3?this._v||(this._v=new this.three.Vector3()):null;if(!v)return;
     const d=sp=>sp.getWorldPosition(v).distanceTo(cp);

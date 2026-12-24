@@ -196,7 +196,7 @@ function build(S,active,neighbors){
   const nbBox=neighbors.length?neighbors.flatMap(n=>n.buildings.filter(b=>b.kind==='residential').map(b=>({b,f:footprint(b,S)}))):[];
   const inNb=(x,z)=>nbBox.some(o=>{const a=rotRad(o.b.rot),dx=x-o.b.x,dz=z-o.b.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(lx)<o.f.w/2+2.5&&Math.abs(lz)<o.f.d/2+2.5;});
   // внутри района улицы и аллеи заняты объектами lane/promenade — деревья на них не ставим
-  const streetObj=(x,z)=>(active.env||[]).concat(...neighbors.map(n=>n.env||[])).some(e=>{if(e.type!=='lane'&&e.type!=='promenade')return false;
+  const streetObj=(x,z)=>(active.env||[]).concat(...neighbors.map(n=>n.env||[])).some(e=>{if(e.type!=='lane'&&e.type!=='promenade'&&e.type!=='guest_parking'&&e.type!=='driveway')return false; // и на парковки у коммерции
     const f=(window.ZHK3D&&ZHK3D.footprint)?ZHK3D.footprint(e,APP.envCatalog):{w:200,d:20},a=(e.rot||0)*Math.PI/180,dx=x-e.x,dz=z-e.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(lx)<f.w/2+1&&Math.abs(lz)<f.d/2+1;});
   const nrand=phs.length?0:70;
   for(let i=0;i<nrand;i++){const x=lx0+3+rr()*(lx1-lx0-6),z=lz0+3+rr()*(lz1-lz0-6);

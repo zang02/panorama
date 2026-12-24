@@ -22,6 +22,8 @@ import layouts as L  # noqa: E402
 import parking as PK  # noqa: E402
 import finishes as FIN  # noqa: E402
 import terraces as TER  # noqa: E402
+import market as MKT  # noqa: E402
+import views as VW  # noqa: E402
 
 R = HERE.parent
 lays = L.load_layouts()
@@ -87,6 +89,13 @@ ENV = [
     dict(id='e_fence_nw1', type='fence', name='Ограждение A–D', x=-49.9, z=-25.95, rot=90.0, w=11.9, d=0.4),
     dict(id='e_fence_nw2', type='fence', name='Ограждение у угла A', x=-47.45, z=-31.9, rot=0.0, w=4.9, d=0.4),
     dict(id='e_fence_ab', type='fence', name='Ограждение A–B', x=45.45, z=-31.9, rot=0.0, w=0.9, d=0.4),
+    # Гостевые парковки у коммерции (v1.13): косые места на газоне вдоль уличного фасада, въезд и выезд на улицу
+    dict(id='e_guest_a', type='guest_parking', name='Гостевой паркинг у корпуса A', x=0.0, z=-55.3, rot=0.0, w=48.4, d=9.0),
+    dict(id='e_guest_a1', type='driveway', name='Въезд на парковку A', x=-21.7, z=-62.7, rot=90.0, w=5.8, d=5.0),
+    dict(id='e_guest_a2', type='driveway', name='Выезд с парковки A', x=21.7, z=-62.7, rot=90.0, w=5.8, d=5.0),
+    dict(id='e_guest_c', type='guest_parking', name='Гостевой паркинг у корпуса C', x=0.0, z=60.3, rot=180.0, w=36.8, d=9.0),
+    dict(id='e_guest_c1', type='driveway', name='Въезд на парковку C', x=-15.9, z=67.7, rot=90.0, w=5.8, d=5.0),
+    dict(id='e_guest_c2', type='driveway', name='Выезд с парковки C', x=15.9, z=67.7, rot=90.0, w=5.8, d=5.0),
     dict(id='e_guard', type='guard', name='КПП', x=41.0, z=33.4, rot=0.0),
     dict(id='e_alley', type='alley', name='Аллея Достык', x=0.0, z=-140.0, rot=90.0),
     dict(id='e_stop', type='stop', name='Остановка «ЖК Аврора»', x=24.0, z=-78.0, rot=0.0),
@@ -143,14 +152,19 @@ def main():
             FIN.annotate(u, b, rules)
             units.append(u)
         buildings.append(b)
+    VW.annotate([dict(buildings=buildings, env=ENV)], env_cat)   # v1.13: виды из окон
+    byid = {b['id']: b for b in buildings}
+    for u in units:
+        b = byid[u['buildingId']]
+        u.update(MKT.fields(u, b, lays[b['layout']], b['geometry'], L.section_floors(b)))
     res = [b for b in buildings if b['kind'] == 'residential']
     p = dict(PARKING)
-    p['terraces'] = []
+    p['terraces'], p['views'] = [], []
     p['perFloor'] = PK.per_floor(p, res, lays)
     p['geometry'] = PK.parking_geometry(p, res, lays)
     buildings.append(p)
     for u in PK.generate_parking_units(p, res, lays):
-        u.update(terrace=None, kitchen=None, line=None, liquid=False, id=f"u_p_{u['number'].lower().replace('-', '_')}", buildingId=p['id'], status=status(u['number']))
+        u.update(terrace=None, kitchen=None, line=None, views=[], liquid=False, id=f"u_p_{u['number'].lower().replace('-', '_')}", buildingId=p['id'], status=status(u['number']))
         FIN.annotate(u, p, rules)
         units.append(u)
     proj = {'v': 3, 'complexes': [{'id': 'cx_aurora', 'name': 'ЖК «Аврора»', 'buildings': buildings, 'units': units, 'env': ENV}]}

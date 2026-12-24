@@ -34,8 +34,10 @@ import parking as PK  # noqa: E402
 import finishes as FIN  # noqa: E402
 import terraces as TER  # noqa: E402
 import make_demo as D  # noqa: E402
+import market as MKT  # noqa: E402
+import views as VW  # noqa: E402
 
-NO_MARKET = dict(kitchen=None, line=None, liquid=False)  # v1.12: паркинг и кладовые
+NO_MARKET = dict(kitchen=None, line=None, views=[], liquid=False)  # v1.12: паркинг и кладовые
 
 R = HERE.parent
 lays = L.load_layouts()
@@ -43,7 +45,7 @@ rules = D.rules
 CATALOG = json.loads((R / 'env-catalog.json').read_text(encoding='utf-8'))['types']
 
 DISTRICT = 'arena-city'
-GEO = dict(lat=43.22, lon=76.85, northDeg=0.0, utcOffset=5.0)  # Алматы, Алатауский район (приблизительно)
+GEO = dict(lat=43.22, lon=76.85, northDeg=0.0, utcOffset=5.0, mountainsDeg=180.0)  # Алматы, Алатауский район (приблизительно)
 LEN = {4: 21.6, 5: 26.4, 6: 30.0}
 DEPTH = 16.2
 LANE = 20.0       # малая улица между столбцами квадратов (между фасадами)
@@ -169,6 +171,40 @@ def group_layout(cfg):
     return dict(cw=cw, ch=ch, gw=gw, gh=gh, x0=x0, z0=z0, north=north, west=west, prom=prom)
 
 
+LOT_D, LOT_GAP = 9.0, 2.7   # косая гостевая парковка на газоне: от фасада 2,7 м отмостки
+
+
+def shop_parking(cfg, gl, sq, ph, c, r, ox, oz):
+    """Гостевые парковки вдоль части коммерции первой линии (v1.13): полоса косых мест на газоне 12 м между фасадом и тротуаром,
+    въезд и выезд на внешнюю улицу. У Park перед северными корпусами стоят зарядные станции — парковка занимает свободную часть фасада."""
+    out = []
+
+    def lot(key, side, stalls, shift=0.0):
+        n = 2.9 * stalls + 2.0
+        half = (sq['Do'] if side in 'NS' else sq['Wo']) / 2
+        nx, nz = {'N': (0, -1), 'S': (0, 1), 'W': (-1, 0), 'E': (1, 0)}[side]
+        rot = {'N': 0.0, 'S': 180.0, 'W': 90.0, 'E': -90.0}[side]          # места — к фасаду, проезд — к улице
+        k = half + LOT_GAP + LOT_D / 2
+        at = lambda along, out_: (ox + nx * out_ + (along if nz else 0), oz + nz * out_ + (along if nx else 0))  # noqa: E731
+        x, z = at(shift, k)
+        out.append(env_item(f'e_{ph.lower()}_shop{key}', 'guest_parking', f'Гостевой паркинг у коммерции {ph}, {stalls} мест', x, z, rot, round(n, 2), LOT_D))
+        a, b = half + LOT_GAP + LOT_D, half + ROAD_PAD
+        for i, s in enumerate((-1, 1)):
+            x, z = at(shift + s * (n / 2 - 2.5), (a + b) / 2)
+            out.append(env_item(f'e_{ph.lower()}_shop{key}drv{i + 1}', 'driveway', f"{'Въезд на парковку' if i == 0 else 'Выезд с парковки'} {ph}",
+                                x, z, 90.0 if nz else 0.0, round(b - a, 2), 5.0))
+    outer_row = r == (0 if gl['north'] else cfg['rows'] - 1)
+    outer_col = c == (0 if gl['west'] else cfg['cols'] - 1)
+    if outer_row and c % 2 == 0:
+        if cfg['ev'] and gl['north']:
+            lot('1', 'N', 16, -sq['Wo'] / 2 + 4 + 24.2)
+        else:
+            lot('1', 'N' if gl['north'] else 'S', 16)
+    if outer_col and not outer_row:
+        lot('2', 'W' if gl['west'] else 'E', 12)
+    return out
+
+
 def complex_for(cfg):
     gl = group_layout(cfg)
     slug = cfg['id'][3:]
@@ -226,6 +262,7 @@ def complex_for(cfg):
         for key, t, name, x, z, rot, w, d in loc:
             wx, wz, wr = to_world(x, z, rot, mirror, ox, oz)
             env.append(env_item(f'e_{ph.lower()}_{key}', t, name, wx, wz, wr, w, d))
+        env += shop_parking(cfg, gl, sq, ph, c, r, ox, oz)
         if cfg['parking']:
             # бокс паркинга — квадрат без полосы рампы у стороны проезда, плюс ew за дальним от проезда фасадом и ez за северным
             # и южным (под придомовую территорию, половину соседней улицы/аллеи); рампа — от торца бокса до линии фасада.
@@ -237,7 +274,7 @@ def complex_for(cfg):
             px, pz, _ = to_world(cxl, 0.0, 0.0, mirror, ox, oz)
             park = dict(id=f'b_{slug}_p{ph.lower()}', name=f"{cfg['short']} {ph}, подземный паркинг", code=f'P{ph}', phase=ph, kind='parking',
                         frame='slab', material='concrete', color=None, groundMaterial=None, floors=1, perFloor=0, x=px, z=pz, rot=0.0,
-                        ptype='underground', layout=None, line=None, terraces=[], sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
+                        ptype='underground', layout=None, line=None, views=[], terraces=[], sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
                         rampSide='start' if mirror else 'end', rampAt=round(ramp_z, 2), finishes=[], finishMix=None,
                         storageBays=pk['bays'], model=None)
             park['perFloor'] = PK.per_floor(park, res, lays)
@@ -331,6 +368,13 @@ def main():
     shared, own, bounds = streets(cxs, gls, CONFIGS)
     for c in cxs:
         c['env'] = c['env'] + own[c['id']] + [dict(e) for e in shared]
+    VW.annotate(cxs, CATALOG)   # v1.13: виды из окон — по всем корпусам района сразу
+    for c in cxs:
+        byid = {b['id']: b for b in c['buildings']}
+        for u in c['units']:
+            b = byid[u['buildingId']]
+            if b['kind'] == 'residential':
+                u.update(MKT.fields(u, b, lays[b['layout']], b['geometry'], L.section_floors(b)))
     for c in cxs:
         apts = [u for u in c['units'] if u['category'] == 'apartment']
         fin = Counter(next(iter(u['finishPrices'])) for u in apts)

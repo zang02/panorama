@@ -773,6 +773,8 @@ export interface paths {
                     finish?: string;
                     /** @description v1.12. Кухня квартиры: studio — объединена с гостиной, separate — отдельная */
                     kitchen?: "studio" | "separate";
+                    /** @description v1.13. Квартиры с видом через запятую (любой из перечисленных): mountains — горы, landmark — достопримечательность, city — панорама города, park — парк или аллея */
+                    views?: string;
                     /** @description v1.12. Коммерция по линиям через запятую: first — первая линия, alley — на аллею, inner — внутренняя улица, yard — во двор */
                     line?: string;
                     /** @description v1.12. true — только высоколиквидные варианты (квартиры и коммерция), false — остальные */
@@ -1461,6 +1463,8 @@ export interface components {
             northDeg: number;
             /** @description Часовой пояс местного времени, ч (Казахстан — 5) */
             utcOffset: number;
+            /** @description v1.13. Азимут горного хребта на горизонте (180 — юг, как в Алматы); null или нет — без гор */
+            mountainsDeg?: number | null;
         } | null;
         /** @description v1.7. Район: ЖК с одинаковым district стоят в одной системе координат (x, z корпусов и объектов — районные). Витрина показывает соседние ЖК района в сцене (без квартир), внешние улицы считает по всему району, общие объекты района (одинаковые type, x, z, rot, w, d у нескольких ЖК) рисует один раз. null — ЖК сам по себе */
         District: string | null;
@@ -1512,6 +1516,15 @@ export interface components {
              * @enum {string|null}
              */
             groundMaterial?: "glass" | "clinker" | "stone" | "brick" | "concrete" | "acp" | "granite" | "plaster" | null;
+            /** @description v1.13. Что видно из окон корпуса с шаблоном: сторона, вид, с какого этажа и в какой секции (null — во всех). Не передано в PUT — не меняется */
+            views?: {
+                /** @enum {string} */
+                side: "front" | "back" | "start" | "end";
+                /** @enum {string} */
+                kind: "mountains" | "landmark" | "city" | "park";
+                floorMin: number;
+                section?: number | null;
+            }[];
             /**
              * @description v1.12. Куда смотрит уличный фасад: first — первая линия, alley — аллея или бульвар, inner — внутренняя улица; null — не задано (цена коммерции из commercialPerM2). Не передано в PUT — не меняется. При смене линии цены коммерции корпуса считаются заново
              * @enum {string|null}
@@ -1705,6 +1718,8 @@ export interface components {
             };
             /** @description v1.9. Цена м² коммерции первого этажа, млн ₸: фасад × 1,0, двор × 0,85; нет — по-старому от pricePerM2 (× 0,9 / × 0,75) */
             commercialPerM2?: number;
+            /** @description v1.13. Варианты нарезки первого этажа секции; секция si (с 0) берёт вариант (сумма кодов символов Building.code + si) mod число вариантов. Нет — ground */
+            groundVariants?: components["schemas"]["LayoutSlot"][][];
             /** @description v1.12. Цена м² коммерции по линиям, млн ₸: first, alley, inner, yard (помещения со двора). Применяется, если у корпуса задана line */
             commercialByLine?: {
                 [key: string]: number;
@@ -1853,6 +1868,8 @@ export interface components {
              * @enum {string|null}
              */
             readonly line?: "first" | "alley" | "inner" | "yard" | null;
+            /** @description v1.13. Что видно из окон квартиры (по Building.views); у прочих помещений — пусто */
+            readonly views?: ("mountains" | "landmark" | "city" | "park")[];
             /** @description v1.12. Высоколиквидный вариант по правилу liquidity (GET /layouts) */
             readonly liquid?: boolean;
             /** @description v1.11. Терраса квартиры или null */

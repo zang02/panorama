@@ -180,7 +180,7 @@ const YARD_TYPES = new Set<string>(['fence', 'gate', 'driveway']);
 const AMENITY = new Set<string>(['amphitheater', 'playground', 'lounge', 'bbq', 'guard']);
 
 /** Объекты района на газоне площадки ЖК с секциями: земля газона лежит на отметке 0,2 м, поэтому уличные покрытия и скверы приподнимаются на неё. */
-export const LIFTED = new Set<string>(['lane', 'promenade', 'park', 'sports']);
+export const LIFTED = new Set<string>(['lane', 'promenade', 'park', 'sports', 'guest_parking']);
 
 function EnvItem({ e, all, sectional }: { e: EnvObject; all?: EnvObject[]; sectional?: boolean }) {
   const cfg = ENV_TYPES[e.type] ?? ENV_TYPES.house;

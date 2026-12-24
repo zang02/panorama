@@ -29,7 +29,7 @@ export async function importExport(data: any): Promise<string[]> {
     if (c.district != null && !(typeof c.district === 'string' && c.district.length <= 40 && /^[a-z0-9][a-z0-9-]*$/.test(c.district))) bad('district');
     if (c.geo != null) {
       const g = c.geo; const inR = (v: any, a: number, b: number, ex = false) => typeof v === 'number' && isFinite(v) && v >= a && (ex ? v < b : v <= b);
-      if (!(typeof g === 'object' && inR(g.lat, -90, 90) && inR(g.lon, -180, 180) && inR(g.northDeg, 0, 360, true) && inR(g.utcOffset, -12, 14))) bad('geo');
+      if (!(typeof g === 'object' && inR(g.lat, -90, 90) && inR(g.lon, -180, 180) && inR(g.northDeg, 0, 360, true) && inR(g.utcOffset, -12, 14) && (g.mountainsDeg == null || inR(g.mountainsDeg, 0, 360, true)))) bad('geo');
     }
     if (!Array.isArray(c.buildings) || !Array.isArray(c.units) || !Array.isArray(c.env)) bad('buildings/units/env');
     for (const b of c.buildings) {

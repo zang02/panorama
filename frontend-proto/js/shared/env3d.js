@@ -25,7 +25,9 @@ function resolve(env,cat){
 /** Габарит в плане {w,d} (м). */
 function footprint(env,cat){const r=resolve(env,cat);return{w:r.w,d:r.d};}
 /** Число машино-мест гостевой стоянки: один ряд 2,5 м вдоль длинной стороны. */
-Z.guestSpots=(env,cat)=>{const r=resolve(env,cat);return Math.floor(r.w/2.5);};
+/** Гостевая стоянка мельче 10 м — косые места 70° вдоль коммерции: шаг 2,9 м, односторонний проезд 3,6 м, ряд 5,4 м со сдвигом 2 м. */
+const ANGLED=10,AI=3.6,SHIFT=2;
+Z.guestSpots=(env,cat)=>{const r=resolve(env,cat);return r.d<ANGLED?Math.floor((r.w-2)/2.9):Math.floor(r.w/2.5);};
 Z.TYPES=TYPES;Z.resolve=resolve;Z.footprint=footprint;Z.handles=t=>TYPES.indexOf(t)>=0;
 
 /* ---------- детерминированный генератор ---------- */
@@ -677,18 +679,22 @@ function lane(K,env,r){
 }
 /** Гостевая стоянка: ряд мест 2,5 × 5,3 м перпендикулярно проезду 6 м вдоль длинной стороны; заезд со стороны локальной −z; МГН у въезда. */
 function guestParking(K,env,r){
-  const {w,d}=r,ai=6,asph=asphaltMat(K),pocket=asphaltMat(K,0x3a3f46,'p'),walkM=K.tileMat('paving','#d6cfc0','#aea799',0,'paving-grey');
+  const {w,d}=r,ang=d<ANGLED,ai=ang?AI:6,asphG=ang?K.mat('asphalt',0x474c54,{k:'g'}):null,st=ang?2.9:2.5,sh=ang?SHIFT:0,asph=asphaltMat(K),pocket=asphaltMat(K,0x3a3f46,'p'),walkM=K.tileMat('paving','#d6cfc0','#aea799',0,'paving-grey');
   const curb=K.batch('wall-stone',0xb4b2aa,{m:{roughness:0.9},k:'curb',photo:['concrete-smooth',{tint:0.3}]}),
     line=K.batch('line',0xf2f2f2,{k:'ln'}),blue=K.batch('line',0x2a6fd6,{k:'mgn'}),metal=K.batch('metal',0x3c4148,{m:{metalness:0.5}}),
     sign=K.batch('metal',0x2a6fd6,{k:'sg'});
-  const z0=-d/2+ai,zc=(z0+d/2)/2,sd=d/2-z0,n=Math.floor(w/2.5);
-  K.plane(asph,w,ai,0,0.05,-d/2+ai/2);K.plane(pocket,w,sd,0,0.05,zc);
+  const z0=-d/2+ai,zc=(z0+d/2)/2,sd=d/2-z0,n=ang?Math.floor((w-sh)/st):Math.floor(w/2.5),ya=Math.atan2(sh,sd),ln=Math.hypot(sh,sd),X=i=>-w/2+sh/2+i*st;
+  K.plane(asphG||asph,w,ai,0,0.05,-d/2+ai/2);K.plane(ang?K.mat('asphalt',0x3c4149,{k:'gp'}):pocket,w,sd,0,0.05,zc);
   curb.box(w,0.15,0.2,0,0,d/2+0.1);curb.box(w,0.15,0.2,0,0,-d/2-0.1);
-  for(let i=0;i<=n;i++)line.box(0.1,0.01,sd-0.2,-w/2+i*2.5,0.06,zc);
+  for(let i=0;i<=n;i++)line.box(0.1,0.01,ln-0.2,X(i),0.06,zc,ya);
   line.box(w,0.01,0.1,0,0.06,z0+0.05);
-  for(let i=0;i<2;i++){const x=-w/2+1.25+i*2.5;blue.box(2.2,0.012,sd-0.6,x,0.065,zc);sign.box(0.08,1.8,0.08,x,0,d/2-0.4);}
-  for(let i=0;i<n;i++)metal.box(1.6,0.12,0.15,-w/2+1.25+i*2.5,0.05,d/2-0.5);   // колёсоотбойники
+  for(let i=0;i<2;i++){const x=X(i)+st/2;blue.box(2.2,0.012,sd-0.6,x,0.065,zc,ya);sign.box(0.08,1.8,0.08,x+sh/2,0,d/2-0.2);sign.box(0.42,0.42,0.05,x+sh/2,1.6,d/2-0.2);}
+  for(let i=0;i<n;i++)metal.box(1.6,0.12,0.15,X(i)+st/2+sh/2*0.82,0.05,d/2-0.5);   // колёсоотбойники
   K.plane(walkM,w,1.2,0,0.12,d/2+0.8,1);
+  if(ang){ // щит «P» у въезда и стрелки одностороннего проезда
+    const px=-w/2+0.5,pz=-d/2+ai+0.5;metal.box(0.09,2.3,0.09,px,0,pz);sign.box(0.7,0.7,0.06,px,2.2,pz-0.02);
+    const wt=K.batch('line',0xffffff,{k:'pw'});wt.box(0.1,0.44,0.02,px+0.13,2.33,pz-0.06);wt.box(0.26,0.08,0.02,px+0.02,2.69,pz-0.06);wt.box(0.26,0.08,0.02,px+0.02,2.5,pz-0.06);wt.box(0.08,0.22,0.02,px-0.1,2.52,pz-0.06); // смотрит на улицу (−z)
+    for(let x=-w/2+8;x<w/2-4;x+=13){line.box(2.2,0.01,0.12,x,0.06,-d/2+ai/2);line.box(0.8,0.01,0.12,x+0.8,0.06,-d/2+ai/2+0.27,0.75);line.box(0.8,0.01,0.12,x+0.8,0.06,-d/2+ai/2-0.27,-0.75);}}
 }
 /** Бульвар/аллея между рядами корпусов (24 м; бульвар района — 32 м). Без машин. */
 function promenade(K,env,r){
@@ -832,7 +838,8 @@ function envCars(env,catalog,carCatalog){
     [-1,1].forEach(sd=>{for(let x=-r.w/2+0.5;x+6<=r.w/2-0.5;x+=6){const cx=x+3;if(ints.some(i=>cx>i.a-3.5&&cx<i.b+3.5))continue;
       if(rr()<0.45)add(pickModel(carCatalog,'parked',rr,'sedan'),cx+(rr()-0.5)*0.5,sd*4.75,sd<0?-90:90);}});
   }else if(env.type==='guest_parking'){ // часть мест занята (первые два — МГН, свободны)
-    const n=Math.floor(r.w/2.5),pz=r.d/2-2.65;for(let i=2;i<n;i++)if(rr()<0.55)add(pickModel(carCatalog,'parked',rr,'sedan'),-r.w/2+1.25+i*2.5,pz,180);
+    const ang=r.d<ANGLED,n=Z.guestSpots(env,catalog),pz=r.d/2-2.65;
+    for(let i=2;i<n;i++)if(rr()<0.55)add(pickModel(carCatalog,'parked',rr,'sedan'),ang?-r.w/2+SHIFT/2+(i+0.5)*2.9:-r.w/2+1.25+i*2.5,ang?r.d/2-2.75:pz,ang?Math.atan2(SHIFT,r.d-AI)*180/Math.PI:180);
   }else if(env.type==='school'){add('van',-8,front-4,0);}
   else if(env.type==='kindergarten'){add('sedan',-26,front-3.2,0);add('suv',-20,front-3.2,0);}
   return out;

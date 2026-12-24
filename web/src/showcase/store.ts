@@ -6,6 +6,7 @@ import { DEFAULT_FILTERS, type Filters } from '../lib/filters';
 import { detectRotUnits, type Vec3 } from '../lib/layout';
 import { lastInputIsTouch } from '../lib/input';
 import { todayStr, type SunClass } from '../lib/sun';
+import { isCoarseDevice } from '../lib/quality';
 
 export type Mode = 'scene' | 'sun' | 'photo' | 'floor' | 'parking';
 /** Режимы, где видна 3D-сцена района (3D и «Солнце»). */
@@ -67,6 +68,9 @@ interface State {
   colorMode: ColorMode;
   cityStyle: CityStyle;
   autoRotate: boolean;
+  /** v1.13: движение у ЖК: on — машины и люди движутся, still — стоят (телефон, «меньше движения»), off — скрыто. Полосы проходимости у коммерции. */
+  traffic: 'on' | 'still' | 'off';
+  footfall: boolean;
   /** Готовые модели Kenney вместо процедурных для зданий района (shop/house/school/hospital). */
   envModels: boolean;
   floorBuildingId: string | null;
@@ -110,7 +114,7 @@ interface State {
   /** Нажатие на объект в 3D, на этаже или кадре: мышь — сразу выбор; палец — первое касание показывает план, второе выбирает. Возвращает true, если объект выбран. */
   tapUnit: (id: string) => boolean;
   clearPreview: () => void;
-  set: (patch: Partial<Pick<State, 'mode' | 'colorMode' | 'cityStyle' | 'autoRotate' | 'envModels' | 'floorBuildingId' | 'floorN' | 'viewAz' | 'parkingLevel' | 'parkingExplode'>>) => void;
+  set: (patch: Partial<Pick<State, 'mode' | 'colorMode' | 'cityStyle' | 'autoRotate' | 'traffic' | 'footfall' | 'envModels' | 'floorBuildingId' | 'floorN' | 'viewAz' | 'parkingLevel' | 'parkingExplode'>>) => void;
   flyTo: (pos: Vec3, target: Vec3) => void;
   setInsets: (left: number, right: number, bottom?: number) => void;
   openParkingPlan: (level: number, spotId?: string | null) => void;
@@ -145,6 +149,8 @@ export const useShowcase = create<State>((set) => ({
   colorMode: 'status',
   cityStyle: 'matte',
   autoRotate: false,
+  traffic: typeof window !== 'undefined' && (isCoarseDevice() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) ? 'still' : 'on',
+  footfall: false,
   envModels: true,
   floorBuildingId: null,
   floorN: 2,

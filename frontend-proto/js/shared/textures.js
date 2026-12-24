@@ -93,8 +93,8 @@ function procTex(id){const key=id+'/color';if(cache[key])return cache[key];
   const t=T(),P=PROC[id],c=document.createElement('canvas');c.width=P.px[0];c.height=P.px[1];P.draw(c.getContext('2d'),c.width,c.height);
   const tex=new t.Texture(c);tex.needsUpdate=true;tex.wrapS=tex.wrapT=t.RepeatWrapping;tex.anisotropy=8;tex.userData={id,map:'color',ready:true,proc:true};
   cache[key]=tex;(stats.proc=stats.proc||[]).indexOf(id)<0&&stats.proc.push(id);return tex;} // процедурные наборы — отдельно от фото (stats.loaded/requested только для файлов)
-/** Страница открыта файлом: картинку с диска WebGL не примет, берём встроенную из interior-assets.js (если набор там есть). */
-function embedded(id){return typeof location!=='undefined'&&location.protocol==='file:'&&Z.interiorAssets&&Z.interiorAssets.textures[id]||null;}
+/** Страница открыта файлом: картинку с диска WebGL не примет, берём встроенную из interior-assets.js или texture-assets.js (если набор там есть). */
+function embedded(id){return typeof location!=='undefined'&&location.protocol==='file:'&&((Z.interiorAssets&&Z.interiorAssets.textures[id])||(Z.texAssets&&Z.texAssets[id]))||null;}
 /** Текстура карты `map` (color|normal|rough) набора `id`; null, если фото-режим выключен или набор неизвестен.
     Возвращается сразу (1×1-заглушка), реальное изображение подставляется после загрузки. */
 function photoTex(id,o){
@@ -135,6 +135,7 @@ const VERT=`
 function photoMat(mat,id,o){
   o=o||{};
   if((!ENABLED&&!PROC[id])||!mat||!DEF[id]||mat.userData&&mat.userData.photo)return mat;
+  if(stats.failed.indexOf(id)>=0)return mat; // набор уже не загрузился: материал остаётся процедурным, а не белым
   const t=T(),color=photoTex(id,{map:'color'});if(!color)return mat;
   const sz=o.sizeM!=null?(Array.isArray(o.sizeM)?o.sizeM:[o.sizeM,o.sizeM]):(sizes[id]||DEF[id]);
   const U={tpSize:{value:new t.Vector2(sz[0],sz[1])},tpOff:{value:new t.Vector2((o.off||[0,0])[0],(o.off||[0,0])[1])},tpRot:{value:o.rot?1:0}};

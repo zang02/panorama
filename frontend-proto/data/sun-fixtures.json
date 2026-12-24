@@ -466,8 +466,8 @@
    "unitId": "u_arena_life_b2_403",
    "number": "B2-403",
    "date": "2026-12-21",
-   "hours": 2.833,
-   "class": "partial"
+   "hours": 3.0,
+   "class": "sunny"
   },
   {
    "complex": "cx_arena_life",
@@ -490,7 +490,7 @@
    "unitId": "u_arena_life_b5_803",
    "number": "B5-803",
    "date": "2026-03-21",
-   "hours": 4.5,
+   "hours": 5.5,
    "class": "sunny"
   },
   {
@@ -498,7 +498,7 @@
    "unitId": "u_arena_life_b5_803",
    "number": "B5-803",
    "date": "2026-12-21",
-   "hours": 4.0,
+   "hours": 3.667,
    "class": "sunny"
   },
   {
@@ -538,7 +538,7 @@
    "unitId": "u_arena_life_b5_201",
    "number": "B5-201",
    "date": "2026-03-21",
-   "hours": 4.667,
+   "hours": 7.833,
    "class": "sunny"
   },
   {
@@ -546,7 +546,7 @@
    "unitId": "u_arena_life_b5_201",
    "number": "B5-201",
    "date": "2026-12-21",
-   "hours": 2.5,
+   "hours": 2.833,
    "class": "partial"
   }
  ]

@@ -8,7 +8,7 @@ import { invalidate } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { applyPhoto, scaleBoxUV } from '../../lib/textures';
 import type { Building, EnvObject } from '../../api/client';
-import { PIVOT_Y, geoOf, rotY, toWorld, siteBounds } from '../../lib/layout';
+import { PIVOT_Y, geoOf, rotAngle, rotY, toWorld, siteBounds } from '../../lib/layout';
 import { findParkings } from '../../lib/parking';
 import { phasesOf } from '../../lib/phases';
 import { hash01 } from './appearance';
@@ -203,6 +203,7 @@ function CourtyardImpl({ buildings, env, variant = 'active' }: { buildings: Buil
           if (hash01(`tk${x}:${z}`) > (neighbor ? 0.3 : phased ? 0.5 : 0.62)) continue;
           if (q.buildings.some((b) => distToBuilding(b, jx, jz) < 6.5)) continue;
           if (env.some((e) => e.type !== 'courtyard' && Math.hypot(e.x - jx, e.z - jz) < (e.type === 'gate' || e.type === 'fence' ? 4 : 8))) continue;
+          if (env.some((e) => e.type === 'guest_parking' && Math.abs((jx - e.x) * Math.cos(rotAngle(e.rot)) - (jz - e.z) * Math.sin(rotAngle(e.rot))) < (e.w ?? 60) / 2 + 1.5 && Math.abs((jx - e.x) * Math.sin(rotAngle(e.rot)) + (jz - e.z) * Math.cos(rotAngle(e.rot))) < (e.d ?? 11) / 2 + 1.5)) continue; // гостевые парковки
           if (ramps.some((r) => inRect(r, jx, jz, 3))) continue;
           if (Math.hypot(q.hub[0] - jx, q.hub[1] - jz) < 7) continue;
           const inQuarter = jx > bd.minX - (phased ? 0 : 6) && jx < bd.maxX + (phased ? 0 : 6) && jz > bd.minZ - (phased ? 0 : 6) && jz < bd.maxZ + (phased ? 0 : 6);

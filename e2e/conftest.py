@@ -45,7 +45,7 @@ def browser():
 
 @pytest.fixture()
 def page(browser, request):
-    ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, locale='ru-RU')
+    ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, locale='ru-RU', reduced_motion='reduce')  # движение машин и людей стоит: кадры и тесты детерминированы
     pg = ctx.new_page()
     pg.errors = []  # ошибки консоли и необработанные исключения страницы
     pg.on('console', lambda m: m.type == 'error' and pg.errors.append(m.text[:300]))

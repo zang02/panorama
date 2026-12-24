@@ -20,7 +20,7 @@ import { FloorView } from './ui/FloorView';
 import { ParkingControls } from './ui/ParkingOverlay';
 import { ParkingPlanWindow } from './ui/ParkingPlan';
 import { findParking, isParkingCategory, isParkingUnit } from '../lib/parking';
-import { CameraNav, HoverCard, Legend, SettingsMenu } from './ui/Overlays';
+import { CameraNav, HoverCard, FootLegend, Legend, SettingsMenu } from './ui/Overlays';
 import { PhotoView, usePhotoSource } from './ui/PhotoView';
 import { Results, useResults } from './ui/Results';
 import { Sheet, type SheetState } from './ui/Sheet';
@@ -375,6 +375,7 @@ export default function ShowcasePage() {
           <div className="flex w-[180px] justify-end"><Compass className="pointer-events-auto" /></div>
         </div>
       )}
+      {isSceneMode(mode) && <FootLegend className={clsx('absolute z-10', isMobile ? 'inset-x-3 top-[calc(var(--sat)+132px)]' : `${mode === 'sun' ? 'top-[72px]' : 'bottom-[88px]'} left-[396px]`)} />}
       {!isMobile && mode === 'sun' && <SunPanel className={clsx('absolute bottom-[88px] left-[396px] z-10 w-[440px]')} />}
       {!isMobile && mode === 'parking' && <div className={clsx('absolute bottom-4 z-10', rightInset)}><Compass /></div>}
 

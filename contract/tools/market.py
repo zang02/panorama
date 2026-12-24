@@ -6,19 +6,24 @@
 Building.line — вход: куда смотрит фасад front корпуса (first | alley | inner | null).
 Unit.line     — только чтение: у коммерции линия корпуса, у помещений со двора — yard; у остальных null.
 Unit.kitchen  — только чтение: studio (кухня-гостиная) | separate; слот шаблона (Layout.slots[].kitchen); студии и не квартиры — null.
-Unit.liquid   — только чтение: высоколиквидный вариант по правилу LIQUIDITY (contract/layouts.json → liquidity).
+Unit.views    — только чтение (1.13): что видно из окон — из Building.views по сторонам, секции и этажу квартиры.
+Unit.liquid   — только чтение: высоколиквидный вариант (contract/layouts.json → liquidity).
 
-Правило ликвидности — рабочее допущение проекта, а не норма рынка: меняется в одном месте, здесь.
+Ликвидность по правилу заказчика (24.12.2026): квартиры — средний этаж с хорошим видом из любого окна либо любой этаж, если на горы, город или
+достопримечательность выходит гостиная; коммерция — первая линия, площадь значения не имеет.
 """
 from __future__ import annotations
 
 LINES = ('first', 'alley', 'inner')
 LINE_NAMES = {'first': 'Первая линия', 'alley': 'На аллею', 'inner': 'Внутренняя улица', 'yard': 'Во двор'}
 
+VIEWS = ('mountains', 'landmark', 'city', 'park')
+VIEW_NAMES = {'mountains': 'Горы', 'landmark': 'Достопримечательность', 'city': 'Город', 'park': 'Парк'}
+
 LIQUIDITY = {
-    'note': 'Рабочее допущение проекта. Квартиры — средние этажи, с floorMin по floorMax и не последний этаж секции: студии и 1-комнатные до area1 м², '
-            '2-комнатные до area2 м² с кухней-студией. Коммерция — первая линия и площадь до commercialArea м² либо торец корпуса.',
-    'floorMin': 3, 'floorMax': 9, 'area1': 45, 'area2': 60, 'commercialArea': 90,
+    'note': 'Квартиры: средний этаж (с midFrom и не ниже 1/midDiv высоты секции, кроме последнего) с видом на горы, достопримечательность, '
+            'город или парк из любого окна; либо любой этаж, если вид из living открывается из гостиной. Коммерция: первая линия, любая площадь.',
+    'midFrom': 3, 'midDiv': 3, 'living': ['mountains', 'landmark', 'city'],
 }
 
 
@@ -46,21 +51,31 @@ def line_of(u: dict, b: dict) -> str | None:
     return 'yard' if u['side'] == 'back' else b.get('line')
 
 
-def liquid_of(u: dict, kitchen: str | None, line: str | None, section_floors: int, length: float, rule: dict) -> bool:
-    if u.get('category') == 'apartment' and u.get('plan'):
-        if not (rule['floorMin'] <= u['floor'] <= rule['floorMax'] and u['floor'] < section_floors):
-            return False
-        return (u['rooms'] <= 1 and u['area'] <= rule['area1']) or (u['rooms'] == 2 and u['area'] <= rule['area2'] and kitchen == 'studio')
-    if u.get('category') == 'commercial' and line == 'first':
-        xs = [p[0] for p in u['plan']]
-        return u['area'] <= rule['commercialArea'] or min(xs) <= -length / 2 + 0.05 or max(xs) >= length / 2 - 0.05
-    return False
+def views_of(u: dict, b: dict, sides: list[str] | None = None) -> list[str]:
+    """Unit.views: виды из окон квартиры; sides — только эти стороны."""
+    if u.get('category') != 'apartment' or not u.get('facade'):
+        return []
+    mine = {s['side'] for s in u['facade']} if sides is None else set(sides)
+    got = {v['kind'] for v in b.get('views') or [] if v['side'] in mine and u['floor'] >= v['floorMin'] and v.get('section') in (None, u.get('section') or 1)}
+    return [k for k in VIEWS if k in got]
+
+
+def liquid_of(u: dict, b: dict, line: str | None, section_floors: int, rule: dict) -> bool:
+    if u.get('category') == 'commercial':
+        return line == 'first'
+    views = views_of(u, b)
+    if not views:
+        return False
+    if max(rule['midFrom'], -(-section_floors // rule['midDiv'])) <= u['floor'] < section_floors:
+        return True
+    main = ['front'] if u.get('side') == 'through' else [u['side']]     # гостиная: у сквозной — на улицу
+    return any(v in rule['living'] for v in views_of(u, b, main))
 
 
 def fields(u: dict, b: dict, lay: dict, geo: dict, floors: list[int], rule: dict = LIQUIDITY) -> dict:
-    """{kitchen, line, liquid} помещения корпуса с шаблоном."""
+    """{kitchen, line, views, liquid} помещения корпуса с шаблоном."""
     if u.get('category') not in ('apartment', 'commercial') or not u.get('plan') or not geo:
-        return {'kitchen': None, 'line': None, 'liquid': False}
+        return {'kitchen': None, 'line': None, 'views': [], 'liquid': False}
     si = (u.get('section') or 1) - 1
     k, ln = kitchen_of(u, lay, geo['sections'][si]['x0']), line_of(u, b)
-    return {'kitchen': k, 'line': ln, 'liquid': bool(liquid_of(u, k, ln, floors[si], geo['length'], rule))}
+    return {'kitchen': k, 'line': ln, 'views': views_of(u, b), 'liquid': liquid_of(u, b, ln, floors[si], rule)}

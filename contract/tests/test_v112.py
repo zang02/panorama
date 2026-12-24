@@ -10,7 +10,7 @@ import layouts as L  # noqa: E402
 
 SHOW = json.loads((ROOT / 'seed/showcase.json').read_text(encoding='utf8'))
 LAYS = L.load_layouts()
-KEYS = ('kitchen', 'line', 'liquid')
+KEYS = ('kitchen', 'line', 'views', 'liquid')
 
 
 def body_of(b, **kw):
@@ -22,7 +22,7 @@ def bld(api, editor_h, admin_h):
     c = api.post('/complexes', json={'name': 'Линии'}, headers=editor_h).json()
     r = api.post(f"/complexes/{c['id']}/buildings", headers=editor_h, json={
         'name': 'Л', 'code': 'L', 'kind': 'residential', 'layout': 'arena-lite-6t', 'sections': 3, 'sectionFloors': [6, 6, 5], 'floors': 6,
-        'finishes': ['whitebox'], 'line': 'first'})
+        'finishes': ['whitebox'], 'line': 'first', 'views': [{'side': 'front', 'kind': 'city', 'floorMin': 4}]})
     assert r.status_code == 201, r.text
     yield c, r.json()
     api.delete(f"/complexes/{c['id']}", headers=admin_h)
@@ -81,7 +81,7 @@ def test_filters(api, bld):
 
 def test_layouts_have_rule(api):
     j = api.get('/layouts').json()
-    assert {'floorMin', 'floorMax', 'area1', 'area2', 'commercialArea', 'note'} <= set(j['liquidity'])
+    assert {'midFrom', 'midDiv', 'living', 'note'} <= set(j['liquidity'])
     for l in j['layouts']:
         p = l.get('commercialByLine')
         assert not p or p['first'] > p['alley'] > p['inner'] > p['yard']

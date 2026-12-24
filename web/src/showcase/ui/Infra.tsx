@@ -82,7 +82,7 @@ export function InfraPanel({ className, defaultOpen = true, collapseOnPick, comp
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 text-indigo-200"><CarFront className="size-4" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold text-white">Гостевой паркинг: {guest.total} {plural(guest.total, ['место', 'места', 'мест'])}</span>
-                  <span className="block text-xs text-slate-400">наземный, у въезда во двор</span>
+                  <span className="block text-xs text-slate-400">наземный: у коммерции и у въездов во двор</span>
                 </span>
               </button>
             </li>
