@@ -56,12 +56,19 @@ export function CameraRig() {
     };
   }, [camera, scene, bounds]);
 
+  const wv = useShowcase((s) => s.windowView !== null);
   // центр кадра смещается в свободную от панелей область
   useEffect(() => {
+    if (wv) { // «Вид из окна» — на весь экран
+      tween.current = null;
+      camera.clearViewOffset();
+      invalidate();
+      return;
+    }
     const shift = (insets.left - insets.right) / 2;
     camera.setViewOffset(size.width, size.height, -shift, insets.bottom / 2, size.width, size.height);
     invalidate();
-  }, [camera, size.width, size.height, insets.left, insets.right, insets.bottom]);
+  }, [camera, size.width, size.height, insets.left, insets.right, insets.bottom, wv]);
 
   const start = (pos: [number, number, number], target: [number, number, number], dur = 1.3) => {
     const c = controls.current;
@@ -104,13 +111,13 @@ export function CameraRig() {
   }, []);
 
   useEffect(() => {
-    if (controls.current) controls.current.autoRotate = autoRotate;
+    if (controls.current) controls.current.autoRotate = autoRotate && !wv;
     invalidate();
-  }, [autoRotate]);
+  }, [autoRotate, wv]);
 
   useFrame((_, dt) => {
     const c = controls.current;
-    if (!c) return;
+    if (!c || useShowcase.getState().windowView) return; // камерой управляет «Вид из окна»
     const tw = tween.current;
     if (tw) {
       tw.t = Math.min(1, tw.t + dt / tw.dur);
@@ -141,6 +148,7 @@ export function CameraRig() {
     <OrbitControls
       ref={controls}
       makeDefault
+      enabled={!wv}
       enableDamping
       dampingFactor={0.08}
       maxPolarAngle={Math.PI / 2 - 0.03}

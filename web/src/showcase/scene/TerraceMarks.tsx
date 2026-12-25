@@ -17,7 +17,8 @@ function Mark({ unit, position, scale }: { unit: Unit; position: [number, number
   const match = useShowcase((s) => s.filters.terraces.length > 0 && s.matchIds.has(unit.id));
   const setHover = useShowcase((s) => s.setHover);
   const tapUnit = useShowcase((s) => s.tapUnit);
-  const on = hover || selected || match;
+  const wv = useShowcase((s) => s.windowView !== null);
+  const on = !wv && (hover || selected || match);
   const color = selected ? '#818cf8' : unit.status === 'sold' ? '#51607a' : STATUS[unit.status].color;
   return (
     <group position={position} scale={scale}>

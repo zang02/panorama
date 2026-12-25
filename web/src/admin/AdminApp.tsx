@@ -1,6 +1,6 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router';
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router';
 import clsx from 'clsx';
-import { Building2, ClipboardList, Film, FolderOpen, History, Home, Landmark, LayoutGrid, LogOut, MapPin, Users } from 'lucide-react';
+import { Box, Building2, ClipboardList, Film, FolderOpen, History, Home, Landmark, LayoutGrid, LogOut, MapPin, Users } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../auth/store';
 import { Button, Select, Spinner, ToastProvider } from '../ui';
@@ -42,20 +42,25 @@ function Shell() {
   }, [complexes.data, complexes.isFetching, id, set]);
 
   return (
-    <div className="flex h-full bg-ink-900 text-slate-100">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-white/10 bg-ink-950 p-3">
-        <div className="flex items-center gap-2 px-2 py-3 text-lg font-extrabold">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-ink-900 text-slate-100 lg:flex-row" data-testid="admin-shell">
+      {/* телефон и узкое окно: разделы — прокручиваемой полосой сверху, шире 1024 px — колонкой слева */}
+      <aside className="flex shrink-0 flex-col border-b border-white/10 bg-ink-950 px-3 pb-2 pt-[calc(var(--sat,0px)+8px)] lg:w-56 lg:border-b-0 lg:border-r lg:p-3">
+        <div className="hidden items-center gap-2 px-2 py-3 text-lg font-extrabold lg:flex">
           <ClipboardList className="size-5 text-indigo-400" aria-hidden="true" />
           Админка
         </div>
-        <nav aria-label="Разделы" className="mt-2 flex flex-col gap-1">
+        <nav aria-label="Разделы" className="-mx-3 flex gap-1 overflow-x-auto px-3 lg:mx-0 lg:mt-2 lg:flex-col lg:px-0">
+          <Link to="/" data-testid="admin-to-showcase" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-indigo-400 lg:min-h-0">
+            <Box className="size-4" />
+            Витрина
+          </Link>
           {NAV.filter((n) => !n.adminOnly || user?.role === 'admin').map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
               className={({ isActive }) =>
                 clsx(
-                  'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-indigo-400',
+                  'flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold lg:min-h-0 focus-visible:outline-2 focus-visible:outline-indigo-400',
                   isActive ? 'bg-indigo-600/20 text-indigo-200' : 'text-slate-300 hover:bg-white/5',
                 )
               }
@@ -66,20 +71,20 @@ function Shell() {
           ))}
         </nav>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-4 border-b border-white/10 px-6 py-3">
-          <label className="flex items-center gap-2 text-sm text-slate-400">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-3 border-b border-white/10 px-3 py-2 lg:gap-4 lg:px-6 lg:py-3">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-slate-400 lg:flex-none">
             ЖК
             <Select
               aria-label="Текущий ЖК"
-              className="w-64"
+              className="w-full min-w-0 lg:w-64"
               value={id ?? ''}
               onChange={(e) => set(e.target.value || null)}
               options={(complexes.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
             />
           </label>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span data-testid="who" className="text-slate-300">
+            <span data-testid="who" className="hidden text-slate-300 lg:inline">
               {user?.email} · <span className="font-semibold text-indigo-300">{user?.role === 'admin' ? 'админ' : 'редактор'}</span>
             </span>
             <Button size="sm" onClick={logout}>
@@ -88,7 +93,7 @@ function Shell() {
             </Button>
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-auto p-6">
+        <main className="min-h-0 flex-1 overflow-auto p-3 pb-[calc(var(--sab,0px)+12px)] lg:p-6">
           {complexes.isLoading ? (
             <Spinner showLabel />
           ) : (

@@ -6,7 +6,7 @@ import { ZHK3D } from '../../lib/zhk3d';
 import { PIVOT_Y, buildingTop, unitAnchor } from '../../lib/layout';
 import { siteStreets } from '../../lib/context';
 import { neighborBuildings, neighborEnv } from '../../lib/district';
-import { aptExtra, comExtra } from '../../lib/filters';
+import { extraOn } from '../../lib/filters';
 import { isTouchEvent, markUnitTap } from '../../lib/input';
 import { STATUS } from '../../lib/status';
 import { useProfile } from '../../lib/quality';
@@ -101,7 +101,7 @@ export function Pins() {
   const ids = useShowcase((s) => s.matchIds);
   const units = useShowcase((s) => s.units);
   const buildings = useShowcase((s) => s.buildings);
-  const on = aptExtra(f) || comExtra(f);
+  const on = extraOn(f);
   const size = useThree((s) => s.size);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const group = useMemo(() => {

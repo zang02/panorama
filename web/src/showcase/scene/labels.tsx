@@ -85,7 +85,7 @@ export const PILL_SMALL = 'whitespace-nowrap rounded-full bg-slate-900/70 px-2.5
 export function LabelLayer() {
   const items = useLabels((s) => s.items);
   return (
-    <div ref={(el) => { layerEl = el; }} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden data-testid="labels">
+    <div ref={(el) => { layerEl = el; }} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden data-scene-labels data-testid="labels">
       {Object.entries(items).map(([id, l]) => (
         <div key={id} data-label={id} data-x={l.pos[0]} data-y={l.pos[1]} data-z={l.pos[2]} data-max={l.maxDist ?? ''} className="absolute left-0 top-0 hidden will-change-transform">
           {l.action

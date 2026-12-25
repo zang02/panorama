@@ -12,6 +12,7 @@ import {
 import { plural } from '../../lib/format';
 import { applyPhoto, planeMetersUV, scaleBoxUV, type PhotoOpts } from '../../lib/textures';
 import { STATUS } from '../../lib/status';
+import { ModelBoundary } from './ModelBoundary';
 import { useShowcase } from '../store';
 import { isTouchEvent, markUnitTap } from '../../lib/input';
 import { PILL_SMALL, useLabel } from './labels';
@@ -744,7 +745,7 @@ function Cars({ site, spots, explode }: { site: ParkingSite; spots: Unit[]; expl
   return (
     <>
       {groups.map((g) => (
-        <CarGroup key={g.k} file={g.model.file} scale={g.model.scale} items={g.items} site={site} explode={explode} />
+        <ModelBoundary key={g.k}><CarGroup file={g.model.file} scale={g.model.scale} items={g.items} site={site} explode={explode} /></ModelBoundary>
       ))}
     </>
   );

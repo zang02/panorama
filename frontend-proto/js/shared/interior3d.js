@@ -410,7 +410,8 @@ function build(u,b,finish,opts){
   if(finish==='turnkey')addFixtures(ctx,inner,L,M);
   if(L.terrace)addTerrace(ctx,inner,L,u,M);
   if(opts.furniture&&!L.open)addFurniture(ctx,inner,L,M);
-  if(ctx.labels)addLabels(ctx,inner,L);
+  if(ctx.labels&&!(opts.tech&&(opts.tech.dims||opts.tech.electro||opts.tech.water)))addLabels(ctx,inner,L); // с техническими слоями названия комнат закрывали бы трассы
+  if(opts.tech&&Z.tech){const tg=Z.tech.draw(ctx,inner,L,u,finish,opts.tech,{lin,srgb:srgbTex,sidePoint,sideLen,freeSides,WALL_OUT,WALL_IN,DOOR_H});g.userData.techTex=tg.userData.tex;g.userData.tech=tg.userData.stat;}
 
   // свет: полусфера + солнце с мягкой тенью
   const LK=REV()>=155?Math.PI:1; // с r155 сила света — в физических единицах
@@ -453,6 +454,7 @@ function dispose(g){
   if(!g)return;
   const ctx=g.userData&&g.userData.ctx;
   if(ctx){ctx.geos.forEach(x=>x.dispose());ctx.mats.forEach(m=>m.dispose());ctx.geos.length=0;ctx.mats.clear();}
+  const tt=g.userData&&g.userData.techTex;if(tt)tt.forEach(t=>t.dispose());
   const labelTex=g.userData&&g.userData.labelTex;if(labelTex)labelTex.forEach(t=>t.dispose());
   g.traverse(o=>{if(o.isMesh){if(o.geometry)o.geometry.dispose();}if(o.isLight&&o.shadow&&o.shadow.map)o.shadow.map.dispose();});
   if(g.parent)g.parent.remove(g);
@@ -779,7 +781,7 @@ function configure(patch){
    ------------------------------------------------------------------------------------------------------------------ */
 function viewer(container,opts){
   const THREE=T();opts=opts||{};
-  const st={unit:opts.unit,building:opts.building,finish:opts.finish||'turnkey',furniture:!!opts.furniture,labels:opts.labels!==false,az:opts.azimuth==null?0.35:opts.azimuth};
+  const st={unit:opts.unit,building:opts.building,finish:opts.finish||'turnkey',furniture:!!opts.furniture,tech:opts.tech||null,labels:opts.labels!==false,az:opts.azimuth==null?0.35:opts.azimuth};
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!opts.preserve});
   if(!MODERN())renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.setPixelRatio(Math.min((root.devicePixelRatio||1),2));
@@ -808,7 +810,7 @@ function viewer(container,opts){
   function azOf(){return Math.atan2(camera.position.x-controls.target.x,camera.position.z-controls.target.z);}
   function rebuild(){
     if(group){dispose(group);scene.remove(group);group=null;}
-    group=build(st.unit,st.building,st.finish,{furniture:st.furniture,labels:st.labels});
+    group=build(st.unit,st.building,st.finish,{furniture:st.furniture,labels:st.labels,tech:st.tech});
     scene.add(group);size=group.userData.size;
     const L=group.userData.layout;void L;
     dirty=true;
@@ -844,6 +846,7 @@ function viewer(container,opts){
       let re=false;
       if(o.finish&&o.finish!==st.finish){st.finish=o.finish;re=true;}
       if(o.furniture!=null&&!!o.furniture!==st.furniture){st.furniture=!!o.furniture;re=true;}
+      if('tech' in o){st.tech=o.tech||null;re=true;} // слои технических данных: {dims, electro, water} или null
       if(re){rebuild();schedule();}
       return viewerApi;
     },
@@ -868,5 +871,5 @@ function viewer(container,opts){
   return viewerApi;
 }
 
-Z.interior={build,dispose,disposeCache,layout,finishesOf,viewer,configure,faceLabels,MATERIALS,FURNITURE,FINISHES,WALL_OUT,WALL_IN};
+Z.interior={DIM:{WALL_OUT,WALL_IN,DOOR_W,DOOR_H},build,dispose,disposeCache,layout,finishesOf,viewer,configure,faceLabels,MATERIALS,FURNITURE,FINISHES,WALL_OUT,WALL_IN};
 })(typeof globalThis!=='undefined'?globalThis:this);

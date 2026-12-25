@@ -7,10 +7,11 @@ import { ZHK3D, type FootLine } from '../../lib/zhk3d';
 import { buildingTop, siteBounds } from '../../lib/layout';
 import clsx from 'clsx';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
-import { finishFor, priceIn } from '../../lib/filters';
+import { finishOfFilters, priceIn } from '../../lib/filters';
 import { unitLabel } from '../../lib/numbering';
 import { PlanSVG } from '../../lib/plan';
 import { STATUS, STATUS_ORDER } from '../../lib/status';
+import { IS_DEMO } from '../../lib/base';
 import { useShowcase } from '../store';
 import { SpotHover } from './ParkingOverlay';
 import { PRESETS, VIEW_STEP, viewAt } from '../scene/views';
@@ -22,7 +23,7 @@ export function HoverCard() {
   const pos = useShowcase((s) => s.hoverPos);
   const unit = useShowcase((s) => (hoverId ? s.unitById.get(hoverId) : undefined));
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit?.buildingId));
-  const finishes = useShowcase((s) => s.filters.finishes);
+  const filters = useShowcase((s) => s.filters);
   if (!unit || !pos) return null;
   if (unit.category === 'parking' || unit.category === 'storage') return <SpotHover unit={unit} pos={pos} />;
   const W = 232;
@@ -41,9 +42,9 @@ export function HoverCard() {
           <div className="truncate text-xs text-slate-400">{unitLabel(unit)} · {building?.name} · {unit.floor} этаж</div>
         </div>
       </div>
-      <PlanSVG unit={unit} finish={finishFor(unit, finishes)} />
+      <PlanSVG unit={unit} finish={finishOfFilters(unit, filters)} />
       <div className="mt-2 flex items-center justify-between">
-        <div className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(priceIn(unit, finishFor(unit, finishes)))}</div>
+        <div className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(priceIn(unit, finishOfFilters(unit, filters)))}</div>
         <div className="text-xs font-semibold text-slate-300">{formatArea(unit.area)}</div>
       </div>
       <div className="mt-1.5"><StatusBadge status={unit.status} /></div>
@@ -256,6 +257,7 @@ export function SettingsMenu() {
               <span className={clsx('absolute top-0.5 size-5 rounded-full bg-white transition-all', eco ? 'left-[18px]' : 'left-0.5')} />
             </span>
           </button>
+          {IS_DEMO && <a href="#/admin" data-testid="set-admin" className="flex min-h-11 w-full items-center rounded-xl bg-ink-950/60 px-3 text-[13px] font-bold text-white ring-1 ring-white/10">Админ-панель</a>}
         </div>
       )}
     </div>

@@ -6,7 +6,7 @@ import type { UnitCategory, UnitStatus } from './status';
 import type { SunClass } from './sun';
 import { FINISH_ORDER } from './finish';
 import type { TerraceKind } from './terraces';
-import type { Kitchen, LiquidKind, Sight, UnitLine } from './market';
+import { edgesOf, sidesOf, type Compass, type Edge, type Kitchen, type LiquidKind, type Sight, type UnitLine } from './market';
 import { matchNumber, parseNumberQuery } from './numbering';
 
 export interface Filters {
@@ -34,6 +34,12 @@ export interface Filters {
   liquid: LiquidKind[];
   /** v1.13: что видно из окон квартиры (горы, достопримечательность, город, парк). */
   sights: Sight[];
+  /** Этап 16: куда выходят окна, крайние этажи; высота потолка (м, ручной ввод); исключённые условия. Клиентские, в API не уходят. */
+  sides: Compass[];
+  edges: Edge[];
+  ceilMin: string;
+  ceilMax: string;
+  excl: Partial<Record<ExtraKey, string[]>>;
   /** v1.7: очереди (буквы, несколько); пусто — все. Применяется по Building.phase корпуса объекта. */
   phases: string[];
   /** v1.8: солнечная сторона по классу инсоляции на дату режима «Солнце»; клиентский фильтр. */
@@ -74,6 +80,11 @@ export const DEFAULT_FILTERS: Filters = {
   lines: [],
   liquid: [],
   sights: [],
+  sides: [],
+  edges: [],
+  ceilMin: '',
+  ceilMax: '',
+  excl: {},
   phases: [],
   sun: 'all',
   search: '',
@@ -96,11 +107,49 @@ export function priceIn(u: Pick<Unit, 'price' | 'finishPrices'>, finish: FinishI
 }
 
 /** Есть ли в «Дополнительно» условия для квартир и для коммерции. */
-export const aptExtra = (f: Filters): boolean => f.liquid.includes('apartment') || f.sights.length + f.terraces.length + f.plans.length + f.kitchens.length + f.finishes.length > 0;
+export const aptExtra = (f: Filters): boolean => f.liquid.includes('apartment') || f.sights.length + f.sides.length + f.edges.length + f.terraces.length + f.plans.length + f.kitchens.length + f.finishes.length > 0;
 export const comExtra = (f: Filters): boolean => f.liquid.includes('commercial') || f.lines.length > 0;
-export type ExtraKey = 'liquid' | 'sights' | 'terraces' | 'finishes' | 'plans' | 'kitchens' | 'lines';
-export const NO_EXTRA: Pick<Filters, ExtraKey> = { liquid: [], sights: [], terraces: [], finishes: [], plans: [], kitchens: [], lines: [] };
-export const extraOf = (f: Filters): Pick<Filters, ExtraKey> => ({ liquid: f.liquid, sights: f.sights, terraces: f.terraces, finishes: f.finishes, plans: f.plans, kitchens: f.kitchens, lines: f.lines });
+export type ExtraKey = 'liquid' | 'sights' | 'sides' | 'terraces' | 'finishes' | 'plans' | 'kitchens' | 'edges' | 'lines';
+export const NO_EXTRA: Pick<Filters, ExtraKey> = { liquid: [], sights: [], sides: [], terraces: [], finishes: [], plans: [], kitchens: [], edges: [], lines: [] };
+export const extraOf = (f: Filters): Pick<Filters, ExtraKey> => ({ liquid: f.liquid, sights: f.sights, sides: f.sides, terraces: f.terraces, finishes: f.finishes, plans: f.plans, kitchens: f.kitchens, edges: f.edges, lines: f.lines });
+
+/** Подходит ли помещение под условие раздела «Дополнительно» (группа, вариант). */
+export function hasExtra(u: Unit, k: ExtraKey, v: string): boolean {
+  if (k === 'lines') return u.line === v;
+  if (k === 'liquid') return !!u.liquid && u.category === v;
+  if (u.category !== 'apartment') return false;
+  switch (k) {
+    case 'sights': return !!u.views?.includes(v as Sight);
+    case 'sides': return sidesOf(u).includes(v as Compass);
+    case 'edges': return edgesOf(u).includes(v as Edge);
+    case 'terraces': return u.terrace?.kind === v;
+    case 'finishes': return u.finishPrices?.[v as FinishId] != null;
+    case 'plans': return hasPlan(u, v as PlanType);
+    case 'kitchens': return u.kitchen === v;
+  }
+}
+/** Помещение исключено, если подходит хотя бы под одно исключённое условие; по отделке — если других отделок у квартиры не остаётся. */
+export function isExcluded(u: Unit, ex: Filters['excl']): boolean {
+  for (const k of Object.keys(ex) as ExtraKey[]) {
+    const l = ex[k];
+    if (!l?.length) continue;
+    if (k === 'finishes') {
+      const own = u.category === 'apartment' ? FINISH_ORDER.filter((x) => u.finishPrices?.[x] != null) : [];
+      if (own.length && own.every((x) => l.includes(x))) return true;
+    } else if (l.some((v) => hasExtra(u, k, v))) return true;
+  }
+  return false;
+}
+export const exclCount = (f: Filters): number => Object.values(f.excl).reduce((s, l) => s + l.length, 0);
+export const ceilOn = (f: Filters): boolean => parseBound(f.ceilMin) !== null || parseBound(f.ceilMax) !== null;
+/** Выбрано ли что-то в разделе «Дополнительно» (условия, исключения, потолок): тогда на модели видны метки подходящих вариантов. */
+export const extraOn = (f: Filters): boolean => aptExtra(f) || comExtra(f) || exclCount(f) > 0 || ceilOn(f);
+/** Отделка, в которой показываем цену: первая подходящая под выбранные и не исключённая; null — базовая цена. */
+export function finishOfFilters(u: Pick<Unit, 'finishPrices'>, f: Filters): FinishId | null {
+  const ex = f.excl.finishes ?? [];
+  if (!f.finishes.length && !ex.length) return null;
+  return FINISH_ORDER.find((k) => (!f.finishes.length || f.finishes.includes(k)) && !ex.includes(k) && u.finishPrices?.[k] != null) ?? null;
+}
 
 /** phaseByBuilding — буква очереди по id корпуса (store.phaseByBuilding); без неё фильтр очередей не применяется. */
 export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<string, string | null>, sunClass?: ReadonlyMap<string, SunClass> | null): boolean {
@@ -109,6 +158,7 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
     const ph = phaseByBuilding.get(u.buildingId);
     if (!ph || !f.phases.includes(ph)) return false;
   }
+  if (isExcluded(u, f.excl)) return false;
   // Условия квартир и коммерции независимы: «Первая линия» вместе с «Террасой» показывает и те помещения, и те квартиры
   const ap = aptExtra(f);
   const cm = comExtra(f);
@@ -117,9 +167,11 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
       if (!ap) return false;
       if (f.liquid.includes('apartment') && !u.liquid) return false;
       if (f.sights.length && !f.sights.some((k) => u.views?.includes(k))) return false;
+      if (f.sides.length && !f.sides.some((k) => sidesOf(u).includes(k))) return false;
+      if (f.edges.length && !f.edges.some((k) => edgesOf(u).includes(k))) return false;
       if (f.kitchens.length && !f.kitchens.includes(u.kitchen as Kitchen)) return false;
       if (f.terraces.length && !(u.terrace && f.terraces.includes(u.terrace.kind))) return false;
-      if (f.finishes.length && !finishFor(u, f.finishes)) return false;
+      if (f.finishes.length && !finishOfFilters(u, f)) return false;
       if (f.plans.length && !f.plans.some((p) => hasPlan(u, p))) return false;
     } else if (u.category === 'commercial') {
       if (!cm) return false;
@@ -142,7 +194,12 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
   const pMax = parseBound(f.priceMax);
   const aMin = parseBound(f.areaMin);
   const aMax = parseBound(f.areaMax);
-  const price = priceIn(u, finishFor(u, f.finishes));
+  const cMin = parseBound(f.ceilMin);
+  const cMax = parseBound(f.ceilMax);
+  if ((cMin !== null || cMax !== null) && u.ceiling == null) return false;
+  if (cMin !== null && u.ceiling! < cMin - 1e-6) return false;
+  if (cMax !== null && u.ceiling! > cMax + 1e-6) return false;
+  const price = priceIn(u, finishOfFilters(u, f));
   if (pMin !== null && price < pMin) return false;
   if (pMax !== null && price > pMax) return false;
   if (aMin !== null && u.area < aMin) return false;

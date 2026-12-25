@@ -1,17 +1,17 @@
 /* Карточка объекта: планировка, параметры, ипотечные программы по названиям, форма заявки (POST /leads). */
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Box, CheckCircle2, Crosshair, X } from 'lucide-react';
+import { AppWindow, Box, CheckCircle2, Crosshair, X } from 'lucide-react';
 import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
 import { formatArea, formatNumber, formatPerSqm, formatPriceShort, formatRub, unitKind } from '../../lib/format';
 import { ZHK3D } from '../../lib/zhk3d';
-import { market } from '../../lib/market';
+import { market, sidesOf } from '../../lib/market';
 import { terraces } from '../../lib/terraces';
 import { LocatorSVG, PlanSVG } from '../../lib/plan';
 import clsx from 'clsx';
 import { CATEGORY } from '../../lib/status';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
-import { finishFor, priceIn } from '../../lib/filters';
+import { finishOfFilters, priceIn } from '../../lib/filters';
 import { levelLabel, nearLiftText, spotKindText } from '../../lib/parking';
 import { useFinanceCatalog, useFinishCatalog } from '../data';
 import { unitPlaceLine } from '../../lib/phases';
@@ -189,16 +189,18 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
   const complex = useShowcase((s) => s.complex);
   const [leadFin, setLeadFin] = useState<LeadFinance | null>(null);
   const finCat = useFinishCatalog();
-  const filterFinish = useShowcase((s) => s.filters.finishes);
+  const filterFinish = useShowcase((s) => s.filters);
   const openPlan = useShowcase((s) => s.openParkingPlan);
   const offered = FINISH_ORDER.filter((f) => unit.category === 'apartment' && unit.finishPrices?.[f] != null);
   const [finish, setFinish] = useState<FinishId | null>(null);
   const [view3d, setView3d] = useState(false);
+  const noWindows = unit.category === 'apartment' && !sidesOf(unit).length;
+  const setWindowView = useShowcase((s) => s.setWindowView);
   useEffect(() => setView3d(false), [unit.id]);
   useEffect(() => {
-    setFinish(finishFor(unit, filterFinish) ?? offered[0] ?? null);
+    setFinish(finishOfFilters(unit, filterFinish) ?? offered[0] ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unit.id, filterFinish]);
+  }, [unit.id, filterFinish.finishes, filterFinish.excl]);
   const price = priceIn(unit, finish);
   useEffect(() => setLeadFin(null), [unit.id]);
   const pickFinance = (f: LeadFinance) => {
@@ -236,9 +238,14 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
           <Box className="size-4" />3D-вид в отделке
         </button>
       )}
+      {!isSpot && !!unit.plan && (
+        <button type="button" disabled={noWindows} title={noWindows ? 'Все окна закрыты соседним корпусом' : undefined} onClick={() => setWindowView(unit.id)} data-testid="card-window-view" className="disabled:opacity-50 -mt-2 flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-bold text-white hover:bg-white/15">
+          <AppWindow className="size-4" />{noWindows ? 'Вида из окна нет: окна закрыты соседним корпусом' : 'Вид из окна'}
+        </button>
+      )}
       {view3d && (
         <Suspense fallback={null}>
-          <InteriorView unit={unit} building={building} finish={finish} onFinish={setFinish} onClose={() => setView3d(false)} />
+          <InteriorView unit={unit} building={building} finish={finish} onFinish={setFinish} onClose={() => setView3d(false)} onWindow={unit.plan && !noWindows ? () => { setView3d(false); setWindowView(unit.id); } : undefined} />
         </Suspense>
       )}
 

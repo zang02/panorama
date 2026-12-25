@@ -60,7 +60,7 @@ const authMiddleware: Middleware = {
   },
 };
 
-export const api = createClient<paths>({ baseUrl: API_BASE });
+export const api = createClient<paths>({ baseUrl: API_BASE, fetch: (r) => globalThis.fetch(r) });
 api.use(authMiddleware);
 
 /** Достаёт data из ответа openapi-fetch или бросает ApiError с сообщением сервера. */

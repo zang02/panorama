@@ -9,6 +9,7 @@ import { hash01 } from './appearance';
 import { PILL, PILL_SMALL, useLabel } from './labels';
 import { ZHK3D } from '../../lib/zhk3d';
 import { stop } from './Residential';
+import { ModelBoundary } from './ModelBoundary';
 import { useShowcase } from '../store';
 
 const std = (color: number, roughness = 0.8, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -122,7 +123,10 @@ function Installation({ e }: { e: EnvObject }) {
 }
 
 /** Модель Kenney: масштаб из каталога, основание — на земле, центр — в начале координат объекта. */
-export function KenneyModel({ url, scale, matte, cast = true }: { url: string; scale: number; matte?: THREE.Material; cast?: boolean }) {
+export function KenneyModel(p: Parameters<typeof KenneyModelRaw>[0]) {
+  return <ModelBoundary><KenneyModelRaw {...p} /></ModelBoundary>;
+}
+function KenneyModelRaw({ url, scale, matte, cast = true }: { url: string; scale: number; matte?: THREE.Material; cast?: boolean }) {
   const { scene } = useGLTF(url, false);
   const { obj, offset } = useMemo(() => {
     const clone = scene.clone(true);

@@ -250,7 +250,7 @@ const Scene=APP.Scene={
     g.add(put(new T.Mesh(new T.DodecahedronGeometry(1.1,0),new T.MeshStandardMaterial({name:'leaf',color:0x2f7d37,roughness:0.85})),{position:new T.Vector3(0,1.8,0),castShadow:true}));
     g.position.set(x,0.2,z);g.scale.setScalar(s);return g;},
   refresh(){if(this.highlightFn)this.highlightFn();},
-  paint(u,mode){const v=this.unitMeshes.get(u.id);if(!v)return;const cfg=STATUS[u.status];
+  paint(u,mode){const v=this.unitMeshes.get(u.id);if(!v||this.windowView)return;const cfg=STATUS[u.status];
     if(v.facade&&v.edges)v.edges.visible=(mode==='hover'||mode==='selected'); // 800 контуров в общем виде только тормозят отрисовку
     const edge=(c,o)=>{if(v.edges&&v.edges.material&&v.edges.material.color){v.edges.material.color.setHex(c);v.edges.material.opacity=o;}};
     if(v.ter){const on=mode==='hover'||mode==='selected'||(this.showTerraces&&mode==='match'),sold=u.status==='sold',c=mode==='selected'?0x818cf8:sold?0x51607a:cfg.base;
@@ -318,10 +318,17 @@ const Scene=APP.Scene={
     if(instant){this.camera.position.copy(pos);this.controls.target.copy(tg);this.tween=null;this.controls.update();}else this.flyTo(pos,tg);},
   turn(d){this.viewAngle+=d;const v=this._view(),r=v.D*0.98,a=this.viewAngle*Math.PI/4;
     this.flyTo(new this.three.Vector3(v.c.cx+Math.sin(a)*r,v.D*0.5,v.c.cz+Math.cos(a)*r),new this.three.Vector3(v.c.cx,v.ty,v.c.cz));},
+  /** «Вид из окна» (ZHK3D.windowView управляет камерой): без подсветки квартир, меток и подписей; орбита и подсказки стоят. */
+  windowMode(on){this.windowView=on;this.tween=null;this.controls.enabled=!on;if(on){this.hoverId=null;if(this.onHover)this.onHover(null);}
+    [this.labelGroup,this.pinGroup].forEach(o=>{if(o)o.visible=!on;});if(this._htmlLabels)this._htmlLabels.forEach(h=>{h.el.style.display='none';});
+    // стёкла — обычного цвета, а не цвета статуса; при выходе подсветка возвращается
+    if(on)this.unitMeshes.forEach(v=>{if(v.mat&&v.mat.emissive){v.mat.color.setHex(0x50657a);v.mat.opacity=0.92;v.mat.emissive.setHex(0x9fb8d0);v.mat.emissiveIntensity=0.12;}if(v.edges&&'visible'in v.edges)v.edges.visible=false;if(v.ter)v.ter.g.visible=false;});
+    else{this._resize();this.refresh();}},
   _resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);},
   _loop(){const self=this;(function anim(){requestAnimationFrame(anim);
+    if(self.windowView)self.tween=null;
     if(self.tween){self.tween.t=Math.min(1,self.tween.t+0.05);const e=1-Math.pow(1-self.tween.t,3);self.camera.position.lerpVectors(self.tween.sp,self.tween.ep,e);self.controls.target.lerpVectors(self.tween.st,self.tween.et,e);if(self.tween.t>=1)self.tween=null;}
-    self.controls.update();if(self.labelGroup&&performance.now()-(self._lt||0)>150){self._lt=performance.now();self._labelDist();}if(self._htmlLabels&&self._htmlLabels.length)self._projectHtml();if(self.onFrame)self.onFrame();const nw=performance.now(),dt=Math.min(0.1,(nw-(self._pt||nw))/1000);self._pt=nw;if(self.traffic&&self.trafficOn&&self.trafficAnim&&!self.parkingMode)self.traffic.update(dt);self.renderer.render(self.scene,self.camera);})();},
+    if(!self.windowView)self.controls.update();if(!self.windowView&&self.labelGroup&&performance.now()-(self._lt||0)>150){self._lt=performance.now();self._labelDist();}if(self._htmlLabels&&self._htmlLabels.length)self._projectHtml();if(self.onFrame)self.onFrame();const nw=performance.now(),dt=Math.min(0.1,(nw-(self._pt||nw))/1000);self._pt=nw;if(self.traffic&&self.trafficOn&&self.trafficAnim&&!self.parkingMode)self.traffic.update(dt);self.renderer.render(self.scene,self.camera);})();},
   /** Метки по дистанции: корпусные («A1») — ближе 140 м, метки очередей и соседних ЖК — дальше 110 м (вблизи не закрывают вид). */
   _labelDist(){const cp=this.camera.position,v=this.three.Vector3?this._v||(this._v=new this.three.Vector3()):null;if(!v)return;
     const d=sp=>sp.getWorldPosition(v).distanceTo(cp);

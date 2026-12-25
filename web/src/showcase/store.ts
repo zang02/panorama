@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import type { Building, Complex, EnvCatalog, EnvObject, Unit } from '../api/client';
 import { DEFAULT_FILTERS, type Filters } from '../lib/filters';
+import { orientUnits } from '../lib/market';
 import { detectRotUnits, type Vec3 } from '../lib/layout';
 import { lastInputIsTouch } from '../lib/input';
 import { todayStr, type SunClass } from '../lib/sun';
@@ -97,6 +98,8 @@ interface State {
 
   camera: CameraCommand | null;
   viewAz: number;
+  /** Этап 16: «Вид из окна» — id помещения, из окон которого смотрит камера сцены. */
+  windowView: string | null;
   /** Занятые панелями поля экрана (px): сцена центрируется в свободной области. */
   insets: { left: number; right: number; bottom: number };
 
@@ -114,6 +117,7 @@ interface State {
   /** Нажатие на объект в 3D, на этаже или кадре: мышь — сразу выбор; палец — первое касание показывает план, второе выбирает. Возвращает true, если объект выбран. */
   tapUnit: (id: string) => boolean;
   clearPreview: () => void;
+  setWindowView: (id: string | null) => void;
   set: (patch: Partial<Pick<State, 'mode' | 'colorMode' | 'cityStyle' | 'autoRotate' | 'traffic' | 'footfall' | 'envModels' | 'floorBuildingId' | 'floorN' | 'viewAz' | 'parkingLevel' | 'parkingExplode'>>) => void;
   flyTo: (pos: Vec3, target: Vec3) => void;
   setInsets: (left: number, right: number, bottom?: number) => void;
@@ -166,11 +170,13 @@ export const useShowcase = create<State>((set) => ({
   compassDeg: 0,
   camera: null,
   viewAz: 35,
+  windowView: null,
   insets: { left: 0, right: 0, bottom: 0 },
 
-  setComplexId: (id) => set((s) => ({ complexId: id, ...(s.complexId && s.complexId !== id ? { filters: DEFAULT_FILTERS, mode: 'scene' as Mode } : {}), selectedId: null, previewId: null, hoverId: null, hoverPos: null, floorBuildingId: null, floorN: 2, focusEnvId: null, parkingPlan: null, parkingBuildingId: null, parkingLevel: 'all', parkingExplode: false, autoRotate: false, camera: null, viewAz: 35, neighbors: [], sunClass: null, sunHours: null, sunKey: null, sunProgress: null, sun: { ...s.sun, playing: false } })),
+  setComplexId: (id) => set((s) => ({ complexId: id, ...(s.complexId && s.complexId !== id ? { filters: DEFAULT_FILTERS, mode: 'scene' as Mode } : {}), selectedId: null, windowView: null, previewId: null, hoverId: null, hoverPos: null, floorBuildingId: null, floorN: 2, focusEnvId: null, parkingPlan: null, parkingBuildingId: null, parkingLevel: 'all', parkingExplode: false, autoRotate: false, camera: null, viewAz: 35, neighbors: [], sunClass: null, sunHours: null, sunKey: null, sunProgress: null, sun: { ...s.sun, playing: false } })),
   setData: ({ complex, units, catalogs }) => {
     detectRotUnits(complex?.buildings ?? []);
+    orientUnits(units, complex);
     set({
       complex,
       buildings: complex?.buildings ?? [],
@@ -204,6 +210,7 @@ export const useShowcase = create<State>((set) => ({
     return false;
   },
   clearPreview: () => set((s) => (s.previewId ? { previewId: null, hoverId: null, hoverPos: null } : s)),
+  setWindowView: (windowView) => set((s) => ({ windowView, hoverId: null, hoverPos: null, ...(windowView && !isSceneMode(s.mode) ? { mode: 'scene' as Mode } : {}) })),
   set: (patch) => set(patch),
   flyTo: (pos, target) => set({ camera: { id: ++camId, pos, target } }),
   openParkingPlan: (level, spotId = null) => set({ parkingPlan: { level, spotId } }),

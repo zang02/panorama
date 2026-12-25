@@ -1,0 +1,30 @@
+# Демо без сервера на GitHub Pages: витрина открывается по ссылке на телефоне и ставится на экран «Домой». Бесплатно для публичного репозитория.
+# Один раз включите: Settings → Pages → Build and deployment → Source: GitHub Actions. Запуск только вручную: Actions → pages → Run workflow.
+name: pages
+on:
+  workflow_dispatch:
+
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: true}
+
+jobs:
+  demo:
+    name: демо на GitHub Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: {name: github-pages, url: "${{ steps.deploy.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: Сборка без сервера (web/dist-demo)
+        working-directory: web
+        env: {VITE_DEMO: "1"}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: web/dist-demo}
+      - id: deploy
+        uses: actions/deploy-pages@v4

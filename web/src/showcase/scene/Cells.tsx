@@ -54,6 +54,7 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
   const sunMap = useShowcase((s) => (s.mode === 'sun' ? s.sunClass : null));
   const hoverId = useShowcase((s) => s.hoverId);
   const selectedId = useShowcase((s) => s.selectedId);
+  const wv = useShowcase((s) => s.windowView !== null); // «Вид из окна»: стёкла обычного цвета, без статусов и выделения
   const prev = useRef<{ hover: string | null; selected: string | null }>({ hover: null, selected: null });
 
   useLayoutEffect(() => {
@@ -73,7 +74,7 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
 
   const apply = (mesh: THREE.InstancedMesh, i: number, hover: string | null, selected: string | null, matched: Set<string>, mode: typeof colorMode) => {
     const u = units[ownerOf(i)];
-    paintUnit(u, { colorMode: mode, matched: matched.has(u.id), hovered: u.id === hover, selected: u.id === selected, material: building.material, sun: sunMap?.get(u.id) ?? null }, paint);
+    paintUnit(u, wv ? { colorMode: 'plain', matched: false, hovered: false, selected: false, material: building.material } : { colorMode: mode, matched: matched.has(u.id), hovered: u.id === hover, selected: u.id === selected, material: building.material, sun: sunMap?.get(u.id) ?? null }, paint);
     mesh.setColorAt(i, paint.color);
     const emit = mesh.geometry.getAttribute('aEmit') as THREE.InstancedBufferAttribute;
     emit.setXYZ(i, paint.emit.r, paint.emit.g, paint.emit.b);
@@ -90,7 +91,7 @@ export function Cells({ building, units, placements, owners, noShadow }: Props) 
     invalidate();
     // hover и selected обрабатывает следующий эффект
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [units, matchIds, colorMode, building.material, geometry, sunMap]);
+  }, [units, matchIds, colorMode, building.material, geometry, sunMap, wv]);
 
   // точечная перекраска: только старый и новый объект наведения/выбора
   useEffect(() => {

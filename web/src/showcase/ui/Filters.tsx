@@ -1,11 +1,11 @@
 /* Панель фильтров: категория, комнаты, статус, цена и площадь (ручной ввод), способ покупки и ипотечная программа. */
 import clsx from 'clsx';
 import { terraces, TERRACE_KINDS } from '../../lib/terraces';
-import { KITCHENS, market, SIGHTS, UNIT_LINES, type LiquidKind } from '../../lib/market';
+import { COMPASS, EDGES, KITCHENS, market, SIGHTS, UNIT_LINES, type LiquidKind } from '../../lib/market';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { useMemo, useEffect, useState } from 'react';
-import { Check, ChevronDown, RotateCcw } from 'lucide-react';
-import { aptExtra, comExtra, DEFAULT_FILTERS, extraOf, filtersChanged, hasPlan, matchUnit, NO_EXTRA, PLAN_LABEL, type ExtraKey, type Filters as FiltersState, type PlanType } from '../../lib/filters';
+import { Check, ChevronDown, RotateCcw, X } from 'lucide-react';
+import { aptExtra, ceilOn, comExtra, DEFAULT_FILTERS, exclCount, extraOf, filtersChanged, hasExtra, matchUnit, NO_EXTRA, PLAN_LABEL, type ExtraKey, type Filters as FiltersState, type PlanType } from '../../lib/filters';
 import type { Unit } from '../../api/client';
 import { parseNumberQuery } from '../../lib/numbering';
 import { CATEGORY, CATEGORY_ORDER, STATUS, STATUS_ORDER } from '../../lib/status';
@@ -24,7 +24,7 @@ const ROOMS = [
   { n: 4, label: '4' },
 ];
 
-function Range({ label, unit, min, max, onMin, onMax, id }: { label: string; unit: string; min: string; max: string; onMin: (v: string) => void; onMax: (v: string) => void; id: string }) {
+function Range({ label, unit, min, max, onMin, onMax, id, hint }: { hint?: [string, string]; label: string; unit: string; min: string; max: string; onMin: (v: string) => void; onMax: (v: string) => void; id: string }) {
   const input = 'w-full min-w-0 rounded-lg bg-ink-950/70 px-2.5 py-2 text-sm text-white ring-1 ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400';
   return (
     <div className="grid grid-cols-[68px_1fr_1fr] items-center gap-2">
@@ -32,8 +32,8 @@ function Range({ label, unit, min, max, onMin, onMax, id }: { label: string; uni
         {label}
         <span className="block font-medium text-slate-500">{unit}</span>
       </div>
-      <input className={input} inputMode="decimal" placeholder="от" aria-label={`${label}: от`} data-testid={`${id}-min`} value={min} onChange={(e) => onMin(e.target.value)} />
-      <input className={input} inputMode="decimal" placeholder="до" aria-label={`${label}: до`} data-testid={`${id}-max`} value={max} onChange={(e) => onMax(e.target.value)} />
+      <input className={input} inputMode="decimal" placeholder={hint ? `от ${hint[0]}` : 'от'} aria-label={`${label}: от`} data-testid={`${id}-min`} value={min} onChange={(e) => onMin(e.target.value)} />
+      <input className={input} inputMode="decimal" placeholder={hint ? `до ${hint[1]}` : 'до'} aria-label={`${label}: до`} data-testid={`${id}-max`} value={max} onChange={(e) => onMax(e.target.value)} />
     </div>
   );
 }
@@ -79,8 +79,11 @@ function SunFilter() {
   );
 }
 
-/** Группа с выбором нескольких вариантов; ничего не выбрано — неважно. */
-function MultiChoice<T extends string>({ label, testId, options, value, onChange, count }: { label: string; testId: string; options: { value: T; label: string }[]; value: T[]; onChange: (v: T[]) => void; count?: (v: T) => { n: number; add: boolean } }) {
+/** Число на флажке: сколько найдётся после нажатия, add — сколько добавится, minus — сколько уберёт исключение. */
+type Count = { n: number; add?: boolean; minus?: boolean };
+
+/** Группа с выбором нескольких вариантов; ничего не выбрано — неважно. excluded — исключённые варианты (красные, зачёркнуты). */
+function MultiChoice<T extends string>({ label, testId, options, value, onChange, count, excluded = [] }: { excluded?: string[]; label: string; testId: string; options: { value: T; label: string }[]; value: T[]; onChange: (v: T[]) => void; count?: (v: T) => Count }) {
   if (!options.length) return null;
   return (
     <fieldset data-testid={testId}>
@@ -89,14 +92,15 @@ function MultiChoice<T extends string>({ label, testId, options, value, onChange
         {options.map((o) => {
           const on = value.includes(o.value);
           const c = count?.(o.value); // сколько найдётся после нажатия; add — столько добавится к найденным
-          const off = !on && c?.n === 0;
+          const ex = excluded.includes(o.value);
+          const off = !on && !ex && c?.n === 0;
           return (
-            <label key={o.value} title={off ? (c.add ? 'Эти варианты уже показаны' : 'С выбранными условиями таких вариантов нет') : c?.add ? 'Добавится к уже найденным' : undefined} className={clsx(off && 'opacity-45', 'relative inline-flex min-h-11 cursor-pointer items-center sm:min-h-9 gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 transition-colors focus-within:ring-2 focus-within:ring-indigo-400',
-              on ? 'bg-indigo-500/25 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white')}>
-              <input type="checkbox" className="peer absolute inset-0 size-full cursor-pointer opacity-0" checked={on} disabled={off} data-testid={`${testId}-${o.value}`} onChange={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])} />
-              <span aria-hidden="true" className={clsx('grid size-4 place-items-center rounded border', on ? 'border-indigo-300 bg-indigo-500' : 'border-white/30')}>{on && <Check className="size-3" />}</span>
-              {o.label}
-              {c && <span className="text-[11px] font-bold tabular-nums opacity-70" data-testid={`${testId}-${o.value}-n`}>{c.add ? '+' : ''}{c.n}</span>}
+            <label key={o.value} data-excluded={ex || undefined} title={ex ? 'Исключено. Нажмите, чтобы вернуть' : off ? (c.minus ? 'Среди найденных таких вариантов нет' : c.add ? 'Эти варианты уже показаны' : 'С выбранными условиями таких вариантов нет') : c?.add ? 'Добавится к уже найденным' : undefined} className={clsx(off && 'opacity-45', 'relative inline-flex min-h-11 cursor-pointer items-center sm:min-h-9 gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 transition-colors focus-within:ring-2 focus-within:ring-indigo-400',
+              ex ? 'bg-rose-500/20 text-rose-200 ring-rose-400' : on ? 'bg-indigo-500/25 text-white ring-indigo-400' : 'bg-ink-950/60 text-slate-300 ring-white/10 hover:text-white')}>
+              <input type="checkbox" className="peer absolute inset-0 size-full cursor-pointer opacity-0" checked={on || ex} aria-label={ex ? `${o.label}: исключено` : undefined} disabled={off} data-testid={`${testId}-${o.value}`} onChange={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])} />
+              <span aria-hidden="true" className={clsx('grid size-4 place-items-center rounded border', ex ? 'border-rose-300 bg-rose-500' : on ? 'border-indigo-300 bg-indigo-500' : 'border-white/30')}>{ex ? <X className="size-3" /> : on && <Check className="size-3" />}</span>
+              {ex ? <s>{o.label}</s> : o.label}
+              {c && <span className="text-[11px] font-bold tabular-nums opacity-70" data-testid={`${testId}-${o.value}-n`}>{c.minus ? (c.n < 0 ? '+' : '−') : c.add ? '+' : ''}{Math.abs(c.n)}</span>}
             </label>
           );
         })}
@@ -107,8 +111,8 @@ function MultiChoice<T extends string>({ label, testId, options, value, onChange
 
 const PLANS: PlanType[] = ['through', 'corner', 'single'];
 
-const EXTRA_KEYS: ExtraKey[] = ['liquid', 'sights', 'terraces', 'finishes', 'plans', 'kitchens', 'lines'];
-const EXTRA_TITLE: Record<ExtraKey, string> = { liquid: 'Ликвидность', sights: 'Что видно из окон', terraces: 'Терраса', finishes: 'Отделка', plans: 'Планировка', kitchens: 'Кухня', lines: 'Расположение' };
+const EXTRA_KEYS: ExtraKey[] = ['liquid', 'sights', 'sides', 'terraces', 'finishes', 'plans', 'kitchens', 'edges', 'lines'];
+const EXTRA_TITLE: Record<ExtraKey, string> = { liquid: 'Ликвидность', sights: 'Что видно из окон', sides: 'Окна выходят на', edges: 'Крайние этажи', terraces: 'Терраса', finishes: 'Отделка', plans: 'Планировка', kitchens: 'Кухня', lines: 'Расположение' };
 
 const Block = ({ title }: { title: string }) => <h3 className="pt-1 text-[13px] font-extrabold text-white">{title}</h3>;
 
@@ -121,22 +125,31 @@ function NoMatch() {
   const setFilters = useShowcase((s) => s.setFilters);
   const count = (g: FiltersState) => units.reduce((s, u) => s + (matchUnit(u, g, phase, sun) ? 1 : 0), 0);
   const on = EXTRA_KEYS.filter((k) => f[k].length);
-  const by = on.length > 1 ? on.map((k) => ({ k, n: count({ ...f, [k]: [] }) })).filter((x) => x.n) : [];
-  const rest: FiltersState = { ...DEFAULT_FILTERS, category: f.category, status: 'all', ...extraOf(f) };
+  const drops: { k: string; t: string; patch: Partial<FiltersState> }[] = on.map((k) => ({ k, t: `Без условия «${EXTRA_TITLE[k]}»`, patch: { [k]: [] } as Partial<FiltersState> }));
+  if (exclCount(f)) drops.push({ k: 'excl', t: 'Без исключений', patch: { excl: {} } });
+  if (ceilOn(f)) drops.push({ k: 'ceil', t: 'Без условия «Высота потолка»', patch: { ceilMin: '', ceilMax: '' } });
+  const by = drops.length > 1 ? drops.map((d) => ({ ...d, n: count({ ...f, ...d.patch }) })).filter((x) => x.n) : [];
+  const rest: FiltersState = { ...DEFAULT_FILTERS, category: f.category, status: 'all', ...extraOf(f), excl: f.excl, ceilMin: f.ceilMin, ceilMax: f.ceilMax };
   const n0 = count(rest);
   const btn = 'min-h-10 w-full rounded-lg bg-white/10 px-2.5 text-left text-[13px] font-semibold text-white hover:bg-white/15';
   return (
     <div role="status" className="grid gap-1.5 rounded-xl bg-amber-500/10 p-2.5 ring-1 ring-amber-400/30" data-testid="filter-none">
       <b className="text-[13px] text-amber-200">Таких вариантов в этом ЖК нет</b>
-      {by.map((x) => <button key={x.k} type="button" className={btn} data-testid={`filter-drop-${x.k}`} onClick={() => setFilters({ [x.k]: [] } as Partial<FiltersState>)}>Без условия «{EXTRA_TITLE[x.k]}»: {x.n}</button>)}
+      {by.map((x) => <button key={x.k} type="button" className={btn} data-testid={`filter-drop-${x.k}`} onClick={() => setFilters(x.patch)}>{x.t}: {x.n}</button>)}
       {n0 > 0 && <button type="button" className={btn} data-testid="filter-drop-rest" onClick={() => setFilters(rest)}>Сбросить остальные фильтры: {n0}</button>}
-      <button type="button" className={btn} data-testid="filter-drop-all" onClick={() => setFilters({ ...NO_EXTRA })}>Снять все дополнительные условия</button>
+      <button type="button" className={btn} data-testid="filter-drop-all" onClick={() => setFilters({ ...NO_EXTRA, excl: {}, ceilMin: '', ceilMax: '' })}>Снять все дополнительные условия</button>
     </div>
   );
 }
 
 /** Условия квартир и коммерции не складываются: выбор условия переключает категорию, поэтому число на флажке равно «Найдено» после нажатия. */
 const typeOf = (k: ExtraKey, v: string): LiquidKind => (k === 'lines' || v === 'commercial' ? 'commercial' : 'apartment');
+
+const ruNum = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
+const exclWith = (f: FiltersState, k: ExtraKey, v: string, on: boolean): FiltersState['excl'] => {
+  const l = (f.excl[k] ?? []).filter((x) => x !== v);
+  return { ...f.excl, [k]: on ? [...l, v] : l };
+};
 
 /** Раздел «Дополнительно»: высоколиквидные варианты, террасы, отделка, планировка, кухня, линия коммерции.
     Показываем только то, что есть в этом ЖК и относится к выбранной категории. */
@@ -147,15 +160,19 @@ function ExtraFilters() {
   // категорию переключил выбор условия (была «Все»): второй раздел остаётся на экране, со снятием последнего условия вернётся «Все»
   const [auto, setAuto] = useState<LiquidKind | null>(null);
   const isAuto = auto !== null && auto === f.category;
+  // «Показать» — обычный выбор условий, «Исключить» — нажатие убирает варианты с условием
+  const [minus, setMinus] = useState(false);
   const has = useMemo(() => {
     const show = (c: LiquidKind) => f.category === 'all' || f.category === c || (isAuto && f.category !== 'parking' && f.category !== 'storage');
     const ap = show('apartment') ? units.filter((u) => u.category === 'apartment') : [];
     const com = show('commercial') ? units.filter((u) => u.category === 'commercial') : [];
     return {
       sights: SIGHTS.filter((k) => ap.some((u) => u.views?.includes(k))),
+      sides: COMPASS.filter((k) => ap.some((u) => hasExtra(u, 'sides', k))),
+      edges: EDGES.filter((k) => ap.some((u) => hasExtra(u, 'edges', k))),
       terraces: TERRACE_KINDS.filter((k) => ap.some((u) => u.terrace?.kind === k)),
       finishes: FINISH_ORDER.filter((k) => ap.some((u) => u.finishPrices?.[k] != null)),
-      plans: PLANS.filter((k) => ap.some((u) => hasPlan(u, k))),
+      plans: PLANS.filter((k) => ap.some((u) => hasExtra(u, 'plans', k))),
       kitchens: KITCHENS.filter((k) => ap.some((u) => u.kitchen === k)),
       lines: UNIT_LINES.filter((k) => com.some((u) => u.line === k)),
       liquid: (['apartment', 'commercial'] as const).filter((k) => (k === 'apartment' ? ap : com).some((u) => u.liquid)),
@@ -170,27 +187,47 @@ function ExtraFilters() {
       const kept = cur[k].filter((x) => (has[k] as string[]).includes(x));
       if (kept.length !== cur[k].length) patch[k] = kept;
     }
-    if (Object.keys(patch).length) setFilters(patch as Partial<FiltersState>);
+    const excl: FiltersState['excl'] = {};
+    let cut = false;
+    for (const [k, l] of Object.entries(f.excl) as [ExtraKey, string[]][]) {
+      excl[k] = l.filter((x) => (has[k] as string[]).includes(x));
+      if (excl[k]!.length !== l.length) cut = true;
+    }
+    if (Object.keys(patch).length || cut) setFilters({ ...patch, ...(cut ? { excl } : {}) } as Partial<FiltersState>);
   }, [units, has, f, setFilters]);
   const phaseByBuilding = useShowcase((s) => s.phaseByBuilding);
   const sunClass = useShowcase((s) => s.sunClass);
   const { counts, total } = useMemo(() => {
-    const m = new Map<string, { n: number; add: boolean }>();
+    const m = new Map<string, Count>();
     const run = (g: FiltersState, test?: (u: Unit) => boolean) => units.reduce((s, u) => s + ((!test || test(u)) && matchUnit(u, g, phaseByBuilding, sunClass) ? 1 : 0), 0);
     const now = run(f);
     for (const k of EXTRA_KEYS)
       for (const v of has[k]) {
         const type = typeOf(k, v), cur = f[k] as string[];
+        const ex = !!f.excl[k]?.includes(v);
+        if (ex || minus) { // сколько вариантов убирает (или уже убрало) исключение
+          m.set(`${k}:${v}`, { minus: true, n: ex ? run({ ...f, excl: exclWith(f, k, v, false) }) - now : now - run({ ...f, [k]: cur.filter((x) => x !== v), excl: exclWith(f, k, v, true) } as FiltersState) });
+          continue;
+        }
         const other = type === 'commercial' ? aptExtra(f) : comExtra(f);
         const base: FiltersState = { ...f, ...(other || (f.category !== 'all' && f.category !== type) ? NO_EXTRA : {}), category: type };
         const add = !other && !cur.includes(v) && k !== 'liquid' && cur.length > 0; // в группе уже что-то выбрано — «+N» к найденным
         m.set(`${k}:${v}`, { add, n: add ? run({ ...base, [k]: [...cur, v] } as FiltersState) - now : run({ ...base, [k]: [v] } as FiltersState) });
       }
     return { counts: m, total: now };
-  }, [units, f, has, phaseByBuilding, sunClass]);
-  const cnt = (k: ExtraKey) => (v: string) => counts.get(`${k}:${v}`) ?? { n: 0, add: false };
+  }, [units, f, has, phaseByBuilding, sunClass, minus]);
+  const cnt = (k: ExtraKey) => (v: string) => counts.get(`${k}:${v}`) ?? { n: 0 };
   const pick = <K extends ExtraKey>(k: K) => (next: FiltersState[K]) => {
-    const added = (next as string[]).find((v) => !(f[k] as string[]).includes(v));
+    const cur = f[k] as string[];
+    const hit = (next as string[]).find((v) => !cur.includes(v)) ?? cur.find((v) => !(next as string[]).includes(v))!; // нажатый вариант
+    const free = (patch: Partial<FiltersState>) => { // сняли последнее условие — вернуть «Все», если категория переключилась сама
+      const g = { ...f, ...patch };
+      if (isAuto && !exclCount(g) && EXTRA_KEYS.every((x) => g[x].length === 0)) { setAuto(null); patch.category = 'all'; }
+      setFilters(patch);
+    };
+    if (f.excl[k]?.includes(hit)) return free({ excl: exclWith(f, k, hit, false) });
+    if (minus) return setFilters({ [k]: cur.filter((x) => x !== hit), excl: exclWith(f, k, hit, true) } as Partial<FiltersState>);
+    const added = (next as string[]).find((v) => !cur.includes(v));
     const patch: Partial<FiltersState> = { [k]: next };
     if (added) {
       const type = typeOf(k, added);
@@ -199,13 +236,19 @@ function ExtraFilters() {
         Object.assign(patch, NO_EXTRA, { category: type, [k]: [added] });
         if (f.category === 'all' && !(type === 'commercial' ? aptExtra(f) : comExtra(f))) Object.assign(patch, extraOf(f), { [k]: next });
       }
-    } else if (isAuto && EXTRA_KEYS.every((x) => (x === k ? next : f[x]).length === 0)) {
-      setAuto(null);
-      patch.category = 'all';
-    }
+    } else return free(patch);
     setFilters(patch);
   };
-  const n = EXTRA_KEYS.reduce((s, k) => s + f[k].length, 0);
+  const chosen = EXTRA_KEYS.reduce((s, k) => s + f[k].length, 0);
+  const n = chosen + exclCount(f) + (ceilOn(f) ? 1 : 0);
+  /** «Исключить выбранное»: все выбранные условия становятся исключёнными. */
+  const invert = () => {
+    let excl = f.excl;
+    for (const k of EXTRA_KEYS) for (const v of f[k]) excl = exclWith({ ...f, excl }, k, v, true);
+    setFilters({ ...NO_EXTRA, excl });
+  };
+  const ceil = useMemo(() => units.filter((u) => u.ceiling != null && (f.category === 'all' || u.category === f.category)).reduce<[number, number] | null>((a, u) => (a ? [Math.min(a[0], u.ceiling!), Math.max(a[1], u.ceiling!)] : [u.ceiling!, u.ceiling!]), null), [units, f.category]);
+  const ex = (k: ExtraKey) => f.excl[k] ?? [];
   if (!Object.values(has).some((l) => l.length)) return null;
   const comAny = has.lines.length > 0 || has.liquid.includes('commercial');
   const aptAny = has.liquid.includes('apartment') || EXTRA_KEYS.some((k) => k !== 'liquid' && k !== 'lines' && has[k].length > 0);
@@ -218,17 +261,27 @@ function ExtraFilters() {
       </summary>
       <div className="grid gap-2.5 px-3 pb-3">
         {n > 0 && total === 0 && <NoMatch />}
+        <div role="group" aria-label="Что делать с выбранными условиями" className="grid grid-cols-2 gap-1 rounded-xl bg-ink-950/60 p-1 ring-1 ring-white/5">
+          {[false, true].map((v) => (
+            <button key={String(v)} type="button" aria-pressed={minus === v} onClick={() => setMinus(v)} data-testid={v ? 'filter-mode-exclude' : 'filter-mode-show'}
+              className={clsx('min-h-11 rounded-lg text-[13px] font-bold sm:min-h-9', minus === v ? (v ? 'bg-rose-600 text-white' : 'bg-indigo-500 text-white') : 'text-slate-300 hover:text-white')}>{v ? 'Исключить' : 'Показать'}</button>
+          ))}
+        </div>
+        {minus && chosen > 0 && <button type="button" onClick={invert} data-testid="filter-invert" className="min-h-11 rounded-xl bg-white/10 px-3 text-[13px] font-bold text-white hover:bg-white/15 sm:min-h-10">Исключить выбранное: {chosen}</button>}
+        {(ceil || ceilOn(f)) && <Range label="Потолок" unit="высота, м" id="filter-ceil" min={f.ceilMin} max={f.ceilMax} onMin={(v) => setFilters({ ceilMin: v })} onMax={(v) => setFilters({ ceilMax: v })} hint={ceil ? [ruNum(ceil[0]), ruNum(ceil[1])] : undefined} />}
         {aptAny && <Block title="Квартиры" />}
-        <MultiChoice label="Ликвидность" testId="filter-liquid" options={has.liquid.filter((k) => k === 'apartment').map((k) => ({ value: k, label: 'Высоколиквидные' }))} value={f.liquid} onChange={pick('liquid')} count={cnt('liquid')} />
-        <MultiChoice label="Что видно из окон" testId="filter-sight" options={has.sights.map((k) => ({ value: k, label: market().VIEW[k] }))} value={f.sights} onChange={pick('sights')} count={cnt('sights')} />
-        <MultiChoice label="Терраса" testId="filter-terrace" options={has.terraces.map((k) => ({ value: k, label: k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k] }))} value={f.terraces} onChange={pick('terraces')} count={cnt('terraces')} />
-        <MultiChoice label="Отделка" testId="filter-finish" options={has.finishes.map((k) => ({ value: k, label: FINISH_LABEL[k] }))} value={f.finishes} onChange={pick('finishes')} count={cnt('finishes')} />
-        <MultiChoice label="Планировка" testId="filter-plan" options={has.plans.map((k) => ({ value: k, label: PLAN_LABEL[k] }))} value={f.plans} onChange={pick('plans')} count={cnt('plans')} />
-        <MultiChoice label="Кухня" testId="filter-kitchen" options={has.kitchens.map((k) => ({ value: k, label: market().KITCHEN[k] }))} value={f.kitchens} onChange={pick('kitchens')} count={cnt('kitchens')} />
+        <MultiChoice label="Ликвидность" testId="filter-liquid" options={has.liquid.filter((k) => k === 'apartment').map((k) => ({ value: k, label: 'Высоколиквидные' }))} value={f.liquid} onChange={pick('liquid')} count={cnt('liquid')} excluded={ex('liquid')} />
+        <MultiChoice label="Что видно из окон" testId="filter-sight" options={has.sights.map((k) => ({ value: k, label: market().VIEW[k] }))} value={f.sights} onChange={pick('sights')} count={cnt('sights')} excluded={ex('sights')} />
+        <MultiChoice label="Окна выходят на" testId="filter-side" options={has.sides.map((k) => ({ value: k, label: market().COMPASS[k] }))} value={f.sides} onChange={pick('sides')} count={cnt('sides')} excluded={ex('sides')} />
+        <MultiChoice label="Терраса" testId="filter-terrace" options={has.terraces.map((k) => ({ value: k, label: k === 'setback' ? 'Отступ фасада' : terraces().SHORT[k] }))} value={f.terraces} onChange={pick('terraces')} count={cnt('terraces')} excluded={ex('terraces')} />
+        <MultiChoice label="Отделка" testId="filter-finish" options={has.finishes.map((k) => ({ value: k, label: FINISH_LABEL[k] }))} value={f.finishes} onChange={pick('finishes')} count={cnt('finishes')} excluded={ex('finishes')} />
+        <MultiChoice label="Планировка" testId="filter-plan" options={has.plans.map((k) => ({ value: k, label: PLAN_LABEL[k] }))} value={f.plans} onChange={pick('plans')} count={cnt('plans')} excluded={ex('plans')} />
+        <MultiChoice label="Кухня" testId="filter-kitchen" options={has.kitchens.map((k) => ({ value: k, label: market().KITCHEN[k] }))} value={f.kitchens} onChange={pick('kitchens')} count={cnt('kitchens')} excluded={ex('kitchens')} />
+        <MultiChoice label="Крайние этажи" testId="filter-edge" options={has.edges.map((k) => ({ value: k, label: `${market().EDGE[k]} этаж` }))} value={f.edges} onChange={pick('edges')} count={cnt('edges')} excluded={ex('edges')} />
         {comAny && <Block title="Коммерция" />}
-        <MultiChoice label="Ликвидность" testId="filter-liquid" options={has.liquid.filter((k) => k === 'commercial').map((k) => ({ value: k, label: 'Высоколиквидные' }))} value={f.liquid} onChange={pick('liquid')} count={cnt('liquid')} />
-        <MultiChoice label="Расположение" testId="filter-line" options={has.lines.map((k) => ({ value: k, label: market().LINE[k] }))} value={f.lines} onChange={pick('lines')} count={cnt('lines')} />
-        <p className="text-[11px] text-slate-500">Число — сколько найдётся после нажатия, «+» — сколько добавится к найденным. Бледных вариантов с такими условиями нет. Метки на модели видны и сквозь дома.</p>
+        <MultiChoice label="Ликвидность" testId="filter-liquid" options={has.liquid.filter((k) => k === 'commercial').map((k) => ({ value: k, label: 'Высоколиквидные' }))} value={f.liquid} onChange={pick('liquid')} count={cnt('liquid')} excluded={ex('liquid')} />
+        <MultiChoice label="Расположение" testId="filter-line" options={has.lines.map((k) => ({ value: k, label: market().LINE[k] }))} value={f.lines} onChange={pick('lines')} count={cnt('lines')} excluded={ex('lines')} />
+        <p className="text-[11px] text-slate-500">{minus ? 'Нажмите на условие — такие варианты уйдут с модели и из списка. «−» — сколько вариантов уберёт исключение.' : 'Число — сколько найдётся после нажатия, «+» — сколько добавится к найденным. Бледных вариантов с такими условиями нет. Метки на модели видны и сквозь дома.'}</p>
       </div>
     </details>
   );

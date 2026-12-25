@@ -5,11 +5,12 @@ import clsx from 'clsx';
 import type { Unit } from '../../api/client';
 import { findParking, levelLabel } from '../../lib/parking';
 import { PlanSVG } from '../../lib/plan';
-import { finishFor, priceIn } from '../../lib/filters';
+import { finishOfFilters, priceIn } from '../../lib/filters';
 import { unitLabel } from '../../lib/numbering';
 import { formatArea, formatPriceShort, unitKind } from '../../lib/format';
 import { shareLink } from '../../lib/native';
 import { useShowcase, type Mode } from '../store';
+import { IS_DEMO } from '../../lib/base';
 import { Filters } from './Filters';
 import { StatusBadge } from './common';
 
@@ -104,7 +105,7 @@ export function TapPreview({ bottom }: { bottom: string }) {
   const id = useShowcase((s) => s.previewId);
   const unit = useShowcase((s) => (id ? s.unitById.get(id) : undefined));
   const building = useShowcase((s) => s.buildings.find((b) => b.id === unit?.buildingId));
-  const finishes = useShowcase((s) => s.filters.finishes);
+  const filters = useShowcase((s) => s.filters);
   const select = useShowcase((s) => s.select);
   const openPlan = useShowcase((s) => s.openParkingPlan);
   const clear = useShowcase((s) => s.clearPreview);
@@ -119,7 +120,7 @@ export function TapPreview({ bottom }: { bottom: string }) {
       <div className="glass pointer-events-auto flex w-full max-w-md gap-3 rounded-2xl p-2.5 shadow-2xl" data-testid="tap-preview" data-unit-id={unit.id} role="status">
         {!spot && (
           <div className="w-20 shrink-0 self-center">
-            <PlanSVG unit={unit} finish={finishFor(unit, finishes)} />
+            <PlanSVG unit={unit} finish={finishOfFilters(unit, filters)} />
           </div>
         )}
         <div className="min-w-0 flex-1">
@@ -135,7 +136,7 @@ export function TapPreview({ bottom }: { bottom: string }) {
             </button>
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <span className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(priceIn(unit, finishFor(unit, finishes)))}</span>
+            <span className="text-base font-extrabold tabular-nums text-white">{formatPriceShort(priceIn(unit, finishOfFilters(unit, filters)))}</span>
             <span className="text-xs font-semibold text-slate-300">{formatArea(unit.area)}</span>
             <StatusBadge status={unit.status} />
           </div>
@@ -151,6 +152,7 @@ export function TapPreview({ bottom }: { bottom: string }) {
 /** Адрес для «Поделиться»: публичный адрес сайта (в оболочке — VITE_PUBLIC_URL) и параметры выбора. */
 function shareUrl(unit: Unit, complexId: string | null): string {
   const base = (import.meta.env.VITE_PUBLIC_URL as string | undefined) ?? `${location.origin}${import.meta.env.BASE_URL.startsWith('.') ? '/app/' : import.meta.env.BASE_URL}`;
+  if (IS_DEMO) return `${location.origin}${location.pathname}#/?${new URLSearchParams({ ...(complexId ? { complex: complexId } : {}), unit: unit.id })}`;
   const q = new URLSearchParams({ ...(complexId ? { complex: complexId } : {}), unit: unit.id });
   return `${base.replace(/\/?$/, '/')}?${q}`;
 }

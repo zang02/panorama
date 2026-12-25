@@ -15,6 +15,7 @@ import { Fleet } from './Fleet';
 import { Mountains, Pins, Traffic } from './Surroundings';
 import { LabelLayer, LabelProjector, PILL, useLabel } from './labels';
 import { Markers } from './Markers';
+import { WindowView } from './WindowView';
 import { Parking } from './Parking';
 import { BuildingCodeLabel, NeighborLabels, Neighbors, PhaseLabels } from './District';
 import { GhostQuarter, ParkingXray, RampMouth } from './ParkingXray';
@@ -169,6 +170,7 @@ export default function Scene3D() {
   const site = useParkingSite();
   const sites = useParkingSites();
   const neighborCount = useShowcase((s) => s.neighbors.length);
+  const wv = useShowcase((s) => s.windowView !== null);
   const mobileEco = useQuality((s) => s.eco); // «Экономия»: соседние ЖК не рисуются
   const buildingsAll = useShowcase((s) => s.buildings);
   const neighborsAll = useShowcase((s) => s.neighbors);
@@ -258,7 +260,7 @@ export default function Scene3D() {
             <EnvObjects env={sectional ? env.filter((e) => e.type !== 'courtyard') : env} />
             <Fleet />
             <Traffic />
-            <Pins />
+            {!wv && <Pins />}
             <Suspense fallback={null}>
               <City />
             </Suspense>
@@ -266,11 +268,12 @@ export default function Scene3D() {
             <PhaseLabels />
             {!mobileEco && <Neighbors />}
             <NeighborLabels />
-            <Markers />
+            {!wv && <Markers />}
           </>
         )}
         <LabelProjector />
         <CameraRig />
+        <WindowView />
         <PerfGuard />
         <ContextGuard />
       </Canvas>

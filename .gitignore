@@ -9,6 +9,7 @@ web/dist/
 web/node_modules/.vite*/
 services/renderer/work/
 web/dist-native/
+web/dist-demo/
 mobile/node_modules/
 mobile/android/
 mobile/ios/

@@ -89,6 +89,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(event, ASSETS));
   } else if (/\/static\/(textures|models)\//.test(url.pathname)) {
     event.respondWith(cacheFirst(event, STATIC));
+  } else if (url.origin === location.origin && url.pathname.startsWith(scope.pathname + 'demo/')) {
+    event.respondWith(networkFirstApi(event)); // демо-сборка без сервера: снимок данных лежит рядом со страницей
   } else if (url.pathname.startsWith('/api/')) {
     event.respondWith(networkFirstApi(event));
   } else if (url.origin === location.origin && url.pathname.startsWith(scope.pathname) && SHELL_FILES.some((f) => f !== './' && url.pathname === scope.pathname + f)) {

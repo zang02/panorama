@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../auth/store';
+import { IS_DEMO } from '../../lib/base';
 import { Button, Field, Input } from '../../ui';
 
 export function LoginPage() {
@@ -21,6 +22,18 @@ export function LoginPage() {
       setBusy(false);
     }
   }
+
+  if (IS_DEMO)
+    return (
+      <div className="grid h-full place-items-center bg-ink-900 p-4">
+        <div className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-ink-850 p-6">
+          <h1 className="text-2xl font-extrabold">Админка демо-версии</h1>
+          <p className="text-sm text-slate-300">Пароль не нужен. Правки сохраняются только на этом устройстве.</p>
+          {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+          <Button variant="primary" loading={busy} className="w-full" data-testid="demo-login" onClick={() => { setBusy(true); login('demo', 'demo').catch((e: Error) => { setError(e.message); setBusy(false); }); }}>Открыть админку</Button>
+        </div>
+      </div>
+    );
 
   return (
     <div className="grid h-full place-items-center bg-ink-900 p-4">

@@ -31,5 +31,27 @@ function parkingNear(u,b,env,catalog){
   return best;}
 /** Строка карточки о парковке. */
 function parkingText(u,b,env,catalog){const p=parkingNear(u,b,env,catalog);if(p)return `${p.spots} гостевых мест ${p.distance<6?'у входа':'в '+Math.round(p.distance)+' м'}`;return u.line==='inner'?'места вдоль улицы':'рядом нет';}
-Z.market={LINE,KITCHEN,VIEW,VIEW_ON,FOOT,setLine,why,viewsText,parkingNear,parkingText};
+/** Секции корпусов прямоугольниками в мире: [x0,x1,z0,z1,верх,id корпуса]; считается один раз на список корпусов. */
+const boxCache=new WeakMap();
+function boxesOf(buildings){let l=boxCache.get(buildings);if(l)return l;l=[];
+  buildings.forEach(b=>{const g=b.geometry;if(b.kind!=='residential'||!g||!g.sections)return;const a=(+b.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),h=g.depth/2;
+    g.sections.forEach(q=>{const P=[[q.x0,-h],[q.x1,-h],[q.x0,h],[q.x1,h]].map(([x,z])=>[b.x+x*c+z*s,b.z-x*s+z*c]),X=P.map(p=>p[0]),Y=P.map(p=>p[1]);l.push([Math.min(...X),Math.max(...X),Math.min(...Y),Math.max(...Y),q.height,b.id]);});});
+  boxCache.set(buildings,l);return l;}
+/** Точка перед окном занята соседним корпусом: дома очереди стоят вплотную, у угловых квартир часть фасада закрыта. */
+const walled=(buildings,id,x,z,y)=>!!buildings&&boxesOf(buildings).some(q=>q[5]!==id&&y<q[4]&&x>q[0]&&x<q[1]&&z>q[2]&&z<q[3]);
+const COMPASS={n:'Север',e:'Восток',s:'Юг',w:'Запад'};
+/** Стороны света окон (n, e, s, w) — по нормалям фасадов, с учётом угла севера ЖК; стороны, закрытые соседним корпусом (buildings), не считаются. */
+function compassOf(u,b,geo,buildings){
+  if(!b||!u.facade)return[];const a=(+b.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),nd=(geo&&geo.northDeg)||0,got=new Set();
+  const g=b.geometry,sec=g&&(g.sections||[]).find(q=>q.index===(u.section||1)),y=sec&&sec.floorY?sec.floorY[u.floor-1]+1.5:1.5,hd=g?g.depth/2:0;
+  u.facade.forEach(f=>{
+    if(buildings&&g&&sec){const n=8,o=1;let free=0;for(let i=0;i<n;i++){const m=f.from+(f.to-f.from)*(i+0.5)/n,[lx,lz]=f.side==='front'?[m,hd+o]:f.side==='back'?[m,-hd-o]:f.side==='start'?[g.sections[0].x0-o,m]:[g.sections[g.sections.length-1].x1+o,m];
+      if(!walled(buildings,b.id,b.x+lx*c+lz*s,b.z-lx*s+lz*c,y))free++;}if(free/n*(f.to-f.from)<1.2)return;}
+    const [x,z]=f.side==='front'?[0,1]:f.side==='back'?[0,-1]:f.side==='start'?[-1,0]:[1,0],wx=x*c+z*s,wz=-x*s+z*c;
+    const az=((Math.atan2(wx,-wz)*180/Math.PI+nd)%360+360)%360;got.add('nesw'[Math.round(az/90)%4]);});
+  return Object.keys(COMPASS).filter(k=>got.has(k));}
+/** Крайний ли этаж: first — первый, last — последний этаж секции. */
+const EDGE={first:'Первый',last:'Последний'};
+function edgeOf(u,b){const g=b&&b.geometry,s=g&&(g.sections||[]).find(x=>x.index===(u.section||1)),n=s?s.floors:b?b.floors:0;return[...(u.floor===1?['first']:[]),...(n>1&&u.floor===n?['last']:[])];}
+Z.market={walled,COMPASS,compassOf,EDGE,edgeOf,LINE,KITCHEN,VIEW,VIEW_ON,FOOT,setLine,why,viewsText,parkingNear,parkingText};
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -12,6 +12,7 @@ type CarPlacement = CarBase & { lift?: number };
 import { CAR_TINTS, hashStr } from '../../lib/parking';
 import { siteStreets } from '../../lib/context';
 import { neighborBuildings, neighborEnv } from '../../lib/district';
+import { ModelBoundary } from './ModelBoundary';
 import { useShowcase } from '../store';
 import { mergeCarScene } from './ParkingXray';
 import { serverUrl } from '../../lib/base';
@@ -108,7 +109,7 @@ function FleetImpl() {
     <>
       {groups.map((g) => (
         <Suspense key={g.k} fallback={null}>
-          <Group file={g.model.file} scale={g.model.scale} items={g.items} />
+          <ModelBoundary><Group file={g.model.file} scale={g.model.scale} items={g.items} /></ModelBoundary>
         </Suspense>
       ))}
     </>

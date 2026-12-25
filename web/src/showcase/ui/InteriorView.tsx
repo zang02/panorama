@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import clsx from 'clsx';
-import { RotateCcw, RotateCw, X } from 'lucide-react';
+import { AppWindow, RotateCcw, RotateCw, X } from 'lucide-react';
 import type { Building, FinishId, Unit } from '../../api/client';
 import { FINISH_LABEL, FINISH_ORDER } from '../../lib/finish';
 import { formatPriceShort, unitKind } from '../../lib/format';
-import { interior, type InteriorViewer } from '../../lib/interior';
+import { interior, tech, type InteriorViewer, type TechLayer, type TechLayers } from '../../lib/interior';
 import { terraces } from '../../lib/terraces';
 import { unitLabel } from '../../lib/numbering';
 import { useLayer } from '../../ui/layers';
@@ -37,12 +37,38 @@ function sceneStats(g: THREE.Group | null) {
   return s;
 }
 
-export default function InteriorView({ unit, building, finish, onFinish, onClose }: { unit: Unit; building: Building | undefined; finish: FinishId | null; onFinish: (f: FinishId) => void; onClose: () => void }) {
+/** «Технические данные»: слои на макете, легенда и таблица (общий модуль ZHK3D.tech); выбранный слой — первым. */
+function TechPanel({ unit, building, finish, layers, onLayers, className }: { unit: Unit; building: Building | undefined; finish: string; layers: TechLayers; onLayers: (v: TechLayers) => void; className?: string }) {
+  const T = tech();
+  const specs = useMemo(() => [...T.specs(unit, building, finish)].sort((a, b) => Number(!!layers[b.id as TechLayer]) - Number(!!layers[a.id as TechLayer])), [T, unit, building, finish, layers]);
+  const legend = T.legend(layers, unit);
+  return (
+    <aside className={clsx('overflow-y-auto border-white/10 bg-ink-900 p-3.5 text-[13px]', className)} aria-label="Технические данные" data-testid="interior-tech-panel">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Слои на модели">
+        {(Object.keys(T.LAYERS) as TechLayer[]).map((k) => (
+          <button key={k} type="button" aria-pressed={!!layers[k]} data-testid={`interior-layer-${k}`} onClick={() => onLayers({ ...layers, [k]: !layers[k] })}
+            className={clsx('min-h-11 rounded-xl px-3 text-[13px] font-bold sm:min-h-9', layers[k] ? 'bg-indigo-500 text-white' : 'bg-white/10 text-slate-300 hover:text-white')}>{T.LAYERS[k]}</button>
+        ))}
+      </div>
+      {legend.length > 0 && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-300">{legend.map(([c, t]) => <span key={t} className="inline-flex items-center gap-1.5"><i className="h-1.5 w-4 rounded-full" style={{ background: c }} />{t}</span>)}</div>}
+      {specs.map((s) => (
+        <section key={s.id} data-testid={`interior-spec-${s.id}`}>
+          <h3 className="mb-1 mt-3.5 text-[13px] font-extrabold text-white">{s.title}</h3>
+          <dl>{s.rows.map(([a, b]) => <div key={a} className="flex justify-between gap-3 border-b border-white/5 py-1.5"><dt className="basis-[46%] text-slate-400">{a}</dt><dd className="flex-1 text-right font-semibold text-slate-100">{b}</dd></div>)}</dl>
+        </section>
+      ))}
+      <p className="mt-3 text-[11px] leading-relaxed text-slate-400">{T.NOTE}</p>
+    </aside>
+  );
+}
+
+export default function InteriorView({ unit, building, finish, onFinish, onClose, onWindow }: { onWindow?: () => void; unit: Unit; building: Building | undefined; finish: FinishId | null; onFinish: (f: FinishId) => void; onClose: () => void }) {
   const mobile = useIsMobile();
   const root = useRef<HTMLDivElement>(null);
   const mount = useRef<HTMLDivElement>(null);
   const vw = useRef<InteriorViewer | null>(null);
   const [furniture, setFurniture] = useState(false);
+  const [layers, setLayers] = useState<TechLayers | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [stats, setStats] = useState({ walls: 0, windows: 0, doors: 0, fixtures: 0, furniture: 0 });
   const offered = useMemo(() => FINISH_ORDER.filter((f) => unit.finishPrices?.[f] != null), [unit.finishPrices]);
@@ -76,6 +102,11 @@ export default function InteriorView({ unit, building, finish, onFinish, onClose
   useEffect(() => {
     vw.current?.set({ finish: buildFinish, furniture });
   }, [buildFinish, furniture]);
+  const techOnce = useRef(false);
+  useEffect(() => {
+    if (layers || techOnce.current) vw.current?.set({ tech: layers });
+    techOnce.current = !!layers;
+  }, [layers]);
 
   const rotate = (dir: 1 | -1) => vw.current?.rotate(dir);
 
@@ -86,7 +117,7 @@ export default function InteriorView({ unit, building, finish, onFinish, onClose
     <div className={clsx('fixed inset-0 z-[60] flex bg-black/65', mobile ? '' : 'items-center justify-center p-6')} onMouseDown={(e) => !mobile && e.target === e.currentTarget && onClose()} data-testid="interior-overlay">
       <div
         ref={root} role="dialog" aria-modal="true" aria-label="3D-вид в отделке" tabIndex={-1}
-        data-testid="interior-view" data-finish={buildFinish ?? ''} data-furniture={furniture ? '1' : '0'} data-layout={mobile ? 'mobile' : 'desktop'}
+        data-testid="interior-view" data-finish={buildFinish ?? ''} data-furniture={furniture ? '1' : '0'} data-tech={layers ? Object.keys(layers).filter((k) => layers[k as TechLayer]).join(',') : ''} data-layout={mobile ? 'mobile' : 'desktop'}
         data-walls={stats.walls} data-windows={stats.windows} data-doors={stats.doors} data-fixtures={stats.fixtures} data-furniture-count={stats.furniture}
         className={clsx('flex flex-col overflow-hidden bg-ink-900 text-slate-100 shadow-2xl shadow-black/60 ring-1 ring-white/10', mobile ? 'size-full' : 'h-[min(720px,100%)] w-[min(1100px,100%)] rounded-2xl')}
         style={mobile ? { paddingTop: 'var(--sat, 0px)', paddingBottom: 'var(--sab, 0px)' } : undefined}
@@ -100,7 +131,8 @@ export default function InteriorView({ unit, building, finish, onFinish, onClose
           <button type="button" onClick={onClose} aria-label="Закрыть 3D-вид" data-testid="interior-close" className={btn}><X className="size-5" /></button>
         </header>
 
-        <div className="relative min-h-0 flex-1" style={{ background: 'linear-gradient(160deg,#f3f6fa,#cdd7e3)' }}>
+        <div className={clsx('flex min-h-0 flex-1', mobile && 'flex-col')}>
+        <div className="relative min-h-0 min-w-0 flex-1" style={{ background: 'linear-gradient(160deg,#f3f6fa,#cdd7e3)' }}>
           <div ref={mount} className="absolute inset-0" data-testid="interior-stage" />
           {err && <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm font-semibold text-slate-700" role="alert" data-testid="interior-error">{err}</div>}
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
@@ -109,6 +141,9 @@ export default function InteriorView({ unit, building, finish, onFinish, onClose
               <button type="button" onClick={() => rotate(1)} aria-label="Повернуть вправо на 90°" data-testid="interior-rot-right" className={btn}><RotateCw className="size-5" /></button>
             </div>
           </div>
+        </div>
+
+        {layers && <TechPanel unit={unit} building={building} finish={buildFinish} layers={layers} onLayers={setLayers} className={mobile ? 'max-h-[46%] shrink-0 border-t' : 'w-[340px] shrink-0 border-l'} />}
         </div>
 
         <footer className="flex flex-wrap items-center gap-3 border-t border-white/10 px-4 py-3">
@@ -134,8 +169,13 @@ export default function InteriorView({ unit, building, finish, onFinish, onClose
             <input type="checkbox" checked={furniture} onChange={(e) => setFurniture(e.target.checked)} data-testid="interior-furniture" className="size-5 accent-indigo-400" />
             С мебелью
           </label>}
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl bg-ink-950/60 px-3 text-[14px] font-semibold text-slate-100 ring-1 ring-white/5">
+            <input type="checkbox" checked={!!layers} onChange={(e) => setLayers(e.target.checked ? { dims: true } : null)} data-testid="interior-tech" className="size-5 accent-indigo-400" />
+            Технические данные
+          </label>
+          {onWindow && <button type="button" onClick={onWindow} data-testid="interior-window" className="flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 text-[14px] font-semibold text-white hover:bg-white/15"><AppWindow className="size-4" />Вид из окна</button>}
           {apartment && buildFinish === 'rough' && <span className="text-[13px] text-slate-400" data-testid="interior-rough-note">Только несущие стены, окна и входная дверь</span>}
-          <span className="ml-auto hidden text-xs text-slate-500 md:block">Тяните — вращение, колесо или щипок — масштаб</span>
+          <span className="ml-auto hidden text-xs text-slate-500 xl:block">Тяните — вращение, колесо или щипок — масштаб</span>
         </footer>
       </div>
     </div>,

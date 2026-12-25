@@ -1,0 +1,57 @@
+# Приложение для iPhone без своего Mac: неподписанный IPA на бесплатном macOS-раннере GitHub (публичный репозиторий).
+# Данные внутри приложения (VITE_DEMO=1), сервер не нужен. Подпись — при установке: Sideloadly на Windows и свой Apple ID (docs/mobile.md).
+# Запуск только вручную: Actions → ios → Run workflow.
+name: ios
+on:
+  workflow_dispatch:
+    inputs:
+      api_base:
+        description: "Адрес сервера, например https://zhk.example.kz; пусто — демо-данные внутри приложения"
+        required: false
+        default: ""
+
+permissions: {contents: read}
+
+jobs:
+  ipa:
+    name: IPA без подписи
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      VITE_NATIVE: "1"
+      VITE_DEMO: ${{ github.event.inputs.api_base == '' && '1' || '0' }}
+      VITE_API_BASE: ${{ github.event.inputs.api_base }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            mobile/package-lock.json
+      - name: Сборка web для оболочки
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Проект Xcode (ios/ не хранится в репозитории)
+        working-directory: mobile
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap add ios
+          npx cap sync ios
+      - name: Сборка без подписи
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry zhk-panorama.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zhk-panorama-ipa
+          path: mobile/ios/App/zhk-panorama.ipa
+          if-no-files-found: error
+          retention-days: 14
