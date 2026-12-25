@@ -1,7 +1,7 @@
 """Способы покупки и ипотека на React-витрине и в админке (этап 10, контракт 1.9).
 Нужен сид витрины: SEED_PATH=contract/seed/showcase.json (четыре ЖК Arena City и «Аврора»).
 Запуск: ZHK_SITE=http://127.0.0.1:8203 python3 -m pytest -q e2e/web/test_web_finance.py
-Скриншоты — /home/claude/shots/s10 (ZHK_SHOTS10)."""
+Скриншоты — /tmp/zhk-shots/s10 (ZHK_SHOTS10)."""
 import json
 import os
 import pathlib
@@ -16,7 +16,7 @@ from test_web_admin import login, section
 from test_web_mobile import DEVICES
 from test_web_showcase import OPEN_TIMEOUT, open_showcase
 
-SHOTS10 = pathlib.Path(os.environ.get('ZHK_SHOTS10', '/home/claude/shots/s10'))
+SHOTS10 = pathlib.Path(os.environ.get('ZHK_SHOTS10', '/tmp/zhk-shots/s10'))
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIX = json.loads((ROOT / 'contract' / 'finance-fixtures.json').read_text(encoding='utf8'))
 FINISH_ORDER = ['rough', 'whitebox', 'turnkey']

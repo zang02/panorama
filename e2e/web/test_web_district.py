@@ -12,7 +12,7 @@ from test_web_arena import (SHOTS8, all_units, arena, count, data, login, admin_
 from test_web_mobile import DEVICES
 from test_web_showcase import OPEN_TIMEOUT, open_showcase
 
-SHOTS = pathlib.Path(os.environ.get('ZHK_SHOTS8B', '/home/claude/shots/s8b'))
+SHOTS = pathlib.Path(os.environ.get('ZHK_SHOTS8B', '/tmp/zhk-shots/s8b'))
 
 
 def shot(page, name):

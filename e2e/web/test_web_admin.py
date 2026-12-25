@@ -4,7 +4,7 @@ from playwright.sync_api import expect
 from conftest import WEB, ADMIN, EDITOR, real_errors
 
 ADMIN_URL = WEB + '/admin'
-SHOTS = pathlib.Path('/home/claude/shots/b2')
+SHOTS = pathlib.Path('/tmp/zhk-shots/b2')
 
 
 def login(page, who=ADMIN):
@@ -345,7 +345,7 @@ def test_demo_units_show_section_and_side(page, api):
 
 
 # ---------- Этап 4: подземный паркинг, отделки, габариты объектов района, тенге ----------
-S4 = pathlib.Path('/home/claude/shots/s4')
+S4 = pathlib.Path('/tmp/zhk-shots/s4')
 
 
 def test_underground_parking_generation(page, api, admin_h, complex_):
@@ -464,7 +464,7 @@ def test_gate_object_created(page, api, complex_):
     expect(page.get_by_role('cell', name='Главный въезд', exact=True)).to_be_visible()
     env = api.get(f"/complexes/{complex_['id']}").json()['env']
     assert [e['type'] for e in env] == ['gate']
-    page.screenshot(path='/home/claude/shots/s5/web-admin-gate.png')
+    page.screenshot(path='/tmp/zhk-shots/s5/web-admin-gate.png')
 
 
 # ---------- этап 6: кладовые в админке, привязка поворота ограждения ----------
@@ -497,7 +497,7 @@ def test_storage_units_in_admin_and_price_edit(page, api, admin_h):
         assert got['price'] == 3.9
     finally:  # вернуть цену демо
         api.patch(f"/units/{old['id']}", json={'price': old['price']}, headers=admin_h)
-    page.screenshot(path='/home/claude/shots/s6/web-admin-storage.png')
+    page.screenshot(path='/tmp/zhk-shots/s6/web-admin-storage.png')
 
 
 def test_map_rotation_snaps_for_fence(page, api, admin_h, complex_):

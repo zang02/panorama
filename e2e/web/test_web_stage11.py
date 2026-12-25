@@ -1,7 +1,7 @@
 """Этап 11 на React-витрине и в админке: реальная нумерация (Unit.label), поиск по номеру, отделка в расчёте, 3D-вид квартиры в разрезе.
 Нужен сид витрины showcase.json (Arena City Park и «Аврора» с тремя отделками) и бэкенд 1.10.
 Запуск: ZHK_SITE=http://127.0.0.1:8203 python3 -m pytest -q e2e/web/test_web_stage11.py
-Скриншоты — /home/claude/shots/s11 (ZHK_SHOTS11)."""
+Скриншоты — /tmp/zhk-shots/s11 (ZHK_SHOTS11)."""
 import csv
 import io
 import os
@@ -18,7 +18,7 @@ from test_web_mobile import DEVICES
 from test_web_showcase import OPEN_TIMEOUT, open_showcase
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SHOTS11 = pathlib.Path(os.environ.get('ZHK_SHOTS11', '/home/claude/shots/s11'))
+SHOTS11 = pathlib.Path(os.environ.get('ZHK_SHOTS11', '/tmp/zhk-shots/s11'))
 sys.path.insert(0, str(ROOT / 'contract' / 'tools'))
 import numbering as REF  # noqa: E402  эталон нумерации
 

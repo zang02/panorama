@@ -1,5 +1,5 @@
 """Мобильный интерфейс витрины (этап 7): эмуляция iPhone 13 и Pixel 7, шторка, фильтры листом, карточка на весь экран,
-таб-панель, касание вместо hover, качество 3D, PWA (manifest, service worker). Скриншоты — /home/claude/shots/s7/ (ZHK_SHOTS7).
+таб-панель, касание вместо hover, качество 3D, PWA (manifest, service worker). Скриншоты — /tmp/zhk-shots/s7/ (ZHK_SHOTS7).
 Запуск: ZHK_SITE=http://127.0.0.1:8403 python3 -m pytest -q e2e/web/test_web_mobile.py"""
 import json
 import os
@@ -11,7 +11,7 @@ from playwright.sync_api import expect
 from conftest import WEB, real_errors
 from test_web_showcase import OPEN_TIMEOUT, api_total, complex_id, open_showcase  # noqa: F401  (фикстура complex_id)
 
-SHOTS7 = pathlib.Path(os.environ.get('ZHK_SHOTS7', '/home/claude/shots/s7'))
+SHOTS7 = pathlib.Path(os.environ.get('ZHK_SHOTS7', '/tmp/zhk-shots/s7'))
 
 DEVICES = {
     'iphone13': dict(viewport={'width': 390, 'height': 664}, device_scale_factor=3, is_mobile=True, has_touch=True,

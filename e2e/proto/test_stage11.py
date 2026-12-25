@@ -71,7 +71,7 @@ def test_interior_view_finishes_furniture_dispose(page):
     assert k['kitchenRun'] == 1 and k['bed'] == 1
     # встроенные материалы работают и без сервера
     assert page.evaluate("ZHK3D.interiorAssets.textures.laminate.img.naturalWidth") == 1024
-    page.screenshot(path='/home/claude/shots/s11/eng-interior-window.png')
+    page.screenshot(path='/tmp/zhk-shots/s11/eng-interior-window.png')
     page.keyboard.press('Escape')
     assert page.locator('#itr').count() == 0 and page.evaluate('APP.InteriorView.lastLeft') == 0
 
@@ -84,7 +84,7 @@ def test_interior_mobile(page):
     page.wait_for_timeout(1200)
     b = page.locator('#itr canvas').bounding_box()
     assert b['width'] >= 340 and b['height'] >= 300
-    page.screenshot(path='/home/claude/shots/s11/eng-interior-mobile.png')
+    page.screenshot(path='/tmp/zhk-shots/s11/eng-interior-mobile.png')
 
 
 def test_every_room_opens_from_corridor(page):

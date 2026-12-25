@@ -486,4 +486,4 @@ def test_district_far_view_neighbors_in_frame_and_not_fogged(page):
         assert n['dist'] < res['fogNear'] and n['dist'] < res['fogFar'], n   # не в тумане
         assert n['inFrame'], n
     page.wait_for_timeout(800)
-    page.screenshot(path='/home/claude/shots/s10/eng-district-far.png')
+    page.screenshot(path='/tmp/zhk-shots/s10/eng-district-far.png')

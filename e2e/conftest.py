@@ -13,6 +13,9 @@ SITE = os.environ.get('ZHK_SITE', 'http://127.0.0.1:8002').rstrip('/')
 WEB = os.environ.get('ZHK_WEB', SITE + '/app').rstrip('/')
 API = SITE + '/api/v1'
 SHOTS = pathlib.Path(os.environ.get('ZHK_SHOTS', '/tmp/zhk-shots'))
+# папки для снимков, которые тесты сохраняют по ходу (этапы 4–11)
+for _d in ('b2', 's4', 's5', 's6', 's7', 's8', 's8b', 's9', 's10', 's11'):
+    pathlib.Path('/tmp/zhk-shots', _d).mkdir(parents=True, exist_ok=True)
 ADMIN = (os.environ.get('ZHK_ADMIN_EMAIL', 'admin@example.com'), os.environ.get('ZHK_ADMIN_PASSWORD', 'admin12345'))
 EDITOR = (os.environ.get('ZHK_EDITOR_EMAIL', 'editor@example.com'), os.environ.get('ZHK_EDITOR_PASSWORD', 'editor12345'))
 

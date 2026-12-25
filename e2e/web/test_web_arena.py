@@ -12,7 +12,7 @@ from conftest import ADMIN, WEB, real_errors
 from test_web_mobile import DEVICES
 from test_web_showcase import OPEN_TIMEOUT, open_showcase
 
-SHOTS8 = pathlib.Path(os.environ.get('ZHK_SHOTS8', '/home/claude/shots/s8'))
+SHOTS8 = pathlib.Path(os.environ.get('ZHK_SHOTS8', '/tmp/zhk-shots/s8'))
 KEYS = {'park': 'Park', 'balance': 'Balance', 'sport': 'Sport', 'life': 'Life'}
 APARTMENTS = {'park': 1498, 'balance': 1501, 'sport': 2090, 'life': 1785}  # очередей × квартир в очереди (274; у Life 339)
 

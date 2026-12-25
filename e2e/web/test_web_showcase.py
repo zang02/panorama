@@ -460,7 +460,7 @@ def test_parking_entrance_label_opens_mode(page):
 
 # ---------- этап 6: кладовые, проезд на 2-й уровень ----------
 
-SHOTS6 = '/home/claude/shots/s6'
+SHOTS6 = '/tmp/zhk-shots/s6'
 
 
 @pytest.fixture(scope='module')

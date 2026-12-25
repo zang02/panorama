@@ -13,7 +13,7 @@ from test_web_arena import arena, all_units, data, login, admin_section, to_comp
 from test_web_mobile import DEVICES
 from test_web_showcase import OPEN_TIMEOUT, open_showcase
 
-SHOTS = pathlib.Path(os.environ.get('ZHK_SHOTS9', '/home/claude/shots/s9'))
+SHOTS = pathlib.Path(os.environ.get('ZHK_SHOTS9', '/tmp/zhk-shots/s9'))
 FIX = json.loads((pathlib.Path(__file__).resolve().parents[2] / 'contract' / 'sun-fixtures.json').read_text())
 SUN_TIMEOUT = 240_000
 
