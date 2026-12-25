@@ -71,10 +71,18 @@ jobs:
         with: {name: web-dist, path: web/dist, retention-days: 7}
 
   e2e:
-    name: браузерные тесты · ${{ matrix.stack }}
+    name: браузерные тесты · ${{ matrix.stack }} · ${{ matrix.seed }}
     needs: [web]
     runs-on: ubuntu-latest
-    strategy: {fail-fast: false, matrix: {stack: [s2-python, s3-typescript]}}
+    # Часть тестов написана под один ЖК «Аврора» (demo-project), остальные — под все пять (showcase): каждый набор идёт на своём сиде
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [s2-python, s3-typescript]
+        seed: [demo-project, showcase]
+        include:
+          - {seed: demo-project, tests: "e2e/web/test_web_showcase.py e2e/web/test_web_admin.py e2e/web/test_web_mobile.py e2e/proto/test_showcase.py e2e/proto/test_modes.py e2e/proto/test_admin.py e2e/proto/test_stage4.py e2e/proto/test_stage5.py e2e/proto/test_stage6.py e2e/proto/test_tex.py e2e/proto/test_variant_b.py"}
+          - {seed: showcase, tests: "e2e/web/test_web_stage11.py e2e/web/test_web_stage12.py e2e/web/test_web_stage14.py e2e/web/test_web_stage15.py e2e/web/test_web_stage16.py e2e/web/test_web_sun.py e2e/web/test_web_finance.py e2e/web/test_web_arena.py e2e/web/test_web_district.py e2e/proto/test_stage8.py e2e/proto/test_stage8b.py e2e/proto/test_stage9.py e2e/proto/test_stage10.py e2e/proto/test_stage11.py e2e/proto/test_stage12.py e2e/proto/test_stage14.py e2e/proto/test_stage15.py e2e/proto/test_stage16.py"}
     services:
       postgres:
         image: postgres:16
@@ -91,7 +99,7 @@ jobs:
         with: {node-version: "${{ env.NODE_VERSION }}"}
       - run: pip install pytest playwright httpx
       - name: Запуск бэкенда
-        env: {JWT_SECRET: ci-secret-0123456789abcdef0123456789}
+        env: {JWT_SECRET: ci-secret-0123456789abcdef0123456789, SEED_PATH: "${{ github.workspace }}/contract/seed/${{ matrix.seed }}.json"}
         run: |
           if [ "${{ matrix.stack }}" = s2-python ]; then
             pip install -r stacks/s2-python/requirements.txt
@@ -102,10 +110,10 @@ jobs:
           for i in $(seq 90); do curl -sf http://127.0.0.1:8000/api/v1/health && exit 0; sleep 1; done; cat api.log; exit 1
       - name: Тесты прототипа и нового фронтенда
         env: {ZHK_SITE: "http://127.0.0.1:8000", ZHK_CHROME: /usr/bin/google-chrome, ZHK_SHOTS: shots}
-        run: python -m pytest -q e2e
+        run: python -m pytest -q ${{ matrix.tests }}
       - if: failure()
         uses: actions/upload-artifact@v4
-        with: {name: "e2e-shots-${{ matrix.stack }}", path: shots, if-no-files-found: ignore}
+        with: {name: "e2e-shots-${{ matrix.stack }}-${{ matrix.seed }}", path: shots, if-no-files-found: ignore}
 
   docker:
     name: docker compose · ${{ matrix.profile }}
