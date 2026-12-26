@@ -16,8 +16,9 @@ function planSVG(u,finish){
 }
 
 /* ---------- Планировка по контуру (контракт 1.2): комнаты в контуре квартиры, окна на фасадных участках ---------- */
-const {SHORT,roomsFor,doorsFor,entranceFor,windowsFor,winMarks}=window.ZHK3D.roomLayout; // раскладка комнат — js/shared/roomlayout.js (общая с 3D-видом)
+const {canon,SHORT,roomsFor,doorsFor,entranceFor,windowsFor,winMarks}=window.ZHK3D.roomLayout; // раскладка комнат — js/shared/roomlayout.js (общая с 3D-видом)
 function planByContour(u,finish){
+  u=canon(u);
   const xs=u.plan.map(p=>p[0]),zs=u.plan.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
   const W=x1-x0,Dp=z1-z0,ter=u.terrace,back=u.side==='back',tz=ter&&ter.kind!=='roof'?ter.depth:0,sc=Math.min(104/W,66/(Dp+tz)),M=9,VW=W*sc+2*M,VH=(Dp+tz)*sc+2*M+9;
   const sx=x=>M+(x-x0)*sc,sz=z=>M+(z-z0+(back?tz:0))*sc,open=finish==='rough'&&u.category==='apartment';
@@ -57,7 +58,7 @@ function planByContour(u,finish){
   const pr=rooms.find(r=>r[4]==='Прихожая'),doorX=u.side==='through'?sx(rooms.mirror?x1:x0):pr?sx(x0+(pr[0]+pr[2])/2)-3:sx(x0)+Math.min(W*sc*0.18,9),doorY=u.side==='through'?sz(z0+((entranceFor(rooms)||{}).c||Dp/2)):(faceBottom?sz(z0):sz(z1));
   svg+=u.side==='through'?`<path d="M${r2(doorX)} ${r2(doorY-4)} v8" stroke="#f59e0b" stroke-width="2.2"/>`:
     `<path d="M${r2(doorX)} ${r2(doorY)} h6" stroke="#f59e0b" stroke-width="2.2"/><path d="M${r2(doorX)} ${r2(doorY)} a6 6 0 0 ${faceBottom?1:0} 6 ${faceBottom?5:-5}" fill="none" stroke="#f59e0b" stroke-width="0.5"/>`;
-  svg+=`<text x="${r2(VW/2)}" y="${r2(VH-2.5)}" text-anchor="middle" font-size="3.8" fill="#64748b">${r2(W)} × ${r2(Dp)} м · окна: ${spans.filter(f=>f.side==='front'||f.side==='back').map(f=>f.side==='front'?'фасад':'двор').filter((v,i,a)=>a.indexOf(v)===i).join(' и ')}${u.corner?' + торец':''}${ter&&ter.kind==='roof'?' · терраса на кровле '+String(ter.area).replace('.',',')+' м²':''}</text>`;
+  svg+=`<text x="${r2(VW/2)}" y="${r2(VH-2.5)}" text-anchor="middle" font-size="3.8" fill="#64748b">${r2(W)} × ${r2(Dp)} м · окна: ${spans.filter(f=>f.side==='front'||f.side==='back').map(f=>f.side==='front'?'фасад':'двор').filter((v,i,a)=>a.indexOf(v)===i).map(v=>u.toret?'торец':v).join(' и ')}${u.corner?' + торец':''}${ter&&ter.kind==='roof'?' · терраса на кровле '+String(ter.area).replace('.',',')+' м²':''}</text>`;
   return svg+'</svg>';
 }
 
@@ -74,6 +75,9 @@ function floorPlanSVG(active,unit){
   svg+=`<rect x="${r2(sx(sec.x0))}" y="${r2(sz(-D/2))}" width="${r2(L*sc)}" height="${r2(D*sc)}" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.6"/>`;
   if(geo.corridor>0)svg+=`<rect x="${r2(sx(sec.x0))}" y="${r2(sz(-geo.corridor/2))}" width="${r2(L*sc)}" height="${r2(geo.corridor*sc)}" fill="#1e293b"/><text x="${r2(sx(sec.x0)+4)}" y="${r2(sz(0)+2)}" font-size="5" fill="#64748b">коридор</text>`;
   if(core)svg+=`<rect x="${r2(sx(core.x0))}" y="${r2(sz(core.z0))}" width="${r2((core.x1-core.x0)*sc)}" height="${r2((core.z1-core.z0)*sc)}" fill="#334155" stroke="#94a3b8" stroke-width="0.6" stroke-dasharray="2,1.5"/><text x="${r2(sx((core.x0+core.x1)/2))}" y="${r2(sz((core.z0+core.z1)/2))}" text-anchor="middle" font-size="5" fill="#cbd5e1">лестница</text><text x="${r2(sx((core.x0+core.x1)/2))}" y="${r2(sz((core.z0+core.z1)/2)+6)}" text-anchor="middle" font-size="5" fill="#cbd5e1">лифты</text>`;
+  // угловая секция (контракт 1.15): холл у торцевой квартиры, на первом этаже — вестибюль и службы
+  ZHK3D.sections.gaps(geo,sec,list,unit.floor).forEach(q=>{const w=(q.x1-q.x0)*sc;
+    svg+=`<rect data-gap="${q.kind}" x="${r2(sx(q.x0))}" y="${r2(sz(-D/2))}" width="${r2(w)}" height="${r2((D/2-(geo.corridor||0)/2)*sc)}" fill="#1e293b" stroke="#475569" stroke-width="0.4"/>`+(w>22?`<text x="${r2(sx((q.x0+q.x1)/2))}" y="${r2(sz(-D/4))}" text-anchor="middle" font-size="5" fill="#94a3b8">${ZHK3D.sections.GAP[q.kind]}</text>`:'');});
   list.forEach(u=>{
     const xs=u.plan.map(p=>p[0]),zs=u.plan.map(p=>p[1]),a=Math.min(...xs),c=Math.max(...xs),d=Math.min(...zs),e=Math.max(...zs),sel=u.id===unit.id;
     const col=u.category==='commercial'?'#475569':STATUS[u.status].css;

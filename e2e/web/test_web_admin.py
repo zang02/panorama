@@ -521,3 +521,20 @@ def test_map_rotation_snaps_for_fence(page, api, admin_h, complex_):
     page.wait_for_timeout(800)
     got = next(e for e in api.get(f"/complexes/{complex_['id']}").json()['env'] if e['id'] == f['id'])
     assert got['rot'] in (0, 90, 180, 270) and got['rot'] != 0
+
+
+def test_corner_section_in_form(page, api, admin_h, complex_):
+    """Примыкание корпуса со стороны двора (контракт 1.15): план показывает угловую секцию, счётчик и сервер дают одно число квартир."""
+    cid = complex_['id']
+    r = api.post(f'/complexes/{cid}/buildings', headers=admin_h, json={'name': 'Угловой', 'code': 'У', 'kind': 'residential', 'layout': 'arena-lite-6', 'sections': 2, 'floors': 6})
+    assert r.status_code == 201, r.text
+    b = r.json()
+    was = api.get(f'/complexes/{cid}/units', params={'buildingId': b['id'], 'category': 'apartment', 'limit': 1}).json()['total']
+    login(page)
+    pick_complex(page, complex_)
+    section(page, 'Корпуса')
+    page.get_by_role('button', name='Изменить Угловой').click()
+    page.get_by_test_id('jointEnd').select_option('yard')
+    expect(page.get_by_test_id('corner-section')).to_have_count(1)
+    n = int(page.get_by_test_id('unit-count').inner_text().split('создано: ')[1].split(' ')[0])
+    assert n == was - 2

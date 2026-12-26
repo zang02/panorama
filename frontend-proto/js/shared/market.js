@@ -18,9 +18,10 @@ function setLine(b,units,line,lay){
     u.liquid=u.line==='first';});}
 const viewsText=u=>(u.views||[]).map(k=>VIEW_ON[k]).join(', ');
 /** Почему вариант высоколиквидный — одной строкой для карточки. */
-function why(u){
+function why(u,b){
   if(!u.liquid)return '';if(u.category==='commercial')return 'первая линия: большой поток людей';
-  const top=(u.views||[]).find(k=>k!=='park'),t=viewsText(u);return 'вид '+t+(top?'':', средний этаж');}
+  const side=u.side==='through'?'front':u.side,main=b&&b.views?(u.views||[]).filter(k=>b.views.some(v=>v.kind===k&&v.side===side&&u.floor>=v.floorMin&&(v.section==null||v.section===(u.section||1)))):u.views||[];
+  return 'из гостиной вид '+main.map(k=>VIEW_ON[k]).join(', ')+', средний этаж';}
 /** Гостевая парковка у входа помещения: {name, spots, distance} или null. b — корпус, env — объекты района. */
 function parkingNear(u,b,env,catalog){
   if(!b||u.category!=='commercial'||!u.plan||!Z.footprint)return null;const zs=u.plan.map(p=>p[1]),xs=u.plan.map(p=>p[0]),lx=(Math.min(...xs)+Math.max(...xs))/2,lz=u.side==='back'?Math.min(...zs):Math.max(...zs);

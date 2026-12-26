@@ -67,7 +67,7 @@ const Scene=APP.Scene={
     // удалении от цели видит самую дальнюю точку района на расстоянии maxDistance + E; туман начинается после неё, камера дальше тумана.
     const E=2*R2,maxD=Math.max(160,R*3.6,R2*3.4,R2*2.5);this.viewLimits={E,maxDistance:maxD,fogNear:Math.max(80,R*1.6,R2*1.2,maxD+E),R2};
     this.viewLimits.fogFar=Math.max(240,R*5,R2*4.2,this.viewLimits.fogNear+1.5*E);this.viewLimits.cameraFar=Math.max(600,R2*12,this.viewLimits.fogFar*1.3);
-    this._cutGround(site.holes,2*(Math.max(Math.abs(this.district.cx),Math.abs(this.district.cz))+R2)+500+maxD);
+    this._cutGround(site.holes,2*(Math.max(Math.abs(this.district.cx),Math.abs(this.district.cz))+R2)+500+maxD+(active.geo?2*(maxD+1.5*this._cityRadius()):0));
     if(this.scene.fog){this.scene.fog.near=this.viewLimits.fogNear;this.scene.fog.far=this.viewLimits.fogFar;}
     if(this.controls){this.controls.maxDistance=maxD;this.controls.minDistance=Math.max(8,Math.min(14,R*0.15));}
     if(this.camera){this.camera.far=this.viewLimits.cameraFar;this.camera.updateProjectionMatrix();}
@@ -115,7 +115,7 @@ const Scene=APP.Scene={
       const lab=this._label(b.name,{sx:Math.max(5,b.name.length*0.6)*k,sy:1.4*k,fg:'#fff'});lab.position.set(b.x,0.2+top,b.z);this.labelGroup.add(lab);
     });
     this._phaseLabels(active);this._neighbors(active);
-    this._env(active);this._cars(active);this._context(active);this._mountains(active);this._traffic(active);this._pinKey=null;this.refresh();
+    this._env(active);this._cars(active);this._city(active);this._mountains(active);this._traffic(active);this._pinKey=null;this.refresh();
     const zz=window.__zhk=window.__zhk||{};
     zz.scene={complex:active.id,buildings:this.buildStats,env:this.envGroup.children.map(g=>({type:(g.children[0]&&g.children[0].name||'').replace(/^env-/,''),id:g.userData.envId||null})),
       phases:(this.site.phases||[]).map(p=>p.phase),neighbors:(this.neighbors||[]).map(n=>({id:n.id,name:n.name,mode:this.opts.high?'full':'massing',buildings:n.buildings.filter(b=>b.kind==='residential').length})),
@@ -191,7 +191,7 @@ const Scene=APP.Scene={
   _mountains(active){
     const M=(globalThis.ZHK3D||{}).mountains;if(this.mountainMesh){this.scene.remove(this.mountainMesh);this.mountainMesh.geometry.dispose();this.mountainMesh=null;}
     this.activeGeo=active.geo;if(!M||!M.has(active.geo))return;const d=this.district,lim=this.viewLimits;
-    const m=this.mountainMesh=M.build(this.three,{geo:active.geo,cx:d.cx,cz:d.cz,inner:d.R*1.5+200,ground:0x586b4e});this.scene.add(m);
+    const m=this.mountainMesh=M.build(this.three,{geo:active.geo,cx:d.cx,cz:d.cz,inner:Math.max(d.R*1.5+200,active.geo&&this.opts.city!==false?this._cityRadius()*0.98:0),ground:0x586b4e});this.scene.add(m);
     if(this.camera){this.camera.far=Math.max(lim.cameraFar,m.userData.outer+lim.maxDistance+400);this.camera.updateProjectionMatrix();}},
   /** Движение: машины на улицах и пешеходы у коммерции (shared/traffic.js); тепловые полосы «Проходимость». */
   trafficOn:true,trafficAnim:!(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches),footfall:false,
@@ -201,7 +201,7 @@ const Scene=APP.Scene={
     this.traffic=Z.traffic.build(this.three,{ring:{x0:V[0],x1:V[V.length-1],z0:X[0],z1:X[X.length-1]},off:1.35,buildings:active.buildings.concat(...(this.neighbors||[]).map(n=>n.buildings)),units:active.units,
       lanes:env.filter(e=>e.type==='lane'),promenades:env.filter(e=>e.type==='promenade'),loops:env.filter(e=>e.type==='lake_park').map(e=>Z.lakeLoop(e,APP.envCatalog)),seed:active.district||active.id,density:this.trafficDensity==null?1:this.trafficDensity,y:{road:0.16,lane:0.26,walk:0.21},shadow:true});
     this.scene.add(this.traffic.group);this._trafficVis();},
-  _trafficVis(){if(!this.traffic)return;this.traffic.group.visible=!this.parkingMode;this.traffic.setMoving(this.trafficOn);this.traffic.setHeat(this.footfall);},
+  _trafficVis(){if(!this.traffic)return;this.traffic.group.visible=!this.parkingMode;if(this.cityMesh)this.cityMesh.visible=!this.parkingMode;this.traffic.setMoving(this.trafficOn);this.traffic.setHeat(this.footfall);},
   setTraffic(on){this.trafficOn=on;if(on)this.trafficAnim=true;this._trafficVis();},
   setFootfall(on){this.footfall=on;this._trafficVis();},
   /** Метки подходящих вариантов (видны сквозь дома): list — квартиры и помещения; [] — убрать. */
@@ -233,6 +233,22 @@ const Scene=APP.Scene={
       if(lab)lab.position.y=m.userData.info.h+1.6;
     }));
   },
+  /** Город вокруг района (shared/citymodel.js): дома и улицы OpenStreetMap, если у ЖК есть координаты и карта для них загружена; иначе — условные кварталы. */
+  _cityRadius(){return this.opts.cityRadius||(Math.min(innerWidth,innerHeight)<600?950:1700);},
+  _city(active){
+    const Z=globalThis.ZHK3D||{};if(this.cityMesh){this.scene.remove(this.cityMesh);this.cityMesh.userData.dispose();this.cityMesh=null;}
+    if(!active.geo||!Z.cityModel||!Z.cityMap||this.opts.city===false)return this._context(active);
+    this._context({buildings:[]});const tok=this._cityTok={};
+    const p=Z.cityMap.load().then(()=>{
+      if(tok!==this._cityTok)return;
+      const g=Z.cityModel.build(this.three,{data:Z.cityMap.data,geo:active.geo,buildings:active.buildings.concat(...(this.neighbors||[]).map(n=>n.buildings)),env:this.envAll||active.env,catalog:APP.envCatalog,spur:140,radius:this._cityRadius(),y:0.02,
+        pal:{built:0x65745a,park:0x4c7a3d,wood:0x3f6b36,sport:0x5f8a4c,water:0x4f93c8,road:0x5a5e63,big:0x43484f,path:0x8b8a7e}});
+      if(!g)return this._context(active);
+      this.cityMesh=g;g.visible=!this.parkingMode;this.scene.add(g);const l=this.viewLimits,r=g.userData.radius;
+      if(this.scene.fog){this.scene.fog.near=Math.max(l.fogNear,r*0.75);this.scene.fog.far=Math.max(l.fogFar,l.maxDistance+r*1.5);}
+      this._mountains(active);if(window.__zhk&&window.__zhk.scene)window.__zhk.scene.city={houses:g.userData.houses,tris:g.userData.tris,links:g.userData.links};
+    }).catch(()=>{if(tok===this._cityTok)this._context(active);});
+    if(APP.Models&&APP.Models.track)APP.Models.track(p);},
   /** Кольцо городского контекста (если включено опцией context): расстановка детерминирована от id ЖК. */
   _context(active){
     if(!this.contextGroup){this.contextGroup=new this.three.Group();this.scene.add(this.contextGroup);}
@@ -286,6 +302,9 @@ const Scene=APP.Scene={
   _spriteHit(ray){if(this.parkingMode)return null;const list=(this.clickSprites||[]).filter(sp=>sp.visible);if(!list.length)return null;
     const h=ray.intersectObjects(list,false);if(!h.length)return null;const occ=ray.intersectObjects(this.occluders||[],false);
     return!occ.length||occ[0].distance>h[0].distance?h[0].object:null;},
+  /** Камера на корпус со стороны улицы. */
+  focusBuilding(b){const g=APP.geometryOf(b),a=APP.rotRad(b.rot),L=g?g.length:30,H=g?Math.max(...g.sections.map(s=>s.height)):25,T=this.three,r=Math.max(L,H)*1.15+22;
+    this.flyTo(new T.Vector3(b.x+Math.sin(a)*r+Math.cos(a)*L*0.35,H*0.85+14,b.z+Math.cos(a)*r-Math.sin(a)*L*0.35),new T.Vector3(b.x,H*0.42,b.z));},
   flyTo(pos,look){this.tween={sp:this.camera.position.clone(),ep:pos.clone(),st:this.controls.target.clone(),et:look.clone(),t:0};},
   /** Ближайшее пересечение луча с хитбоксами квартир; объёмы корпусов (occluders) закрывают квартиры за ними. */
   _pick(ray){

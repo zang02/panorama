@@ -129,8 +129,8 @@ function finishesOf(u){
 }
 /** Раскладка: {W, Dp, H, rot, commercial, rooms[{id,name,x0,z0,x1,z1,w,d,area,wet}], windows[{wall,a,b}], doors[{a,b,wall,c,w,kind}], entrance{wall,c}} */
 /** Раскладка для отделки: в черновой перегородок нет — одно помещение внутри несущих стен. */
-function layout(u,b,finish){
-  const rl=RL();
+function layout(u0,b,finish){
+  const rl=RL(),u=rl.canon(u0); // квартира с окнами только на торец (угловая секция) — повёрнутая в обычную
   let W,Dp,x0=0,z0=0;
   if(u.plan&&u.plan.length>=3){const xs=u.plan.map(p=>p[0]),zs=u.plan.map(p=>p[1]);x0=Math.min(...xs);z0=Math.min(...zs);W=Math.max(...xs)-x0;Dp=Math.max(...zs)-z0;}
   else{Dp=u.category==='commercial'?9:7.2;W=Math.max(4,(u.area||40)/Dp);}

@@ -23,7 +23,7 @@ interface Api {
   KITCHEN: Record<Kitchen, string>;
   VIEW: Record<Sight, string>;
   FOOT: Record<UnitLine, [string, string]>;
-  why(u: Unit): string;
+  why(u: Unit, b?: Building): string;
   viewsText(u: Unit): string;
   parkingText(u: Unit, b: unknown, env: unknown[], catalog: unknown): string;
 }

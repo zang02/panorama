@@ -48,6 +48,7 @@ export const buildings = pgTable('buildings', {
   salesStage: text('sales_stage').notNull().default('ddu'),
   handover: text('handover'),
   /** v1.13: виды из окон. */
+  joints: jsonb('joints').$type<{ start: 'wall' | 'yard' | null; end: 'wall' | 'yard' | null } | null>(),
   views: jsonb('views').$type<{ side: string; kind: string; floorMin: number; section: number | null }[]>().notNull().default([]),
   /** v1.12: линия уличного фасада (first | alley | inner). */
   line: text('line'),

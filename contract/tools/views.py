@@ -14,7 +14,7 @@ import numpy as np
 EYE = 1.5
 KIND_ORDER = ('mountains', 'lake', 'landmark', 'city', 'park')
 MOUNT_ELEV = math.tan(math.radians(3.5))   # хребет поднимается над горизонтом на 7–9°: дом закрывает его, если выше 3,5°
-CITY_EYE, PARK_FROM = 16.0, 2    # панорама города — с высоты глаз 16 м (пятиэтажная застройка вокруг остаётся ниже)
+CITY_FROM, PARK_FROM = 9, 2      # панорама города — с 9-го этажа (решение заказчика 26.12.2026; до 1.15 — с высоты глаз 16 м, около 6-го этажа)
 LAKE_DIST, LAKE_FROM = 260.0, 3   # парк с озером виден с третьего этажа: ниже его закрывают деревья вдоль улицы
 PARK_AREA = 1500.0                # сквер во дворе парком не считается
 
@@ -102,7 +102,7 @@ def building_views(b, blds_boxes, parks, mountains_deg=None, lakes=()):
                 eye = sec['floorY'][f - 1] + EYE
                 free = lambda hits, lim, tan: not np.any((hits < lim) & (H - eye > np.where(np.isfinite(hits), hits, 1e9) * tan))  # noqa: E731
                 ok['mountains'].append(bool(mount) and sum(1 for r in mount if r and free(r[2], 1500, MOUNT_ELEV)) >= 3)
-                ok['city'].append(eye >= CITY_EYE and sum(free(r[2], 400, 0.0) for r in fan) >= 7)
+                ok['city'].append(f >= CITY_FROM and sum(free(r[2], 400, 0.0) for r in fan) >= 7)
                 ok['lake'].append(f >= LAKE_FROM and sum(p <= LAKE_DIST and free(r[2], p, 0.0) for r, p in zip(fan, lk)) >= 4)
                 ok['park'].append(f >= PARK_FROM and sum(p <= 100 and free(r[2], p, 0.0) for r, p in zip(fan, pk)) >= 5)
             for kind, l in ok.items():

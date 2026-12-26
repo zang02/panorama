@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import clsx from 'clsx';
 import type { Building, Unit } from '../../api/client';
 import { GFH, SLOT, dims, geoOf, sFloor, shrinkAt, type BuildingGeometry } from '../../lib/layout';
-import { loggiaIndex, windowLayout } from '../../lib/sections';
+import { loggiaIndex, windowLayout, sectionsApi } from '../../lib/sections';
 import { SELECT_COLOR, STATUS } from '../../lib/status';
 import { formatNumber, plural } from '../../lib/format';
 import { useShowcase } from '../store';
@@ -166,6 +166,13 @@ function SectionPlan({ geo: g, floor, units, sec }: PlanProps & { geo: BuildingG
                 <text x={(c.x0 ?? 0) + 3} y={-D + 6.3} textAnchor="middle" fontSize={0.62} fill="#94a3b8" stroke="none">лестница · лифты</text>
               </g>
             )}
+            {/* угловая секция (v1.15): холл у торцевой квартиры, на первом этаже — вестибюль и службы */}
+            {on && sectionsApi().gaps(g, s, units, floor).map((q) => (
+              <g key={q.x0} data-testid="floor-gap" data-kind={q.kind}>
+                <rect x={q.x0} y={-D + 0.2} width={q.x1 - q.x0} height={D - cor / 2 - 0.2} fill="#18213f" stroke="#475569" strokeWidth={0.08} />
+                {q.x1 - q.x0 > 2.4 && <text x={(q.x0 + q.x1) / 2} y={-D / 2} textAnchor="middle" fontSize={0.7} fill="#94a3b8">{sectionsApi().GAP[q.kind]}</text>}
+              </g>
+            ))}
             {on && floor === 1 && g.groundCommercial && !backShops && (
               <g>
                 <rect x={s.x0 + 0.2} y={-D + 0.2} width={(c?.x0 ?? s.x0) - s.x0 - 0.2} height={D - cor / 2 - 0.2} fill="#16203f" stroke="#475569" strokeWidth={0.08} />

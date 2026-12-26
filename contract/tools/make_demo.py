@@ -41,6 +41,8 @@ def status(number: str) -> str:
 
 
 PI = math.pi
+# v1.15: место на карте города — свободный участок южнее пруда у улицы Жалайыр (Алматы); размещение условное, ЖК вымышленный
+GEO = dict(lat=43.28286, lon=76.8718, northDeg=0.0, utcOffset=5.0, mountainsDeg=180.0)
 # front корпуса смотрит наружу, на улицу; back — во двор. rot — градусы по контракту (поворот вокруг Y: front → (sin rot, 0, cos rot))
 # line (v1.12): главная улица с остановкой — севернее корпуса A; остальные фасады — на внутренние улицы квартала
 BUILDINGS = [
@@ -154,7 +156,7 @@ def main():
             FIN.annotate(u, b, rules)
             units.append(u)
         buildings.append(b)
-    VW.annotate([dict(buildings=buildings, env=ENV)], env_cat)   # v1.13: виды из окон
+    VW.annotate([dict(buildings=buildings, env=ENV, geo=GEO)], env_cat)   # v1.13: виды из окон
     byid = {b['id']: b for b in buildings}
     for u in units:
         b = byid[u['buildingId']]
@@ -169,7 +171,7 @@ def main():
         u.update(terrace=None, kitchen=None, line=None, views=[], liquid=False, id=f"u_p_{u['number'].lower().replace('-', '_')}", buildingId=p['id'], status=status(u['number']))
         FIN.annotate(u, p, rules)
         units.append(u)
-    proj = {'v': 3, 'complexes': [{'id': 'cx_aurora', 'name': 'ЖК «Аврора»', 'buildings': buildings, 'units': units, 'env': ENV}]}
+    proj = {'v': 3, 'complexes': [{'id': 'cx_aurora', 'name': 'ЖК «Аврора»', 'geo': dict(GEO), 'buildings': buildings, 'units': units, 'env': ENV}]}
     import finance as FINANCE  # v1.9: стадии продаж, квоты, способы покупки
     FINANCE.annotate_project(proj)
     import numbering as NUM  # v1.10: реальная нумерация

@@ -55,6 +55,13 @@ class ViewIn(BaseModel):
     section: int | None = Field(None, ge=1)
 
 
+class JointsIn(BaseModel):
+    """v1.15: что стоит вплотную у концов корпуса."""
+    model_config = ConfigDict(extra="forbid")
+    start: Literal["wall", "yard"] | None = None
+    end: Literal["wall", "yard"] | None = None
+
+
 class BuildingIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str = Field(min_length=1)
@@ -83,6 +90,7 @@ class BuildingIn(BaseModel):
     storageBays: int | None = Field(None, ge=0, le=60)
     phase: str | None = Field(None, max_length=8, pattern=r"^[A-Z0-9]+$")
     views: list[ViewIn] | None = Field(None, max_length=100)  # v1.13
+    joints: JointsIn | None = None  # v1.15
     line: Literal["first", "alley", "inner"] | None = None  # v1.12
     terraces: list[TerraceIn] | None = Field(None, max_length=500)  # v1.11
     salesStage: Literal["presale", "ddu", "ready"] = "ddu"

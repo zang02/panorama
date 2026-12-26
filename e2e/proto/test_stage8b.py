@@ -92,7 +92,7 @@ def test_phase_filter_keeps_phase_apartments(page, has_showcase):
     page.evaluate("togglePhase('D')")
     assert int(page.inner_text('#f-count')) == 601
     page.evaluate("togglePhase('all')")
-    assert int(page.inner_text('#f-count')) == 1498
+    assert int(page.inner_text('#f-count')) == 1471
 
 
 def test_unit_card_phase_and_building(page, has_showcase):

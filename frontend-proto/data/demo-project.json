@@ -4,6 +4,13 @@
   {
    "id": "cx_aurora",
    "name": "ЖК «Аврора»",
+   "geo": {
+    "lat": 43.28286,
+    "lon": 76.8718,
+    "northDeg": 0.0,
+    "utcOffset": 5.0,
+    "mountainsDeg": 180.0
+   },
    "buildings": [
     {
      "id": "b_a",
@@ -221,8 +228,20 @@
       {
        "side": "front",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
+      },
+      {
+       "side": "back",
+       "kind": "mountains",
+       "floorMin": 9,
+       "section": 2
+      },
+      {
+       "side": "back",
+       "kind": "mountains",
+       "floorMin": 9,
+       "section": 3
       },
       {
        "side": "back",
@@ -233,13 +252,13 @@
       {
        "side": "start",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       },
       {
        "side": "end",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       }
      ],
@@ -401,13 +420,19 @@
       {
        "side": "front",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
+       "section": null
+      },
+      {
+       "side": "start",
+       "kind": "mountains",
+       "floorMin": 1,
        "section": null
       },
       {
        "side": "start",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       },
       {
@@ -419,7 +444,7 @@
       {
        "side": "end",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       }
      ],
@@ -606,20 +631,26 @@
      "views": [
       {
        "side": "front",
+       "kind": "mountains",
+       "floorMin": 1,
+       "section": null
+      },
+      {
+       "side": "front",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       },
       {
        "side": "start",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       },
       {
        "side": "end",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       }
      ],
@@ -731,7 +762,7 @@
       {
        "side": "front",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       },
       {
@@ -749,13 +780,19 @@
       {
        "side": "start",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
+       "section": null
+      },
+      {
+       "side": "end",
+       "kind": "mountains",
+       "floorMin": 1,
        "section": null
       },
       {
        "side": "end",
        "kind": "city",
-       "floorMin": 6,
+       "floorMin": 9,
        "section": null
       }
      ],
@@ -6199,7 +6236,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_303",
      "buildingId": "b_a",
      "status": "reserved",
@@ -6824,7 +6861,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_309",
      "buildingId": "b_a",
      "status": "reserved",
@@ -6928,7 +6965,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_310",
      "buildingId": "b_a",
      "status": "free",
@@ -7026,7 +7063,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_311",
      "buildingId": "b_a",
      "status": "free",
@@ -7136,7 +7173,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_312",
      "buildingId": "b_a",
      "status": "free",
@@ -7646,7 +7683,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_317",
      "buildingId": "b_a",
      "status": "sold",
@@ -7750,7 +7787,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_318",
      "buildingId": "b_a",
      "status": "sold",
@@ -7848,7 +7885,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_319",
      "buildingId": "b_a",
      "status": "free",
@@ -7963,7 +8000,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_320",
      "buildingId": "b_a",
      "status": "free",
@@ -8683,7 +8720,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_403",
      "buildingId": "b_a",
      "status": "free",
@@ -9510,7 +9547,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_411",
      "buildingId": "b_a",
      "status": "reserved",
@@ -10130,7 +10167,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_417",
      "buildingId": "b_a",
      "status": "free",
@@ -10234,7 +10271,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_418",
      "buildingId": "b_a",
      "status": "reserved",
@@ -10332,7 +10369,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_419",
      "buildingId": "b_a",
      "status": "free",
@@ -10447,7 +10484,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_420",
      "buildingId": "b_a",
      "status": "reserved",
@@ -11167,7 +11204,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_503",
      "buildingId": "b_a",
      "status": "sold",
@@ -11993,7 +12030,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_511",
      "buildingId": "b_a",
      "status": "free",
@@ -12814,7 +12851,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_519",
      "buildingId": "b_a",
      "status": "sold",
@@ -13446,8 +13483,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_601",
@@ -13550,8 +13586,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_602",
@@ -13649,10 +13684,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_603",
      "buildingId": "b_a",
      "status": "free",
@@ -13760,8 +13794,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_604",
@@ -13863,10 +13896,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_a_605",
      "buildingId": "b_a",
      "status": "free",
@@ -14278,8 +14309,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_609",
@@ -14382,8 +14412,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_610",
@@ -14481,10 +14510,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_611",
      "buildingId": "b_a",
      "status": "free",
@@ -14592,8 +14620,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_612",
@@ -15103,8 +15130,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_617",
@@ -15207,8 +15233,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_618",
@@ -15306,10 +15331,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_619",
      "buildingId": "b_a",
      "status": "sold",
@@ -15422,8 +15446,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_620",
@@ -15832,10 +15855,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_a_624",
      "buildingId": "b_a",
      "status": "free",
@@ -15944,8 +15965,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_701",
@@ -16048,8 +16068,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_702",
@@ -16147,10 +16166,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_703",
      "buildingId": "b_a",
      "status": "sold",
@@ -16258,8 +16276,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_704",
@@ -16361,10 +16378,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_a_705",
      "buildingId": "b_a",
      "status": "free",
@@ -16776,8 +16791,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_709",
@@ -16880,8 +16894,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_710",
@@ -16979,10 +16992,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_711",
      "buildingId": "b_a",
      "status": "free",
@@ -17090,8 +17102,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_712",
@@ -17601,8 +17612,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_717",
@@ -17705,8 +17715,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_718",
@@ -17804,10 +17813,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_719",
      "buildingId": "b_a",
      "status": "sold",
@@ -17920,8 +17928,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_720",
@@ -18330,10 +18337,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_a_724",
      "buildingId": "b_a",
      "status": "sold",
@@ -18441,8 +18446,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_801",
@@ -18545,8 +18549,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_802",
@@ -18644,10 +18647,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_803",
      "buildingId": "b_a",
      "status": "free",
@@ -18755,8 +18757,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_804",
@@ -18858,10 +18859,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_a_805",
      "buildingId": "b_a",
      "status": "free",
@@ -19273,8 +19272,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_809",
@@ -19377,8 +19375,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_810",
@@ -19476,10 +19473,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_811",
      "buildingId": "b_a",
      "status": "free",
@@ -19587,8 +19583,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_812",
@@ -20098,8 +20093,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_817",
@@ -20202,8 +20196,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_818",
@@ -20301,10 +20294,9 @@
      "kitchen": null,
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_819",
      "buildingId": "b_a",
      "status": "sold",
@@ -20417,8 +20409,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
      "liquid": true,
      "id": "u_a_820",
@@ -20827,10 +20818,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_a_824",
      "buildingId": "b_a",
      "status": "free",
@@ -20941,7 +20930,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_901",
      "buildingId": "b_a",
      "status": "reserved",
@@ -21065,7 +21054,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_902",
      "buildingId": "b_a",
      "status": "free",
@@ -21170,7 +21159,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_903",
      "buildingId": "b_a",
      "status": "sold",
@@ -21304,7 +21293,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_904",
      "buildingId": "b_a",
      "status": "sold",
@@ -22024,7 +22013,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_911",
      "buildingId": "b_a",
      "status": "reserved",
@@ -22229,7 +22218,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_913",
      "buildingId": "b_a",
@@ -22325,7 +22316,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_914",
      "buildingId": "b_a",
@@ -22433,7 +22426,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_915",
      "buildingId": "b_a",
@@ -22537,7 +22532,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_916",
      "buildingId": "b_a",
@@ -22848,7 +22845,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_919",
      "buildingId": "b_a",
      "status": "sold",
@@ -23058,7 +23055,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_921",
      "buildingId": "b_a",
@@ -23154,7 +23153,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_922",
      "buildingId": "b_a",
@@ -23262,7 +23263,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_923",
      "buildingId": "b_a",
@@ -23372,9 +23375,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_924",
      "buildingId": "b_a",
      "status": "sold",
@@ -23683,7 +23687,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1003",
      "buildingId": "b_a",
      "status": "free",
@@ -23888,7 +23892,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1005",
      "buildingId": "b_a",
@@ -23984,7 +23990,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1006",
      "buildingId": "b_a",
@@ -24092,7 +24100,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1007",
      "buildingId": "b_a",
@@ -24196,7 +24206,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1008",
      "buildingId": "b_a",
@@ -24507,7 +24519,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1011",
      "buildingId": "b_a",
      "status": "free",
@@ -24717,7 +24729,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1013",
      "buildingId": "b_a",
@@ -24813,7 +24827,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1014",
      "buildingId": "b_a",
@@ -24921,7 +24937,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1015",
      "buildingId": "b_a",
@@ -25031,9 +25049,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1016",
      "buildingId": "b_a",
      "status": "free",
@@ -25342,7 +25361,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1103",
      "buildingId": "b_a",
      "status": "free",
@@ -25547,7 +25566,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1105",
      "buildingId": "b_a",
@@ -25643,7 +25664,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1106",
      "buildingId": "b_a",
@@ -25751,7 +25774,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1107",
      "buildingId": "b_a",
@@ -25855,7 +25880,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1108",
      "buildingId": "b_a",
@@ -26166,7 +26193,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1111",
      "buildingId": "b_a",
      "status": "free",
@@ -26376,7 +26403,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1113",
      "buildingId": "b_a",
@@ -26472,7 +26501,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1114",
      "buildingId": "b_a",
@@ -26580,7 +26611,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1115",
      "buildingId": "b_a",
@@ -26690,9 +26723,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1116",
      "buildingId": "b_a",
      "status": "sold",
@@ -26798,7 +26832,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1201",
      "buildingId": "b_a",
      "status": "free",
@@ -26925,7 +26959,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1202",
      "buildingId": "b_a",
      "status": "free",
@@ -27023,7 +27057,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1203",
      "buildingId": "b_a",
      "status": "free",
@@ -27134,7 +27168,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1204",
      "buildingId": "b_a",
      "status": "free",
@@ -27228,7 +27262,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1205",
      "buildingId": "b_a",
@@ -27324,7 +27360,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1206",
      "buildingId": "b_a",
@@ -27428,7 +27466,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1207",
      "buildingId": "b_a",
@@ -27555,7 +27595,9 @@
      },
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1208",
      "buildingId": "b_a",
@@ -27866,7 +27908,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1211",
      "buildingId": "b_a",
      "status": "free",
@@ -28076,7 +28118,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1213",
      "buildingId": "b_a",
@@ -28172,7 +28216,9 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1214",
      "buildingId": "b_a",
@@ -28276,7 +28322,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_a_1215",
      "buildingId": "b_a",
@@ -28386,9 +28434,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1216",
      "buildingId": "b_a",
      "status": "free",
@@ -28697,7 +28746,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1303",
      "buildingId": "b_a",
      "status": "free",
@@ -28908,9 +28957,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1305",
      "buildingId": "b_a",
      "status": "reserved",
@@ -29006,9 +29056,10 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1306",
      "buildingId": "b_a",
      "status": "sold",
@@ -29112,9 +29163,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1307",
      "buildingId": "b_a",
      "status": "free",
@@ -29223,9 +29275,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1308",
      "buildingId": "b_a",
      "status": "free",
@@ -29331,7 +29384,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1401",
      "buildingId": "b_a",
      "status": "reserved",
@@ -29458,7 +29511,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1402",
      "buildingId": "b_a",
      "status": "free",
@@ -29562,7 +29615,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1403",
      "buildingId": "b_a",
      "status": "free",
@@ -29701,7 +29754,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1404",
      "buildingId": "b_a",
      "status": "free",
@@ -29819,9 +29872,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1405",
      "buildingId": "b_a",
      "status": "sold",
@@ -29916,9 +29970,10 @@
      "kitchen": null,
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1406",
      "buildingId": "b_a",
      "status": "free",
@@ -30022,9 +30077,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1407",
      "buildingId": "b_a",
      "status": "reserved",
@@ -30133,9 +30189,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_a_1408",
      "buildingId": "b_a",
      "status": "sold",
@@ -30526,7 +30583,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_101",
      "buildingId": "b_b",
@@ -31585,7 +31644,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_201",
      "buildingId": "b_b",
@@ -32174,7 +32235,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_207",
      "buildingId": "b_b",
@@ -33730,7 +33793,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_301",
      "buildingId": "b_b",
@@ -34319,7 +34384,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_307",
      "buildingId": "b_b",
@@ -35879,7 +35946,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_401",
      "buildingId": "b_b",
@@ -36468,7 +36537,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_407",
      "buildingId": "b_b",
@@ -37441,7 +37512,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_417",
      "buildingId": "b_b",
      "status": "free",
@@ -37927,7 +37998,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_422",
      "buildingId": "b_b",
      "status": "reserved",
@@ -38027,7 +38098,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_501",
      "buildingId": "b_b",
@@ -38616,7 +38689,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_b_507",
      "buildingId": "b_b",
@@ -39581,7 +39656,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_517",
      "buildingId": "b_b",
      "status": "free",
@@ -40067,7 +40142,7 @@
      "views": [
       "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_522",
      "buildingId": "b_b",
      "status": "free",
@@ -40168,9 +40243,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_601",
      "buildingId": "b_b",
      "status": "free",
@@ -40266,10 +40341,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_602",
      "buildingId": "b_b",
      "status": "sold",
@@ -40365,10 +40438,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_603",
      "buildingId": "b_b",
      "status": "free",
@@ -40464,10 +40535,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_604",
      "buildingId": "b_b",
      "status": "reserved",
@@ -40557,10 +40626,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_605",
      "buildingId": "b_b",
      "status": "free",
@@ -40656,10 +40723,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_606",
      "buildingId": "b_b",
      "status": "free",
@@ -40761,9 +40826,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_607",
      "buildingId": "b_b",
      "status": "free",
@@ -41240,10 +41305,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_612",
      "buildingId": "b_b",
      "status": "sold",
@@ -41339,10 +41402,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_613",
      "buildingId": "b_b",
      "status": "sold",
@@ -41438,10 +41499,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_614",
      "buildingId": "b_b",
      "status": "free",
@@ -41537,10 +41596,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_615",
      "buildingId": "b_b",
      "status": "sold",
@@ -41630,10 +41687,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_616",
      "buildingId": "b_b",
      "status": "free",
@@ -41735,10 +41790,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_617",
      "buildingId": "b_b",
      "status": "free",
@@ -42221,10 +42275,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_622",
      "buildingId": "b_b",
      "status": "free",
@@ -42325,9 +42378,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_701",
      "buildingId": "b_b",
      "status": "reserved",
@@ -42423,10 +42476,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_702",
      "buildingId": "b_b",
      "status": "free",
@@ -42522,10 +42573,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_703",
      "buildingId": "b_b",
      "status": "free",
@@ -42621,10 +42670,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_704",
      "buildingId": "b_b",
      "status": "free",
@@ -42714,10 +42761,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_705",
      "buildingId": "b_b",
      "status": "sold",
@@ -42813,10 +42858,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_706",
      "buildingId": "b_b",
      "status": "free",
@@ -42918,9 +42961,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_707",
      "buildingId": "b_b",
      "status": "reserved",
@@ -43397,10 +43440,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_712",
      "buildingId": "b_b",
      "status": "free",
@@ -43496,10 +43537,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_713",
      "buildingId": "b_b",
      "status": "sold",
@@ -43595,10 +43634,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_714",
      "buildingId": "b_b",
      "status": "reserved",
@@ -43694,10 +43731,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_715",
      "buildingId": "b_b",
      "status": "free",
@@ -43787,10 +43822,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_716",
      "buildingId": "b_b",
      "status": "free",
@@ -43892,10 +43925,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_717",
      "buildingId": "b_b",
      "status": "reserved",
@@ -44378,10 +44410,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_722",
      "buildingId": "b_b",
      "status": "sold",
@@ -44482,9 +44513,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_801",
      "buildingId": "b_b",
      "status": "free",
@@ -44580,10 +44611,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_802",
      "buildingId": "b_b",
      "status": "free",
@@ -44679,10 +44708,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_803",
      "buildingId": "b_b",
      "status": "reserved",
@@ -44778,10 +44805,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_804",
      "buildingId": "b_b",
      "status": "sold",
@@ -44871,10 +44896,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_805",
      "buildingId": "b_b",
      "status": "sold",
@@ -44970,10 +44993,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_806",
      "buildingId": "b_b",
      "status": "sold",
@@ -45075,9 +45096,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_807",
      "buildingId": "b_b",
      "status": "free",
@@ -45554,10 +45575,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_812",
      "buildingId": "b_b",
      "status": "reserved",
@@ -45653,10 +45672,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_813",
      "buildingId": "b_b",
      "status": "sold",
@@ -45752,10 +45769,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_814",
      "buildingId": "b_b",
      "status": "reserved",
@@ -45851,10 +45866,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_815",
      "buildingId": "b_b",
      "status": "free",
@@ -45944,10 +45957,8 @@
      "terrace": null,
      "kitchen": null,
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_b_816",
      "buildingId": "b_b",
      "status": "free",
@@ -46049,10 +46060,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_817",
      "buildingId": "b_b",
      "status": "sold",
@@ -46535,10 +46545,9 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_822",
      "buildingId": "b_b",
      "status": "free",
@@ -46639,9 +46648,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_901",
      "buildingId": "b_b",
      "status": "free",
@@ -46739,7 +46749,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_902",
      "buildingId": "b_b",
      "status": "sold",
@@ -47030,7 +47040,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_905",
      "buildingId": "b_b",
      "status": "sold",
@@ -47231,9 +47241,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_907",
      "buildingId": "b_b",
      "status": "reserved",
@@ -47812,7 +47823,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_913",
      "buildingId": "b_b",
      "status": "sold",
@@ -48103,7 +48114,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_916",
      "buildingId": "b_b",
      "status": "free",
@@ -48208,7 +48219,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_917",
      "buildingId": "b_b",
      "status": "reserved",
@@ -48694,7 +48705,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_922",
      "buildingId": "b_b",
      "status": "sold",
@@ -48795,9 +48806,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1001",
      "buildingId": "b_b",
      "status": "free",
@@ -48895,7 +48907,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1002",
      "buildingId": "b_b",
      "status": "reserved",
@@ -49186,7 +49198,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1005",
      "buildingId": "b_b",
      "status": "sold",
@@ -49387,9 +49399,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1007",
      "buildingId": "b_b",
      "status": "reserved",
@@ -49968,7 +49981,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1013",
      "buildingId": "b_b",
      "status": "free",
@@ -50259,7 +50272,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1016",
      "buildingId": "b_b",
      "status": "reserved",
@@ -50364,7 +50377,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1017",
      "buildingId": "b_b",
      "status": "free",
@@ -50850,7 +50863,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1022",
      "buildingId": "b_b",
      "status": "sold",
@@ -50951,9 +50964,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1101",
      "buildingId": "b_b",
      "status": "sold",
@@ -51051,7 +51065,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1102",
      "buildingId": "b_b",
      "status": "free",
@@ -51341,7 +51355,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1105",
      "buildingId": "b_b",
      "status": "sold",
@@ -51542,9 +51556,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1107",
      "buildingId": "b_b",
      "status": "free",
@@ -52122,7 +52137,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1113",
      "buildingId": "b_b",
      "status": "sold",
@@ -52412,7 +52427,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1116",
      "buildingId": "b_b",
      "status": "free",
@@ -52517,7 +52532,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1117",
      "buildingId": "b_b",
      "status": "free",
@@ -53003,7 +53018,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1122",
      "buildingId": "b_b",
      "status": "free",
@@ -53127,9 +53142,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1201",
      "buildingId": "b_b",
      "status": "reserved",
@@ -53224,7 +53240,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1202",
      "buildingId": "b_b",
      "status": "free",
@@ -53323,7 +53339,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1203",
      "buildingId": "b_b",
      "status": "free",
@@ -53445,7 +53461,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1204",
      "buildingId": "b_b",
      "status": "free",
@@ -53537,7 +53553,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1205",
      "buildingId": "b_b",
      "status": "free",
@@ -53636,7 +53652,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1206",
      "buildingId": "b_b",
      "status": "sold",
@@ -53738,6 +53754,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
      "liquid": false,
@@ -54219,7 +54236,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1212",
      "buildingId": "b_b",
      "status": "free",
@@ -54318,7 +54335,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1213",
      "buildingId": "b_b",
      "status": "free",
@@ -54417,7 +54434,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1214",
      "buildingId": "b_b",
      "status": "free",
@@ -54539,7 +54556,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1215",
      "buildingId": "b_b",
      "status": "reserved",
@@ -54636,7 +54653,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1216",
      "buildingId": "b_b",
      "status": "free",
@@ -54764,7 +54781,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_b_1217",
      "buildingId": "b_b",
      "status": "free",
@@ -56369,7 +56386,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_201",
      "buildingId": "b_c",
@@ -56473,7 +56492,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_202",
      "buildingId": "b_c",
@@ -56769,7 +56790,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_205",
      "buildingId": "b_c",
@@ -56873,7 +56896,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_206",
      "buildingId": "b_c",
@@ -57164,7 +57189,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_209",
      "buildingId": "b_c",
@@ -57273,7 +57300,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_210",
      "buildingId": "b_c",
@@ -57574,8 +57603,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_301",
      "buildingId": "b_c",
      "status": "free",
@@ -57678,8 +57709,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_302",
      "buildingId": "b_c",
      "status": "free",
@@ -57974,8 +58007,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_305",
      "buildingId": "b_c",
      "status": "free",
@@ -58078,8 +58113,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_306",
      "buildingId": "b_c",
      "status": "reserved",
@@ -58369,7 +58406,9 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_309",
      "buildingId": "b_c",
@@ -58478,7 +58517,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_c_310",
      "buildingId": "b_c",
@@ -58779,8 +58820,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_401",
      "buildingId": "b_c",
      "status": "reserved",
@@ -58883,8 +58926,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_402",
      "buildingId": "b_c",
      "status": "free",
@@ -59177,8 +59222,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_405",
      "buildingId": "b_c",
      "status": "free",
@@ -59281,8 +59328,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_406",
      "buildingId": "b_c",
      "status": "sold",
@@ -59572,8 +59621,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_409",
      "buildingId": "b_c",
      "status": "free",
@@ -59681,8 +59732,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_410",
      "buildingId": "b_c",
      "status": "reserved",
@@ -59980,8 +60033,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_501",
      "buildingId": "b_c",
      "status": "free",
@@ -60084,8 +60139,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_502",
      "buildingId": "b_c",
      "status": "sold",
@@ -60378,8 +60435,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_505",
      "buildingId": "b_c",
      "status": "reserved",
@@ -60482,8 +60541,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_506",
      "buildingId": "b_c",
      "status": "free",
@@ -60773,8 +60834,10 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_509",
      "buildingId": "b_c",
      "status": "free",
@@ -60882,8 +60945,10 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
-     "liquid": false,
+     "views": [
+      "mountains"
+     ],
+     "liquid": true,
      "id": "u_c_510",
      "buildingId": "b_c",
      "status": "free",
@@ -61182,7 +61247,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_601",
@@ -61288,7 +61353,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_602",
@@ -61389,10 +61454,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_c_603",
      "buildingId": "b_c",
      "status": "sold",
@@ -61586,7 +61649,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_605",
@@ -61692,7 +61755,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_606",
@@ -61985,7 +62048,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_609",
@@ -62096,7 +62159,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_610",
@@ -62295,10 +62358,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_c_612",
      "buildingId": "b_c",
      "status": "reserved",
@@ -62399,7 +62460,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_701",
@@ -62505,7 +62566,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_702",
@@ -62606,10 +62667,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_c_703",
      "buildingId": "b_c",
      "status": "reserved",
@@ -62803,7 +62862,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_705",
@@ -62909,7 +62968,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_706",
@@ -63202,7 +63261,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_709",
@@ -63313,7 +63372,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_710",
@@ -63512,10 +63571,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_c_712",
      "buildingId": "b_c",
      "status": "free",
@@ -63616,7 +63673,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_801",
@@ -63722,7 +63779,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_802",
@@ -63823,10 +63880,8 @@
      "terrace": null,
      "kitchen": "studio",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_c_803",
      "buildingId": "b_c",
      "status": "sold",
@@ -64020,7 +64075,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_805",
@@ -64126,7 +64181,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_806",
@@ -64419,7 +64474,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_809",
@@ -64530,7 +64585,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
      "liquid": true,
      "id": "u_c_810",
@@ -64729,10 +64784,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_c_812",
      "buildingId": "b_c",
      "status": "free",
@@ -64833,9 +64886,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_901",
      "buildingId": "b_c",
      "status": "sold",
@@ -64962,9 +65016,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_902",
      "buildingId": "b_c",
      "status": "free",
@@ -65260,9 +65315,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_905",
      "buildingId": "b_c",
      "status": "sold",
@@ -65389,9 +65445,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_906",
      "buildingId": "b_c",
      "status": "reserved",
@@ -65703,6 +65760,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
      "liquid": true,
@@ -65814,6 +65872,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
      "liquid": true,
@@ -66016,7 +66075,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_912",
      "buildingId": "b_c",
      "status": "free",
@@ -66112,6 +66171,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
      "liquid": true,
@@ -66223,6 +66283,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
      "liquid": true,
@@ -66425,7 +66486,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_1004",
      "buildingId": "b_c",
      "status": "free",
@@ -66521,6 +66582,7 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
      "liquid": true,
@@ -66632,6 +66694,7 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
      "liquid": true,
@@ -66832,7 +66895,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_1104",
      "buildingId": "b_c",
      "status": "free",
@@ -66928,9 +66991,10 @@
      "kitchen": "studio",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_1201",
      "buildingId": "b_c",
      "status": "free",
@@ -67062,9 +67126,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_c_1202",
      "buildingId": "b_c",
      "status": "reserved",
@@ -68005,7 +68070,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_d_204",
      "buildingId": "b_d",
@@ -68547,7 +68614,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_d_304",
      "buildingId": "b_d",
@@ -69089,7 +69158,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_d_404",
      "buildingId": "b_d",
@@ -69631,7 +69702,9 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [],
+     "views": [
+      "mountains"
+     ],
      "liquid": false,
      "id": "u_d_504",
      "buildingId": "b_d",
@@ -69907,10 +69980,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_601",
      "buildingId": "b_d",
      "status": "reserved",
@@ -69994,10 +70066,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_d_602",
      "buildingId": "b_d",
      "status": "reserved",
@@ -70081,10 +70151,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_d_603",
      "buildingId": "b_d",
      "status": "free",
@@ -70179,9 +70247,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_604",
      "buildingId": "b_d",
      "status": "sold",
@@ -70456,10 +70524,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_701",
      "buildingId": "b_d",
      "status": "free",
@@ -70543,10 +70610,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_d_702",
      "buildingId": "b_d",
      "status": "reserved",
@@ -70630,10 +70695,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_d_703",
      "buildingId": "b_d",
      "status": "reserved",
@@ -70728,9 +70791,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_704",
      "buildingId": "b_d",
      "status": "free",
@@ -71005,10 +71068,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "lake",
-      "city"
+      "lake"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_801",
      "buildingId": "b_d",
      "status": "reserved",
@@ -71092,10 +71154,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_d_802",
      "buildingId": "b_d",
      "status": "free",
@@ -71179,10 +71239,8 @@
      "terrace": null,
      "kitchen": "separate",
      "line": null,
-     "views": [
-      "city"
-     ],
-     "liquid": true,
+     "views": [],
+     "liquid": false,
      "id": "u_d_803",
      "buildingId": "b_d",
      "status": "reserved",
@@ -71277,9 +71335,9 @@
      "kitchen": "separate",
      "line": null,
      "views": [
-      "city"
+      "mountains"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_804",
      "buildingId": "b_d",
      "status": "free",
@@ -71557,7 +71615,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_901",
      "buildingId": "b_d",
      "status": "reserved",
@@ -71826,9 +71884,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_904",
      "buildingId": "b_d",
      "status": "reserved",
@@ -72106,7 +72165,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1001",
      "buildingId": "b_d",
      "status": "reserved",
@@ -72375,9 +72434,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1004",
      "buildingId": "b_d",
      "status": "free",
@@ -72655,7 +72715,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1101",
      "buildingId": "b_d",
      "status": "reserved",
@@ -72924,9 +72984,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1104",
      "buildingId": "b_d",
      "status": "reserved",
@@ -73204,7 +73265,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1201",
      "buildingId": "b_d",
      "status": "free",
@@ -73473,9 +73534,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1204",
      "buildingId": "b_d",
      "status": "sold",
@@ -73753,7 +73815,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1301",
      "buildingId": "b_d",
      "status": "free",
@@ -74022,9 +74084,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1304",
      "buildingId": "b_d",
      "status": "free",
@@ -74111,7 +74174,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1305",
      "buildingId": "b_d",
      "status": "sold",
@@ -74203,7 +74266,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1306",
      "buildingId": "b_d",
      "status": "sold",
@@ -74306,7 +74369,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1401",
      "buildingId": "b_d",
      "status": "free",
@@ -74575,9 +74638,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1404",
      "buildingId": "b_d",
      "status": "reserved",
@@ -74664,7 +74728,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1405",
      "buildingId": "b_d",
      "status": "free",
@@ -74756,7 +74820,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1406",
      "buildingId": "b_d",
      "status": "sold",
@@ -74859,7 +74923,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1501",
      "buildingId": "b_d",
      "status": "reserved",
@@ -75128,9 +75192,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1504",
      "buildingId": "b_d",
      "status": "reserved",
@@ -75217,7 +75282,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1505",
      "buildingId": "b_d",
      "status": "reserved",
@@ -75309,7 +75374,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1506",
      "buildingId": "b_d",
      "status": "free",
@@ -75410,7 +75475,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1601",
      "buildingId": "b_d",
      "status": "sold",
@@ -75679,9 +75744,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1604",
      "buildingId": "b_d",
      "status": "reserved",
@@ -75768,7 +75834,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1605",
      "buildingId": "b_d",
      "status": "free",
@@ -75860,7 +75926,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1606",
      "buildingId": "b_d",
      "status": "reserved",
@@ -75961,7 +76027,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1701",
      "buildingId": "b_d",
      "status": "sold",
@@ -76230,9 +76296,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1704",
      "buildingId": "b_d",
      "status": "free",
@@ -76319,7 +76386,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1705",
      "buildingId": "b_d",
      "status": "free",
@@ -76411,7 +76478,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1706",
      "buildingId": "b_d",
      "status": "free",
@@ -76512,7 +76579,7 @@
       "lake",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1801",
      "buildingId": "b_d",
      "status": "free",
@@ -76622,7 +76689,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1802",
      "buildingId": "b_d",
      "status": "reserved",
@@ -76732,7 +76799,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1803",
      "buildingId": "b_d",
      "status": "reserved",
@@ -76827,9 +76894,10 @@
      "kitchen": "separate",
      "line": null,
      "views": [
+      "mountains",
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1804",
      "buildingId": "b_d",
      "status": "reserved",
@@ -76916,7 +76984,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1805",
      "buildingId": "b_d",
      "status": "free",
@@ -77031,7 +77099,7 @@
      "views": [
       "city"
      ],
-     "liquid": true,
+     "liquid": false,
      "id": "u_d_1806",
      "buildingId": "b_d",
      "status": "sold",

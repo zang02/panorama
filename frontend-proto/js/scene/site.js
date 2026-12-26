@@ -14,15 +14,15 @@ function geometryOf(b){
   if(b.geometry)return b.geometry;
   const lay=APP.LAYOUTS&&APP.LAYOUTS[b.layout||''];
   if(!lay||b.kind!=='residential')return null;
-  const key=[b.layout,b.sections,JSON.stringify(b.sectionFloors),b.floors].join('|');
+  const key=[b.layout,b.sections,JSON.stringify(b.sectionFloors),b.floors,JSON.stringify(b.joints||null)].join('|');
   if(b._geoKey===key&&b._geo)return b._geo;
   const fl=sectionFloors(b),L=lay.sectionLength*fl.length,h=lay.floorHeight,g=lay.groundFloorHeight;
   const sections=[],cores=[],entrances=[];
-  fl.forEach((f,i)=>{const x0=-L/2+i*lay.sectionLength,c=lay.core;
+  fl.forEach((f,i)=>{const x0=-L/2+i*lay.sectionLength,sp=window.ZHK3D.sections.plan(lay,b,i,fl.length),c=sp.core,en=sp.entrance;
     const fy=[0];let y=0;for(let n=1;n<=f;n++){y+=n===1?g:(lay.edgeFloorHeight!=null&&(n===2||n===f)?lay.edgeFloorHeight:h);fy.push(Math.round(y*100)/100);} // отметки этажей (контракт 1.6)
     sections.push({index:i+1,x0:rnd1(x0),x1:rnd1(x0+lay.sectionLength),floors:f,height:fy[f],floorY:fy});
     cores.push({section:i+1,x0:rnd1(x0+c.x0),x1:rnd1(x0+c.x1),z0:c.z0,z1:c.z1});
-    entrances.push({section:i+1,side:'back',from:rnd1(x0+c.x0),to:rnd1(x0+c.x1)});});
+    entrances.push({section:i+1,side:'back',from:rnd1(x0+en.x0),to:rnd1(x0+en.x1)});});
   const geo={layout:lay.id,length:rnd1(L),depth:lay.depth,floorHeight:h,groundFloorHeight:g,ceiling:lay.ceiling,
     groundCommercial:lay.groundCommercial,corridor:lay.corridor,sections,cores,entrances};
   if(lay.edgeFloorHeight!=null){geo.edgeFloorHeight=lay.edgeFloorHeight;geo.edgeCeiling=lay.edgeCeiling;}

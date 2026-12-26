@@ -71,7 +71,7 @@ def test_aurora_lake_park(page):
     assert page.evaluate("active.env.filter(e=>e.type==='lake_park').length") == 1
     page.check('[data-extra="views:lake"]')
     r = page.evaluate("active.units.filter(matches).map(u=>[u.floor,u.liquid])")
-    assert len(r) > 100 and min(f for f, _ in r) == 3 and sum(x for _, x in r) / len(r) > 0.8
+    assert len(r) > 100 and min(f for f, _ in r) == 3 and any(x for _, x in r) and not any(x for f, x in r if f == 14)
     select(page, page.evaluate("active.units.find(u=>u.liquid&&u.views.includes('lake')).id"))
     assert 'на парк с озером' in page.inner_text('[data-views]')
     # озеро не пересекает улицы, дома и другие объекты
@@ -104,16 +104,19 @@ def test_views_filter_and_liquidity(page):
     to_cx(page, 'Arena City Life')
     page.check('[data-extra="views:mountains"]')
     r = page.evaluate("active.units.filter(matches).map(u=>[u.views.includes('mountains'),u.liquid])")
-    assert len(r) > 50 and all(a for a, _ in r) and sum(b for _, b in r) > len(r) / 2, 'квартиры с видом на горы — в основном ликвидные'
+    assert len(r) > 50 and all(a for a, _ in r) and 0 < sum(b for _, b in r) < len(r)
     select(page, page.evaluate("active.units.find(u=>u.liquid&&u.views.includes('mountains')).id"))
-    assert 'на горы' in page.inner_text('[data-views]') and 'вид на горы' in page.inner_text('[data-liquid]')
+    assert 'на горы' in page.inner_text('[data-views]') and 'из гостиной вид' in page.inner_text('[data-liquid]')
     assert page.evaluate("active.units.filter(u=>u.liquid&&u.category==='apartment').every(u=>u.views.length)")
 
 
-def test_mountains_only_for_arena(page):
+def test_mountains_need_geo(page):
+    """Горы — у ЖК с Geo.mountainsDeg; без координат их нет."""
     open_file(page)
     quiet(page)
-    assert not page.is_visible('#b-mount') and page.evaluate('Scene.mountainMesh') is None
+    assert page.is_visible('#b-mount') and page.evaluate('!!Scene.mountainMesh')
+    page.evaluate("()=>{active.geo=null;Scene.rebuild(active,[])}")
+    assert page.evaluate('Scene.mountainMesh') is None
     to_cx(page, 'Arena City Sport')
     assert page.is_visible('#b-mount')
     far, outer, d = page.evaluate("[Scene.camera.far,Scene.mountainMesh.userData.outer,Scene.mountainMesh.userData.dir.map(Math.round)]")

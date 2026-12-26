@@ -63,7 +63,7 @@ def terrace_for(kind: str, side: str, x0: float, x1: float, depth: float) -> dic
 
 def of_unit(b: dict, u: dict, building_depth: float) -> dict | None:
     """Unit.terrace готовой квартиры (plan уже с отступом фасада — границы по x он не меняет)."""
-    kind = kinds_of(b).get(key_of(u['number'])) if u.get('category') == 'apartment' and u.get('plan') else None
+    kind = kinds_of(b).get(key_of(u['number'])) if u.get('category') == 'apartment' and u.get('plan') and u.get('side') not in ('start', 'end') else None
     if not kind:
         return None
     xs = [p[0] for p in u['plan']]
@@ -72,7 +72,7 @@ def of_unit(b: dict, u: dict, building_depth: float) -> dict | None:
 
 def allowed(kind: str, u: dict, section_floors: int) -> bool:
     """garden — квартира первого этажа, остальные — последнего этажа своей секции."""
-    if u['category'] != 'apartment':
+    if u['category'] != 'apartment' or u.get('side') in ('start', 'end'):   # v1.15: у квартир на торец террас нет
         return False
     return u['floor'] == 1 if kind == 'garden' else u['floor'] == section_floors and u['floor'] > 1
 

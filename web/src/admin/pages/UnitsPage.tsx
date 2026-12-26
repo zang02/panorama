@@ -30,7 +30,7 @@ function toQuery(f: Filters, limit: number, offset: number) {
   };
 }
 
-const SIDE = { front: 'улица', back: 'двор', through: 'сквозная' } as const;
+const SIDE = { front: 'улица', back: 'двор', through: 'сквозная', start: 'торец', end: 'торец' } as const;
 
 /** Фасад квартиры: двор / улица / сквозная и признак «угловая». */
 function facadeLabel(u: Unit) {

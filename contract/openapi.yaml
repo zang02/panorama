@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: ЖК-платформа API
-  version: 1.14.0
+  version: 1.15.0
   description: |
     Общий контракт для всех стеков (S2 Python, S3 TypeScript). Фронтенд и контрактные тесты зависят только от этого файла.
     Единицы: price — млн ₸ (с 1.3; цена квартиры — в первой отделке корпуса), area — м², x/z — метры в сцене, rot — градусы.
+    v1.15: примыкания корпусов — вход Building.joints (wall — торец закрыт соседом, yard — у конца закрыт двор), Layout.cornerSection (состав угловой секции), Unit.side = start | end (окна только на торец); ComplexSummary.geo (метки ЖК на карте); правило liquidity: средний этаж, вид из гостиной на улицу, угловые — только с сильным видом.
     v1.14: объект района lake_park (парк с озером) и вид lake в Building.views, Unit.views, фильтре views и правиле liquidity; площадь сада первого этажа входит в цену с коэффициентом 0,1 (остальные террасы — 0,3).
     v1.13: виды из окон — вход Building.views, вычисленное Unit.views, фильтр views; новое правило liquidity (средний этаж с хорошим видом либо вид из гостиной; коммерция — вся первая линия); Geo.mountainsDeg (хребет в сцене); Layout.groundVariants (разные площади коммерции по секциям); guest_parking с d меньше 10 м — косые места вдоль коммерции.
     v1.12: линия коммерции — вход Building.line, вычисленная Unit.line, цены Layout.commercialByLine; Unit.kitchen (кухня-студия) и Unit.liquid (высоколиквидный вариант, правило liquidity из GET /layouts; эталон contract/tools/market.py); фильтры kitchen, line, liquid; шаблоны arena-*-4t, 5t, 6t со сквозной квартирой в каждой секции.
@@ -514,6 +515,7 @@ components:
         id: {type: string}
         name: {type: string}
         district: {$ref: '#/components/schemas/District'}
+        geo: {$ref: '#/components/schemas/Geo'}
         buildingCount: {type: integer}
         unitCount: {type: integer}
         freeCount: {type: integer}
@@ -545,6 +547,7 @@ components:
         material: {type: string, enum: [glass, clinker, stone, brick, concrete, acp, granite, plaster], default: glass, description: 'v1.6: acp — алюминиевые композитные панели (АКП), granite — гранит, plaster — декоративная штукатурка'}
         groundMaterial: {type: [string, 'null'], enum: [glass, clinker, stone, brick, concrete, acp, granite, plaster, null], description: 'v1.6. Материал облицовки первого (коммерческого) этажа; null — как material'}
         views: {type: array, maxItems: 100, description: 'v1.13. Что видно из окон корпуса с шаблоном: сторона, вид, с какого этажа и в какой секции (null — во всех). Не передано в PUT — не меняется', items: {type: object, additionalProperties: false, required: [side, kind, floorMin], properties: {side: {type: string, enum: [front, back, start, end]}, kind: {type: string, enum: [mountains, lake, landmark, city, park]}, floorMin: {type: integer, minimum: 1}, section: {type: [integer, 'null'], minimum: 1}}}}
+        joints: {$ref: '#/components/schemas/Joints'}
         line: {type: [string, 'null'], enum: [first, alley, inner, null], description: 'v1.12. Куда смотрит уличный фасад: first — первая линия, alley — аллея или бульвар, inner — внутренняя улица; null — не задано (цена коммерции из commercialPerM2). Не передано в PUT — не меняется. При смене линии цены коммерции корпуса считаются заново'}
         terraces: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/TerraceInput'}, description: 'v1.11. Квартиры корпуса с террасами. garden — только первый этаж, остальные виды — последний этаж секции; иначе 422. Не передано в PUT — не меняется; если сменились шаблон или этажность, а список прежний, неподходящие террасы снимаются. При смене террасы квартиры её цена считается заново. Только жилой корпус с layout'}
         finishMix: {type: [number, 'null'], minimum: 0, maximum: 1, description: 'v1.6. Доля квартир корпуса, которые продаются только в последней из Building.finishes (чистовой), остальные — только в первой (предчистовой). Выбор по формуле contract/tools/finishes.py unit_finish: (idx + 5·этаж) mod 12 < round(finishMix·12). Unit.finishPrices тогда содержит одну отделку, Unit.price — цена в ней. null — покупатель выбирает любую отделку'}
@@ -699,13 +702,29 @@ components:
         mix: {type: object, additionalProperties: {type: integer}, description: 'Квартир на этаже по числу комнат (0 — студия)'}
         core: {type: object, properties: {x0: {type: number}, x1: {type: number}, z0: {type: number}, z1: {type: number}}}
         slots: {type: array, items: {$ref: '#/components/schemas/LayoutSlot'}}
+        cornerSection:
+          type: object
+          required: [slots, ground, lobby, core]
+          description: 'v1.15. Состав крайней секции, у начала которой двор закрыт соседним корпусом (Building.joints.start = yard; у конца — зеркально). slots — квартиры типового этажа (side = start — окна только на торец), ground — квартиры первого этажа, lobby — вестибюль со входом со двора. Нет — такое примыкание у шаблона недопустимо'
+          properties:
+            slots: {type: array, items: {$ref: '#/components/schemas/LayoutSlot'}}
+            ground: {type: array, items: {$ref: '#/components/schemas/LayoutSlot'}}
+            lobby: {type: object, required: [x0, x1], properties: {x0: {type: number}, x1: {type: number}}}
+            core: {type: object, properties: {x0: {type: number}, x1: {type: number}, z0: {type: number}, z1: {type: number}}}
         ground: {type: array, items: {$ref: '#/components/schemas/LayoutSlot'}}
+    Joints:
+      type: [object, 'null']
+      additionalProperties: false
+      description: 'v1.15. Что стоит вплотную у концов корпуса с шаблоном (start — x отрицательный, end — положительный). null — торец свободен; wall — к торцу примыкает соседний корпус: торец глухой, угловых квартир нет; yard — у этого конца к дворовому фасаду под прямым углом примыкает корпус: крайняя секция собирается по Layout.cornerSection. yard с обеих сторон — от двух секций; без layout или у шаблона без cornerSection — 422. Не передано в PUT — не меняется; смена пересобирает квартиры'
+      properties:
+        start: {type: [string, 'null'], enum: [wall, yard, null]}
+        end: {type: [string, 'null'], enum: [wall, yard, null]}
     LayoutSlot:
       type: object
       required: [side, x0, x1, z0, z1, area]
       description: 'v1.2. Место квартиры (или помещения коммерции в ground) в секции: x от 0 до sectionLength, z от −depth/2 до +depth/2'
       properties:
-        side: {type: string, enum: [front, back, through]}
+        side: {type: string, enum: [front, back, through, start, end], description: 'start и end (v1.15) — только в cornerSection: окна на торец; width — ширина вдоль фасада, depth — вглубь'}
         x0: {type: number}
         x1: {type: number}
         z0: {type: number}
@@ -772,7 +791,7 @@ components:
         npNo: {type: [integer, 'null'], minimum: 1, readOnly: true, description: 'v1.10. Сквозной номер нежилого помещения в очереди (коммерция → кладовые → паркинг); у квартир null'}
         label: {type: string, readOnly: true, description: 'v1.10. Подпись для людей: «кв. 125», «Коммерческое помещение № 3 (3)», «Кладовая № 7 (17)», «Машино-место № 15 (215)» — показывать везде вместо number'}
         section: {type: [integer, 'null'], readOnly: true, description: 'v1.2. Номер секции (с 1); null — корпус без шаблона'}
-        side: {type: [string, 'null'], readOnly: true, enum: [front, back, through, null], description: 'v1.2. Основной фасад квартиры; through — сквозная (только premium). v1.3: у машино-места — куда оно открыто к проезду (front = +z, back = −z)'}
+        side: {type: [string, 'null'], readOnly: true, enum: [front, back, through, start, end, null], description: 'v1.2. Основной фасад квартиры; start и end (v1.15) — окна только на торец (угловая секция); through — сквозная (только premium). v1.3: у машино-места — куда оно открыто к проезду (front = +z, back = −z)'}
         corner: {type: boolean, readOnly: true, description: 'v1.2. Угловая: есть окна на торце корпуса'}
         facade: {type: [array, 'null'], readOnly: true, items: {$ref: '#/components/schemas/FacadeSpan'}, description: 'v1.2. Участки фасадов с окнами квартиры на её этаже'}
         plan: {type: [array, 'null'], readOnly: true, items: {type: array, minItems: 2, maxItems: 2, items: {type: number}}, description: 'v1.2. Контур квартиры в плане [[x, z], …], система корпуса'}

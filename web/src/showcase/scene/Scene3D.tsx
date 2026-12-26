@@ -22,6 +22,7 @@ import { GhostQuarter, ParkingXray, RampMouth } from './ParkingXray';
 import { useParkingSite, useParkingSites } from '../parkingSite';
 import { unitTappedSince } from '../../lib/input';
 import { useProfile, useQuality } from '../../lib/quality';
+import { cityMap, cityRadius } from '../../lib/citymap';
 import { resetView } from './views';
 import { SunDisc, useSunScene, type SunScene } from './SunLight';
 import { Residential } from './Residential';
@@ -176,11 +177,14 @@ export default function Scene3D() {
   const neighborsAll = useShowcase((s) => s.neighbors);
   const envAll = useShowcase((s) => s.env);
   // туман: у одиночного ЖК — как раньше; у района — дальше, иначе вид сверху тонет в дымке
+  const covered = useShowcase((s) => cityMap().covers(s.complex?.geo));
+  const cityR = cityRadius(q, useQuality((s) => s.mobile), mobileEco);
   const [fogNear, far] = useMemo(() => {
     // камера уходит до ~3,2 радиуса района, поэтому туман начинается за дальним краем района, а кончается не раньше 1,5 диаметра
     const r = districtExtent(buildingsAll, envAll, neighborsAll).radius;
-    return [Math.max(150, r * 4.2), Math.max(520, r * 7)];
-  }, [buildingsAll, envAll, neighborsAll]);
+    // с городом вокруг дымка скрывает его дальний край
+    return covered ? [Math.max(900, r * 4.2), Math.max(cityR * 1.9, r * 7)] : [Math.max(150, r * 4.2), Math.max(520, r * 7)];
+  }, [buildingsAll, envAll, neighborsAll, covered, cityR]);
   const down = useRef<{ x: number; y: number } | null>(null);
   const sunScene = useSunScene();
   const sceneCenter = useMemo<[number, number]>(() => {

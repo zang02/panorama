@@ -7,14 +7,20 @@
   "Ширина межквартирного коридора не менее 1,8 м и понятие секции: нормы проектирования жилых зданий"
  ],
  "liquidity": {
-  "note": "Квартиры: средний этаж (с midFrom и не ниже 1/midDiv высоты секции, кроме последнего) с видом на горы, парк с озером, достопримечательность, город или парк из любого окна; либо любой этаж, если вид из living открывается из гостиной. Коммерция: первая линия, любая площадь.",
+  "note": "Квартиры: средний этаж (с midFrom и не ниже 1/midDiv высоты секции, кроме последнего), гостиная выходит не во двор и из неё открывается вид из living, у угловой — из corner. Студии не считаются: отдельной гостиной нет. Коммерция: первая линия, любая площадь.",
   "midFrom": 3,
   "midDiv": 3,
   "living": [
    "mountains",
    "lake",
    "landmark",
-   "city"
+   "city",
+   "park"
+  ],
+  "corner": [
+   "mountains",
+   "lake",
+   "landmark"
   ]
  },
  "layouts": [
@@ -1100,6 +1106,73 @@
      "area": 73.1
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 21.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 13.2,
+      "depth": 7.2,
+      "area": 89.3,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 21.6,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 5.4,
+      "depth": 7.2,
+      "area": 36.5,
+      "kitchen": "studio"
+     }
+    ],
+    "ground": [],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 21.6
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -1291,6 +1364,73 @@
      "area": 73.1
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 21.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 13.2,
+      "depth": 7.2,
+      "area": 89.3,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 21.6,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 5.4,
+      "depth": 7.2,
+      "area": 36.5,
+      "kitchen": "studio"
+     }
+    ],
+    "ground": [],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 21.6
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -1482,6 +1622,73 @@
      "area": 73.1
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 21.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 13.2,
+      "depth": 7.2,
+      "area": 89.3,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 21.6,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 5.4,
+      "depth": 7.2,
+      "area": 36.5,
+      "kitchen": "studio"
+     }
+    ],
+    "ground": [],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 21.6
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -1687,6 +1894,100 @@
      "area": 89.3
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 6.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 1,
+      "corner": "start",
+      "width": 6.6,
+      "depth": 7.2,
+      "area": 44.7,
+      "kitchen": "studio"
+     },
+     {
+      "side": "front",
+      "x0": 6.6,
+      "x1": 15.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": null,
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 15.0,
+      "x1": 26.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 11.4,
+      "depth": 7.2,
+      "area": 77.2,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 10.2,
+      "depth": 7.2,
+      "area": 69.0,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 20.4,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 20.4
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -1892,6 +2193,100 @@
      "area": 89.3
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 6.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 1,
+      "corner": "start",
+      "width": 6.6,
+      "depth": 7.2,
+      "area": 44.7,
+      "kitchen": "studio"
+     },
+     {
+      "side": "front",
+      "x0": 6.6,
+      "x1": 15.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": null,
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 15.0,
+      "x1": 26.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 11.4,
+      "depth": 7.2,
+      "area": 77.2,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 10.2,
+      "depth": 7.2,
+      "area": 69.0,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 20.4,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 20.4
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -2097,6 +2492,100 @@
      "area": 89.3
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 6.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 1,
+      "corner": "start",
+      "width": 6.6,
+      "depth": 7.2,
+      "area": 44.7,
+      "kitchen": "studio"
+     },
+     {
+      "side": "front",
+      "x0": 6.6,
+      "x1": 15.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": null,
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 15.0,
+      "x1": 26.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 11.4,
+      "depth": 7.2,
+      "area": 77.2,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 10.2,
+      "depth": 7.2,
+      "area": 69.0,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 20.4,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 20.4
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -2315,6 +2804,113 @@
      "area": 101.5
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 19.2,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": null,
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 19.2,
+      "x1": 30.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 22.2,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": null,
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 22.2
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -2533,6 +3129,113 @@
      "area": 101.5
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 19.2,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": null,
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 19.2,
+      "x1": 30.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 22.2,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": null,
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 22.2
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -2751,6 +3454,113 @@
      "area": 101.5
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 19.2,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": null,
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 19.2,
+      "x1": 30.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 22.2,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": null,
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 22.2
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -2942,6 +3752,73 @@
      "area": 73.1
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 21.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 13.2,
+      "depth": 7.2,
+      "area": 89.3,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 21.6,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 5.4,
+      "depth": 7.2,
+      "area": 36.5,
+      "kitchen": "studio"
+     }
+    ],
+    "ground": [],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 21.6
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -3133,6 +4010,73 @@
      "area": 73.1
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 21.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 13.2,
+      "depth": 7.2,
+      "area": 89.3,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 21.6,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 5.4,
+      "depth": 7.2,
+      "area": 36.5,
+      "kitchen": "studio"
+     }
+    ],
+    "ground": [],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 21.6
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -3324,6 +4268,73 @@
      "area": 73.1
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 21.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 13.2,
+      "depth": 7.2,
+      "area": 89.3,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 21.6,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 5.4,
+      "depth": 7.2,
+      "area": 36.5,
+      "kitchen": "studio"
+     }
+    ],
+    "ground": [],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 21.6
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -3529,6 +4540,100 @@
      "area": 89.3
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 6.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 1,
+      "corner": "start",
+      "width": 6.6,
+      "depth": 7.2,
+      "area": 44.7,
+      "kitchen": "studio"
+     },
+     {
+      "side": "front",
+      "x0": 6.6,
+      "x1": 15.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": null,
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 15.0,
+      "x1": 26.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 11.4,
+      "depth": 7.2,
+      "area": 77.2,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 10.2,
+      "depth": 7.2,
+      "area": 69.0,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 20.4,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 20.4
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -3734,6 +4839,100 @@
      "area": 89.3
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 6.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 1,
+      "corner": "start",
+      "width": 6.6,
+      "depth": 7.2,
+      "area": 44.7,
+      "kitchen": "studio"
+     },
+     {
+      "side": "front",
+      "x0": 6.6,
+      "x1": 15.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": null,
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 15.0,
+      "x1": 26.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 11.4,
+      "depth": 7.2,
+      "area": 77.2,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 10.2,
+      "depth": 7.2,
+      "area": 69.0,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 20.4,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 20.4
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -3939,6 +5138,100 @@
      "area": 89.3
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 6.6,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 1,
+      "corner": "start",
+      "width": 6.6,
+      "depth": 7.2,
+      "area": 44.7,
+      "kitchen": "studio"
+     },
+     {
+      "side": "front",
+      "x0": 6.6,
+      "x1": 15.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": null,
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 15.0,
+      "x1": 26.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 11.4,
+      "depth": 7.2,
+      "area": 77.2,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 10.2,
+      "depth": 7.2,
+      "area": 69.0,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 20.4,
+      "x1": 26.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": "end",
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 20.4
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -4157,6 +5450,113 @@
      "area": 101.5
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 19.2,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": null,
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 19.2,
+      "x1": 30.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 22.2,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": null,
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 22.2
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -4375,6 +5775,113 @@
      "area": 101.5
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 19.2,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": null,
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 19.2,
+      "x1": 30.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 22.2,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": null,
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 22.2
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {
@@ -4593,6 +6100,113 @@
      "area": 101.5
     }
    ],
+   "cornerSection": {
+    "slots": [
+     {
+      "side": "front",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 2,
+      "corner": "start",
+      "width": 8.4,
+      "depth": 7.2,
+      "area": 56.9,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 8.4,
+      "x1": 19.2,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": null,
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "front",
+      "x0": 19.2,
+      "x1": 30.0,
+      "z0": 0.9,
+      "z1": 8.1,
+      "rooms": 3,
+      "corner": "end",
+      "width": 10.8,
+      "depth": 7.2,
+      "area": 73.1,
+      "kitchen": "separate"
+     },
+     {
+      "side": "start",
+      "x0": 0.0,
+      "x1": 8.4,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": null,
+      "width": 7.2,
+      "depth": 8.4,
+      "area": 56.9,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 16.2,
+      "x1": 22.2,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 1,
+      "corner": null,
+      "width": 6.0,
+      "depth": 7.2,
+      "area": 40.6,
+      "kitchen": "studio"
+     },
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "ground": [
+     {
+      "side": "back",
+      "x0": 22.2,
+      "x1": 30.0,
+      "z0": -8.1,
+      "z1": -0.9,
+      "rooms": 2,
+      "corner": "end",
+      "width": 7.8,
+      "depth": 7.2,
+      "area": 52.8,
+      "kitchen": "separate"
+     }
+    ],
+    "lobby": {
+     "x0": 16.2,
+     "x1": 22.2
+    },
+    "core": {
+     "x0": 10.2,
+     "x1": 16.2,
+     "z0": -8.1,
+     "z1": 0.9
+    }
+   },
    "groundVariants": [
     [
      {

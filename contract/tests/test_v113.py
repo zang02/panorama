@@ -39,11 +39,10 @@ def test_views_and_liquid_match_reference(api, bld):
         schema_ok('Unit', u)
         assert (u['views'], u['liquid'], u['area']) == (ref[u['number']]['views'], ref[u['number']]['liquid'], ref[u['number']]['area']), u['number']
     ap = [u for u in got if u['category'] == 'apartment']
-    top = [u for u in ap if u['section'] == 1 and u['floor'] == 6]
-    assert all(u['liquid'] == ('mountains' in u['views']) for u in top)                       # верхний этаж — только с видом из гостиной
-    assert all(not u['liquid'] for u in ap if not u['views'])
-    assert any(u['liquid'] and u['views'] == ['park'] for u in ap)                             # средний этаж с видом на парк
-    assert not any(u['liquid'] for u in ap if u['views'] == ['park'] and u['floor'] < 3)
+    top = {1: 6, 2: 6, 3: 9}
+    for u in (u for u in ap if u['liquid']):                                                  # правило 1.15: средний этаж, гостиная на улицу
+        assert u['side'] != 'back' and u['rooms'] and max(3, -(-top[u['section']] // 3)) <= u['floor'] < top[u['section']], u['number']
+    assert any(u['liquid'] for u in ap) and all(not u['liquid'] for u in ap if not u['views'])
 
 
 def test_views_kept_and_changed(api, bld, editor_h):
@@ -91,7 +90,7 @@ def test_arena_mountains_and_shop_parking():
 
 
 def test_lake_view(api, editor_h, bld):
-    """v1.14: объект lake_park и вид lake: с этажа floorMin квартира ликвидна из гостиной, даже на последнем этаже."""
+    """v1.14: объект lake_park и вид lake: с этажа floorMin квартира ликвидна из гостиной на среднем этаже (правило 1.15)."""
     c, b = bld
     r = api.post(f"/complexes/{c['id']}/env", headers=editor_h, json={'type': 'lake_park', 'name': 'Озеро', 'x': 0, 'z': -150, 'rot': 0})
     assert r.status_code == 201, r.text
@@ -99,7 +98,10 @@ def test_lake_view(api, editor_h, bld):
     r = api.put(f"/buildings/{b['id']}", headers=editor_h, json=body_of(b, views=[{'side': 'front', 'kind': 'lake', 'floorMin': 3, 'section': None}]))
     assert r.status_code == 200, r.text
     us = units(api, c['id'], views='lake')
-    assert us and all(u['floor'] >= 3 and u['liquid'] for u in us if u['side'] == 'front')
+    top = {1: 6, 2: 6, 3: 9}
+    mid = lambda u: max(3, -(-top[u['section']] // 3)) <= u['floor'] < top[u['section']]  # noqa: E731
+    front = [u for u in us if u['side'] == 'front']
+    assert front and all(u['floor'] >= 3 and u['liquid'] == mid(u) for u in front)
     assert any(u['floor'] == 6 and u['section'] == 1 for u in us)
 
 

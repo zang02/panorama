@@ -13,7 +13,7 @@
 <script src="js/shared/textures.js"></script>
 <script src="js/shared/finance.js"></script>
 <script src="js/shared/numbering.js"></script><script src="js/shared/market.js"></script>
-<script src="js/shared/roomlayout.js"></script><script src="js/shared/terraces.js"></script>
+<script src="js/shared/roomlayout.js"></script><script src="js/shared/sections.js"></script><script src="js/shared/terraces.js"></script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e;user-select:none}
   #stage{position:fixed;inset:0;z-index:0}
@@ -294,27 +294,36 @@ function layoutBlock(b){
   const g=b.geometry,size=g?`${g.length} × ${g.depth} м`:`${+(secs*lay.sectionLength).toFixed(1)} × ${lay.depth} м`;
   return sel+`<div class="col-span-3 text-[11px] text-slate-400" data-f="layout-info">${esc(lay.title)} · класс «${esc(classTitle(lay.class))}» · секция ${lay.sectionLength} × ${lay.depth} м · ${lay.perFloor} кв./этаж · корпус ${size}</div>
     <label class="flex items-center gap-1 ${cell}">Секций<input data-f="sections" type="number" min="1" max="12" value="${secs}" onchange="setSections('${b.id}',+this.value)" class="w-full bg-transparent text-right focus:outline-none"></label>
-    <div class="col-span-2 flex flex-wrap items-center gap-1 ${cell}" data-f="section-floors"><span class="text-slate-400">Эт. секций</span>${sf.map((v,i)=>`<input data-sec="${i}" type="number" min="1" max="${MAX_FLOORS}" value="${v}" title="Секция ${i+1}" onchange="setSecFloors('${b.id}',${i},+this.value)" class="w-9 bg-ink-800 rounded text-center focus:outline-none">`).join('')}</div>`;
+    <div class="col-span-2 flex flex-wrap items-center gap-1 ${cell}" data-f="section-floors"><span class="text-slate-400">Эт. секций</span>${sf.map((v,i)=>`<input data-sec="${i}" type="number" min="1" max="${MAX_FLOORS}" value="${v}" title="Секция ${i+1}" onchange="setSecFloors('${b.id}',${i},+this.value)" class="w-9 bg-ink-800 rounded text-center focus:outline-none">`).join('')}</div>${jointBlock(b,lay,secs)}`;
 }
+/** Что стоит вплотную у торцов корпуса (контракт 1.15). Без сервера — только чтение: квартиры пересобирает сервер. */
+function jointBlock(b,lay,secs){
+  const J=ZHK3D.sections,j=J.joints(b),cell='bg-ink-900 border border-white/10 rounded-lg px-2 py-1';
+  if(!isApi())return j.start||j.end?`<div class="col-span-3 text-[11px] text-slate-400" data-f="joints-info">Торцы: ${['start','end'].map((k,i)=>(i?'правый — ':'левый — ')+J.NAMES[j[k]||''].toLowerCase()).join(', ')}</div>`:'';
+  return ['start','end'].map((k,i)=>`<label class="col-span-3 flex items-center gap-1 ${cell}">${i?'Правый':'Левый'} торец<select data-joint="${k}" onchange="setJoint('${b.id}','${k}',this.value)" class="flex-1 min-w-0 bg-transparent focus:outline-none">${Object.entries(J.NAMES).filter(([v])=>v!=='yard'||lay.cornerSection&&(secs>1||j[i?'start':'end']!=='yard')).map(([v,t])=>`<option value="${v}" ${(j[k]||'')===v?'selected':''}>${t}</option>`).join('')}</select></label>`).join('');}
+function setJoint(id,k,v){const b=active.buildings.find(x=>x.id===id);if(!b)return;patchBuilding(id,{joints:Object.assign(ZHK3D.sections.joints(b),{[k]:v||null})},'Квартиры корпуса пересобраны');}
+window.setJoint=setJoint;
+/** Примыкания, допустимые у шаблона: без угловой секции — без yard, у одной секции — не с обеих сторон. */
+function fitJoints(b,lay,secs){const j=ZHK3D.sections.joints(b);if(!lay)return null;['start','end'].forEach(k=>{if(j[k]==='yard'&&!lay.cornerSection)j[k]=null;});if(secs<2&&j.start==='yard'&&j.end==='yard')j.end=null;return j.start||j.end?j:null;}
 /** Этажность секций корпуса: sectionFloors, а если не задана — floors для каждой секции. */
 function secFloors(b){const n=b.sections||1;return Array.isArray(b.sectionFloors)&&b.sectionFloors.length===n?b.sectionFloors.slice():Array(n).fill(b.floors);}
 /** Поля корпуса, которые меняются вместе: этажность секций → floors (максимум), perFloor = секции × квартиры шаблона. */
-function layoutPatch(layout,sections,sf){
+function layoutPatch(layout,sections,sf,b){
   const lay=layoutOf(layout);
-  const p={layout,sections,sectionFloors:sf,floors:Math.max(...sf)};if(lay)p.perFloor=sections*lay.perFloor;return p;
+  const p={layout,sections,sectionFloors:sf,floors:Math.max(...sf)};if(b&&b.joints)p.joints=fitJoints(b,lay,sections);if(lay)p.perFloor=sections*lay.perFloor;return p;
 }
 function setLayout(id,val){
   const b=active.buildings.find(x=>x.id===id);if(!b)return;
-  if(!val)return patchBuilding(id,{layout:null,sections:1,sectionFloors:null,geometry:null,perFloor:Math.min(b.perFloor,10)},'Корпус переведён на сетку');
+  if(!val)return patchBuilding(id,{layout:null,joints:null,sections:1,sectionFloors:null,geometry:null,perFloor:Math.min(b.perFloor,10)},'Корпус переведён на сетку');
   const secs=b.layout?(b.sections||1):1;
-  patchBuilding(id,layoutPatch(val,secs,Array(secs).fill(b.floors)),'Объекты корпуса пересозданы');
+  patchBuilding(id,layoutPatch(val,secs,Array(secs).fill(b.floors),b),'Объекты корпуса пересозданы');
 }
 function setSections(id,val){
   const b=active.buildings.find(x=>x.id===id);if(!b||!b.layout)return;
   if(!isFinite(val)){renderBuild();return;}
   const n=Math.max(1,Math.min(12,val|0));if(n!==val)toast('Секций: от 1 до 12','warn');
   const sf=secFloors(b);while(sf.length<n)sf.push(sf[sf.length-1]);sf.length=n;
-  patchBuilding(id,layoutPatch(b.layout,n,sf),'Объекты корпуса пересозданы');
+  patchBuilding(id,layoutPatch(b.layout,n,sf,b),'Объекты корпуса пересозданы');
 }
 function setSecFloors(id,i,val){
   const b=active.buildings.find(x=>x.id===id);if(!b||!b.layout)return;
@@ -449,7 +458,7 @@ async function delBld(id){
 }
 /** Тело запроса корпуса (BuildingInput) из локального объекта */
 function bldBody(b){
-  return {name:b.name,code:b.code,phase:b.phase||null,salesStage:b.salesStage||'ddu',handover:b.handover||null,kind:b.kind,frame:b.frame,material:b.material,groundMaterial:b.groundMaterial||null,line:b.line||null,finishMix:b.finishMix==null?null:b.finishMix,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
+  return {name:b.name,code:b.code,phase:b.phase||null,salesStage:b.salesStage||'ddu',handover:b.handover||null,kind:b.kind,frame:b.frame,material:b.material,groundMaterial:b.groundMaterial||null,line:b.line||null,joints:b.joints||null,finishMix:b.finishMix==null?null:b.finishMix,color:b.color==null?null:b.color,floors:b.floors,perFloor:b.perFloor,layout:b.layout||null,sections:b.layout?(b.sections||1):1,sectionFloors:b.layout?secFloors(b):null,
     x:b.x,z:b.z,rot:b.rot||0,ptype:b.kind==='parking'?(b.ptype||'above'):null,model:b.model||null,
     w:isUG(b)?(b.w||null):null,d:isUG(b)?(b.d||null):null,rampSide:isUG(b)&&b.w?(b.rampSide||'end'):null,rampAt:isUG(b)&&b.w?(b.rampAt||0):null,storageBays:isUG(b)?(b.storageBays==null?null:b.storageBays):null,finishes:b.kind==='residential'?(b.finishes||null):[]};
 }

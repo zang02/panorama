@@ -9,7 +9,8 @@ import { neighborBuildings, neighborEnv } from '../../lib/district';
 import { extraOn } from '../../lib/filters';
 import { isTouchEvent, markUnitTap } from '../../lib/input';
 import { STATUS } from '../../lib/status';
-import { useProfile } from '../../lib/quality';
+import { useProfile, useQuality } from '../../lib/quality';
+import { cityMap, cityRadius } from '../../lib/citymap';
 import { isSceneMode, useShowcase } from '../store';
 import { focusOn } from './views';
 
@@ -19,11 +20,12 @@ export const Mountains = memo(function Mountains() {
   const buildings = useShowcase((s) => s.buildings);
   const env = useShowcase((s) => s.env);
   const neighbors = useShowcase((s) => s.neighbors);
+  const cityR = cityRadius(useProfile(), useQuality((s) => s.mobile), useQuality((s) => s.eco));
   const mesh = useMemo(() => {
     if (!ZHK3D.mountains.has(geo) || !buildings.length) return null;
     const { bounds } = siteStreets(buildings, env, neighborBuildings(neighbors));
-    return ZHK3D.mountains.build(THREE, { geo, cx: bounds.cx, cz: bounds.cz, inner: Math.max(420, bounds.radius + 240) * 0.98, ground: 0xc3ccd0, gain: 0.95 });
-  }, [geo, buildings, env, neighbors]);
+    return ZHK3D.mountains.build(THREE, { geo, cx: bounds.cx, cz: bounds.cz, inner: Math.max(420, bounds.radius + 240, cityMap().covers(geo) ? cityR : 0) * 0.98, ground: 0xc3ccd0, gain: 0.95 });
+  }, [geo, buildings, env, neighbors, cityR]);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   useEffect(() => {
     if (!mesh) return;

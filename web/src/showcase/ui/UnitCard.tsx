@@ -1,7 +1,7 @@
 /* Карточка объекта: планировка, параметры, ипотечные программы по названиям, форма заявки (POST /leads). */
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { AppWindow, Box, CheckCircle2, Crosshair, X } from 'lucide-react';
+import { AppWindow, Box, CheckCircle2, Crosshair, MapPinned, X } from 'lucide-react';
 import { ApiError, api, unwrap, type FinishId, type Unit } from '../../api/client';
 import { formatArea, formatNumber, formatPerSqm, formatPriceShort, formatRub, unitKind } from '../../lib/format';
 import { ZHK3D } from '../../lib/zhk3d';
@@ -196,6 +196,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
   const [view3d, setView3d] = useState(false);
   const noWindows = unit.category === 'apartment' && !sidesOf(unit).length;
   const setWindowView = useShowcase((s) => s.setWindowView);
+  const openMap = useShowcase((s) => s.openMap);
   useEffect(() => setView3d(false), [unit.id]);
   useEffect(() => {
     setFinish(finishOfFilters(unit, filterFinish) ?? offered[0] ?? null);
@@ -243,6 +244,11 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
           <AppWindow className="size-4" />{noWindows ? 'Вида из окна нет: окна закрыты соседним корпусом' : 'Вид из окна'}
         </button>
       )}
+      {!isSpot && !!unit.plan && (
+        <button type="button" onClick={() => openMap({ unit: unit.id })} data-testid="card-map" className="-mt-2 flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-bold text-white hover:bg-white/15">
+          <MapPinned className="size-4" />На карте города
+        </button>
+      )}
       {view3d && (
         <Suspense fallback={null}>
           <InteriorView unit={unit} building={building} finish={finish} onFinish={setFinish} onClose={() => setView3d(false)} onWindow={unit.plan && !noWindows ? () => { setView3d(false); setWindowView(unit.id); } : undefined} />
@@ -264,7 +270,7 @@ export function UnitCard({ unit, onClose, onLocate }: { unit: Unit; onClose: () 
         {unit.liquid && (
           <div className="col-span-2 rounded-xl bg-indigo-500/15 px-3 py-2.5 ring-1 ring-indigo-400/30" data-testid="card-liquid">
             <b className="block text-[13px] text-indigo-200">Высоколиквидный вариант</b>
-            <span className="text-[12px] text-slate-300">{market().why(unit)}</span>
+            <span className="text-[12px] text-slate-300">{market().why(unit, building)}</span>
           </div>
         )}
         {unit.terrace && (

@@ -8,6 +8,7 @@ import { PageHeader, WithComplex } from '../PageHeader';
 import { SiteMap, toItems, type MapRef } from '../SiteMap';
 import { errorText, FINISH_SHORT, ok, perSqm, useFinishes, useInvalidateComplex } from '../api';
 import { isUnderground, ParkingPreview } from '../parking';
+import { sectionsApi, type Joint } from '../../lib/sections';
 import { countUnits, SectionPlan, useLayouts, roomLabel, type LayoutT } from '../layouts';
 
 const KIND = [{ value: 'residential', label: 'Жилой корпус' }, { value: 'parking', label: 'Паркинг' }];
@@ -34,6 +35,8 @@ type Form = {
   groundMaterial: '' | NonNullable<BuildingInput['material']>; finishMix: number | null;
   /** v1.12: куда смотрит уличный фасад — от этого зависит цена коммерции. */
   line: '' | NonNullable<BuildingInput['line']>;
+  /** v1.15: что стоит вплотную у левого и правого торца. */
+  jointStart: Joint; jointEnd: Joint;
 };
 
 const fromBuilding = (b?: Building): Form => ({
@@ -45,6 +48,7 @@ const fromBuilding = (b?: Building): Form => ({
   finishes: b ? (b.finishes ?? []) : ['rough', 'whitebox', 'turnkey'],
   phase: b?.phase ?? '', storageBays: b?.storageBays ?? null,
   salesStage: (b?.salesStage as SalesStage | undefined) ?? 'ddu', hoYear: b?.handover?.slice(0, 4) ?? '', hoQ: b?.handover?.slice(-1) ?? '',
+  jointStart: b?.joints?.start ?? null, jointEnd: b?.joints?.end ?? null,
   line: b?.line ?? '', groundMaterial: b?.groundMaterial ?? '', finishMix: b?.finishMix != null ? Math.round(b.finishMix * 1000) / 10 : null,
 });
 
@@ -90,6 +94,7 @@ const toInput = (f: Form): BuildingInput => {
     storageBays: gen(f) && f.w !== null ? f.storageBays : null,
     finishes: f.kind === 'residential' ? f.finishes : [],
     line: f.kind === 'residential' && f.line ? f.line : null,
+    joints: useLayout(f) && (f.jointStart || f.jointEnd) ? { start: f.jointStart, end: f.jointEnd } : null,
     groundMaterial: f.kind === 'residential' && f.groundMaterial ? f.groundMaterial : null,
     finishMix: f.kind === 'residential' && f.finishMix !== null ? Math.round(f.finishMix * 10) / 1000 : null };
   if (gen(f) && f.w !== null) return { ...base, layout: null, sections: 1, sectionFloors: null, floors: f.floors!, perFloor: 1 };
@@ -277,16 +282,24 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
   const layouts = useLayouts().data ?? [];
   const lay = useLayout(f) ? layouts.find((l) => l.id === f.layout) : undefined;
   const sf = f.sectionFloors.map((v) => v ?? 0);
-  const count = lay && f.sections ? countUnits(lay, sf.slice(0, f.sections), f.code.trim()) : null;
+  const joints = { start: f.jointStart, end: f.jointEnd };
+  const count = lay && f.sections ? countUnits(lay, sf.slice(0, f.sections), f.code.trim(), joints) : null;
   const generated = gen(f) && f.w !== null;
   const total = count ? count.total : f.floors! * f.perFloor!;
-  const regen = !!existing && (existing.floors !== (lay ? Math.max(...sf) : f.floors) || (existing.perFloor !== (lay ? count!.perFloor : f.perFloor)) || (existing.layout ?? '') !== (lay ? f.layout : '') || (lay && (existing.sections !== f.sections || JSON.stringify(existing.sectionFloors ?? Array(existing.sections).fill(existing.floors)) !== JSON.stringify(sf))));
-  const setLayout = (id: string) => setF((o) => ({ ...o, layout: id, sections: id ? (o.layout ? o.sections : 1) : 1, sectionFloors: id && !o.layout ? [o.floors ?? 9] : o.sectionFloors }));
+  const regen = !!existing && (existing.floors !== (lay ? Math.max(...sf) : f.floors) || (existing.perFloor !== (lay ? count!.perFloor : f.perFloor)) || (existing.layout ?? '') !== (lay ? f.layout : '') || (lay && ((existing.joints?.start ?? null) !== f.jointStart || (existing.joints?.end ?? null) !== f.jointEnd || existing.sections !== f.sections || JSON.stringify(existing.sectionFloors ?? Array(existing.sections).fill(existing.floors)) !== JSON.stringify(sf))));
+  /** Угловая секция есть не у каждого шаблона, а с обеих сторон она помещается только в корпус от двух секций. */
+  const fitJoints = (o: Form): Form => {
+    const corner = !!layouts.find((l) => l.id === o.layout)?.cornerSection;
+    const s = o.jointStart === 'yard' && !corner ? null : o.jointStart;
+    const e = o.jointEnd === 'yard' && (!corner || (s === 'yard' && (o.sections ?? 1) < 2)) ? null : o.jointEnd;
+    return { ...o, jointStart: o.layout ? s : null, jointEnd: o.layout ? e : null };
+  };
+  const setLayout = (id: string) => setF((o) => fitJoints({ ...o, layout: id, sections: id ? (o.layout ? o.sections : 1) : 1, sectionFloors: id && !o.layout ? [o.floors ?? 9] : o.sectionFloors }));
   const setSections = (n: number | null) =>
     setF((o) => {
       const k = n !== null && Number.isInteger(n) && n >= 1 && n <= 12 ? n : o.sectionFloors.length;
       const last = o.sectionFloors[o.sectionFloors.length - 1] ?? 9;
-      return { ...o, sections: n, sectionFloors: Array.from({ length: k }, (_, i) => o.sectionFloors[i] ?? last) };
+      return fitJoints({ ...o, sections: n, sectionFloors: Array.from({ length: k }, (_, i) => o.sectionFloors[i] ?? last) });
     });
   const setSectionFloor = (i: number, v: number | null) => setF((o) => ({ ...o, sectionFloors: o.sectionFloors.map((x, j) => (j === i ? v : x)) }));
 
@@ -393,8 +406,14 @@ function BuildingDialog({ complexId, target, onClose }: { complexId: string; tar
                 </div>
                 {errors.sectionFloors && <p role="alert" className="mt-1 text-xs text-rose-400">{errors.sectionFloors}</p>}
               </fieldset>
+              {(['jointStart', 'jointEnd'] as const).map((k) => (
+                <Field key={k} label={k === 'jointStart' ? 'Левый торец корпуса' : 'Правый торец корпуса'} hint="корпус, стоящий вплотную, закрывает окна">
+                  <Select aria-label={k === 'jointStart' ? 'Левый торец корпуса' : 'Правый торец корпуса'} data-testid={k} value={f[k] ?? ''} onChange={(e) => setF((o) => fitJoints({ ...o, [k]: (e.target.value || null) as Joint }))}
+                    options={(['', 'wall', 'yard'] as const).filter((v) => v !== 'yard' || lay.cornerSection).map((v) => ({ value: v, label: sectionsApi().NAMES[v] }))} />
+                </Field>
+              ))}
               <div className="sm:col-span-2">
-                <SectionPlan layout={lay} sections={Math.min(f.sections ?? 1, 12)} selectedFloors={sf} />
+                <SectionPlan layout={lay} sections={Math.min(f.sections ?? 1, 12)} selectedFloors={sf} joints={joints} />
                 {count && (
                   <p className="mt-1.5 text-xs text-slate-400" data-testid="unit-count">
                     Будет создано: {count.apartments} квартир и {count.commercial} коммерческих помещений, всего {count.total}. Высота этажа: первый {lay.groundFloorHeight} м, далее {lay.floorHeight} м{lay.edgeFloorHeight != null ? `, второй и последний ${lay.edgeFloorHeight} м` : ''}; потолок {lay.ceiling} м{lay.edgeCeiling != null ? ` (крайние ${lay.edgeCeiling} м)` : ''}.

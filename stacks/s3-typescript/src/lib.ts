@@ -108,7 +108,7 @@ export function defaults(s: GenSlot) {
 
 // ---- хэш геометрии ----
 export function geometryHash(buildings: Record<string, any>[], envs: Record<string, any>[]): string {
-  const b = buildings.map((x) => [x.id, x.code, x.kind, x.frame, x.material, x.color, x.floors, x.perFloor, x.x, x.z, x.rot, x.ptype, x.model, x.layout ?? null, x.sections ?? 1, x.sectionFloors ?? null, x.w ?? null, x.d ?? null, x.rampSide ?? null, x.rampAt ?? null, ...(x.groundMaterial != null || x.finishMix != null ? [x.groundMaterial ?? null, x.finishMix ?? null] : []), ...(x.storageBays != null || x.phase != null ? [x.storageBays ?? null] : []), ...(x.phase != null ? [x.phase] : []), ...(x.terraces?.length ? [x.terraces.map((t: any) => [t.unit, t.kind])] : [])]);
+  const b = buildings.map((x) => [x.id, x.code, x.kind, x.frame, x.material, x.color, x.floors, x.perFloor, x.x, x.z, x.rot, x.ptype, x.model, x.layout ?? null, x.sections ?? 1, x.sectionFloors ?? null, x.w ?? null, x.d ?? null, x.rampSide ?? null, x.rampAt ?? null, ...(x.groundMaterial != null || x.finishMix != null ? [x.groundMaterial ?? null, x.finishMix ?? null] : []), ...(x.storageBays != null || x.phase != null ? [x.storageBays ?? null] : []), ...(x.phase != null ? [x.phase] : []), ...(x.terraces?.length ? [x.terraces.map((t: any) => [t.unit, t.kind])] : []), ...(x.joints ? [[x.joints.start ?? null, x.joints.end ?? null]] : [])]);
   const e = envs.map((x) => [x.id, x.type, x.name, x.x, x.z, x.rot, x.css, x.customCss, x.model ?? null, x.w ?? null, x.d ?? null, x.floors ?? null]);
   return createHash('sha256').update(JSON.stringify([b, e])).digest('hex').slice(0, 16);
 }

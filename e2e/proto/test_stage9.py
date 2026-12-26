@@ -130,7 +130,7 @@ def test_colouring_three_classes_and_facades(pg):
       const leg = {}; document.querySelectorAll('[data-sl]').forEach(e => leg[e.dataset.sl] = +e.dataset.n);
       return {cnt, bad: bad.length, south: pick(0), north: pick(180), leg, total: aps.length}; }""")
     assert all(v > 0 for v in r['cnt'].values()), r
-    assert r['bad'] == 0 and r['leg'] == r['cnt'] and sum(r['cnt'].values()) == r['total'] == 1498
+    assert r['bad'] == 0 and r['leg'] == r['cnt'] and sum(r['cnt'].values()) == r['total'] == 1471
     assert r['south'] == ['sunny'] * 3 and r['north'] == ['shade'] * 3
 
 

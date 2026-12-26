@@ -1472,6 +1472,7 @@ export interface components {
             id: string;
             name: string;
             district?: components["schemas"]["District"];
+            geo?: components["schemas"]["Geo"];
             buildingCount: number;
             unitCount: number;
             freeCount: number;
@@ -1525,6 +1526,7 @@ export interface components {
                 floorMin: number;
                 section?: number | null;
             }[];
+            joints?: components["schemas"]["Joints"];
             /**
              * @description v1.12. Куда смотрит уличный фасад: first — первая линия, alley — аллея или бульвар, inner — внутренняя улица; null — не задано (цена коммерции из commercialPerM2). Не передано в PUT — не меняется. При смене линии цены коммерции корпуса считаются заново
              * @enum {string|null}
@@ -1736,12 +1738,37 @@ export interface components {
                 z1?: number;
             };
             slots: components["schemas"]["LayoutSlot"][];
+            /** @description v1.15. Состав крайней секции, у начала которой двор закрыт соседним корпусом (Building.joints.start = yard; у конца — зеркально). slots — квартиры типового этажа (side = start — окна только на торец), ground — квартиры первого этажа, lobby — вестибюль со входом со двора. Нет — такое примыкание у шаблона недопустимо */
+            cornerSection?: {
+                slots: components["schemas"]["LayoutSlot"][];
+                ground: components["schemas"]["LayoutSlot"][];
+                lobby: {
+                    x0: number;
+                    x1: number;
+                };
+                core: {
+                    x0?: number;
+                    x1?: number;
+                    z0?: number;
+                    z1?: number;
+                };
+            };
             ground?: components["schemas"]["LayoutSlot"][];
         };
+        /** @description v1.15. Что стоит вплотную у концов корпуса с шаблоном (start — x отрицательный, end — положительный). null — торец свободен; wall — к торцу примыкает соседний корпус: торец глухой, угловых квартир нет; yard — у этого конца к дворовому фасаду под прямым углом примыкает корпус: крайняя секция собирается по Layout.cornerSection. yard с обеих сторон — от двух секций; без layout или у шаблона без cornerSection — 422. Не передано в PUT — не меняется; смена пересобирает квартиры */
+        Joints: {
+            /** @enum {string|null} */
+            start?: "wall" | "yard" | null;
+            /** @enum {string|null} */
+            end?: "wall" | "yard" | null;
+        } | null;
         /** @description v1.2. Место квартиры (или помещения коммерции в ground) в секции: x от 0 до sectionLength, z от −depth/2 до +depth/2 */
         LayoutSlot: {
-            /** @enum {string} */
-            side: "front" | "back" | "through";
+            /**
+             * @description start и end (v1.15) — только в cornerSection: окна на торец; width — ширина вдоль фасада, depth — вглубь
+             * @enum {string}
+             */
+            side: "front" | "back" | "through" | "start" | "end";
             x0: number;
             x1: number;
             z0: number;
@@ -1829,10 +1856,10 @@ export interface components {
             /** @description v1.2. Номер секции (с 1); null — корпус без шаблона */
             readonly section?: number | null;
             /**
-             * @description v1.2. Основной фасад квартиры; through — сквозная (только premium). v1.3: у машино-места — куда оно открыто к проезду (front = +z, back = −z)
+             * @description v1.2. Основной фасад квартиры; start и end (v1.15) — окна только на торец (угловая секция); through — сквозная (только premium). v1.3: у машино-места — куда оно открыто к проезду (front = +z, back = −z)
              * @enum {string|null}
              */
-            readonly side?: "front" | "back" | "through" | null;
+            readonly side?: "front" | "back" | "through" | "start" | "end" | null;
             /** @description v1.2. Угловая: есть окна на торце корпуса */
             readonly corner?: boolean;
             /** @description v1.2. Участки фасадов с окнами квартиры на её этаже */

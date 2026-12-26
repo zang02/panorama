@@ -62,6 +62,7 @@ class Building(Base):
     sales_stage: Mapped[str] = mapped_column(String(8), default="ddu", server_default="ddu")
     handover: Mapped[str | None] = mapped_column(String(8), nullable=True)
     views: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")  # v1.13: виды из окон
+    joints: Mapped[dict | None] = mapped_column(JSONB, nullable=True)  # v1.15: что стоит у торцов
     line: Mapped[str | None] = mapped_column(String(8), nullable=True)  # v1.12: линия уличного фасада
     terraces: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")  # v1.11: [{unit, kind}]
     finishes: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)

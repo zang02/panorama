@@ -35,6 +35,7 @@ import finishes as FIN  # noqa: E402
 import terraces as TER  # noqa: E402
 import make_demo as D  # noqa: E402
 import market as MKT  # noqa: E402
+import sections as SEC  # noqa: E402
 import views as VW  # noqa: E402
 
 NO_MARKET = dict(kitchen=None, line=None, views=[], liquid=False)  # v1.12: паркинг и кладовые
@@ -45,7 +46,8 @@ rules = D.rules
 CATALOG = json.loads((R / 'env-catalog.json').read_text(encoding='utf-8'))['types']
 
 DISTRICT = 'arena-city'
-GEO = dict(lat=43.22, lon=76.85, northDeg=0.0, utcOffset=5.0, mountainsDeg=180.0)  # Алматы, Алатауский район (приблизительно)
+# v1.15: свободное поле у улицы Бауыржана Момышулы, 0,9 км севернее «Алматы Арены» (Алатауский район); размещение условное: генплана с адресами нет
+GEO = dict(lat=43.2738, lon=76.82225, northDeg=0.0, utcOffset=5.0, mountainsDeg=180.0)
 LEN = {4: 21.6, 5: 26.4, 6: 30.0}
 DEPTH = 16.2
 LANE = 20.0       # малая улица между столбцами квадратов (между фасадами)
@@ -237,6 +239,10 @@ def complex_for(cfg):
             bd['perFloor'] = L.per_floor(bd, lays)
             bd['geometry'] = L.building_geometry(bd, lays)
             res.append(bd)
+        joints = SEC.detect(res)   # v1.15: корпуса квадрата стоят вплотную — глухие торцы и угловые секции
+        for bd in res:
+            bd['joints'] = joints[bd['id']]
+            bd['geometry'] = L.building_geometry(bd, lays)
         phase_blds.append(res)
         buildings += res
         # проезд: рампа (у корпуса стороны проезда) и пешеходная калитка (у углового корпуса)
@@ -274,7 +280,7 @@ def complex_for(cfg):
             px, pz, _ = to_world(cxl, 0.0, 0.0, mirror, ox, oz)
             park = dict(id=f'b_{slug}_p{ph.lower()}', name=f"{cfg['short']} {ph}, подземный паркинг", code=f'P{ph}', phase=ph, kind='parking',
                         frame='slab', material='concrete', color=None, groundMaterial=None, floors=1, perFloor=0, x=px, z=pz, rot=0.0,
-                        ptype='underground', layout=None, line=None, views=[], terraces=[], sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
+                        ptype='underground', layout=None, line=None, joints=None, views=[], terraces=[], sections=1, sectionFloors=None, w=round(xe - xw, 2), d=round(Do + 2 * pk['ez'], 2),
                         rampSide='start' if mirror else 'end', rampAt=round(ramp_z, 2), finishes=[], finishMix=None,
                         storageBays=pk['bays'], model=None)
             park['perFloor'] = PK.per_floor(park, res, lays)
@@ -339,7 +345,7 @@ def streets(cxs, gls, cfgs):
         env_item('e_shop', 'shop', 'Супермаркет', 140.0, N - 10 - 26 - 15, 0.0),
         env_item('e_kinder', 'kindergarten', 'Детский сад «Балапан»', -220.0, N - 10 - 34 - 40, 0.0),
         env_item('e_clinic', 'clinic', 'Поликлиника № 12', W - 10 - 12 - 9, 60.0, -90.0),
-        env_item('e_hosp', 'hospital', 'Городская больница', E + 10 + 12 + 9, -60.0, 90.0),
+        env_item('e_hosp', 'hospital', 'Городская больница', 330.0, N - 10 - 12 - 9, 0.0),
         env_item('e_school', 'school', 'Школа-лицей № 7', -120.0, S + 10 + 14 + 87.5, 180.0),
     ]
     own = {}

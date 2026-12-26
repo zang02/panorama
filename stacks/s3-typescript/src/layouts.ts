@@ -4,18 +4,20 @@ import { readFileSync } from 'node:fs';
 import { config, HttpError } from './lib.ts';
 import { TERRACE_COEF, terraceFor, cleanTerraces, kindsOf, type Terrace, type TerraceIn } from './terraces.ts';
 import { LINES, VIEW_KINDS, VIEW_SIDES, type LiquidityRule, type ViewIn } from './market.ts';
+import { sectionPlan, orderSlots, cornerOf, jointsError, jointsOf, type Joints } from './sections.ts';
 import { firstPrice, FINISH_IDS, defaultFinishes } from './finishes.ts';
 
-export type Slot = { side: 'front' | 'back' | 'through'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number; kitchen?: 'studio' | 'separate' | null };
+export type Slot = { side: 'front' | 'back' | 'through' | 'start' | 'end'; x0: number; x1: number; z0: number; z1: number; rooms: number; corner: 'start' | 'end' | null; width: number; depth: number; area: number; kitchen?: 'studio' | 'separate' | null };
 export type Ground = { side: 'front' | 'back'; x0: number; x1: number; z0: number; z1: number; area: number };
 export type Layout = {
   id: string; title: string; class: string; sectionLength: number; depth: number; corridor: number; floorHeight: number;
   groundFloorHeight: number; ceiling: number; groundCommercial: boolean; groundApartments?: boolean; pricePerM2: number; pricePerM2ByRooms?: Record<string, number>; commercialPerM2?: number; commercialByLine?: Record<string, number>; perFloor: number;
   core: { x0: number; x1: number; z0: number; z1: number }; slots: Slot[]; ground: Ground[]; groundVariants?: Ground[][];
+  cornerSection?: { slots: Slot[]; ground: Slot[]; lobby: { x0: number; x1: number }; core: { x0: number; x1: number; z0: number; z1: number } };
   edgeFloorHeight?: number; edgeCeiling?: number; groundCeilings?: { front: number; back: number };
 };
 export type Span = { side: string; from: number; to: number };
-export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null; finishMix?: number | null; terraces?: TerraceIn[] | null; line?: string | null; views?: ViewIn[] | null };
+export type LayoutBuilding = { code: string; kind: string; layout?: string | null; sections?: number | null; sectionFloors?: number[] | null; floors: number; finishes?: string[] | null; finishMix?: number | null; terraces?: TerraceIn[] | null; line?: string | null; views?: ViewIn[] | null; joints?: { start?: string | null; end?: string | null } | null };
 export type GenUnit = {
   category: 'apartment' | 'commercial'; number: string; floor: number; idx: number; rooms: number; area: number; section: number;
   side: string; corner: boolean; facade: Span[]; plan: number[][]; depth: number; view: string; purpose: null; price: number; ceiling: number | null; terrace: Terrace | null;
@@ -65,9 +67,9 @@ export function buildingGeometry(b: LayoutBuilding) {
     const x0 = -L / 2 + i * lay.sectionLength;
     const fy = floorY(lay, f);
     sections.push({ index: i + 1, x0: r2(x0), x1: r2(x0 + lay.sectionLength), floors: f, height: fy[fy.length - 1], floorY: fy });
-    const c = lay.core;
+    const sp = sectionPlan(lay, b, i, floors.length), c = sp.core; // v1.15: у угловой секции своя лестница и вход из вестибюля
     cores.push({ section: i + 1, x0: r2(x0 + c.x0), x1: r2(x0 + c.x1), z0: c.z0, z1: c.z1 });
-    entrances.push({ section: i + 1, side: 'back', from: r2(x0 + c.x0), to: r2(x0 + c.x1) });
+    entrances.push({ section: i + 1, side: 'back', from: r2(x0 + sp.entrance.x0), to: r2(x0 + sp.entrance.x1) });
   });
   return {
     layout: lay.id, length: r2(L), depth: lay.depth, floorHeight: h, groundFloorHeight: g, ceiling: lay.ceiling,
@@ -78,7 +80,7 @@ export function buildingGeometry(b: LayoutBuilding) {
 }
 
 const view = (side: string, corner: boolean) => {
-  const base = ({ front: 'на город', back: 'во двор', through: 'на две стороны' } as Record<string, string>)[side];
+  const base = ({ front: 'на город', back: 'во двор', through: 'на две стороны', start: 'на боковую улицу', end: 'на боковую улицу' } as Record<string, string>)[side];
   return corner ? `угловая, ${base}` : base;
 };
 
@@ -108,7 +110,7 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
   const lay = LAYOUTS.get(b.layout!)!;
   const geo = buildingGeometry(b)!;
   const floors = sectionFloors(b);
-  const first = 0, last = floors.length - 1;
+  const ns = floors.length, plans = floors.map((_, i) => sectionPlan(lay, b, i, ns));
   const out: GenUnit[] = [];
   const shift = (i: number) => geo.sections[i].x0;
   if (lay.groundCommercial) {
@@ -126,24 +128,22 @@ export function generateUnits(b: LayoutBuilding): GenUnit[] {
       });
     }
   }
-  const sideOrd = { front: 0, through: 0, back: 1 } as const;
-  const order = [...lay.slots].sort((a, c) => sideOrd[a.side] - sideOrd[c.side] || a.x0 - c.x0);
   const top = Math.max(...floors);
   const kinds = kindsOf(b), groundApts = !!lay.groundApartments;
   for (let floor = groundApts || !lay.groundCommercial ? 1 : 2; floor <= top; floor++) {
     let n = 0;
     floors.forEach((f, si) => {
       if (floor > f) return;
-      for (const sl of order) {
-        if (floor === 1 && groundApts && sl.side !== 'back') continue; // v1.11: со двора — квартиры, с улицы — коммерция
+      for (const sl of orderSlots(floor === 1 && groundApts ? plans[si].ground : plans[si].slots)) { // v1.11: на первом этаже со двора — квартиры, с улицы — коммерция
         n++;
         const x0 = shift(si) + sl.x0, x1 = shift(si) + sl.x1;
-        const corner = (sl.corner === 'start' && si === first) || (sl.corner === 'end' && si === last) ? sl.corner : null;
+        const corner = cornerOf(sl, b, si, ns), toret = sl.side === 'start' || sl.side === 'end';
         const spans: Span[] = [];
         if (sl.side === 'front' || sl.side === 'through') spans.push({ side: 'front', from: r2(x0), to: r2(x1) });
         if (sl.side === 'back' || sl.side === 'through') spans.push({ side: 'back', from: r2(x0), to: r2(x1) });
         let { z0, z1, area, depth } = sl;
-        const key = `${floor}${String(n).padStart(2, '0')}`, kind = kinds.get(key);
+        if (toret) spans.push({ side: sl.side, from: z0, to: z1 }); // v1.15: квартира угловой секции, окна только на торец
+        const key = `${floor}${String(n).padStart(2, '0')}`, kind = toret ? undefined : kinds.get(key);
         const ter = kind ? terraceFor(kind, sl.side, x0, x1, lay.depth) : null;
         if (kind === 'setback') {
           if (sl.side === 'back') z0 = z0 + ter!.depth; else z1 = z1 - ter!.depth;
@@ -201,7 +201,10 @@ export function normalizeBuilding(b: any, strictTerraces = true) {
   const vs = b.views ?? [];
   if (!Array.isArray(vs) || vs.length > 100 || vs.some((v: any) => !v || !VIEW_SIDES.includes(v.side) || !VIEW_KINDS.includes(v.kind) || !Number.isInteger(v.floorMin) || v.floorMin < 1 || (v.section != null && !(Number.isInteger(v.section) && v.section >= 1)))) bad('views: [{side, kind, floorMin, section}]');
   const views: ViewIn[] = b.kind === 'residential' && b.layout ? vs.map((v: any) => ({ side: v.side, kind: v.kind, floorMin: v.floorMin, section: v.section ?? null })) : [];
-  const gm = { views, line: (b.line ?? null) as string | null, phase: (b.phase ?? null) as string | null, storageBays: sb, groundMaterial: (b.groundMaterial ?? null) as string | null, finishMix: (b.finishMix ?? null) as number | null };
+  const je = jointsError({ joints: b.joints, kind: b.kind }, layout ? LAYOUTS.get(layout) : undefined, b.sections ?? 1);
+  if (je) bad(je);
+  const jt = jointsOf(b), joints: Joints = jt.start || jt.end ? jt : null; // v1.15
+  const gm = { views, joints, line: (b.line ?? null) as string | null, phase: (b.phase ?? null) as string | null, storageBays: sb, groundMaterial: (b.groundMaterial ?? null) as string | null, finishMix: (b.finishMix ?? null) as number | null };
   const hasW = b.w != null, hasD = b.d != null;
   if (hasW || hasD) {
     if (b.kind !== 'parking' || b.ptype !== 'underground') bad('w и d допустимы только для подземного паркинга');

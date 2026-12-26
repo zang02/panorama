@@ -1,5 +1,5 @@
 /* shared/roomlayout.js — раскладка комнат квартиры по размеру и типу: общая для 2D-плана (ui/plans.js) и 3D-вида в разрезе (shared/interior3d.js).
-   Обычный скрипт: регистрирует ZHK3D.roomLayout = {TPL, SHORT, CORR, strip, roomsFor, doorsFor, entranceFor, windowsFor, winMarks}. Система координат — «вход сверху (v=0), фасад снизу (v=Dp)». */
+   Обычный скрипт: регистрирует ZHK3D.roomLayout = {frame, canon, TPL, SHORT, CORR, strip, roomsFor, doorsFor, entranceFor, windowsFor, winMarks}. Система координат — «вход сверху (v=0), фасад снизу (v=Dp)». */
 (function(root){
 'use strict';
 const Z=root.ZHK3D=root.ZHK3D||{};
@@ -65,5 +65,17 @@ function windowsFor(rooms,v,a,b){
   const o=[];rooms.forEach(r=>{if(Math.abs(r[1]-v)>1e-6&&Math.abs(r[3]-v)>1e-6)return;
     const f=Math.max(a,r[0]),t=Math.min(b,r[2]),w=t-f;if(w<1.2)return;const n=w>4.2?2:1,bay=w/n,ww=Math.max(0.9,Math.min(2.1,bay*0.55));
     for(let i=0;i<n;i++){const c=f+(i+0.5)*bay;o.push([c-ww/2,c+ww/2]);}});return o;}
-Z.roomLayout={TPL,SHORT,CORR,strip,roomsFor,doorsFor,entranceFor,windowsFor,winMarks};
+/** Система плана квартиры: габарит W × Dp (фасад внизу, вход сверху) и перевод в систему корпуса — at(mx, mz) → [x, z], dir(nx, nz) → [x, z].
+    turn: 0 — окна на front, 180 — во двор, 90 и 270 — только на торец (угловая секция, контракт 1.15: side = start | end). */
+function frame(u){
+  const xs=u.plan.map(p=>p[0]),zs=u.plan.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),w=x1-x0,d=z1-z0;
+  if(u.side==='start')return{turn:90,W:d,Dp:w,at:(x,z)=>[x1-z,z0+x],dir:(x,z)=>[-z,x]};
+  if(u.side==='end')return{turn:270,W:d,Dp:w,at:(x,z)=>[x0+z,z1-x],dir:(x,z)=>[z,-x]};
+  if(u.side==='back'&&d<=10)return{turn:180,W:w,Dp:d,at:(x,z)=>[x1-x,z1-z],dir:(x,z)=>[-x,-z]};
+  return{turn:0,W:w,Dp:d,at:(x,z)=>[x0+x,z0+z],dir:(x,z)=>[x,z]};}
+/** Квартира с окнами только на торец — как обычная с окнами на front: план и фасад повёрнуты; остальные возвращаются как есть. */
+function canon(u){
+  if(!u||!u.plan||(u.side!=='start'&&u.side!=='end'))return u;const f=frame(u);
+  return Object.assign({},u,{side:'front',toret:u.side,plan:[[0,0],[f.W,0],[f.W,f.Dp],[0,f.Dp]],facade:(u.facade||[]).map(()=>({side:'front',from:0,to:f.W}))});}
+Z.roomLayout={frame,canon,TPL,SHORT,CORR,strip,roomsFor,doorsFor,entranceFor,windowsFor,winMarks};
 })(typeof globalThis!=='undefined'?globalThis:this);

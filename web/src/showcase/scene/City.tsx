@@ -7,6 +7,8 @@ import { modelUrl } from '../data';
 import { neighborBuildings } from '../../lib/district';
 import { useShowcase } from '../store';
 import { KenneyModel } from './Env';
+import { CityModel } from './CityModel';
+import { cityMap, useCityData } from '../../lib/citymap';
 
 const SET = 'kenney-city-commercial';
 
@@ -19,7 +21,15 @@ function Item({ it, matte, scale }: { it: ContextItem; matte?: THREE.Material; s
   );
 }
 
+/** Есть карта места — настоящие дома вокруг; нет — условные кварталы Kenney. */
 function CityImpl() {
+  const geo = useShowcase((s) => s.complex?.geo);
+  const data = useCityData(geo);
+  if (cityMap().covers(geo)) return data ? <CityModel data={data} /> : null;
+  return <ContextCity />;
+}
+
+function ContextCity() {
   const complexId = useShowcase((s) => s.complexId);
   const buildings = useShowcase((s) => s.buildings);
   const env = useShowcase((s) => s.env);

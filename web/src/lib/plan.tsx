@@ -2,7 +2,7 @@
 import { terraces } from './terraces';
 import type { Building, FinishId, Unit } from '../api/client';
 import { STATUS } from './status';
-import { loggiaIndex, planBox, roomPlan, windowLayout } from './sections';
+import { canonUnit, loggiaIndex, planBox, roomPlan, windowLayout } from './sections';
 import { formatNumber } from './format';
 
 type PlanRoom = [x: number, y: number, w: number, h: number, name: string];
@@ -44,7 +44,8 @@ function FinishDefs() {
 const TXT = '#94a3b8';
 
 /** Планировка по реальному контуру квартиры (поле plan): комнаты, окна на фасадах, лоджия, вход со стороны коридора. */
-function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' | 'rooms' | 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'> & Partial<Pick<Unit, 'terrace' | 'kitchen'>>; className: string; finish?: FinishId | null }) {
+function RealPlanSVG({ unit: src, className, finish }: { unit: Pick<Unit, 'category' | 'rooms' | 'plan' | 'side' | 'facade' | 'idx' | 'corner' | 'depth'> & Partial<Pick<Unit, 'terrace' | 'kitchen'>>; className: string; finish?: FinishId | null }) {
+  const unit = canonUnit(src);
   const box = planBox(unit)!;
   const { w, d } = box;
   const through = unit.side === 'through';
@@ -64,7 +65,7 @@ function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' 
   const span = unit.facade?.find((f) => f.side === 'front' || f.side === 'back');
   const fw = span ? span.to - span.from : w;
   const lay = windowLayout(fw);
-  const logI = comm || (ter && ter.kind !== 'roof') || unit.idx === undefined ? null : loggiaIndex(unit as Pick<Unit, 'rooms' | 'idx' | 'side' | 'category'>, fw);
+  const logI = comm || unit.toret || (ter && ter.kind !== 'roof') || unit.idx === undefined ? null : loggiaIndex(unit as Pick<Unit, 'rooms' | 'idx' | 'side' | 'category'>, fw);
   const endWin = unit.facade?.find((f) => f.side === 'start' || f.side === 'end');
   const WIN = '#38bdf8';
   const winRects: React.ReactNode[] = [];
@@ -134,7 +135,7 @@ function RealPlanSVG({ unit, className, finish }: { unit: Pick<Unit, 'category' 
       )}
       {through && full?.entrance && <rect x={(full.entrance.wall === 'x1' ? w : 0) - 0.2} y={full.entrance.c - 0.45} width={0.4} height={0.9} fill="#f59e0b" />}
       {!through && !comm && <rect x={px(full?.entrance?.c ?? w * 0.2) - 0.45} y={facadeBottom ? -0.2 : d - 0.2} width={0.9} height={0.4} fill="#f59e0b" />}
-      <text x={w / 2} y={d + (ldir > 0 ? (logI !== null ? 3.4 : 2.1) : 2.1) + (facadeBottom ? 0 : 0)} textAnchor="middle" fontSize={0.8} fill="#64748b">{formatNumber(w, 1)} × {formatNumber(d, 1)} м{unit.side === 'through' ? ' · окна на две стороны' : ''}</text>
+      <text x={w / 2} y={d + (ldir > 0 ? (logI !== null ? 3.4 : 2.1) : 2.1) + (facadeBottom ? 0 : 0)} textAnchor="middle" fontSize={0.8} fill="#64748b">{formatNumber(w, 1)} × {formatNumber(d, 1)} м{unit.side === 'through' ? ' · окна на две стороны' : unit.toret ? ' · окна на торец' : ''}</text>
     </svg>
   );
 }

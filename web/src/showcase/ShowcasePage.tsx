@@ -2,7 +2,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Box, Building2, SlidersHorizontal } from 'lucide-react';
+import { Box, Building2, MapPinned, SlidersHorizontal } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../api/client';
 import { matchUnit } from '../lib/filters';
@@ -30,6 +30,7 @@ import { CardScreen, FilterSheet, MODES, TabBar, TapPreview } from './ui/Mobile'
 import { hideSplash } from '../lib/native';
 
 const Scene3D = lazy(() => import('./scene/Scene3D'));
+const CityMapHost = lazy(() => import('./ui/CityMapHost'));
 
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -84,6 +85,16 @@ function Browse({ onPick }: { onPick: (u: Unit) => void }) {
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <Results onPick={onPick} hideCount />
     </div>
+  );
+}
+
+/** Карта города с ориентирами: открывается поверх любого режима. */
+function MapButton() {
+  const openMap = useShowcase((s) => s.openMap);
+  return (
+    <button type="button" onClick={() => openMap({ unit: null })} data-testid="open-map" className="glass inline-flex min-h-12 items-center gap-1.5 rounded-2xl px-4 text-[13px] font-bold text-slate-200 shadow-xl hover:text-white">
+      <MapPinned className="size-4" />Карта
+    </button>
   );
 }
 
@@ -333,6 +344,7 @@ export default function ShowcasePage() {
       >
         {isMobile && <div className="glass flex min-h-11 min-w-0 max-w-[70%] items-center rounded-2xl px-3 shadow-xl"><ComplexPicker /></div>}
         {!isMobile && <ModeSwitch />}
+        {!isMobile && <MapButton />}
         <SettingsMenu />
       </div>
 
@@ -410,6 +422,7 @@ export default function ShowcasePage() {
 
       {!isMobile && <HoverCard />}
       <ParkingPlanWindow />
+      <Suspense fallback={null}><CityMapHost /></Suspense>
 
       {loading && (
         <div className="absolute inset-0 z-50 grid place-items-center bg-ink-950/80 backdrop-blur-sm" role="status" data-testid="loading">

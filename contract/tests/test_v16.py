@@ -15,8 +15,8 @@ LAYS = LAY.load_layouts()
 SHOW = json.loads((ROOT / 'seed/showcase.json').read_text(encoding='utf8'))
 ARENA = {c['id']: c for c in SHOW['complexes'] if c['id'].startswith('cx_arena')}
 EXPECT = {  # id: (квартир, очередей, класс шаблона, потолок типового, крайнего); v1.7: очередь — квадрат на 274 (Life — 339) квартиры
-    'cx_arena_park': (1498, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (1501, 5, 'plus', 3.0, 3.3),
-    'cx_arena_sport': (2090, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (1785, 5, 'biz', 3.0, 3.3),
+    'cx_arena_park': (1471, 5, 'biz', 3.0, 3.3), 'cx_arena_balance': (1473, 5, 'plus', 3.0, 3.3),
+    'cx_arena_sport': (2055, 7, 'lite', 2.7, 3.0), 'cx_arena_life': (1770, 5, 'biz', 3.0, 3.3),
 }
 PER_PHASE = {'cx_arena_park': 274, 'cx_arena_balance': 274, 'cx_arena_sport': 274, 'cx_arena_life': 339}  # по заданию, этажи 2+; дворовые квартиры первого этажа — сверх
 AMEN = {'cx_arena_park': {'ev_charger', 'amphitheater', 'promenade'}, 'cx_arena_balance': {'playground', 'installation'},

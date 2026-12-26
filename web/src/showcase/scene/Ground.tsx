@@ -2,7 +2,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { invalidate } from '@react-three/fiber';
-import { siteStreets } from '../../lib/context';
+import { siteStreets, STREET_TAIL } from '../../lib/context';
 import { applyPhoto, scaleBoxUV, groundTexture, roadTopUV, usePhotoReady } from '../../lib/textures';
 import { useShowcase } from '../store';
 import { Tree } from './Env';
@@ -10,6 +10,8 @@ import { Courtyard } from './Courtyard';
 import { trenchPolygon } from '../../lib/parking';
 import { neighborBuildings } from '../../lib/district';
 import { useParkingSite, useParkingSites } from '../parkingSite';
+import { cityMap, cityRadius } from '../../lib/citymap';
+import { useProfile, useQuality } from '../../lib/quality';
 import { parkToWorld } from './ParkingXray';
 
 const dummy = new THREE.Object3D();
@@ -48,14 +50,18 @@ function GroundImpl() {
   const tex = useMemo(() => groundTexture('#c3c8c0', '#c9d3dc'), []);
   useEffect(() => () => tex.dispose(), [tex]);
   const { roads, lawn, bounds } = st;
-  const R = Math.max(420, bounds.radius + 240); // основание шире района, чтобы край не был виден
+  // основание шире района, чтобы край не был виден; с городом вокруг — шире города
+  const geo = useShowcase((s) => s.complex?.geo);
+  const cityR = cityRadius(useProfile(), useQuality((s) => s.mobile), useQuality((s) => s.eco));
+  const R = Math.max(420, bounds.radius + 240, cityMap().covers(geo) ? cityR * 2.2 : 0);
   const asphaltOn = usePhotoReady('asphalt-road');
   const asphalt = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color: '#3a4048', roughness: 0.9 }), 'asphalt-road', { uvMeters: 1, tint: 0.1 }), []);
   const walk = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color: '#c9c6bd', roughness: 0.95 }), 'concrete-rough', { tint: 0.5 }), []);
   const grass = useMemo(() => applyPhoto(new THREE.MeshStandardMaterial({ color: '#6b9a5a', roughness: 0.95 }), 'grass', { tint: 0.35 }), []);
   // улицы: у одиночного ЖК — как раньше (длинные полосы), в районе — на всю его длину и ещё по 60 м за угол
-  const spanX = extra.length ? bounds.maxX - bounds.minX + 2 * 60 : R * 1.6;
-  const spanZ = extra.length ? bounds.maxZ - bounds.minZ + 2 * 60 : R * 1.6;
+  const tail = extra.length ? STREET_TAIL.district : cityMap().covers(geo) ? STREET_TAIL.city : null;
+  const spanX = tail ? bounds.maxX - bounds.minX + 2 * tail : R * 1.6;
+  const spanZ = tail ? bounds.maxZ - bounds.minZ + 2 * tail : R * 1.6;
   const walkX = useMemo(() => scaleBoxUV(new THREE.BoxGeometry(spanX, 0.2, 3), spanX, 0.2, 3, 1), [spanX]);
   const walkZ = useMemo(() => scaleBoxUV(new THREE.BoxGeometry(3, 0.2, spanZ), 3, 0.2, spanZ, 1), [spanZ]);
   const roadGeoX = useMemo(() => roadTopUV(new THREE.BoxGeometry(spanX, 0.16, 9), 'x', 9, 6), [spanX]);

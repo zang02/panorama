@@ -1,6 +1,6 @@
 /* Элементы мобильного интерфейса: нижняя таб-панель режимов, лист фильтров, предпросмотр по касанию, карточка на весь экран. */
 import { useEffect, useRef, useState } from 'react';
-import { Box, Camera, ChevronLeft, Layers, ParkingSquare, Share2, Sun, X } from 'lucide-react';
+import { Box, Camera, ChevronLeft, Layers, MapPinned, ParkingSquare, Share2, Sun, X } from 'lucide-react';
 import clsx from 'clsx';
 import type { Unit } from '../../api/client';
 import { findParking, levelLabel } from '../../lib/parking';
@@ -26,6 +26,7 @@ export const MODES: { id: Mode; label: string; icon: typeof Box }[] = [
 export function TabBar() {
   const mode = useShowcase((s) => s.mode);
   const set = useShowcase((s) => s.set);
+  const openMap = useShowcase((s) => s.openMap);
   const hasParking = useShowcase((s) => !!findParking(s.buildings));
   const freeSpots = useShowcase((s) => s.units.reduce((n, u) => n + (u.category === 'parking' && u.status === 'free' ? 1 : 0), 0));
   return (
@@ -58,6 +59,10 @@ export function TabBar() {
           </button>
         ))}
       </div>
+      <button type="button" data-testid="open-map" onClick={() => openMap({ unit: null })} className="my-1 flex min-w-0 flex-[0_0_16%] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold text-slate-400 active:bg-white/10">
+        <MapPinned className="size-5" />
+        Карта
+      </button>
     </nav>
   );
 }

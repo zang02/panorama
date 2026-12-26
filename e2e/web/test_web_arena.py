@@ -14,7 +14,7 @@ from test_web_showcase import OPEN_TIMEOUT, open_showcase
 
 SHOTS8 = pathlib.Path(os.environ.get('ZHK_SHOTS8', '/tmp/zhk-shots/s8'))
 KEYS = {'park': 'Park', 'balance': 'Balance', 'sport': 'Sport', 'life': 'Life'}
-APARTMENTS = {'park': 1498, 'balance': 1501, 'sport': 2090, 'life': 1785}  # очередей × квартир в очереди (274; у Life 339)
+APARTMENTS = {'park': 1471, 'balance': 1473, 'sport': 2055, 'life': 1770}  # очередей × квартир в очереди (274; у Life 339)
 
 
 @pytest.fixture(scope='module')

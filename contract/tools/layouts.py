@@ -34,6 +34,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import finishes as FIN  # noqa: E402
 import terraces as TER  # noqa: E402
 import market as MKT  # noqa: E402
+import sections as SEC  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 LAYOUTS_PATH = HERE.parent / 'layouts.json'
@@ -142,6 +143,14 @@ _ARENA_SLOTS = {
                back=[(12.6, 18.6, 1, ''), (18.6, 30.0, 3, 'e')],
                ground=[(0.0, 15.0), (15.0, 30.0)]),
 }
+# v1.15: угловая секция квартала — к дворовому фасаду у начала секции примыкает соседний корпус глубиной 16,2 м. Слот стороны start — квартира у торца:
+# (x1, комнаты) по глубине 7,2 м от торца; back — от 16,2 м, где двор открыт; ground — квартиры первого этажа, lobby — вестибюль со входом со двора
+_CORNER_CORE = (10.2, 16.2)
+_ARENA_CORNER = {
+    4: dict(toret=(8.4, 2), back=[(16.2, 21.6, 1, 'e')], ground=[], lobby=(16.2, 21.6)),
+    5: dict(toret=(8.4, 2), back=[(16.2, 26.4, 2, 'e')], ground=[(20.4, 26.4, 1, 'e')], lobby=(16.2, 20.4)),
+    6: dict(toret=(8.4, 2), back=[(16.2, 22.2, 1, ''), (22.2, 30.0, 2, 'e')], ground=[(22.2, 30.0, 2, 'e')], lobby=(16.2, 22.2)),
+}
 _ARENA_CLASSES = {
     'biz': dict(cls='business', title='Бизнес', price=0.70, ceiling=3.0, edge=3.3),
     'plus': dict(cls='comfort-plus', title='Комфорт+', price=0.58, ceiling=3.0, edge=3.3),
@@ -154,7 +163,7 @@ for _k, _slots in _ARENA_SLOTS.items():
             'class': _cl['cls'], 'depth': 16.2, 'corridor': 1.8,
             'floorHeight': round(_cl['ceiling'] + 0.3, 2), 'groundFloorHeight': 4.5, 'ceiling': _cl['ceiling'],
             'edgeFloorHeight': round(_cl['edge'] + 0.3, 2), 'edgeCeiling': _cl['edge'], 'groundCeilings': {'front': 4.2, 'back': 3.9},
-            'groundCommercial': True, 'pricePerM2': _cl['price'], **_slots,
+            'groundCommercial': True, 'pricePerM2': _cl['price'], 'cornerOf': int(str(_k)[0]), **_slots,
         })
 
 
@@ -175,27 +184,39 @@ def ground_of(lay: dict, code: str, si: int) -> list[dict]:
     return gv[(sum(ord(c) for c in code) + si) % len(gv)] if gv else lay['ground']
 
 
+def corner_section(s: dict, slot) -> dict | None:
+    """Layout.cornerSection: состав угловой секции (sections.py). Квартиры на фасад front — как у обычной секции на столько же квартир."""
+    if 'cornerOf' not in s:
+        return None
+    k = s['cornerOf']
+    c, half, inner = _ARENA_CORNER[k], s['depth'] / 2, s['corridor'] / 2
+    front = [slot('front', x0, x1, rooms, cr) for x0, x1, rooms, cr in _ARENA_SLOTS[k]['front']]
+    x1, rooms = c['toret']
+    fw = half - inner  # окна на торец: ширина фасада квартиры — глубина слота
+    toret = {'side': 'start', 'x0': 0.0, 'x1': x1, 'z0': _r(-half), 'z1': _r(-inner), 'rooms': rooms, 'corner': None, 'width': _r(fw), 'depth': x1,
+             'area': round(x1 * fw * NET, 1), 'kitchen': MKT.slot_kitchen(rooms, 'start', fw)}
+    back = lambda l: [slot('back', a, b, rm, cr) for a, b, rm, cr in l]  # noqa: E731
+    out = {'slots': front + [toret] + back(c['back']), 'ground': back(c['ground']), 'lobby': {'x0': c['lobby'][0], 'x1': c['lobby'][1]},
+           'core': {'x0': _CORNER_CORE[0], 'x1': _CORNER_CORE[1], 'z0': _r(-half), 'z1': _r(inner)}}
+    assert len(out['slots']) == k, s['id']
+    return out
+
+
 def build_catalog() -> dict:
     """Нормализованный каталог: слоты с планом и площадью в координатах секции (x от 0, z от −depth/2)."""
     out = []
     for s in SPECS:
         d, c = s['depth'], s['corridor']
         half, inner = d / 2, c / 2
-        slots = []
-        for side in ('front', 'back', 'through'):
-            for x0, x1, rooms, corner in s.get(side, []):
-                if side == 'front':
-                    z0, z1 = inner, half
-                elif side == 'back':
-                    z0, z1 = -half, -inner
-                else:
-                    z0, z1 = -half, half
-                w, dep = x1 - x0, z1 - z0
-                slots.append({
-                    'side': side, 'x0': x0, 'x1': x1, 'z0': _r(z0), 'z1': _r(z1), 'rooms': rooms,
+
+        def slot(side, x0, x1, rooms, corner):
+            z0, z1 = {'front': (inner, half), 'back': (-half, -inner), 'through': (-half, half)}[side]
+            w, dep = x1 - x0, z1 - z0
+            return {'side': side, 'x0': x0, 'x1': x1, 'z0': _r(z0), 'z1': _r(z1), 'rooms': rooms,
                     'corner': {'s': 'start', 'e': 'end'}.get(corner), 'width': _r(w), 'depth': _r(dep),
-                    'area': round(w * dep * NET, 1), 'kitchen': MKT.slot_kitchen(rooms, side, w),
-                })
+                    'area': round(w * dep * NET, 1), 'kitchen': MKT.slot_kitchen(rooms, side, w)}
+        slots = [slot(side, *q) for side in ('front', 'back', 'through') for q in s.get(side, [])]
+        corner = corner_section(s, slot)
         gr = lambda spans: [{'side': 'front', 'x0': a, 'x1': b, 'z0': _r(inner), 'z1': _r(half),  # noqa: E731
                              'area': round((b - a) * (half - inner) * NET, 1)} for a, b in spans]
         ground = gr(s['ground'])
@@ -216,6 +237,7 @@ def build_catalog() -> dict:
             'perFloor': len(slots), 'mix': mix,
             'core': {'x0': s['core'][0], 'x1': s['core'][1], 'z0': _r(-half), 'z1': _r(inner if c else half)},
             'slots': slots, 'ground': ground,
+            **({'cornerSection': corner} if corner else {}),
             **({'groundVariants': [gr(v) for v in ground_variants(s['sectionLength'])]} if s['groundCommercial'] else {}),
         })
     return {
@@ -286,9 +308,10 @@ def building_geometry(b: dict, layouts: dict[str, dict]) -> dict | None:
         x0 = -L / 2 + i * lay['sectionLength']
         fy = floor_y(lay, f)
         secs.append({'index': i + 1, 'x0': _r(x0), 'x1': _r(x0 + lay['sectionLength']), 'floors': f, 'height': fy[-1], 'floorY': fy})
-        c = lay['core']
+        sp = SEC.section_plan(lay, b, i, len(floors))  # v1.15: у угловой секции своя лестница и вход из вестибюля
+        c, en = sp['core'], sp['entrance']
         cores.append({'section': i + 1, 'x0': _r(x0 + c['x0']), 'x1': _r(x0 + c['x1']), 'z0': c['z0'], 'z1': c['z1']})
-        entrances.append({'section': i + 1, 'side': 'back', 'from': _r(x0 + c['x0']), 'to': _r(x0 + c['x1'])})
+        entrances.append({'section': i + 1, 'side': 'back', 'from': _r(x0 + en['x0']), 'to': _r(x0 + en['x1'])})
     return {
         'layout': lay['id'], 'length': _r(L), 'depth': lay['depth'], 'floorHeight': h, 'groundFloorHeight': g,
         'ceiling': lay['ceiling'], 'groundCommercial': lay['groundCommercial'], 'corridor': lay['corridor'],
@@ -298,7 +321,7 @@ def building_geometry(b: dict, layouts: dict[str, dict]) -> dict | None:
 
 
 def _view(side: str, corner: str | None) -> str:
-    base = {'front': 'на город', 'back': 'во двор', 'through': 'на две стороны'}[side]
+    base = {'front': 'на город', 'back': 'во двор', 'through': 'на две стороны', 'start': 'на боковую улицу', 'end': 'на боковую улицу'}[side]
     return f'угловая, {base}' if corner else base
 
 
@@ -331,12 +354,13 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
 
     Номера: коммерция первого этажа — {code}-К{n} (n по всем секциям слева направо, с 1; с v1.11 — только с улицы, со двора квартиры {code}-1{n:02});
     квартиры — {code}-{этаж}{n:02}, n — сквозной номер на этаже по секциям слева направо (front, затем back
-    внутри секции, по x), idx = n − 1. Секция с меньшей этажностью просто не даёт квартир на верхних этажах.
+    внутри секции, по x), idx = n − 1. Состав крайних секций с учётом примыканий (v1.15) — sections.py. Секция с меньшей этажностью просто не даёт квартир на верхних этажах.
     """
     lay = layouts[b['layout']]
     geo = building_geometry(b, layouts)
     floors = section_floors(b)
-    first, last = 0, len(floors) - 1
+    ns = len(floors)
+    plans = [SEC.section_plan(lay, b, i, ns) for i in range(ns)]
     out: list[dict] = []
     code = b['code']
 
@@ -359,7 +383,6 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
                     'price': _commercial_price(lay, gsl['area'], back, b.get('line')),
                     'ceiling': unit_ceiling(lay, 'commercial', 1, floors[si], gsl['side']), 'terrace': None,
                 })
-    order = sorted(lay['slots'], key=lambda s: ({'front': 0, 'through': 0, 'back': 1}[s['side']], s['x0']))
     top = max(floors)
     ground_apts = bool(lay.get('groundApartments'))  # v1.11: на первом этаже со двора — квартиры, с улицы — коммерция
     start_floor = 1 if ground_apts or not lay['groundCommercial'] else 2
@@ -369,19 +392,21 @@ def generate_units(b: dict, layouts: dict[str, dict]) -> list[dict]:
         for si, f in enumerate(floors):
             if floor > f:
                 continue
-            for sl in order:
-                if floor == 1 and ground_apts and sl['side'] != 'back':
-                    continue
+            for sl in SEC.order(plans[si]['ground' if floor == 1 and ground_apts else 'slots']):
                 n += 1
                 x0, x1 = shift(si) + sl['x0'], shift(si) + sl['x1']
-                corner = sl['corner'] if (sl['corner'] == 'start' and si == first) or (sl['corner'] == 'end' and si == last) else None
+                corner = SEC.corner_of(sl, b, si, ns)
                 spans = []
                 if sl['side'] in ('front', 'through'):
                     spans.append({'side': 'front', 'from': _r(x0), 'to': _r(x1)})
                 if sl['side'] in ('back', 'through'):
                     spans.append({'side': 'back', 'from': _r(x0), 'to': _r(x1)})
                 z0, z1, area, depth = sl['z0'], sl['z1'], sl['area'], sl['depth']
+                if sl['side'] in ('start', 'end'):  # v1.15: квартира угловой секции, окна только на торец
+                    spans.append({'side': sl['side'], 'from': z0, 'to': z1})
                 kind = kinds.get(f'{floor}{n:02d}')
+                if kind and sl['side'] in ('start', 'end'):
+                    kind = None
                 ter = TER.terrace_for(kind, sl['side'], x0, x1, lay['depth']) if kind else None
                 if kind == 'setback':  # наружная стена отступает: квартира мельче на глубину террасы
                     z0, z1 = (_r(z0 + ter['depth']), z1) if sl['side'] == 'back' else (z0, _r(z1 - ter['depth']))

@@ -188,7 +188,7 @@ export function matchUnit(u: Unit, f: Filters, phaseByBuilding?: ReadonlyMap<str
   if (f.method !== 'all' && !u.financing?.methods.includes(f.method)) return false;
   if (f.program !== 'all' && !u.financing?.programs.includes(f.program)) return false;
   if (f.view !== 'all') {
-    if (f.view === 'corner' ? !u.corner : f.view === 'courtyard' ? u.side !== 'back' && u.side !== 'through' : u.side !== 'front' && u.side !== 'through') return false;
+    if (f.view === 'corner' ? !u.corner : f.view === 'courtyard' ? u.side !== 'back' && u.side !== 'through' : !u.side || u.side === 'back') return false;
   }
   const pMin = parseBound(f.priceMin);
   const pMax = parseBound(f.priceMax);

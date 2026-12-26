@@ -35,6 +35,9 @@ export const STREET_GAP = 14;
 
 /** Район: внешняя улица — внутренний край в 17,5 м от фасадов (газон 12 + тротуар 3 + обочина 2,5), ось на 7,5 м дальше. */
 export const DISTRICT_GAP = 25;
+export const streetGap = (district: boolean) => (district ? DISTRICT_GAP : STREET_GAP);
+/** Насколько улицы продолжаются за корпуса, м: у района и у одиночного ЖК с городом вокруг. */
+export const STREET_TAIL = { district: 60, city: 110 };
 
 export function siteStreets(buildings: Building[], env: EnvObject[], extra: Building[] = []): Streets & { bounds: ReturnType<typeof siteBounds>; quarter: ReturnType<typeof siteBounds> } {
   if (buildings.some((x) => geoOf(x))) {

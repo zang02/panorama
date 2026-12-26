@@ -1,7 +1,9 @@
 /* Планировки по реальным контурам квартир (контракт 1.2): раскладка комнат в прямоугольнике плана и окон на фасаде.
    Единая для 3D (окна), карточки и вида этажа. Координаты — метры в системе корпуса. */
 import '@shared/roomlayout.js';
+import '@shared/sections.js';
 import type { Unit } from '../api/client';
+import type { BuildingGeometry } from './layout';
 
 export interface WinLayout {
   n: number;
@@ -30,7 +32,20 @@ export function loggiaIndex(u: Pick<Unit, 'rooms' | 'idx' | 'side' | 'category'>
 
 type RawRoom = [x0: number, z0: number, x1: number, z1: number, name: string];
 export interface PlanDoor { a: number; b: number; axis: 'x' | 'z'; fixed: number; c: number; w: number; open: boolean }
+export type Joint = 'wall' | 'yard' | null;
+export interface JointsLike { joints?: { start?: Joint; end?: Joint } | null }
+interface SlotBox { side: string; x0: number; x1: number }
+export interface SectionsApi {
+  NAMES: Record<'' | 'wall' | 'yard', string>;
+  GAP: Record<'hall' | 'lobby' | 'service', string>;
+  /** Состав секции si (с 0) из n с учётом примыканий (контракт 1.15). */
+  plan<S extends SlotBox, C extends { x0: number; x1: number }>(lay: { slots: S[]; core: C; sectionLength: number; cornerSection?: unknown }, b: JointsLike, si: number, n: number): { slots: S[]; ground: S[]; core: C; entrance: { x0: number; x1: number }; yard: 'start' | 'end' | null };
+  count(lay: unknown, b: JointsLike, floors: number[]): { ground: number; typical: number };
+  gaps(geo: BuildingGeometry, sec: { index: number; x0: number; x1: number }, units: Unit[], floor: number): { x0: number; x1: number; kind: 'hall' | 'lobby' | 'service' }[];
+}
+export const sectionsApi = () => (globalThis as unknown as { ZHK3D: { sections: SectionsApi } }).ZHK3D.sections;
 interface RoomLayoutApi {
+  canon<T>(u: T): T & { toret?: 'start' | 'end' };
   roomsFor(u: { kitchen?: string | null; rooms: number; side?: string | null; category: string }, W: number, Dp: number): RawRoom[];
   doorsFor(rooms: RawRoom[]): PlanDoor[];
   windowsFor(rooms: RawRoom[], v: number, a: number, b: number): [number, number][];
@@ -43,6 +58,9 @@ export function roomPlan(u: { kitchen?: string | null; rooms: number; side?: str
   const windows = (v: number) => api.windowsFor(rooms, v, 0, w);
   return { rooms, windows, doors: api.doorsFor(rooms), entrance: api.entranceFor(rooms) };
 }
+
+/** Квартира с окнами только на торец (угловая секция) — повёрнутая так, что фасад внизу плана; остальные без изменений. */
+export const canonUnit = <T,>(u: T) => (globalThis as unknown as { ZHK3D: { roomLayout: RoomLayoutApi } }).ZHK3D.roomLayout.canon(u);
 
 export interface PlanBox {
   x0: number;
