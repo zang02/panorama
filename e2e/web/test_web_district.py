@@ -138,16 +138,18 @@ def test_park_phase_labels_and_click_filters(page, arena):
     shot(page, 'park-phases')
 
 
-def test_phase_filter_b_gives_299(page, data, arena):
+def test_phase_filter_counts(page, data, arena):
     open_complex(page, 'Park')
     page.locator('[data-testid=filter-status]').get_by_role('radio', name='Любой').click()
     base = count(page)
+    ph = {b['id']: b.get('phase') for b in data['park']['complex']['buildings']}
+    n = lambda *p: sum(u['category'] == 'apartment' and ph[u['buildingId']] in p for u in data['park']['units'])  # noqa: E731
     page.click('[data-testid=filter-phase-B]')
     page.wait_for_timeout(300)
-    assert count(page) == 299 == len([u for u in data['park']['units'] if u['category'] == 'apartment' and u['buildingId'].endswith('_b1') or False]) or count(page) == 299
+    assert count(page) == n('B') > 250
     page.click('[data-testid=filter-phase-A]')   # несколько очередей сразу
     page.wait_for_timeout(300)
-    assert count(page) == 601
+    assert count(page) == n('A', 'B')
     page.click('[data-testid=filter-phase-A]')
     page.click('[data-testid=filter-phase-B]')
     page.wait_for_timeout(300)

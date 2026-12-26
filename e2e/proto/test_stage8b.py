@@ -82,17 +82,18 @@ def test_park_phase_labels_and_click(page, has_showcase):
 
 
 def test_phase_filter_keeps_phase_apartments(page, has_showcase):
-    """Группа «Очередь» в фильтрах: «Очередь B» — 299 квартир; можно выбрать несколько очередей."""
+    """Группа «Очередь» в фильтрах: «Очередь B» — квартиры этой очереди; можно выбрать несколько очередей."""
     open_page(page, 'index.html')
     switch(page, 'Arena City Park')
     assert page.locator('#f-phase .ph-b').count() == 6  # Все, A…E
     page.evaluate("togglePhase('B')")
     page.evaluate("setCat('apartment')")
-    assert int(page.inner_text('#f-count')) == 299
+    n = lambda ps: page.evaluate("ps=>{const m=new Map(active.buildings.map(b=>[b.id,b.phase]));return active.units.filter(u=>u.category==='apartment'&&(!ps||ps.includes(m.get(u.buildingId)))).length}", ps)  # noqa: E731
+    assert int(page.inner_text('#f-count')) == n(['B']) > 250
     page.evaluate("togglePhase('D')")
-    assert int(page.inner_text('#f-count')) == 601
+    assert int(page.inner_text('#f-count')) == n(['B', 'D'])
     page.evaluate("togglePhase('all')")
-    assert int(page.inner_text('#f-count')) == 1471
+    assert int(page.inner_text('#f-count')) == n(None)
 
 
 def test_unit_card_phase_and_building(page, has_showcase):
