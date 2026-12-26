@@ -20,7 +20,7 @@ def test_chip_number_equals_found(page, api, world):
     open_showcase(page, f'/?complex={cid}')
     page.get_by_test_id('filter-category').get_by_text('Все', exact=True).first.click()
     every = found(page)
-    for path in (('filter-terrace-garden', 'filter-liquid-commercial', 'filter-line-alley'), ('filter-line-first', 'filter-line-alley', 'filter-liquid-apartment', 'filter-sight-mountains', 'filter-sight-city'),
+    for path in (('filter-terrace-garden', 'filter-liquid-commercial', 'filter-line-alley'), ('filter-line-first', 'filter-line-alley', 'filter-liquid-apartment', 'filter-sight-mountains', 'filter-sight-park'),
                  ('filter-terrace-garden', 'filter-plan-single', 'filter-plan-corner')):
         for tid in path:
             box = page.get_by_test_id(tid).first

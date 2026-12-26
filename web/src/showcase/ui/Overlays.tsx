@@ -217,7 +217,7 @@ export function SettingsMenu() {
         <Settings2 className="size-5" />
       </IconButton>
       {open && (
-        <div className="glass absolute right-0 top-12 z-40 w-72 space-y-3.5 rounded-2xl p-4 shadow-2xl" data-testid="settings-menu">
+        <div className="glass absolute right-0 top-12 z-40 max-h-[calc(100dvh-14.5rem)] w-72 space-y-3.5 overflow-y-auto overscroll-contain rounded-2xl p-4 shadow-2xl lg:max-h-[calc(100dvh-6rem)]" data-testid="settings-menu">
           <div>
             <div className="mb-1.5 text-xs font-semibold text-slate-400">Окна квартир</div>
             <Segmented label="Окраска окон" testId="set-color" value={colorMode} onChange={(v) => set({ colorMode: v })} options={[{ value: 'status', label: 'По статусу' }, { value: 'plain', label: 'Как есть' }]} />
